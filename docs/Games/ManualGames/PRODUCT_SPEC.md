@@ -16,19 +16,27 @@ Gemeinsame Identitäten, Gruppen, Sessions, Farben, Historie, Navigation und Sic
 
 ## 3. Konfigurierbare Erfassung
 
-- **Punkte erfassen**: ganze Zahlen; **Negative Punkte erlauben** ist nur bei aktivierter Punkteerfassung wirksam.
-- **Sieger erfassen**: **Platzierungen erfassen** und **Gleichstände erlauben** sind nur bei aktivierter Siegererfassung wirksam. Sieger können allein oder mit vollständigen Platzierungen erfasst werden.
-- Die Ermittlung **manuell**, **höchste Punktzahl gewinnt** oder **niedrigste Punktzahl gewinnt** ist dauerhaft sichtbar und nur bei **Punkte + Sieger** bedienbar. Bei automatischer Ermittlung entscheidet „Platzierungen erfassen“, ob nur Sieger oder vollständige Platzierungen abgeleitet werden.
-- **Spielerreihenfolge erfassen** und **Spielerfarben erfassen** sind unabhängige Schalter. Bei aktiver Farberfassung benötigt jeder Teilnehmer eine eindeutige Farbe aus dem gemeinsamen 12er-Katalog; eine spielindividuell eingeschränkte Farbpalette ist nicht Teil dieses Vertrags.
-- Ohne Siegererfassung gibt es keine Platzierungserfassung oder automatische Siegerermittlung. Jede Kombination ohne Ergebniswerte ist zulässig („gespielt“).
+Die Wertung wird über höchstens drei Lookups und zwei kontextabhängige Schalter konfiguriert:
 
-Alle abhängigen Konfigurationsoptionen bleiben beim Anlegen und Bearbeiten sichtbar; bei fehlender Voraussetzung sind ihre Bedienelemente deaktiviert. Das Umschalten einer Voraussetzung setzt bereits gewählte Unteroptionen im Entwurf nicht zurück. Ihre fachliche Wirksamkeit bleibt an die genannten Voraussetzungen gebunden.
+- **Ergebnisart** (`ManualResultMode`):
+  - **Nur erfassen** (`None`): Partie ohne Sieger, Platzierungen oder kooperatives Ergebnis dokumentieren; individuelle Punkte sind optional.
+  - **Kooperativ** (`Cooperative`): ein gemeinsames Partieergebnis **gewonnen/verloren** für alle Teilnehmer, ohne Einzelgewinner oder Platzierungen.
+  - **Sieger** (`Winner`): einen Sieger oder bei erlaubten Gleichständen mehrere Sieger erfassen, ohne vollständige Platzierungen.
+  - **Platzierungen** (`Placements`): jedem Teilnehmer einen vollständigen Platz zuweisen; Gleichstände sind je nach Einstellung möglich.
+- **Punkte** (`ManualPointsMode`): **Keine** (`None`), **Pro Spieler** (`PerPlayer`) oder **Gemeinsam** (`Shared`). Gemeinsame Punkte sind ausschließlich bei `Cooperative` zulässig; in allen anderen Ergebnisarten stehen nur „Keine“ und „Pro Spieler“ zur Auswahl. Erfasste Punkte sind ganze Zahlen, einschließlich `0`.
+- **Negative Punkte erlauben** ist nur bei `PointsMode != None` wirksam, unabhängig davon, ob Punkte gemeinsam oder pro Spieler erfasst werden.
+- **Gleichstände erlauben** ist nur bei `Winner` und `Placements` relevant. Für `Cooperative` und `None` existieren keine Platzierungsgleichstände.
+- **Wertung aus Punkten** (`ManualPointsResultMode`): **Manuell**, **Höchste gewinnt** oder **Niedrigste gewinnt**. Diese Auswahl ist ausschließlich bei `Winner` oder `Placements` zusammen mit `PerPlayer` verfügbar. Bei automatischer Ermittlung bestimmt die Ergebnisart, ob nur Sieger oder vollständige Platzierungen abgeleitet werden. Kooperative Ergebnisse werden niemals aus Punkten abgeleitet.
+
+Beim Anlegen eines manuellen Spiels gelten diese **Standardwerte**: Ergebnisart **Platzierungen**, Punkte **Pro Spieler**, **Negative Punkte erlauben** aktiviert, **Gleichstände erlauben** aktiviert und **Wertung aus Punkten** **Höchste gewinnt**. In der Wertung bleiben **Ergebnisart** und **Punkte** immer sichtbar; alle übrigen Optionen erscheinen nur, wenn sie fachlich relevant sind. Die Auswahl einer anderen Ergebnisart verändert die im Punkte-Lookup angebotenen Werte; ungültige Kombinationen können nicht gespeichert werden. Vorübergehend ausgeblendete Eingaben können im noch nicht gespeicherten Editorentwurf erhalten bleiben, sind jedoch fachlich unwirksam und werden beim Speichern normalisiert.
+
+**Spielerreihenfolge erfassen** und **Spielerfarben erfassen** sind zwei unabhängige Schalter im getrennten Einstellungs-Untermenü **Partievorbereitung**, nicht Teil der Wertung. Bei aktiver Farberfassung benötigt jeder Teilnehmer eine eindeutige Farbe aus dem gemeinsamen 12er-Katalog; eine spielindividuell eingeschränkte Farbpalette ist nicht Teil dieses Vertrags.
 
 Änderungen der Erfassungsregeln gelten nur für neue Partien. Laufende Partien behalten die für ihren Start gültigen Regeln. Historische Ergebnisse, Wertungsarten und Farben werden weder gelöscht noch automatisch umgerechnet. Beim Bearbeiten historischer Partien bleiben die vorhandenen Ergebnisarten bearbeitbar, unabhängig von der aktuellen Konfiguration; nicht historisch vorhandene Ergebnisarten werden dadurch nicht nachträglich angelegt.
 
 ## 4. Partievorbereitung und Laufzeit
 
-Die Vorbereitung startet mit den Teilnehmern der gewählten Gruppe. Die zuletzt abgeschlossene Partie dieser Spiel-Gruppe-Kombination erscheint kompakt mit Datum und – nach tatsächlich vorhandenen historischen Daten – vollständigen Platzierungen, sonst Sieger(n) mit Pokal, sonst allen Punkten, sonst nur Datum. Längere Zeilen dürfen umbrechen.
+Die Vorbereitung startet mit den Teilnehmern der gewählten Gruppe. Die zuletzt abgeschlossene Partie dieser Spiel-Gruppe-Kombination erscheint kompakt mit Datum und – nach tatsächlich vorhandenen historischen Daten – vollständigen Platzierungen, sonst Sieger(n) mit Pokal, sonst einem kooperativen Gewonnen-/Verloren-Ergebnis, sonst allen individuellen oder gemeinsamen Punkten, sonst nur Datum. Bei kooperativen Partien können das gemeinsame Ergebnis und vorhandene Punkte zusammen angezeigt werden. Längere Zeilen dürfen umbrechen.
 
 Bei aktivierter Reihenfolge: nummerierte Kreise, Hoch/Runter, Rotation und zufälliger Startspieler (zyklische Rotation, relative Reihenfolge erhalten). Ohne Erfassung: leere Kreise, alphabetische Anzeige, keine Reihenfolgeaktionen; es wird keine Startreihenfolge gespeichert und der globale Gruppen-Default nicht geändert.
 
@@ -40,12 +48,15 @@ Die laufende Partie zeigt nur die Spieler, ihre gegebenenfalls erfassten Farben 
 
 Nach dem Beenden erscheinen **nur** benötigte Schritte, ohne zusätzliche Prüfseite:
 
-1. **Punkte erfassen** ausschließlich bei aktivierter Punkteerfassung: ein einfaches Ganzzahl-Eingabefeld je Spielerkarte, ohne Spinner. Zum Abschluss müssen alle Punkte gesetzt sein.
-2. Danach höchstens **eine** der Alternativen:
-   - **Sieger auswählen** bei manueller Siegererfassung ohne vollständige Plätze: genau ein Sieger, bei erlaubten Gleichständen auch mehrere.
+1. **Nur erfassen:** Bei `PerPlayer` ein einfaches Ganzzahl-Eingabefeld je Spielerkarte; ohne Punkte folgt direkt das Ergebnis.
+2. **Kooperativ:** Ein einziger Wertungsscreen mit Switch **Gewonnen** (`an` = gewonnen, `aus` = verloren). Je nach `PointsMode` zusätzlich **kein** Punktfeld, **ein gemeinsames** Ganzzahlfeld oder **ein Ganzzahlfeld je Spielerkarte**. Es gibt weder Einzelgewinner-/Platz-Auswahl noch eine automatische Wertung aus Punkten. Die Seite schließt direkt mit **Wertung abschließen** ab.
+3. **Sieger/Platzierungen:** Zuerst bei `PerPlayer` die individuellen Ganzzahlfelder; danach höchstens **eine** der Alternativen:
+   - **Sieger auswählen** bei manueller Siegerwertung: genau ein Sieger, bei erlaubten Gleichständen auch mehrere.
    - **Plätze zuordnen** bei manueller vollständiger Platzierung: jeder Teilnehmer bekommt einen Platz; Gleichstände nur bei entsprechender Einstellung.
    - **Gleichstand auflösen** bei automatischer Ableitung und tatsächlich relevanten Punktgleichständen.
-3. Die letzte benötigte Eingabe endet mit **Wertung abschließen** und öffnet unmittelbar **Ergebnis**. Fehlt jeder Wertungsschritt, erscheint direkt das Ergebnis; der technische Statusweg `Running → Scoring → Completed` bleibt erhalten.
+4. Die letzte benötigte Eingabe endet mit **Wertung abschließen** und öffnet unmittelbar **Ergebnis**. Fehlt jeder Wertungsschritt, erscheint direkt das Ergebnis; der technische Statusweg `Running → Scoring → Completed` bleibt erhalten.
+
+Punktefelder sind einfache Ganzzahl-Eingaben ohne Spinner; für einen Abschluss müssen **alle** konfigurierten Punkte gesetzt sein (bei gemeinsamer Punktzahl genau ein Wert, sonst sämtliche Spielerwerte). `0` ist gesetzt, ein leeres Feld nicht. Negative Werte sind nur bei der für die Partie gültigen Einstellung erlaubt.
 
 Bei automatisch **nur** ermittelten Siegern ist ausschließlich ein Gleichstand um die beste Punktzahl relevant. Der Nutzer wählt einen Gewinner oder – falls erlaubt – mehrere Gewinner aus den punktgleichen Kandidaten. Bei automatisch **vollständig** ermittelten Platzierungen wird jeder Gleichstandsblock nur innerhalb seines eigenen aus den Scores bestimmten Platzbereichs aufgelöst, wie bei Arche Nova; unbeteiligte Spieler und Punkte bleiben unverändert. Geteilte Plätze und Ranglücken sind möglich.
 
@@ -53,8 +64,8 @@ Unvollständige Eingaben dürfen während `Scoring` zwischengespeichert und fort
 
 ## 6. Ergebnis, Historie und Statistik
 
-Das Ergebnis zeigt ausschließlich die tatsächlich vorhandenen Daten: Datum, Dauer, optionale historische Reihenfolge, optionale Farben, gegebenenfalls Punkte und vollständige Plätze bzw. Sieger mit Pokal. Kein nachgeschalteter Prüfschritt. Historische Korrekturen folgen dem gemeinsamen Ergebnis-/Bearbeitungsmuster.
+Das Ergebnis zeigt ausschließlich die tatsächlich vorhandenen Daten: Datum, Dauer, optionale historische Reihenfolge, optionale Farben, gegebenenfalls individuelle oder gemeinsame Punkte und entweder vollständige Plätze, Sieger mit Pokal oder den **kooperativen Partieausgang** („Gemeinsam gewonnen“/„Gemeinsam verloren“). Für kooperative Partien werden keine Sieger oder Plätze einzelner Teilnehmer erzeugt. Kein nachgeschalteter Prüfschritt. Historische Korrekturen folgen dem gemeinsamen Ergebnis-/Bearbeitungsmuster: Kooperatives Gewonnen/Verloren und die jeweils historisch vorhandene Punkteart sind korrigierbar.
 
-Auswertungen berücksichtigen nur Partien mit den jeweils benötigten historischen Informationen: Teilnahme benötigt nur `Completed`; Siegerstatistiken benötigen tatsächlich erfasste Sieger; durchschnittliche Platzierung benötigt vollständige Platzierung; Punktauswertungen benötigen vollständige Punktdaten. Fehlende Werte sind **nicht** als Niederlage, Platz oder null Punkte zu interpretieren.
+Auswertungen berücksichtigen nur Partien mit den jeweils benötigten historischen Informationen: Teilnahme benötigt nur `Completed`; kompetitive Siegerstatistiken benötigen tatsächlich erfasste Sieger; durchschnittliche Platzierung benötigt vollständige Platzierung; individuelle Punktauswertungen benötigen vollständige Spielerpunkte. Kooperative Siege/Niederlagen und gemeinsame Punkte sind getrennte Auswertungsdimensionen und werden **nicht** als kompetitive Einzelsiege, Einzelplatzierungen oder individuelle Punkte umgedeutet. Fehlende Werte sind **nicht** als Niederlage, Platz oder null Punkte zu interpretieren.
 
 Import und Export: [IMPORT_EXPORT.md](IMPORT_EXPORT.md). Die aktuelle Spielkonfiguration darf historisch gültige importierte Ergebnisse nicht einschränken.

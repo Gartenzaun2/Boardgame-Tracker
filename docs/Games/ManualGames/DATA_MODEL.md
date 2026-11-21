@@ -7,20 +7,42 @@ Jedes manuell angelegte Spiel ist ein reguläres `Game`; Name, Capsule-Tag und S
 ## 2. Konfiguration
 
 ```text
+ManualResultMode
+- None                      Nur erfassen
+- Cooperative               Gemeinsam gewonnen/verloren
+- Winner                    Sieger ohne vollständige Plätze
+- Placements                Vollständige Platzierungen
+
+ManualPointsMode
+- None                      Keine Punkte
+- PerPlayer                 Punkte je Teilnehmer
+- Shared                    Gemeinsame Punkte der Partie
+
+ManualPointsResultMode
+- Manual                    Keine Ableitung aus Punkten
+- Highest                   Höchste Punktzahl gewinnt
+- Lowest                    Niedrigste Punktzahl gewinnt
+
 ManualGame
 - GameId                    PK/FK -> Game
-- CapturePoints             bool
+- ResultMode                ManualResultMode
+- PointsMode                ManualPointsMode
 - AllowNegativePoints       bool
-- CaptureWinner             bool
-- CapturePlacements         bool
 - AllowTies                 bool
-- ResultFromPoints          bool
-- PointsDirection?          Highest | Lowest; null bei manueller Wertung
+- PointsResultMode          ManualPointsResultMode
 - CapturePlayerOrder        bool
 - CapturePlayerColors       bool
 ```
 
-Invarianten: `CapturePlacements => CaptureWinner`; `AllowTies` nur mit `CaptureWinner`; `AllowNegativePoints` nur mit `CapturePoints`; `ResultFromPoints => CapturePoints && CaptureWinner`; `PointsDirection` ist genau dann gesetzt, wenn `ResultFromPoints`. Deaktivierte abhängige Optionen sind fachlich unwirksam und werden beim Speichern normalisiert.
+Invarianten:
+
+- `PointsMode = Shared` ist nur mit `ResultMode = Cooperative` gültig. `None`, `Winner` und `Placements` erlauben `PointsMode = None | PerPlayer`.
+- `AllowNegativePoints` wirkt nur bei `PointsMode != None`; `AllowTies` nur bei `ResultMode = Winner | Placements`.
+- `PointsResultMode = Highest | Lowest` erfordert `ResultMode = Winner | Placements` **und** `PointsMode = PerPlayer`. Andernfalls ist nur `Manual` wirksam.
+- `Cooperative` erfasst ausschließlich einen gemeinschaftlichen Ausgang, keine individuellen Sieger oder Plätze; auch bei gemeinsamen/individuellen Punkten findet keine automatische Siegermittlung statt.
+- Fachlich nicht wirksame abhängige Konfigurationswerte werden beim Speichern normalisiert; Änderungen des noch ungespeicherten UI-Entwurfs können vorübergehend erhalten bleiben.
+
+Standardwerte für ein **neu angelegtes** `ManualGame`: `ResultMode = Placements`, `PointsMode = PerPlayer`, `AllowNegativePoints = true`, `AllowTies = true`, `PointsResultMode = Highest`. Die unabhängigen Einstellungen für Spielerreihenfolge und Farben behalten ihre bestehenden Standardwerte.
 
 `Game.Key` hat bei manuellen Spielen den reservierten lokalen Schlüsselraum `manual:<GUID>`; der Schlüssel ist unveränderlich und **kein** geräteübergreifendes Matchingmerkmal. Integrierte Spielschlüssel liegen außerhalb dieses Namensraums. Manuelle Spielnamen sind innerhalb dieses Typs (auch für ausgeblendete Spiele) nach `Trim` und `OrdinalIgnoreCase` eindeutig; gleiche Namen integrierter Spiele sind zulässig.
 
@@ -30,29 +52,34 @@ Invarianten: `CapturePlacements => CaptureWinner`; `AllowTies` nur mit `CaptureW
 ManualGameSession
 - GameSessionId             PK/FK -> GameSession
 - ScoringRulesSnapshot     zum Partiestart gültige Wertungseinstellungen
+- CooperativeWon?           bool; nur bei Cooperative abgeschlossen gesetzt
+- SharedPoints?             int; nur bei PointsMode = Shared abgeschlossen gesetzt
 
 ManualGameSessionPlayer
 - GameSessionId
 - PlayerId                  PK/FK -> GameSessionPlayer
-- Points?                  int
+- Points?                  int; nur für PointsMode = PerPlayer
 ```
 
-`ScoringRulesSnapshot` hält den für diese laufende Partie relevanten unveränderlichen Erfassungsvertrag (Punktepflicht, negative Punkte, Sieger/Plätze, Gleichstand, Ableitungsart/-richtung). Er verhindert, dass spätere Änderungen von `ManualGame` einen bereits begonnenen `Running`-/`Scoring`-Ablauf umstellen. Für abgeschlossene historische Korrekturen entscheidet die tatsächlich gespeicherte Ergebnisform, nicht die aktuelle `ManualGame`-Konfiguration.
+`ScoringRulesSnapshot` hält den für diese laufende Partie relevanten **unveränderlichen** Erfassungsvertrag (`ResultMode`, `PointsMode`, negative Punkte, Gleichstände, `PointsResultMode`). Er verhindert, dass spätere Änderungen von `ManualGame` einen bereits begonnenen `Running`-/`Scoring`-Ablauf umstellen. Der Snapshot legt bei abgeschlossenen Partien außerdem die **historische Ergebnis- und Punkteart** eindeutig fest. Für abgeschlossene historische Korrekturen entscheidet die tatsächlich gespeicherte Ergebnisform, nicht die aktuelle `ManualGame`-Konfiguration.
 
-`Placement?` bleibt ausschließlich auf dem allgemeinen `GameSessionPlayer`; es gibt weder ein doppeltes Siegerfeld noch eine zweite Platzierung. `Placement = 1` bedeutet Sieg. Punkte sind **gespeicherte** ganze Zahlen, nicht aus einer spielspezifischen Formel abgeleitet. Keine frei konfigurierbare Punkteformel.
+`Placement?` bleibt ausschließlich auf dem allgemeinen `GameSessionPlayer`; es gibt weder ein doppeltes Siegerfeld noch eine zweite Platzierung. `Placement = 1` bedeutet bei kompetitiven Ergebnissen Sieg. Ein kooperativer Sieg ist **kein** `Placement = 1`: Der gemeinsam gewonnene/verlorene Ausgang wird ausschließlich als `ManualGameSession.CooperativeWon` gespeichert. `SharedPoints` gehört zur Partie, nicht zu einem Teilnehmer. Punktwerte sind **gespeicherte** ganze Zahlen, nicht aus einer spielspezifischen Formel abgeleitet. Keine frei konfigurierbare Punkteformel.
 
 ### Gültige abgeschlossene historische Ergebnisformen
 
-- **Punkte:** entweder alle Sessionteilnehmer haben `Points` oder alle `null`; auch `0` ist ein erfasster Punktwert. Negative ganze Zahlen sind historisch zulässig.
-- **Keine Platzierung:** alle `Placement = null`.
-- **Nur Sieger:** alle `Placement` sind `null` oder `1`; mindestens ein `1` bei einer tatsächlich erfassten Siegerwertung. Mehrere `1` sind zulässig.
-- **Vollständige Platzierung:** alle `Placement` in `1..n` und mindestens ein `1`; geteilte Plätze und Lücken sind zulässig.
-- Haben alle Teilnehmer Platz 1, unterscheidet ausschließlich der ursprüngliche `ScoringRulesSnapshot.CapturePlacements` zwischen vollständiger Platzierung (`true`) und reiner Siegerwertung (`false`). Die einmal aus den historischen Werten bestimmte Form bleibt bei Korrekturen erhalten; die übrigen Snapshot-Optionen schränken historisch gültige Korrekturen nicht ein.
-- Die drei Ergebnisformen dürfen jeweils mit **vollständigen Punkten oder ohne Punkte** vorkommen. Eine Partie ohne Ergebniswerte ist ebenfalls gültig.
+- **Punkteart `None`:** `SharedPoints = null` und alle `ManualGameSessionPlayer.Points = null`.
+- **Punkteart `PerPlayer`:** alle Sessionteilnehmer haben gesetzte `Points`; `SharedPoints = null`. Auch `0` ist ein erfasster Punktwert; negative ganze Zahlen sind historisch zulässig.
+- **Punkteart `Shared`:** genau ein gesetzter `SharedPoints`-Wert, alle Spielerpunkte `null`; nur für `ResultMode = Cooperative`. Auch ein gemeinsamer Wert `0` ist erfasst; negative Werte können historisch vorkommen.
+- **Ergebnisart `None`:** keine Platzierungen (`Placement = null` für alle), kein kooperativer Ausgang (`CooperativeWon = null`). Individuelle Punkte oder keine Punkte sind möglich.
+- **Ergebnisart `Cooperative`:** `CooperativeWon` ist `true` oder `false`; alle `Placement = null`. Der Ausgang kann ohne Punkte, mit gemeinsamen Punkten oder mit individuellen Punkten vorliegen.
+- **Ergebnisart `Winner`:** `CooperativeWon = null`; alle `Placement` sind `null` oder `1`, mindestens ein `1`. Mehrere `1` sind zulässig.
+- **Ergebnisart `Placements`:** `CooperativeWon = null`; alle `Placement` sind in `1..n`, mindestens ein `1`; geteilte Plätze und Lücken sind zulässig.
+- Haben alle Teilnehmer Platz 1, unterscheidet ausschließlich der historische `ScoringRulesSnapshot.ResultMode` zwischen vollständigen Platzierungen (`Placements`) und reiner Siegerwertung (`Winner`). Diese historische Ergebnisart bleibt bei Korrekturen erhalten.
+- Jede kompetitive Ergebnisart darf mit vollständigen individuellen Punkten oder ohne Punkte vorkommen; gemeinsame Punkte bleiben kooperativen Partien vorbehalten.
 - Eine erfasste Startreihenfolge ist vollständig `1..n`; eine nicht erfasste besteht ausschließlich aus `Order = null`. Es gibt keine Mischformen.
 - Farben sind optionale allgemeine Session-Daten; bei einer farblich erfassten manuellen Partie besitzt jeder Spieler eine eindeutige Farbe. Ohne Farberfassung existieren keine Farbzuordnungen.
 
-Für einen **neuen Abschluss** gelten zusätzlich die `ScoringRulesSnapshot`-Pflichtfelder und die damalige Gleichstands-/Negativpunkteinstellung. Während `Scoring` sind partielle Zwischenstände erlaubt. Importierte `Completed`-Partien werden anhand ihrer **eigenen vollständigen Ergebnisform** und nicht gegen die heutige lokale Konfiguration validiert.
+Für einen **neuen Abschluss** gelten zusätzlich die `ScoringRulesSnapshot`-Pflichtfelder und die damalige Gleichstands-/Negativpunkteinstellung. Während `Scoring` dürfen `CooperativeWon`, `SharedPoints`, individuelle Punkte und Platzierungen als unvollständige Zwischenstände `null` sein. Importierte `Completed`-Partien werden anhand ihrer **eigenen vollständigen Ergebnisform** und nicht gegen die heutige lokale Konfiguration validiert.
 
 ## 4. Persistenz und Historie
 
