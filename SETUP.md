@@ -386,20 +386,72 @@ Danach werden notwendige Referenzdaten idempotent ergänzt.
 
 Für die aktuelle Pre-Alpha-Phase gilt:
 
-- keine EF-Migrationsstrategie;
-- Schemaänderungen werden anhand von Umfang, Risiko und möglichem Datenverlust bewertet: gezieltes Upgrade oder bewusster Neuaufbau; eine dauerhafte Unterstützung aller alten Entwicklungsstände ist nicht vorgeschrieben;
-- keine Compatibility-Aliase nur zum Erhalt alter Entwicklungsschemata;
-- `EnsureCreated` migriert vorhandene Schemas nicht;
-- bei inkompatiblen Schemaänderungen ist ein bewusster Neuaufbau bzw. eine
-  Neuinstallation der Entwicklungsdatenbank zulässig;
-- vor einem notwendigen Neuaufbau ausdrücklich auf möglichen lokalen Datenverlust
-  hinweisen;
-- vorhandene App-Daten niemals ungefragt löschen;
-- vor dem ersten Deployment wird die Datenbankstrategie neu festgelegt.
+- keine pauschale EF-Migrationsstrategie und keine Pflicht, sämtliche alten
+  Entwicklungsschemata dauerhaft zu unterstützen;
+- `EnsureCreated` erstellt fehlende Datenbanken, migriert vorhandene Schemas aber nicht;
+- keine Compatibility-Aliase allein zum Erhalt alter Entwicklungsschemata;
+- bestehende App-Daten niemals ungefragt löschen, Datenbanken zurücksetzen oder
+  Neuinstallationen als stillschweigende Reparatur verwenden;
+- vor dem ersten öffentlichen Deployment die langfristige Strategie für Updates
+  über mehrere App-Versionen verbindlich festlegen.
+
+### Verbindliche Entscheidung bei jeder Schemaänderung
+
+Jeder Auftrag mit einer Änderung des persistierten Schemas muss **ohne gesonderte
+Aufforderung** den vorhandenen Schema-/Datenbestand und den Updatebedarf der
+relevanten Entwicklungsinstallationen berücksichtigen. Die Entscheidung gehört
+zum selben Arbeitspaket wie die Schemaänderung, nicht in ein späteres Follow-up:
+
+1. Prüfen, ob eine bestehende Datenbank bereits kompatibel ist und deshalb
+   unverändert weiterverwendet werden kann.
+2. Bei inkompatiblem Schema Umfang, tatsächliche Bestandsdaten,
+   Migrationsaufwand, Fehlerfolgen und Risiken für andere Spielmodule bewerten.
+3. Ein gezieltes, möglichst kleines, **datenbewahrendes Upgrade bevorzugen**,
+   wenn es eindeutig, sicher und verhältnismäßig implementiert und mit einem
+   realistischen alten SQLite-Schema getestet werden kann. Kein vollständiges
+   Migrationsframework allein wegen einer einzelnen Entwicklungsmigration einführen.
+4. Ist das Upgrade unverhältnismäßig oder unsicher, den bewussten Neuaufbau samt
+   möglichem Datenverlust als Alternative vorschlagen und **vor Ausführung**
+   die ausdrückliche Entscheidung des Entwicklers einholen. Keine implizite
+   Zustimmung durch den Änderungsauftrag annehmen.
+5. Vor jedem Eingriff in eine bestehende Geräte-/Entwicklungsdatenbank eine
+   nutzbare, überprüfte Sicherungs- und Wiederherstellungsmöglichkeit verlangen.
+   Unbekannte Schemata oder nicht abgesicherte Daten führen zum kontrollierten
+   Abbruch, nicht zu einer geratenen Konvertierung.
 
 Ein ausdrücklich unterstütztes Upgrade läuft vor Referenzdaten-Seedern über den bestehenden
 Initialisierungsschritt-Vertrag. SQLite-spezifische Umsetzung bleibt am App-/Host-Rand
 im zuständigen Spielmodul. Es wird kein allgemeines EF-Migrationsframework eingeführt.
+Das Upgrade muss den erwarteten Ausgangszustand erkennen, idempotent sein, andere
+Daten erhalten und den Fehlerfall sicher behandeln. Geräteoperationen und
+Freigaben richten sich weiterhin nach `AGENTS.md` und dem iOS-Abschnitt oben.
+
+### Lebenszyklus temporärer Entwicklungsmigrationen
+
+Einmalige Upgradepfade bleiben nur so lange im Anwendungscode, wie noch eine
+relevante Entwicklungsinstallation aus einem unterstützten alten Schema auf
+sie angewiesen sein kann. Deshalb ist **bei jeder späteren Schemaänderung ohne gesonderten Auftrag**
+zu prüfen, ob vorhandene temporäre Upgradepfade noch benötigt werden:
+
+- Den weiterhin benötigten Ausgangsstand und die bekannten noch nicht
+  aktualisierten Installationen gezielt prüfen, ohne eine Repository-Vollanalyse.
+- Ist **nachweislich** jede relevante Installation aktualisiert oder auf anderem
+  freigegebenem Weg überführt und muss keine unterstützte Installation alte
+  Versionsstände überspringen können, den obsoleten Upgradecode **im selben
+  Auftrag ohne gesonderte Bereinigungsbitte entfernen**. Betroffene Tests und
+  Initialisierungsregistrierung und nur noch dafür nötige Setup-Anweisungen
+  passend anpassen; aktuelle Datenbanken dürfen dadurch nicht verändert werden.
+- Ist der Bedarf unklar oder eine Altinstallation noch offen, den Upgradepfad
+  beibehalten und den konkreten Grund knapp als offenen Follow-up in `docs/TODO.md`
+  festhalten. Nicht aufgrund von Alter oder bloßer Testabdeckung löschen.
+- Das Entfernen betrifft ausschließlich nicht mehr benötigten **Code**, niemals
+  gespeicherte Datenbanken, Migrationsergebnisse oder Sicherungsdateien.
+  Sicherungen werden nicht automatisch bereinigt oder gelöscht.
+
+Diese Entwicklungsregel ist keine Zusage auf dauerhafte Abwärtskompatibilität.
+Ab der ersten öffentlichen Veröffentlichung darf ein benötigter Updatepfad
+nicht allein wegen abgeschlossener eigener Gerätetests entfallen; die dafür
+festgelegte Release-Migrationsstrategie hat Vorrang.
 
 Für das einmalige Upgrade des leeren ManualGames-Schemas vor Version 0.24 gilt:
 
