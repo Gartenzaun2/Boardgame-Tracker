@@ -39,6 +39,10 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.24.2.0 – 2026-11-21
+
+- Unter der schwebenden iPhone-Tableiste erhält die Fläche bis zum unteren Bildschirmrand die Navigationsfarbe des aktiven Themes.
+
 ## 0.24.1.1 – 2026-11-21
 
 - Ein einmaliger SQLite-Initialisierungsschritt ersetzt ausschließlich das bekannte, leere ManualGames-Schema vor Version 0.24 durch das aktuelle Enum-/Kooperationsschema. Manuelle Daten, unbekannte Strukturen oder zusätzliche Abhängigkeiten führen zum Abbruch.
