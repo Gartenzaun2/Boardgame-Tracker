@@ -45,20 +45,50 @@
                             </Grid>
                             <Label Text="{x:Static res:AppResources.ManualMaximumLocked}" IsVisible="{Binding IsEditing}" Style="{StaticResource SettingsHintLabel}" />
 
-                            <!-- Settings sections share this unsaved draft. -->
-                            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}" SemanticProperties.Description="{x:Static res:AppResources.Scoring}">
-                                <Grid.GestureRecognizers>
-                                    <TapGestureRecognizer Tapped="OnScoringClicked" />
-                                </Grid.GestureRecognizers>
-                                <Label Text="{x:Static res:AppResources.Scoring}" Style="{StaticResource SettingsItemLabel}" />
-                                <Image Grid.Column="1" Source="icon_chevron.png" Style="{StaticResource NavigationChevron}" />
+                            <!-- Scoring: horizontal lookups and context-dependent switches. -->
+                            <Label Text="{x:Static res:AppResources.Scoring}" Style="{StaticResource SettingsSectionTitle}" />
+                            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}">
+                                <FlexLayout Direction="Row" Wrap="NoWrap" AlignItems="Center">
+                                    <Label FlexLayout.Shrink="1" Text="{x:Static res:AppResources.ManualResultModeLabel}" Style="{StaticResource SettingsItemLabel}" />
+                                    <ImageButton FlexLayout.Shrink="0" Source="icon_info.png" Style="{StaticResource IconButton}" Clicked="OnResultModeInfoClicked" SemanticProperties.Description="{x:Static res:AppResources.ManualResultModeInfo}" />
+                                </FlexLayout>
+                                <Grid Grid.Column="1" Style="{StaticResource SettingsLookupHost}">
+                                    <Border Style="{StaticResource SettingsLookupFrame}" />
+                                    <Button Text="{Binding ResultModeText}" Clicked="OnResultModeClicked" Style="{StaticResource SettingsLookup}" SemanticProperties.Description="{x:Static res:AppResources.ManualResultModeLabel}" />
+                                </Grid>
                             </Grid>
-                            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}" SemanticProperties.Description="{x:Static res:AppResources.ManualPreparationSettings}">
-                                <Grid.GestureRecognizers>
-                                    <TapGestureRecognizer Tapped="OnPreparationClicked" />
-                                </Grid.GestureRecognizers>
-                                <Label Text="{x:Static res:AppResources.ManualPreparationSettings}" Style="{StaticResource SettingsItemLabel}" />
-                                <Image Grid.Column="1" Source="icon_chevron.png" Style="{StaticResource NavigationChevron}" />
+                            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}">
+                                <Label Text="{x:Static res:AppResources.ManualPointsModeLabel}" Style="{StaticResource SettingsItemLabel}" />
+                                <Grid Grid.Column="1" Style="{StaticResource SettingsLookupHost}">
+                                    <Border Style="{StaticResource SettingsLookupFrame}" />
+                                    <Button Text="{Binding PointsModeText}" Clicked="OnPointsModeClicked" Style="{StaticResource SettingsLookup}" SemanticProperties.Description="{x:Static res:AppResources.ManualPointsModeLabel}" />
+                                </Grid>
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}" IsVisible="{Binding ShowNegativePoints}">
+                                <Label Text="{x:Static res:AppResources.AllowNegativePoints}" Style="{StaticResource SettingsItemLabel}" />
+                                <Switch Grid.Column="1" IsToggled="{Binding AllowNegativePoints}" SemanticProperties.Description="{x:Static res:AppResources.AllowNegativePoints}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}" IsVisible="{Binding ShowTies}">
+                                <Label Text="{x:Static res:AppResources.AllowTies}" Style="{StaticResource SettingsItemLabel}" />
+                                <Switch Grid.Column="1" IsToggled="{Binding AllowTies}" SemanticProperties.Description="{x:Static res:AppResources.AllowTies}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}" IsVisible="{Binding ShowPointsResult}">
+                                <Label Text="{x:Static res:AppResources.ResultFromPoints}" Style="{StaticResource SettingsItemLabel}" />
+                                <Grid Grid.Column="1" Style="{StaticResource SettingsLookupHost}">
+                                    <Border Style="{StaticResource SettingsLookupFrame}" />
+                                    <Button Text="{Binding PointsResultModeText}" Clicked="OnPointsResultModeClicked" Style="{StaticResource SettingsLookup}" SemanticProperties.Description="{x:Static res:AppResources.ResultFromPoints}" />
+                                </Grid>
+                            </Grid>
+
+                            <!-- Preparation: independent player order and color options. -->
+                            <Label Text="{x:Static res:AppResources.ManualPreparationSettings}" Style="{StaticResource SettingsSectionTitle}" />
+                            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}">
+                                <Label Text="{x:Static res:AppResources.CapturePlayerOrder}" Style="{StaticResource SettingsItemLabel}" />
+                                <Switch Grid.Column="1" IsToggled="{Binding CapturePlayerOrder}" SemanticProperties.Description="{x:Static res:AppResources.CapturePlayerOrder}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}">
+                                <Label Text="{x:Static res:AppResources.CapturePlayerColors}" Style="{StaticResource SettingsItemLabel}" />
+                                <Switch Grid.Column="1" IsToggled="{Binding CapturePlayerColors}" SemanticProperties.Description="{x:Static res:AppResources.CapturePlayerColors}" />
                             </Grid>
                         </VerticalStackLayout>
 

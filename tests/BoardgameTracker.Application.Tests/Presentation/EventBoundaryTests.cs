@@ -240,7 +240,7 @@ public sealed partial class EventBoundaryTests {
             "App.xaml.cs" => ["InitializeApplicationAsync"],
             "EditPlayerPage.xaml.cs" => ["OnBackButtonPressed"],
             "EditGroupPage.xaml.cs" => ["OnBackButtonPressed"],
-            "ManualScoringSettingsPage.xaml.cs" => ["OnResultModeClicked", "OnResultModeInfoClicked"],
+            "ManualGameEditorPage.xaml.cs" => ["OnResultModeClicked", "OnResultModeInfoClicked"],
             _ => ["OnMyGamesClicked", "OnLicensesClicked", "ShowNavigationErrorAsync"]
         };
         IEnumerable<string> fields = root.DescendantNodes().OfType<FieldDeclarationSyntax>()
@@ -281,7 +281,7 @@ public sealed partial class EventBoundaryTests {
             public sealed class Handler : EventBoundaryTestHost {
             """ + (file == "EditPlayerPage.xaml.cs" ? "private new BoardgameTracker.App.Features.Players.EditPlayer.EditPlayerViewModel _viewModel => PlayerEditor!;\n" : string.Empty)
             + (file == "EditGroupPage.xaml.cs" ? "private new BoardgameTracker.App.Features.Groups.EditGroup.EditGroupViewModel _viewModel => GroupEditor!;\n" : string.Empty)
-            + (file == "ManualScoringSettingsPage.xaml.cs" ? "private BoardgameTracker.App.Games.ManualGames.Features.Settings.ManualGameEditorViewModel _viewModel => ManualEditor!;\n" : string.Empty)
+            + (file == "ManualGameEditorPage.xaml.cs" ? "private BoardgameTracker.App.Games.ManualGames.Features.Settings.ManualGameEditorViewModel _viewModel => ManualEditor!;\n" : string.Empty)
             + string.Join("\n", fields.Concat(methods)) + """
             }
             public sealed class ArkNovaRunningPage;

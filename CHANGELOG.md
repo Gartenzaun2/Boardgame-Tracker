@@ -39,6 +39,11 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.24.1.0 – 2026-11-21
+
+- ManualGames-Spielanlage und -bearbeitung zeigen Allgemein, Wertung und Partievorbereitung als gleichwertige Abschnitte auf derselben scrollbaren Seite. Separate Einstellungs-Unterseiten und deren Navigation entfallen.
+- Die drei Wertungs-Lookups stehen rechts neben ihren Beschriftungen; umbrochene Texte können die Zeilenhöhe vergrößern. Sichtbarkeitsregeln, Auswahl-Popups und Ergebnisart-Info bleiben erhalten.
+
 ## 0.24.0.0 – 2026-11-21
 
 - Manuelle Spiele konfigurieren Ergebnisart und Punkteart über Enums; neue Spiele starten mit Platzierungen, individuellen Punkten, erlaubten negativen Punkten/Gleichständen und höchster Punktzahl als Siegerkriterium.

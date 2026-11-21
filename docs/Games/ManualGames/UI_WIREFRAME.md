@@ -4,17 +4,17 @@ Gemeinsame Header, Capsule-Geometrie, Themes, PlayerColor-Flächen, Textkontrast
 
 ## 1. Spiel anlegen / Einstellungen
 
-**Spiel anlegen** öffnet den ManualGames-Editor; Bearbeiten ist nur unter **Einstellungen → Spiele verwalten → [manuelles Spiel]** erreichbar. Der Editor trennt die Eingaben in **Allgemein**, **Wertung** und **Partievorbereitung**, statt alle Einstellungen in einer langen Liste zu zeigen:
+**Spiel anlegen** öffnet den ManualGames-Editor; Bearbeiten ist nur unter **Einstellungen → Spiele verwalten → [manuelles Spiel]** erreichbar. Alle Eingaben stehen auf derselben scrollbaren Spielanlage-/Bearbeitungsseite. **Allgemein**, **Wertung** und **Partievorbereitung** sind gleichwertige, rein strukturelle Abschnittsüberschriften mit dem gemeinsamen Stil `SettingsSectionTitle`:
 
 - **Allgemein:** Spielname, kurzer Capsule-Tag, Min-/Max-Spielerzahl. Beim Bearbeiten steht **Spiel anzeigen** zuerst.
-- **Wertung:** eigene Unterseite mit Ergebnisart, Punkteart und den gerade relevanten Folgeoptionen.
-- **Partievorbereitung:** eigene Unterseite mit den unabhängigen Schaltern **Spielerreihenfolge erfassen** und **Spielerfarben erfassen**.
+- **Wertung:** Abschnitt mit Ergebnisart, Punkteart und den gerade relevanten Folgeoptionen.
+- **Partievorbereitung:** Abschnitt mit den unabhängigen Schaltern **Spielerreihenfolge erfassen** und **Spielerfarben erfassen**.
 
-Die Unterseiten folgen der gemeinsamen Zurück-Navigation; ihre Werte gehören zum selben Spielanlage- bzw. Bearbeitungsentwurf und werden mit dessen abschließendem **Speichern** übernommen. **Spiel löschen** ist beim Bearbeiten nur ohne Partien verfügbar, andernfalls gesperrt. Die Spieleübersicht erhält keinen Bearbeiten-Stift.
+Die Abschnitte besitzen keine Navigation, Chevrons oder eigenen Unterseiten. Alle Werte gehören zum selben Entwurf und werden mit dessen abschließendem **Speichern** übernommen. **Spiel löschen** ist beim Bearbeiten nur ohne Partien verfügbar, andernfalls gesperrt. Die Spieleübersicht erhält keinen Bearbeiten-Stift.
 
-### Unterseite Wertung
+### Abschnitt Wertung
 
-Die Seite bleibt flach und nutzt die gemeinsamen Einstellungszeilen, Lookups und Switches, ohne zusätzliche dekorative Karten:
+Der Abschnitt nutzt die gemeinsamen Einstellungszeilen, Lookups und Switches ohne zusätzliche dekorative Karten. Jede `SettingsRow` zeigt ihre Beschriftung links und den Lookup bzw. Switch rechts in derselben Zeile. Die drei Lookups bleiben rechtsbündig, auch bei langen Texten oder großer Systemschrift. Beschriftungen und Auswahlwerte dürfen umbrechen und die Zeilenhöhe vergrößern; der Lookup wechselt dabei nie unter die Beschriftung. Das Info-Icon steht direkt hinter der Beschriftung „Ergebnisart“ im linken Zeilenbereich:
 
 1. **Ergebnisart**: stets sichtbarer Lookup mit **Nur erfassen**, **Kooperativ**, **Sieger** und **Platzierungen**. **Unmittelbar hinter der Beschriftung „Ergebnisart“** steht ein bedienbares Info-Icon. Dessen Popup erklärt **alle vier** Optionen kurz und unabhängig von der aktuellen Auswahl.
 2. **Punkte**: stets sichtbarer Lookup mit **Keine**, **Pro Spieler** und bei Ergebnisart **Kooperativ** zusätzlich **Gemeinsam**. Bei anderen Ergebnisarten wird „Gemeinsam“ nicht angeboten.

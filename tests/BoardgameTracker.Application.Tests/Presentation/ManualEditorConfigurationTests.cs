@@ -48,8 +48,8 @@ public sealed class ManualEditorConfigurationTests {
 
     [Fact]
     public void Settings_UseThreeLookupsAndHideDependentRows() {
-        XDocument page = AppPageHeaderTests.ReadPage("ManualScoringSettingsPage");
-        Assert.Equal(3, page.Descendants().Count(element => element.Name.LocalName == "Button"));
+        XDocument page = AppPageHeaderTests.ReadPage("ManualGameEditorPage");
+        Assert.Equal(3, page.Descendants().Count(element => (string?)element.Attribute("Style") == "{StaticResource SettingsLookup}"));
         foreach ((string label, string visibility) in new[] { ("AllowNegativePoints", "ShowNegativePoints"), ("AllowTies", "ShowTies"), ("ResultFromPoints", "ShowPointsResult") }) {
             XElement item = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Text") == "{x:Static res:AppResources." + label + "}");
             XElement row = item.Ancestors().First(element => element.Name.LocalName == "Grid");
@@ -62,9 +62,44 @@ public sealed class ManualEditorConfigurationTests {
         Assert.Equal("FlexLayout", info.Parent!.Name.LocalName);
         Assert.Equal("{x:Static res:AppResources.ManualResultModeLabel}", (string?)info.PreviousNode!.Parent!.Elements().First().Attribute("Text"));
         Assert.NotNull(info.Attribute("SemanticProperties.Description"));
-        XDocument preparation = AppPageHeaderTests.ReadPage("ManualPreparationSettingsPage");
-        Assert.Equal(2, preparation.Descendants().Count(element => element.Name.LocalName == "Switch"));
-        Assert.DoesNotContain(page.Descendants(), element => (string?)element.Attribute("IsToggled") is "{Binding CapturePlayerOrder}" or "{Binding CapturePlayerColors}");
+        string[] sections = ["SettingsGeneral", "Scoring", "ManualPreparationSettings"];
+        XElement[] headings = page.Descendants().Where(element => (string?)element.Attribute("Style") == "{StaticResource SettingsSectionTitle}").ToArray();
+        Assert.Equal(sections.Select(section => "{x:Static res:AppResources." + section + "}"), headings.Select(element => (string?)element.Attribute("Text")));
+        Assert.All(headings, heading => Assert.Empty(heading.Elements()));
+        Assert.All(headings, heading => Assert.Contains(heading.Ancestors(), element => element.Name.LocalName == "ScrollView"));
+        Assert.DoesNotContain(page.Descendants(), element => element.Name.LocalName == "TapGestureRecognizer"
+            || (string?)element.Attribute("Source") == "icon_chevron.png");
+        foreach (string option in new[] { "CapturePlayerOrder", "CapturePlayerColors" }) {
+            XElement control = Assert.Single(page.Descendants(), element => (string?)element.Attribute("IsToggled") == "{Binding " + option + "}");
+            Assert.Equal("1", (string?)control.Attribute("Grid.Column"));
+            Assert.Equal("{StaticResource SettingsRow}", (string?)control.Parent!.Attribute("Style"));
+        }
+    }
+
+    [Theory]
+    [InlineData("ResultModeText")]
+    [InlineData("PointsModeText")]
+    [InlineData("PointsResultModeText")]
+    public void Lookups_StayBesideLabelsAndAllowRowsToGrow(string binding) {
+        XDocument page = AppPageHeaderTests.ReadPage("ManualGameEditorPage");
+        XElement lookup = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Text") == "{Binding " + binding + "}");
+        XElement host = lookup.Parent!;
+        XElement row = host.Parent!;
+        Assert.Equal("1", (string?)host.Attribute("Grid.Column"));
+        Assert.Null(host.Attribute("Grid.Row"));
+        Assert.Null(host.Attribute("Grid.ColumnSpan"));
+        Assert.Equal("{StaticResource SettingsLookupHost}", (string?)host.Attribute("Style"));
+        Assert.Equal("{StaticResource SettingsLookup}", (string?)lookup.Attribute("Style"));
+        Assert.Equal("*,Auto", (string?)row.Attribute("ColumnDefinitions"));
+        Assert.Equal("{StaticResource SettingsRow}", (string?)row.Attribute("Style"));
+        Assert.Null(row.Attribute("RowDefinitions"));
+        Assert.Contains(row.Descendants(), element => element.Name.LocalName == "Label");
+        foreach (XElement element in row.DescendantsAndSelf()) {
+            Assert.Null(element.Attribute("HeightRequest"));
+            Assert.Null(element.Attribute("MaximumHeightRequest"));
+            Assert.Null(element.Attribute("MaxLines"));
+        }
+        Assert.DoesNotContain(row.Descendants(), element => (string?)element.Attribute("Wrap") == "Wrap");
     }
 
     [Fact]
@@ -73,7 +108,7 @@ public sealed class ManualEditorConfigurationTests {
         TestGameEnabledStore store = new();
         ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
         await editor.LoadAsync(null, Token);
-        EventBoundaryTestHost page = EventBoundaryTests.Create("ManualScoringSettingsPage.xaml.cs", manualEditor: editor);
+        EventBoundaryTestHost page = EventBoundaryTests.Create("ManualGameEditorPage.xaml.cs", manualEditor: editor);
         foreach (ManualResultMode mode in Enum.GetValues<ManualResultMode>()) {
             editor.ResultMode = mode;
             await page.InvokeAsync("OnResultModeInfoClicked");
