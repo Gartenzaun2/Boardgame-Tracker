@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Games.ManualGames;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using BoardgameTracker.Application.Games.ManualGames.GameSessions;
@@ -108,12 +109,10 @@ public partial class ManualPreparationViewModel : ObservableObject {
                 });
             _data = data;
             UpdatePositions();
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not load manual session preparation.");
             ErrorMessage = AppResources.ManualPreparationInvalid;
-        }
-        finally {
+        } finally {
             IsBusy = false;
         }
     }
@@ -188,13 +187,11 @@ public partial class ManualPreparationViewModel : ObservableObject {
             _startedSessionId = await _start.StartAsync(new(GameKey, _data.GroupId, DateTimeOffset.UtcNow,
                 Players.Select(player => new ManualStartingPlayer(player.PlayerId, player.Position, player.Color)).ToArray()), cancellationToken);
             return _startedSessionId;
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not start manual session.");
             ErrorMessage = AppResources.ManualPreparationInvalid;
             return null;
-        }
-        finally {
+        } finally {
             IsBusy = false;
         }
     }
@@ -205,11 +202,17 @@ public partial class ManualPreparationViewModel : ObservableObject {
         string date = session.StartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
         IReadOnlyList<ManualLastPlayer> players = session.Players;
         if (players.Count > 0 && players.All(player => player.Placement.HasValue)
-            && (session.CapturePlacements || players.Any(player => player.Placement > 1)))
+            && (session.ResultMode == ManualResultMode.Placements || players.Any(player => player.Placement > 1)))
             return date + " · " + string.Join(" · ", players.OrderBy(player => player.Placement).ThenBy(player => player.Name)
                 .Select(player => player.Placement + ". " + player.Name));
         if (players.Any(player => player.Placement == 1))
             return date + " · " + string.Join(" · ", players.Where(player => player.Placement == 1).Select(player => player.Name));
+        if (session.CooperativeWon is bool won) {
+            string outcome = won ? AppResources.ManualTogetherWon : AppResources.ManualTogetherLost;
+            string points = session.SharedPoints is int shared ? AppResources.ManualSharedPointsLabel + ": " + shared
+                : players.All(player => player.Points.HasValue) ? string.Join(" · ", players.Select(player => player.Name + ": " + player.Points)) : string.Empty;
+            return date + " · " + outcome + (points.Length > 0 ? " · " + points : string.Empty);
+        }
         if (players.Count > 0 && players.All(player => player.Points.HasValue))
             return date + " · " + string.Join(" · ", players.Select(player => player.Name + ": " + player.Points));
         return date;
@@ -219,5 +222,5 @@ public partial class ManualPreparationViewModel : ObservableObject {
         => session is not null
         && session.Players.Any(player => player.Placement == 1)
         && !(session.Players.All(player => player.Placement.HasValue)
-            && (session.CapturePlacements || session.Players.Any(player => player.Placement > 1)));
+            && (session.ResultMode == ManualResultMode.Placements || session.Players.Any(player => player.Placement > 1)));
 }

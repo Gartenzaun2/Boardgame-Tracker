@@ -9,6 +9,8 @@
             </controls:AppPageHeader>
             <ScrollView Grid.Row="1">
                 <VerticalStackLayout Padding="20,0" Spacing="12">
+                    <Label Text="{Binding CooperativeResultText}" IsVisible="{Binding HasCooperativeResult}" Style="{StaticResource SettingsItemLabel}" />
+                    <Label Text="{Binding SharedPointsText}" IsVisible="{Binding HasSharedPoints}" Style="{StaticResource SettingsItemLabel}" />
                     <Label Text="{Binding StartingOrderText}" IsVisible="{Binding HasStartingOrder}" LineBreakMode="WordWrap" />
                     <Label Text="{Binding ErrorMessage}" TextColor="{DynamicResource Danger}" />
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Players}">

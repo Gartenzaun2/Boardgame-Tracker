@@ -7,8 +7,22 @@ namespace BoardgameTracker.App.Resources.Localization;
 /// <summary>
 /// Provides strongly named access to localized UI strings used by the MAUI app.
 /// </summary>
-public static class AppResources
-{
+public static class AppResources {
+    public static string ManualResultModeLabel => GetString(nameof(ManualResultModeLabel));
+    public static string ManualRecordOnly => GetString(nameof(ManualRecordOnly));
+    public static string ManualCooperative => GetString(nameof(ManualCooperative));
+    public static string ManualWinner => GetString(nameof(ManualWinner));
+    public static string ManualPlacements => GetString(nameof(ManualPlacements));
+    public static string ManualPointsModeLabel => GetString(nameof(ManualPointsModeLabel));
+    public static string ManualNoPoints => GetString(nameof(ManualNoPoints));
+    public static string ManualPerPlayerPoints => GetString(nameof(ManualPerPlayerPoints));
+    public static string ManualSharedPoints => GetString(nameof(ManualSharedPoints));
+    public static string ManualPreparationSettings => GetString(nameof(ManualPreparationSettings));
+    public static string ManualWon => GetString(nameof(ManualWon));
+    public static string ManualTogetherWon => GetString(nameof(ManualTogetherWon));
+    public static string ManualTogetherLost => GetString(nameof(ManualTogetherLost));
+    public static string ManualSharedPointsLabel => GetString(nameof(ManualSharedPointsLabel));
+    public static string ManualResultModeInfo => GetString(nameof(ManualResultModeInfo));
     public static string EditorSavedHint => GetString(nameof(EditorSavedHint));
     public static string GroupEditorNavigationFailed => GetString(nameof(GroupEditorNavigationFailed));
     public static string PlayerEditorNavigationFailed => GetString(nameof(PlayerEditorNavigationFailed));

@@ -12,14 +12,12 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace BoardgameTracker.Application.Tests.Presentation;
 
-public sealed partial class EventBoundaryTests
-{
+public sealed partial class EventBoundaryTests {
     [Theory]
     [InlineData("GamesPage.xaml.cs", "OnGameTapped", "groups")]
     [InlineData("GroupListPage.xaml.cs", "OnCreateGroupClicked", "CreateGroupPage")]
     [InlineData("iOSThemeShellRenderer.cs", "IosTapAsync", "tab")]
-    public async Task RemainingNavigationBoundary_LogsOneTechnicalErrorAndAllowsRetry(string source, string action, string route)
-    {
+    public async Task RemainingNavigationBoundary_LogsOneTechnicalErrorAndAllowsRetry(string source, string action, string route) {
         if (source == "GroupListPage.xaml.cs") {
             await using SliceDatabase db = await SliceDatabase.CreateAsync();
             EditorNavigationFake navigation = new() { FailNavigation = true };
@@ -60,8 +58,7 @@ public sealed partial class EventBoundaryTests
     [InlineData("Shell creation")]
     [InlineData("startup navigation resolution")]
     [InlineData("session restoration")]
-    public async Task StartupFailure_LogsTheActualStageAndShowsErrorPage(string stage)
-    {
+    public async Task StartupFailure_LogsTheActualStageAndShowsErrorPage(string stage) {
         EventBoundaryTestHost page = Create("App.xaml.cs");
         page.StartupFailureStage = stage;
         await page.InvokeAsync("InitializeApplicationAsync");
@@ -72,8 +69,7 @@ public sealed partial class EventBoundaryTests
     }
 
     [Fact]
-    public async Task StartupResumeFailure_RetryRunsTheSameTargetAndEnablesMemoryOnlyAfterSuccess()
-    {
+    public async Task StartupResumeFailure_RetryRunsTheSameTargetAndEnablesMemoryOnlyAfterSuccess() {
         EventBoundaryTestHost page = Create("App.xaml.cs");
         page.StartupFailureStage = "session restoration";
         await page.InvokeAsync("InitializeApplicationAsync");
@@ -88,8 +84,7 @@ public sealed partial class EventBoundaryTests
     }
 
     [Fact]
-    public async Task StartedSession_NavigationRetryReusesSavedIdentityWithoutStartingAgain()
-    {
+    public async Task StartedSession_NavigationRetryReusesSavedIdentityWithoutStartingAgain() {
         EventBoundaryTestHost page = Create("ArkNovaPreparationPage.xaml.cs");
         page.Navigation.FailNavigation = true;
         await page.InvokeAsync("OnStartClicked");
@@ -102,8 +97,7 @@ public sealed partial class EventBoundaryTests
         await page.InvokeAsync("OnStartClicked");
         Assert.Equal(1, page.ViewModel.StartCalls);
         Assert.Equal(2, page.Navigation.Calls.Count);
-        Assert.All(page.Navigation.Calls, call =>
-        {
+        Assert.All(page.Navigation.Calls, call => {
             Assert.Equal("ArkNovaRunningPage", call.Route);
             Assert.Equal(page.ViewModel.GameSessionId, call.Parameters![NavigationParameters.GameSessionId]);
         });
@@ -114,8 +108,7 @@ public sealed partial class EventBoundaryTests
     [Theory]
     [InlineData("OnEndClicked")]
     [InlineData("OnDiscardClicked")]
-    public async Task RunningWrite_NavigationRetryDoesNotRepeatPersistedOperation(string action)
-    {
+    public async Task RunningWrite_NavigationRetryDoesNotRepeatPersistedOperation(string action) {
         EventBoundaryTestHost page = Create("ArkNovaRunningPage.xaml.cs");
         page.Navigation.FailNavigation = true;
         await page.InvokeAsync(action);
@@ -135,8 +128,7 @@ public sealed partial class EventBoundaryTests
     }
 
     [Fact]
-    public async Task CancelledDiscard_DoesNotWriteAndReleasesGuardForNextAttempt()
-    {
+    public async Task CancelledDiscard_DoesNotWriteAndReleasesGuardForNextAttempt() {
         EventBoundaryTestHost page = Create("ArkNovaRunningPage.xaml.cs");
         page.ConfirmDiscard = false;
         await page.InvokeAsync("OnDiscardClicked");
@@ -156,8 +148,7 @@ public sealed partial class EventBoundaryTests
     [InlineData("ArkNovaPreparationPage.xaml.cs", "OnStartClicked")]
     [InlineData("ArkNovaRunningPage.xaml.cs", "OnEndClicked")]
     [InlineData("ArkNovaRunningPage.xaml.cs", "OnDiscardClicked")]
-    public async Task HandledWriteFailure_DoesNotNavigateOrAddAnotherError(string source, string action)
-    {
+    public async Task HandledWriteFailure_DoesNotNavigateOrAddAnotherError(string source, string action) {
         EventBoundaryTestHost page = Create(source);
         page.ViewModel.WriteSucceeds = false;
         await page.InvokeAsync(action);
@@ -175,8 +166,7 @@ public sealed partial class EventBoundaryTests
     [InlineData("ArkNovaPreparationPage.xaml.cs", "OnStartClicked")]
     [InlineData("ArkNovaRunningPage.xaml.cs", "OnEndClicked")]
     [InlineData("ArkNovaRunningPage.xaml.cs", "OnDiscardClicked")]
-    public async Task ConcurrentTap_DoesNotDuplicateWriteOrNavigation(string source, string action)
-    {
+    public async Task ConcurrentTap_DoesNotDuplicateWriteOrNavigation(string source, string action) {
         EventBoundaryTestHost page = Create(source);
         TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
         page.ViewModel.WriteGate = gate.Task;
@@ -198,8 +188,7 @@ public sealed partial class EventBoundaryTests
     [InlineData("ArkNovaScoringPage.xaml.cs", "OnBackButtonPressed", "return", false)]
     [InlineData("ArkNovaScoringPage.xaml.cs", "OnBackButtonPressed", "..", true)]
     [InlineData("AndroidThemeShellRenderer.cs", "AndroidTapAsync", "tab", false)]
-    public async Task NavigationBoundary_LogsShowsErrorAndAllowsRetry(string source, string action, string route, bool historical)
-    {
+    public async Task NavigationBoundary_LogsShowsErrorAndAllowsRetry(string source, string action, string route, bool historical) {
         EventBoundaryTestHost page = Create(source);
         page.ViewModel.IsHistorical = historical;
         page.Navigation.FailNavigation = true;
@@ -222,8 +211,7 @@ public sealed partial class EventBoundaryTests
     [InlineData("ArkNovaScoringPage.xaml.cs", "OnBackButtonPressed")]
     [InlineData("AppSettingsPage.xaml.cs", "OnLicensesClicked")]
     [InlineData("AndroidThemeShellRenderer.cs", "AndroidTapAsync")]
-    public async Task ErrorDialogFailure_IsLoggedWithoutEscapingBoundary(string source, string action)
-    {
+    public async Task ErrorDialogFailure_IsLoggedWithoutEscapingBoundary(string source, string action) {
         EventBoundaryTestHost page = Create(source);
         page.Navigation.FailNavigation = true;
         page.FailErrorDialog = true;
@@ -234,8 +222,7 @@ public sealed partial class EventBoundaryTests
         Assert.Single(page.Messages);
     }
 
-    internal static EventBoundaryTestHost Create(string file, EditPlayerViewModel? playerEditor = null, EditGroupViewModel? groupEditor = null, BoardgameTracker.App.Games.ManualGames.Features.Settings.ManualGameEditorViewModel? manualEditor = null)
-    {
+    internal static EventBoundaryTestHost Create(string file, EditPlayerViewModel? playerEditor = null, EditGroupViewModel? groupEditor = null, BoardgameTracker.App.Games.ManualGames.Features.Settings.ManualGameEditorViewModel? manualEditor = null) {
         Assembly assembly = typeof(EventBoundaryTests).Assembly;
         string resource = assembly.GetManifestResourceNames().Single(name =>
             (name.EndsWith("." + file, StringComparison.Ordinal) || name.EndsWith("/" + file, StringComparison.Ordinal) || name.EndsWith("\\" + file, StringComparison.Ordinal))
@@ -244,8 +231,7 @@ public sealed partial class EventBoundaryTests
                 || name.StartsWith("PlayerFeature.", StringComparison.Ordinal)));
         using StreamReader reader = new(assembly.GetManifestResourceStream(resource)!);
         SyntaxNode root = CSharpSyntaxTree.ParseText(reader.ReadToEnd()).GetRoot();
-        string[] names = file switch
-        {
+        string[] names = file switch {
             "ArkNovaPreparationPage.xaml.cs" => ["OnStartClicked"],
             "ArkNovaRunningPage.xaml.cs" => ["OnBackClicked", "OnBackButtonPressed", "ReturnAsync", "OnEndClicked", "OnDiscardClicked", "ShowNavigationErrorAsync"],
             "ArkNovaScoringPage.xaml.cs" => ["OnBackClicked", "OnBackButtonPressed", "ReturnAsync"],
@@ -254,22 +240,20 @@ public sealed partial class EventBoundaryTests
             "App.xaml.cs" => ["InitializeApplicationAsync"],
             "EditPlayerPage.xaml.cs" => ["OnBackButtonPressed"],
             "EditGroupPage.xaml.cs" => ["OnBackButtonPressed"],
-            "ManualGameEditorPage.xaml.cs" => ["OnResultModeClicked", "OnResultModeInfoClicked"],
+            "ManualScoringSettingsPage.xaml.cs" => ["OnResultModeClicked", "OnResultModeInfoClicked"],
             _ => ["OnMyGamesClicked", "OnLicensesClicked", "ShowNavigationErrorAsync"]
         };
         IEnumerable<string> fields = root.DescendantNodes().OfType<FieldDeclarationSyntax>()
             .Where(field => field.Declaration.Type.ToString() is "bool" or "Guid?").Select(field => field.ToFullString());
         IEnumerable<string> methods = root.DescendantNodes().OfType<MethodDeclarationSyntax>()
-            .Where(method => names.Contains(method.Identifier.ValueText)).Select(method =>
-            {
+            .Where(method => names.Contains(method.Identifier.ValueText)).Select(method => {
                 // Await the original event body deterministically, without a native UI loop.
                 if (method.Modifiers.Any(SyntaxKind.AsyncKeyword) && method.ReturnType.ToString() == "void")
                     method = method.WithReturnType(SyntaxFactory.ParseTypeName("Task").WithTrailingTrivia(SyntaxFactory.Space));
                 method = method.WithModifiers(SyntaxFactory.TokenList(method.Modifiers.Where(token => !token.IsKind(SyntaxKind.OverrideKeyword))));
                 return method.ToFullString();
             });
-        if (file is "AndroidThemeShellRenderer.cs" or "iOSThemeShellRenderer.cs")
-        {
+        if (file is "AndroidThemeShellRenderer.cs" or "iOSThemeShellRenderer.cs") {
             BlockSyntax body = root.DescendantNodes().OfType<ParenthesizedLambdaExpressionSyntax>()
                 .Single(lambda => lambda.AsyncKeyword.IsKind(SyntaxKind.AsyncKeyword)).Block!;
             string method = file == "AndroidThemeShellRenderer.cs" ? "AndroidTapAsync" : "IosTapAsync";
@@ -283,6 +267,7 @@ public sealed partial class EventBoundaryTests
             using BoardgameTracker.App.Navigation;
             using BoardgameTracker.App.Resources.Localization;
             using BoardgameTracker.Core.Games.ArkNova;
+            using BoardgameTracker.Core.Games.ManualGames;
             using BoardgameTracker.Application.GameSessions;
             using BoardgameTracker.Application.Settings.Navigation;
             using BoardgameTracker.Application.Tests.Presentation;
@@ -293,11 +278,10 @@ public sealed partial class EventBoundaryTests
             using TappedEventArgs = BoardgameTracker.Application.Tests.Presentation.BoundaryTappedEventArgs;
             using IGameSessionResumeHandler = BoardgameTracker.Application.Tests.Presentation.EventBoundaryTestHost;
             using ShellNavigationQueryParameters = System.Collections.Generic.Dictionary<string, object>;
-            public sealed class Handler : EventBoundaryTestHost
-            {
+            public sealed class Handler : EventBoundaryTestHost {
             """ + (file == "EditPlayerPage.xaml.cs" ? "private new BoardgameTracker.App.Features.Players.EditPlayer.EditPlayerViewModel _viewModel => PlayerEditor!;\n" : string.Empty)
             + (file == "EditGroupPage.xaml.cs" ? "private new BoardgameTracker.App.Features.Groups.EditGroup.EditGroupViewModel _viewModel => GroupEditor!;\n" : string.Empty)
-            + (file == "ManualGameEditorPage.xaml.cs" ? "private BoardgameTracker.App.Games.ManualGames.Features.Settings.ManualGameEditorViewModel _viewModel => ManualEditor!;\n" : string.Empty)
+            + (file == "ManualScoringSettingsPage.xaml.cs" ? "private BoardgameTracker.App.Games.ManualGames.Features.Settings.ManualGameEditorViewModel _viewModel => ManualEditor!;\n" : string.Empty)
             + string.Join("\n", fields.Concat(methods)) + """
             }
             public sealed class ArkNovaRunningPage;
@@ -329,8 +313,7 @@ public sealed partial class EventBoundaryTests
 }
 
 // Only the platform/UI dependencies are doubles; the executed action bodies and guards come from embedded production source.
-public class EventBoundaryTestHost
-{
+public class EventBoundaryTestHost {
     public EditPlayerViewModel? PlayerEditor { get; set; }
     public EditGroupViewModel? GroupEditor { get; set; }
     public BoundaryElement EditorContent { get; } = new();
@@ -367,8 +350,7 @@ public class EventBoundaryTestHost
         ? Task.FromException<StartupNavigation>(StartupFailure)
         : Task.FromResult(new StartupNavigation(AppMainSection.Play, new(state.LastGameSessionId!.Value, "game", BoardgameTracker.Core.GameSessions.GameSessionStatus.Running, DateTimeOffset.UtcNow)));
     public bool CanHandle(string key) => true;
-    public Task ResumeAsync(BoundaryShell shell, OpenGameSession session)
-    {
+    public Task ResumeAsync(BoundaryShell shell, OpenGameSession session) {
         ResumeAttempts.Add(session.GameSessionId);
         return StartupFailureStage == "session restoration" ? Task.FromException(StartupFailure) : Task.CompletedTask;
     }
@@ -376,11 +358,9 @@ public class EventBoundaryTestHost
     public Exception DialogFailure { get; } = new InvalidOperationException("Dialog unavailable");
     protected BoundaryViewModel _viewModel => ViewModel;
     protected BoundaryLogger _logger => Logger;
-    public async Task InvokeAsync(string method)
-    {
+    public async Task InvokeAsync(string method) {
         MethodInfo action = GetType().GetMethod(method, BindingFlags.NonPublic | BindingFlags.Instance)!;
-        object?[]? arguments = action.GetParameters().Length switch
-        {
+        object?[]? arguments = action.GetParameters().Length switch {
             0 => null,
             1 => [StartupWindow],
             _ => [null, action.GetParameters()[1].ParameterType == typeof(BoundaryTappedEventArgs) ? new BoundaryTappedEventArgs() : EventArgs.Empty]
@@ -393,8 +373,7 @@ public class EventBoundaryTestHost
 
 public sealed class BoundaryElement { public bool IsEnabled { get; set; } = true; }
 
-public sealed class BoundaryViewModel
-{
+public sealed class BoundaryViewModel {
     public bool CanCreate => true;
     public string SelectedGameKey => "game";
     public List<BoundaryGame> Games { get; } = [new()];
@@ -426,19 +405,16 @@ public sealed class BoundaryPlayer { public int Color => 0; }
 public sealed class BoundaryGame { public string Key => "game"; public bool CanOpen => true; }
 public sealed class BoundaryTappedEventArgs : EventArgs { public object Parameter => "game"; }
 public sealed class BoundaryWindow { public object? Page { get; set; } }
-public sealed class BoundaryLogger
-{
+public sealed class BoundaryLogger {
     public List<Exception> Errors { get; } = [];
     public List<object> StartupStages { get; } = [];
     public void LogError(Exception exception, string message, params object[] args) => Errors.Add(exception);
-    public void LogCritical(Exception exception, string message, params object[] args)
-    {
+    public void LogCritical(Exception exception, string message, params object[] args) {
         Errors.Add(exception);
         StartupStages.Add(args.Single());
     }
 }
-public sealed class BoundaryShell
-{
+public sealed class BoundaryShell {
     public static BoundaryShell Current { get; set; } = null!;
     public static BoundaryShell CurrentInstance => Current;
     public EventBoundaryTestHost CurrentPage { get; set; } = null!;
@@ -452,8 +428,7 @@ public sealed class BoundaryShell
     public List<(string Route, Dictionary<string, object>? Parameters)> Calls { get; } = [];
     public Task NavigationGate { get; set; } = Task.CompletedTask;
     public TaskCompletionSource NavigationStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    public async Task GoToAsync(string route, bool animate, Dictionary<string, object>? parameters = null)
-    {
+    public async Task GoToAsync(string route, bool animate, Dictionary<string, object>? parameters = null) {
         Calls.Add((route, parameters));
         NavigationStarted.TrySetResult();
         await NavigationGate;
@@ -465,13 +440,11 @@ public sealed class BoundaryShell
     public void CaptureGameSessionCaller(bool useRoot) { }
     public void RememberGameSession(Guid id, string key) { }
 }
-public sealed class BoundaryDispatcher
-{
+public sealed class BoundaryDispatcher {
     public Task Pending { get; private set; } = Task.CompletedTask;
     public void Dispatch(Func<Task> callback) => Pending = callback();
 }
-public static class BoundaryDialogs
-{
+public static class BoundaryDialogs {
     public static Task<int> ChooseAsync(object owner, string title, IReadOnlyList<string> options, int selected) {
         EventBoundaryTestHost page = (EventBoundaryTestHost)owner;
         page.ResultChoiceCalls++;
@@ -479,8 +452,7 @@ public static class BoundaryDialogs
         return Task.FromResult(page.ResultChoice);
     }
 
-    public static Task<bool> ShowAsync(object owner, string title, string message, string accept, string? cancel = null, bool destructive = false)
-    {
+    public static Task<bool> ShowAsync(object owner, string title, string message, string accept, string? cancel = null, bool destructive = false) {
         EventBoundaryTestHost page = (EventBoundaryTestHost)owner;
         if (cancel is not null) { page.ConfirmationCalls++; return Task.FromResult(page.ConfirmDiscard); }
         page.Messages.Add(message);

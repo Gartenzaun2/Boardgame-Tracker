@@ -17,14 +17,12 @@ using BoardgameTracker.App.Resources.Localization;
 
 namespace BoardgameTracker.Application.Tests.Games.ManualGames;
 
-public sealed class ManualGameUseCaseTests
-{
+public sealed class ManualGameUseCaseTests {
     [Theory]
     [InlineData(999)]
     [InlineData(1000)]
     [InlineData(1001)]
-    public async Task BadgeInput_UsesTransferLimitAndRetainsInvalidDraft(int length)
-    {
+    public async Task BadgeInput_UsesTransferLimitAndRetainsInvalidDraft(int length) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         ManualGameEditorViewModel model = new(new(db, new TestGameEnabledStore()), new(db, new TestGameEnabledStore()), new(db, new TestGameEnabledStore()), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
         await model.LoadAsync(null, Token);
@@ -42,18 +40,16 @@ public sealed class ManualGameUseCaseTests
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private static ManualGameCommand Command(string name = "Manual", int min = 1, int max = 12) =>
-        new(null, name, " Tag ", min, max, new(true, true, true, true, true, true, PointsDirection.Lowest, true, true));
+        new(null, name, " Tag ", min, max, new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, true, ManualPointsResultMode.Lowest, true, true));
 
     [Fact]
-    public async Task CreateAndEdit_PersistFullConfigurationAndStableIdentity()
-    {
+    public async Task CreateAndEdit_PersistFullConfigurationAndStableIdentity() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         TestGameEnabledStore store = new();
         ManualGameUseCase useCase = new(db, store);
         Guid id = await useCase.SaveAsync(Command("  Manual  "), Token);
         string key;
-        await using (BoardgameTrackerDbContext verify = db.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext verify = db.CreateDbContext()) {
             Game game = await verify.Games.SingleAsync(game => game.Id == id, Token);
             key = game.Key;
             Assert.True(ManualGame.MatchesKey(key));
@@ -61,19 +57,20 @@ public sealed class ManualGameUseCaseTests
             Assert.Equal("Tag", game.BadgeText);
             ManualGame manual = await verify.ManualGames.SingleAsync(Token);
             Assert.Equal(id, manual.GameId);
-            Assert.True(manual.CapturePoints && manual.AllowNegativePoints && manual.CaptureWinner && manual.CapturePlacements);
-            Assert.True(manual.AllowTies && manual.ResultFromPoints && manual.CapturePlayerOrder && manual.CapturePlayerColors);
-            Assert.Equal(PointsDirection.Lowest, manual.PointsDirection);
+            Assert.True(manual.PointsMode == ManualPointsMode.PerPlayer && manual.AllowNegativePoints && manual.ResultMode == ManualResultMode.Placements);
+            Assert.True(manual.AllowTies && manual.PointsResultMode != ManualPointsResultMode.Manual && manual.CapturePlayerOrder && manual.CapturePlayerColors);
+            Assert.Equal(ManualPointsResultMode.Lowest, manual.PointsResultMode);
         }
         Assert.True(store.IsEnabled(key));
-        await useCase.SaveAsync(Command("Renamed", 2) with { GameId = id, Options = new() }, Token);
+        await useCase.SaveAsync(Command("Renamed", 2) with { GameId = id, Options = new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual) }, Token);
         ManualGameDetails changed = (await useCase.GetAsync(key, Token))!;
         Assert.Equal(id, changed.Id);
         Assert.Equal(key, changed.Key);
         Assert.Equal("Renamed", changed.Name);
         Assert.Equal(2, changed.MinPlayers);
         Assert.Equal(12, changed.MaxPlayers);
-        Assert.False(changed.Options.CapturePoints || changed.Options.CaptureWinner);
+        Assert.Equal(ManualResultMode.None, changed.Options.ResultMode);
+        Assert.Equal(ManualPointsMode.None, changed.Options.PointsMode);
     }
 
     [Theory]
@@ -82,8 +79,7 @@ public sealed class ManualGameUseCaseTests
     [InlineData("Name", "Tag", 0, 4)]
     [InlineData("Name", "Tag", 5, 4)]
     [InlineData("Name", "Tag", 1, 13)]
-    public async Task InvalidInput_LeavesNoPartialGame(string name, string badge, int min, int max)
-    {
+    public async Task InvalidInput_LeavesNoPartialGame(string name, string badge, int min, int max) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         await Assert.ThrowsAnyAsync<ArgumentException>(() => new ManualGameUseCase(db, new TestGameEnabledStore())
             .SaveAsync(Command(name, min, max) with { BadgeText = badge }, Token));
@@ -93,8 +89,7 @@ public sealed class ManualGameUseCaseTests
     }
 
     [Fact]
-    public async Task Names_AreUniqueAcrossHiddenManualGamesButMayMatchIntegratedGames()
-    {
+    public async Task Names_AreUniqueAcrossHiddenManualGamesButMayMatchIntegratedGames() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         TestGameEnabledStore store = new();
         ManualGameUseCase useCase = new(db, store);
@@ -116,8 +111,7 @@ public sealed class ManualGameUseCaseTests
     }
 
     [Fact]
-    public async Task DatabaseFailure_RollsBackBothGameAndConfiguration()
-    {
+    public async Task DatabaseFailure_RollsBackBothGameAndConfiguration() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         await using (BoardgameTrackerDbContext seed = db.CreateDbContext())
             await seed.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectManual BEFORE INSERT ON ManualGames BEGIN SELECT RAISE(ABORT, 'test'); END;", Token);
@@ -128,8 +122,7 @@ public sealed class ManualGameUseCaseTests
     }
 
     [Fact]
-    public async Task Limits_KeepMaximumFixedAndProtectActualAssignedMembership()
-    {
+    public async Task Limits_KeepMaximumFixedAndProtectActualAssignedMembership() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         ManualGameUseCase useCase = new(db, new TestGameEnabledStore());
         Guid id = await useCase.SaveAsync(Command(max: 4), Token);
@@ -147,8 +140,7 @@ public sealed class ManualGameUseCaseTests
     }
 
     [Fact]
-    public async Task Visibility_ReactivationAndDisabledPlayEntryUseSharedMetadata()
-    {
+    public async Task Visibility_ReactivationAndDisabledPlayEntryUseSharedMetadata() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         TestGameEnabledStore store = new();
         Guid id = await new ManualGameUseCase(db, store).SaveAsync(Command(), Token);
@@ -169,15 +161,13 @@ public sealed class ManualGameUseCaseTests
     [InlineData(GameSessionStatus.Running)]
     [InlineData(GameSessionStatus.Scoring)]
     [InlineData(GameSessionStatus.Completed)]
-    public async Task Delete_RechecksEverySessionStatusAndLeavesAllData(GameSessionStatus status)
-    {
+    public async Task Delete_RechecksEverySessionStatusAndLeavesAllData(GameSessionStatus status) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         TestGameEnabledStore store = new();
         ManualGameUseCase useCase = new(db, store);
         Guid id = await useCase.SaveAsync(Command(), Token);
         string key;
-        await using (BoardgameTrackerDbContext seed = db.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             key = (await seed.Games.SingleAsync(game => game.Id == id, Token)).Key;
             GameSession session = new(id, db.Group.Id, DateTimeOffset.UtcNow, [db.First.Id, db.Second.Id]);
             if (status != GameSessionStatus.Running)
@@ -201,8 +191,7 @@ public sealed class ManualGameUseCaseTests
     }
 
     [Fact]
-    public async Task Editor_CancelCreatesNothingAndDependentOptionsSaveNormalized()
-    {
+    public async Task Editor_CancelCreatesNothingAndDependentOptionsSaveNormalized() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         TestGameEnabledStore store = new();
         ManualGameEditorViewModel canceled = new(new(db, store), new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
@@ -214,19 +203,20 @@ public sealed class ManualGameUseCaseTests
         await editor.LoadAsync(null, Token);
         editor.GameName = "Editor";
         editor.BadgeText = "E";
-        editor.AllowNegativePoints = editor.CapturePlacements = editor.AllowTies = true;
-        editor.ResultMode = 1;
-        Assert.False(editor.CanDeriveResult);
+        editor.AllowNegativePoints = editor.AllowTies = true;
+        editor.PointsMode = ManualPointsMode.None;
+        editor.ResultMode = ManualResultMode.Cooperative;
+        Assert.False(editor.ShowPointsResult);
         Assert.True(await editor.SaveAsync(Token));
         await using BoardgameTrackerDbContext saved = db.CreateDbContext();
         ManualGame config = await saved.ManualGames.SingleAsync(Token);
-        Assert.False(config.AllowNegativePoints || config.CapturePlacements || config.AllowTies || config.ResultFromPoints);
-        Assert.Null(config.PointsDirection);
+        Assert.False(config.AllowNegativePoints || config.AllowTies);
+        Assert.Equal(ManualResultMode.Cooperative, config.ResultMode);
+        Assert.Equal(ManualPointsResultMode.Manual, config.PointsResultMode);
     }
 
     [Fact]
-    public async Task Delete_RemovesOnlyThisGamesConfigurationAssignmentsDefaultsAndPreference()
-    {
+    public async Task Delete_RemovesOnlyThisGamesConfigurationAssignmentsDefaultsAndPreference() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         TestGameEnabledStore store = new();
         ManualGameUseCase useCase = new(db, store);
@@ -234,8 +224,7 @@ public sealed class ManualGameUseCaseTests
         await new AddGroupGameUseCase(db).AddGroupGameAsync(db.Group.Id, id, Token);
         await new AddGroupGameUseCase(db).AddGroupGameAsync(db.Group.Id, db.GameId, Token);
         string key;
-        await using (BoardgameTrackerDbContext seed = db.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             key = (await seed.Games.SingleAsync(game => game.Id == id, Token)).Key;
             seed.GroupGamePlayerColors.AddRange(new(db.Group.Id, id, db.First.Id, PlayerColor.Blue),
                 new(db.Group.Id, db.GameId, db.First.Id, PlayerColor.Blue));
@@ -258,23 +247,20 @@ public sealed class ManualGameUseCaseTests
     [Theory]
     [InlineData("database")]
     [InlineData("commit")]
-    public async Task DeleteFailure_RollsBackConfigurationAssignmentsAndDefaults(string failure)
-    {
+    public async Task DeleteFailure_RollsBackConfigurationAssignmentsAndDefaults(string failure) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         FailingEnabledStore store = new();
         ManualGameUseCase useCase = new(db, store);
         Guid id = await useCase.SaveAsync(Command(), Token);
         await new AddGroupGameUseCase(db).AddGroupGameAsync(db.Group.Id, id, Token);
         string key;
-        await using (BoardgameTrackerDbContext seed = db.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             key = (await seed.Games.SingleAsync(game => game.Id == id, Token)).Key;
             seed.GroupGamePlayerColors.Add(new(db.Group.Id, id, db.First.Id, PlayerColor.Blue));
             await seed.SaveChangesAsync(Token);
             if (failure == "database")
                 await seed.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectDelete BEFORE DELETE ON Games BEGIN SELECT RAISE(ABORT, 'test'); END;", Token);
-            else
-            {
+            else {
                 // A deferred foreign key fails at the outer transaction commit, after SaveChanges succeeds.
                 await seed.Database.ExecuteSqlRawAsync("CREATE TABLE CommitGuard (GameId TEXT NOT NULL REFERENCES Games(Id) DEFERRABLE INITIALLY DEFERRED);", Token);
                 await seed.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectCommit AFTER DELETE ON Games BEGIN INSERT INTO CommitGuard(GameId) VALUES (OLD.Id); END;", Token);
@@ -293,23 +279,20 @@ public sealed class ManualGameUseCaseTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task PreferenceCleanup_RunsAfterCommitAndCannotUndoDeletion(bool cleanupFails)
-    {
+    public async Task PreferenceCleanup_RunsAfterCommitAndCannotUndoDeletion(bool cleanupFails) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         FailingEnabledStore store = new();
         ManualGameUseCase useCase = new(db, store);
         Guid id = await useCase.SaveAsync(Command(), Token);
         await new AddGroupGameUseCase(db).AddGroupGameAsync(db.Group.Id, id, Token);
         string key;
-        await using (BoardgameTrackerDbContext seed = db.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             key = (await seed.Games.SingleAsync(game => game.Id == id, Token)).Key;
             seed.GroupGamePlayerColors.Add(new(db.Group.Id, id, db.First.Id, PlayerColor.Blue));
             await seed.SaveChangesAsync(Token);
         }
         store.SetEnabled(key, false);
-        store.BeforeRemoval = () =>
-        {
+        store.BeforeRemoval = () => {
             using BoardgameTrackerDbContext committed = db.CreateDbContext();
             // Starting another transaction on the shared connection proves the delete transaction ended.
             using var probeTransaction = committed.Database.BeginTransaction();
@@ -319,14 +302,11 @@ public sealed class ManualGameUseCaseTests
             Assert.Empty(committed.GroupGamePlayerColors.Where(color => color.GameId == id));
         };
         store.FailNextRemoval = cleanupFails;
-        if (cleanupFails)
-        {
+        if (cleanupFails) {
             ManualGamePreferenceCleanupException failure = await Assert.ThrowsAsync<ManualGamePreferenceCleanupException>(() => useCase.DeleteAsync(id, Token));
             Assert.Equal(id, failure.GameId);
             Assert.IsType<IOException>(failure.InnerException);
-        }
-        else
-        {
+        } else {
             await useCase.DeleteAsync(id, Token);
         }
         Assert.Equal(1, store.RemovalAttempts);
@@ -341,8 +321,7 @@ public sealed class ManualGameUseCaseTests
     }
 
     [Fact]
-    public async Task Editor_PreferenceFailureReportsWarningAndTreatsDeletionAsSuccessful()
-    {
+    public async Task Editor_PreferenceFailureReportsWarningAndTreatsDeletionAsSuccessful() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         FailingEnabledStore store = new();
         ManualGameUseCase useCase = new(db, store);
@@ -363,22 +342,18 @@ public sealed class ManualGameUseCaseTests
         Assert.False(await verify.Games.AnyAsync(game => game.Id == id, Token));
     }
 
-    private sealed class FailingEnabledStore : IGameEnabledStore
-    {
+    private sealed class FailingEnabledStore : IGameEnabledStore {
         private readonly TestGameEnabledStore _store = new();
         public bool FailNextRemoval { get; set; }
         public int RemovalAttempts { get; private set; }
         public Action? BeforeRemoval { get; set; }
         public bool IsEnabled(string key) => _store.IsEnabled(key);
-        public void SetEnabled(string key, bool enabled)
-        {
-            if (enabled)
-            {
+        public void SetEnabled(string key, bool enabled) {
+            if (enabled) {
                 RemovalAttempts++;
                 BeforeRemoval?.Invoke();
             }
-            if (enabled && FailNextRemoval)
-            {
+            if (enabled && FailNextRemoval) {
                 FailNextRemoval = false;
                 throw new IOException("Test preference failure.");
             }

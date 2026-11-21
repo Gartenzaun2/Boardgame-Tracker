@@ -29,16 +29,12 @@ public partial class ManualGameEditorPage : ContentPage, IQueryAttributable {
     private async void OnEnabledToggled(object? sender, ToggledEventArgs e)
         => await _viewModel.SetEnabledAsync(e.Value);
 
-    private async void OnResultModeClicked(object? sender, EventArgs e) {
-        if (!_viewModel.CanEdit || !_viewModel.CanDeriveResult)
+    private async void OnScoringClicked(object? sender, EventArgs e) {
+        if (!_viewModel.CanEdit)
             return;
-
         _viewModel.IsModalDialogOpen = true;
         try {
-            int selected = await AppDialogPage.ChooseAsync(this, AppResources.ResultFromPoints,
-                _viewModel.ResultChoices, _viewModel.ResultMode);
-            if (selected >= 0)
-                _viewModel.ResultMode = selected;
+            await Navigation.PushAsync(new ManualScoringSettingsPage(_viewModel));
         } catch (Exception exception) {
             _viewModel.ReportDialogFailure(exception);
         } finally {
@@ -46,13 +42,12 @@ public partial class ManualGameEditorPage : ContentPage, IQueryAttributable {
         }
     }
 
-    private async void OnResultModeInfoClicked(object? sender, EventArgs e) {
+    private async void OnPreparationClicked(object? sender, EventArgs e) {
         if (!_viewModel.CanEdit)
             return;
-
         _viewModel.IsModalDialogOpen = true;
         try {
-            await AppDialogPage.ShowAsync(this, AppResources.ResultFromPoints, AppResources.ResultFromPointsRequirement, AppResources.Ok);
+            await Navigation.PushAsync(new ManualPreparationSettingsPage(_viewModel));
         } catch (Exception exception) {
             _viewModel.ReportDialogFailure(exception);
         } finally {

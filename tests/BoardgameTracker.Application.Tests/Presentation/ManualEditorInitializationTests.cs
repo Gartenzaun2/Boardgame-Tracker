@@ -19,7 +19,7 @@ public sealed class ManualEditorInitializationTests {
         TestGameEnabledStore store = new();
         ManualGameUseCase useCase = new(db, store);
         Guid id = await useCase.SaveAsync(new(null, "Existing", "E", 2, 4,
-            new(true, true, true, true, true, true, PointsDirection.Lowest, true, true)), Token);
+            new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, true, ManualPointsResultMode.Lowest, true, true)), Token);
         string key;
         await using (BoardgameTrackerDbContext seed = db.CreateDbContext())
             key = (await seed.Games.SingleAsync(game => game.Id == id, Token)).Key;
@@ -65,7 +65,8 @@ public sealed class ManualEditorInitializationTests {
         Assert.Equal("Existing", editor.GameName);
         Assert.Equal("2", editor.MinimumPlayers);
         Assert.Equal("4", editor.MaximumPlayers);
-        Assert.Equal(2, editor.ResultMode);
+        Assert.Equal(ManualResultMode.Placements, editor.ResultMode);
+        Assert.Equal(ManualPointsResultMode.Lowest, editor.PointsResultMode);
         Assert.True(editor.CapturePlayerOrder);
         Assert.True(editor.CapturePlayerColors);
         Assert.Contains(nameof(editor.CanEdit), changes);

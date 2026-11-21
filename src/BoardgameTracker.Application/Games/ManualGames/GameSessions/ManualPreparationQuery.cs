@@ -8,10 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Games.ManualGames.GameSessions;
 
-public sealed class ManualPreparationQuery(IDbContextFactory<BoardgameTrackerDbContext> factory)
-{
-    public async Task<ManualPreparationData> GetAsync(string gameKey, Guid groupId, CancellationToken cancellationToken = default)
-    {
+public sealed class ManualPreparationQuery(IDbContextFactory<BoardgameTrackerDbContext> factory) {
+    public async Task<ManualPreparationData> GetAsync(string gameKey, Guid groupId, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
         ManualPreparationContext context = await LoadContextAsync(db, gameKey, groupId, cancellationToken);
         var players = await (from membership in db.GroupPlayers.AsNoTracking()
@@ -28,8 +26,7 @@ public sealed class ManualPreparationQuery(IDbContextFactory<BoardgameTrackerDbC
             .Select(session => new { session.Id, session.StartedAt }).ToArrayAsync(cancellationToken);
         var last = completed.OrderByDescending(session => session.StartedAt).ThenBy(session => session.Id).FirstOrDefault();
         ManualLastSession? lastSession = null;
-        if (last is not null)
-        {
+        if (last is not null) {
             ManualLastPlayer[] results = await (from participant in db.GameSessionPlayers.AsNoTracking()
                 join player in db.Players.AsNoTracking() on participant.PlayerId equals player.Id
                 join detail in db.ManualGameSessionPlayers.AsNoTracking()
@@ -38,11 +35,8 @@ public sealed class ManualPreparationQuery(IDbContextFactory<BoardgameTrackerDbC
                 where participant.GameSessionId == last.Id
                 select new ManualLastPlayer(participant.PlayerId, player.Name, participant.Placement,
                     detail == null ? (int?)null : detail.Points)).ToArrayAsync(cancellationToken);
-            bool capturedPlacements = await db.ManualGameSessions.AsNoTracking()
-                .Where(session => session.GameSessionId == last.Id)
-                .Select(session => session.ScoringRulesSnapshot.CapturePlacements)
-                .SingleAsync(cancellationToken);
-            lastSession = new(last.StartedAt, results, capturedPlacements);
+            ManualGameSession sessionDetail = await db.ManualGameSessions.AsNoTracking().SingleAsync(session => session.GameSessionId == last.Id, cancellationToken);
+            lastSession = new(last.StartedAt, results, sessionDetail.ScoringRulesSnapshot.ResultMode, sessionDetail.CooperativeWon, sessionDetail.SharedPoints);
         }
         return new(context.Game.Id, context.Game.Key, context.Game.Name, context.Game.BadgeText, context.Group.Id,
             context.Group.Name, context.Configuration.CapturePlayerOrder, context.Configuration.CapturePlayerColors, players, lastSession);
@@ -50,8 +44,7 @@ public sealed class ManualPreparationQuery(IDbContextFactory<BoardgameTrackerDbC
 
     // Both preparation and start validate against the complete, current persisted membership.
     internal static async Task<ManualPreparationContext> LoadContextAsync(BoardgameTrackerDbContext db, string gameKey,
-        Guid groupId, CancellationToken token)
-    {
+        Guid groupId, CancellationToken token) {
         ArgumentException.ThrowIfNullOrWhiteSpace(gameKey);
         ArgumentOutOfRangeException.ThrowIfEqual(groupId, Guid.Empty);
         if (!ManualGame.MatchesKey(gameKey))
@@ -79,5 +72,5 @@ internal sealed record ManualPreparationContext(Game Game, ManualGame Configurat
 public sealed record ManualPreparationData(Guid GameId, string GameKey, string GameName, string BadgeText, Guid GroupId,
     string GroupName, bool CapturePlayerOrder, bool CapturePlayerColors, IReadOnlyList<ManualPreparationPlayer> Players, ManualLastSession? LastSession);
 public sealed record ManualPreparationPlayer(Guid PlayerId, string Name, int DefaultOrder, PlayerColor? DefaultColor);
-public sealed record ManualLastSession(DateTimeOffset StartedAt, IReadOnlyList<ManualLastPlayer> Players, bool CapturePlacements);
+public sealed record ManualLastSession(DateTimeOffset StartedAt, IReadOnlyList<ManualLastPlayer> Players, ManualResultMode ResultMode, bool? CooperativeWon = null, int? SharedPoints = null);
 public sealed record ManualLastPlayer(Guid PlayerId, string Name, int? Placement, int? Points);

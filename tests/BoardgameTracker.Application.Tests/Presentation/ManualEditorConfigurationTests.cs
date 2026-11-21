@@ -1,9 +1,7 @@
 using System.Xml.Linq;
 using BoardgameTracker.App.Games.ManualGames.Features.Settings;
 using BoardgameTracker.App.Resources.Localization;
-using BoardgameTracker.Application.Games.ManualGames;
-using BoardgameTracker.Application.Persistence;
-using Microsoft.EntityFrameworkCore;
+using BoardgameTracker.Core.Games.ManualGames;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace BoardgameTracker.Application.Tests.Presentation;
@@ -12,107 +10,82 @@ public sealed class ManualEditorConfigurationTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Theory]
-    [InlineData("AllowNegativePoints", "CapturePoints")]
-    [InlineData("CapturePlacements", "CaptureWinner")]
-    [InlineData("AllowTies", "CaptureWinner")]
-    [InlineData("ResultFromPoints", "CanDeriveResult")]
-    public void DependentOptions_KeepFixedRowsAndDisableOnlyTheirControl(string option, string prerequisite) {
-        XDocument page = AppPageHeaderTests.ReadPage("ManualGameEditorPage");
-        XElement label = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Text") == "{x:Static res:AppResources." + option + "}");
-        XElement row = label.Parent!;
-        Assert.Equal("{StaticResource SettingsRow}", (string?)row.Attribute("Style"));
-        Assert.Equal("16,0,0,0", (string?)row.Attribute("Margin"));
-        Assert.All(row.AncestorsAndSelf(), ancestor => Assert.Null(ancestor.Attribute("IsVisible")));
-        Assert.Null(row.Attribute("IsEnabled"));
-        Assert.DoesNotContain(row.Descendants(), element => element.Name.LocalName.EndsWith("Trigger", StringComparison.Ordinal));
-        XElement control = Assert.Single(row.Descendants(), element => element.Name.LocalName == (option == "ResultFromPoints" ? "Button" : "Switch"));
-        Assert.Equal("{Binding " + prerequisite + "}", (string?)control.Attribute("IsEnabled"));
-        Assert.NotNull(control.Attribute("SemanticProperties.Hint"));
-        Assert.Equal("{StaticResource SettingsItemLabel}", (string?)label.Attribute("Style"));
-        Assert.Null(label.Attribute("IsEnabled"));
-        Assert.Null(row.Attribute("HeightRequest"));
-        Assert.Null(label.Attribute("MaxLines"));
+    [InlineData(ManualResultMode.None, ManualPointsMode.None, false, false, false)]
+    [InlineData(ManualResultMode.None, ManualPointsMode.PerPlayer, true, false, false)]
+    [InlineData(ManualResultMode.Cooperative, ManualPointsMode.Shared, true, false, false)]
+    [InlineData(ManualResultMode.Cooperative, ManualPointsMode.None, false, false, false)]
+    [InlineData(ManualResultMode.Winner, ManualPointsMode.None, false, true, false)]
+    [InlineData(ManualResultMode.Winner, ManualPointsMode.PerPlayer, true, true, true)]
+    [InlineData(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, true, true)]
+    public async Task Context_UpdatesVisibleOptionsAndSharedChoice(ManualResultMode result, ManualPointsMode points, bool negative, bool ties, bool derivation) {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        TestGameEnabledStore store = new();
+        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
+        await editor.LoadAsync(null, Token);
+        Assert.Equal(ManualResultMode.Placements, editor.ResultMode);
+        Assert.Equal(ManualPointsMode.PerPlayer, editor.PointsMode);
+        Assert.True(editor.AllowNegativePoints && editor.AllowTies);
+        Assert.Equal(ManualPointsResultMode.Highest, editor.PointsResultMode);
+        List<string?> changes = [];
+        editor.PropertyChanged += (_, args) => changes.Add(args.PropertyName);
+        editor.ResultMode = result;
+        editor.PointsMode = points;
+        Assert.Equal(negative, editor.ShowNegativePoints);
+        Assert.Equal(ties, editor.ShowTies);
+        Assert.Equal(derivation, editor.ShowPointsResult);
+        Assert.Equal(result == ManualResultMode.Cooperative ? 3 : 2, editor.PointsChoices.Count);
+        Assert.True(editor.AllowNegativePoints && editor.AllowTies);
+        Assert.Equal(ManualPointsResultMode.Highest, editor.PointsResultMode);
+        editor.ResultMode = ManualResultMode.Cooperative;
+        editor.PointsMode = ManualPointsMode.Shared;
+        changes.Clear();
+        editor.ResultMode = ManualResultMode.Winner;
+        Assert.Equal(ManualPointsMode.PerPlayer, editor.PointsMode);
+        Assert.Contains(nameof(editor.PointsChoices), changes);
+        Assert.Contains(nameof(editor.PointsModeText), changes);
+        Assert.Contains(nameof(editor.ShowPointsResult), changes);
     }
 
     [Fact]
-    public void ConfigurationOrderAndAccessibleInfo_RemainIndependentOfPrerequisites() {
-        XDocument page = AppPageHeaderTests.ReadPage("ManualGameEditorPage");
-        string[] options = ["CapturePoints", "AllowNegativePoints", "CaptureWinner", "CapturePlacements", "AllowTies", "ResultFromPoints", "CapturePlayerOrder", "CapturePlayerColors"];
-        string[] expected = options.Select(option => "{x:Static res:AppResources." + option + "}").ToArray();
-        XElement[] labels = page.Descendants().Where(element => element.Name.LocalName == "Label" && expected.Contains((string?)element.Attribute("Text"))).ToArray();
-        Assert.Equal(expected, labels.Select(label => (string?)label.Attribute("Text")));
-        foreach (XElement label in labels.TakeLast(2)) {
-            Assert.Null(label.Parent!.Attribute("Margin"));
-            Assert.Null(label.Parent.Attribute("IsVisible"));
-            Assert.Null(label.Parent.Attribute("IsEnabled"));
+    public void Settings_UseThreeLookupsAndHideDependentRows() {
+        XDocument page = AppPageHeaderTests.ReadPage("ManualScoringSettingsPage");
+        Assert.Equal(3, page.Descendants().Count(element => element.Name.LocalName == "Button"));
+        foreach ((string label, string visibility) in new[] { ("AllowNegativePoints", "ShowNegativePoints"), ("AllowTies", "ShowTies"), ("ResultFromPoints", "ShowPointsResult") }) {
+            XElement item = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Text") == "{x:Static res:AppResources." + label + "}");
+            XElement row = item.Ancestors().First(element => element.Name.LocalName == "Grid");
+            Assert.Equal("{Binding " + visibility + "}", (string?)row.Attribute("IsVisible"));
+            Assert.Equal("{StaticResource SettingsRow}", (string?)row.Attribute("Style"));
+            Assert.Null(row.Attribute("IsEnabled"));
         }
         XElement info = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Clicked") == "OnResultModeInfoClicked");
         Assert.Equal("{StaticResource IconButton}", (string?)info.Attribute("Style"));
+        Assert.Equal("FlexLayout", info.Parent!.Name.LocalName);
+        Assert.Equal("{x:Static res:AppResources.ManualResultModeLabel}", (string?)info.PreviousNode!.Parent!.Elements().First().Attribute("Text"));
         Assert.NotNull(info.Attribute("SemanticProperties.Description"));
-        Assert.All(info.AncestorsAndSelf(), element => Assert.DoesNotContain("CanDeriveResult", (string?)element.Attribute("IsEnabled") ?? string.Empty));
-        Assert.All(page.Descendants().Where(element => element.Name.LocalName == "Border"), element => Assert.Equal("{StaticResource SettingsLookupFrame}", (string?)element.Attribute("Style")));
+        XDocument preparation = AppPageHeaderTests.ReadPage("ManualPreparationSettingsPage");
+        Assert.Equal(2, preparation.Descendants().Count(element => element.Name.LocalName == "Switch"));
+        Assert.DoesNotContain(page.Descendants(), element => (string?)element.Attribute("IsToggled") is "{Binding CapturePlayerOrder}" or "{Binding CapturePlayerColors}");
     }
 
-    [Theory]
-    [InlineData(false, false, false)]
-    [InlineData(false, true, false)]
-    [InlineData(false, false, true)]
-    [InlineData(false, true, true)]
-    [InlineData(true, false, false)]
-    [InlineData(true, true, false)]
-    [InlineData(true, false, true)]
-    [InlineData(true, true, true)]
-    public async Task Prerequisites_PreserveDraftValuesAndGuardTheRealLookupHandler(bool editing, bool points, bool winner) {
+    [Fact]
+    public async Task ResultInfo_ExplainsAllModesIndependentlyAndPreservesDraft() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         TestGameEnabledStore store = new();
-        ManualGameUseCase useCase = new(db, store);
-        string? key = null;
-        if (editing) {
-            Guid id = await useCase.SaveAsync(new(null, "Existing", "E", 1, 4, new(false, false, false, false, false, false, null, false, false)), Token);
-            await using BoardgameTrackerDbContext seed = db.CreateDbContext();
-            key = (await seed.Games.SingleAsync(game => game.Id == id, Token)).Key;
+        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
+        await editor.LoadAsync(null, Token);
+        EventBoundaryTestHost page = EventBoundaryTests.Create("ManualScoringSettingsPage.xaml.cs", manualEditor: editor);
+        foreach (ManualResultMode mode in Enum.GetValues<ManualResultMode>()) {
+            editor.ResultMode = mode;
+            await page.InvokeAsync("OnResultModeInfoClicked");
+            Assert.Equal(AppResources.ManualResultModeInfo, page.Messages.Last());
+            Assert.False(editor.IsModalDialogOpen);
+            Assert.Equal(mode, editor.ResultMode);
         }
-        ManualGameEditorViewModel editor = new(useCase, new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
-        await editor.LoadAsync(key, Token);
-        Assert.True(editor.CanEdit);
-        editor.CapturePoints = true;
-        editor.CaptureWinner = true;
-        editor.AllowNegativePoints = true;
-        editor.CapturePlacements = true;
-        editor.AllowTies = true;
-        editor.ResultMode = 2;
-        List<string?> changes = [];
-        editor.PropertyChanged += (_, args) => changes.Add(args.PropertyName);
-        editor.CapturePoints = points;
-        editor.CaptureWinner = winner;
-        Assert.Equal(points && winner, editor.CanDeriveResult);
-        Assert.True(editor.AllowNegativePoints);
-        Assert.True(editor.CapturePlacements);
-        Assert.True(editor.AllowTies);
-        Assert.Equal(2, editor.ResultMode);
-        if (!points || !winner)
-            Assert.Contains(nameof(editor.CanDeriveResult), changes);
-
-        EventBoundaryTestHost page = EventBoundaryTests.Create("ManualGameEditorPage.xaml.cs", manualEditor: editor);
+        foreach (string label in editor.ResultChoices)
+            Assert.Contains(label, AppResources.ManualResultModeInfo);
         await page.InvokeAsync("OnResultModeClicked");
-        Assert.Equal(points && winner ? 1 : 0, page.ResultChoiceCalls);
-        Assert.Equal(points && winner ? 1 : 2, editor.ResultMode);
-        Assert.False(editor.IsModalDialogOpen);
-        if (points && winner)
-            Assert.True(page.ResultChoiceWasModal);
-
-        editor.CapturePoints = false;
-        editor.CaptureWinner = false;
-        await page.InvokeAsync("OnResultModeInfoClicked");
-        Assert.Equal(AppResources.ResultFromPointsRequirement, Assert.Single(page.Messages));
-        Assert.False(editor.IsModalDialogOpen);
-        editor.CapturePoints = true;
-        editor.CaptureWinner = true;
-        Assert.True(editor.CanDeriveResult);
-        Assert.True(editor.AllowNegativePoints && editor.CapturePlacements && editor.AllowTies);
-        await page.InvokeAsync("OnResultModeClicked");
-        Assert.Equal(points && winner ? 2 : 1, page.ResultChoiceCalls);
-        Assert.Equal(1, editor.ResultMode);
+        Assert.Equal(ManualResultMode.Cooperative, editor.ResultMode);
         Assert.True(page.ResultChoiceWasModal);
+        Assert.False(editor.IsModalDialogOpen);
     }
 }

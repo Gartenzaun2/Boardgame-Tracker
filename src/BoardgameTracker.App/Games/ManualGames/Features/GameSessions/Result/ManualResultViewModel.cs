@@ -29,6 +29,16 @@ public partial class ManualResultViewModel : ObservableObject {
 
     [ObservableProperty]
     public partial bool CanCorrect { get; private set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCooperativeResult))]
+    public partial string CooperativeResultText { get; private set; } = string.Empty;
+    public bool HasCooperativeResult => !string.IsNullOrEmpty(CooperativeResultText);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSharedPoints))]
+    public partial string SharedPointsText { get; private set; } = string.Empty;
+    public bool HasSharedPoints => !string.IsNullOrEmpty(SharedPointsText);
+
     public ObservableCollection<ManualResultPlayerViewModel> Players { get; } = [];
     [ObservableProperty]
     public partial string GameName { get; private set; } = string.Empty;
@@ -70,14 +80,14 @@ public partial class ManualResultViewModel : ObservableObject {
             StartingOrderText = data.Session.Players.All(player => player.Order.HasValue)
                 ? string.Format(AppResources.StartingOrderFormat, string.Join(" → ", data.Session.Players.OrderBy(player => player.Order).Select(player => player.Name))) : string.Empty;
             OnPropertyChanged(nameof(HasStartingOrder));
-            bool hasFullPlacements = data.Values.All(player => player.Placement.HasValue)
-                && (data.Session.ScoringRules.CapturePlacements || data.Values.Any(player => player.Placement > 1));
+            CooperativeResultText = data.CooperativeWon is bool won ? won ? AppResources.ManualTogetherWon : AppResources.ManualTogetherLost : string.Empty;
+            SharedPointsText = data.SharedPoints is int points ? AppResources.ManualSharedPointsLabel + ": " + points : string.Empty;
+            bool hasFullPlacements = data.Session.ScoringRules.ResultMode == ManualResultMode.Placements;
             try {
-                ManualHistoricalResult form = ManualHistoricalResult.FromValues(data.Values, data.Session.ScoringRules);
+                ManualHistoricalResult form = ManualHistoricalResult.FromValues(data.Values, data.Session.ScoringRules, data.CooperativeWon, data.SharedPoints);
                 CanCorrect = form.CanCorrect;
                 hasFullPlacements = form.Placements == ManualHistoricalPlacements.Full;
-            }
-            catch (ArgumentException exception) {
+            } catch (ArgumentException exception) {
                 _logger.LogWarning(exception, "Historical ManualGames result cannot be corrected because its recorded form is incomplete.");
             }
             Players.Clear();
@@ -86,12 +96,10 @@ public partial class ManualResultViewModel : ObservableObject {
                 ManualRunningPlayer player = data.Session.Players.Single(player => player.PlayerId == value.PlayerId);
                 Players.Add(new(player.PlayerId, player.Name) { Color = player.Color, Points = value.Points, Placement = value.Placement, FullPlacements = hasFullPlacements });
             }
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not load manual result.");
             ErrorMessage = AppResources.ScoringLoadFailed;
-        }
-        finally {
+        } finally {
             IsBusy = false;
         }
     }

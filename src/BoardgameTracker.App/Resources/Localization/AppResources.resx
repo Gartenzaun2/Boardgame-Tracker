@@ -987,4 +987,25 @@ Lokale Stammdaten bleiben bei Zuordnungen erhalten.</value>
   <data name="TransferResolveGame" xml:space="preserve"><value>Manuelles Spiel „{0}“ zuordnen</value></data>
   <data name="TransferGameCreated" xml:space="preserve"><value>Neues Spiel: {0} → {1}</value></data>
   <data name="TransferGameMatched" xml:space="preserve"><value>Spiel zugeordnet: {0} → {1}</value></data>
+  <data name="ManualResultModeLabel" xml:space="preserve"><value>Ergebnisart</value></data>
+  <data name="ManualRecordOnly" xml:space="preserve"><value>Nur erfassen</value></data>
+  <data name="ManualCooperative" xml:space="preserve"><value>Kooperativ</value></data>
+  <data name="ManualWinner" xml:space="preserve"><value>Sieger</value></data>
+  <data name="ManualPlacements" xml:space="preserve"><value>Platzierungen</value></data>
+  <data name="ManualPointsModeLabel" xml:space="preserve"><value>Punkte</value></data>
+  <data name="ManualNoPoints" xml:space="preserve"><value>Keine</value></data>
+  <data name="ManualPerPlayerPoints" xml:space="preserve"><value>Pro Spieler</value></data>
+  <data name="ManualSharedPoints" xml:space="preserve"><value>Gemeinsam</value></data>
+  <data name="ManualPreparationSettings" xml:space="preserve"><value>Partievorbereitung</value></data>
+  <data name="ManualWon" xml:space="preserve"><value>Gewonnen</value></data>
+  <data name="ManualTogetherWon" xml:space="preserve"><value>Gemeinsam gewonnen</value></data>
+  <data name="ManualTogetherLost" xml:space="preserve"><value>Gemeinsam verloren</value></data>
+  <data name="ManualSharedPointsLabel" xml:space="preserve"><value>Gemeinsame Punkte</value></data>
+  <data name="ManualResultModeInfo" xml:space="preserve"><value>Nur erfassen: Die Partie ohne Sieger oder Plätze dokumentieren.
+
+Kooperativ: Gemeinsam gewonnen oder verloren.
+
+Sieger: Einen oder mehrere Sieger erfassen.
+
+Platzierungen: Allen Teilnehmern einen Platz zuweisen.</value></data>
 </root>

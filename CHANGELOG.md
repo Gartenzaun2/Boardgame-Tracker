@@ -39,6 +39,14 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.24.0.0 – 2026-11-21
+
+- Manuelle Spiele konfigurieren Ergebnisart und Punkteart über Enums; neue Spiele starten mit Platzierungen, individuellen Punkten, erlaubten negativen Punkten/Gleichständen und höchster Punktzahl als Siegerkriterium.
+- Getrennte Einstellungsseiten für Wertung und Partievorbereitung; kontextabhängige Optionen und Informationen zu allen Ergebnisarten.
+- Kooperative Partien erfassen gemeinsam gewonnen/verloren, wahlweise ohne Punkte, mit gemeinsamen oder individuellen Punkten. Ergebnis, letzte Partie und historische Korrektur erhalten diese Form ohne individuelle Siegerplätze.
+- Unveränderliche Partieregeln und historische Ergebnisarten bleiben unabhängig von späteren Konfigurationsänderungen erhalten. ManualGames-Transferschema v1 verwendet direkt den neuen Vertrag; alte ManualGames-Payloads werden abgelehnt. Allgemeines Format v1 und Arche-Nova-Transfer bleiben unverändert.
+- Inkompatible Änderung des lokalen ManualGames-Datenbankschemas; EnsureCreated aktualisiert bestehende Datenbanken nicht. Ein bewusster Neuaufbau kann lokale Daten aller Spiele verlieren und benötigt vorherige Zustimmung. Keine vorhandenen Datenbanken wurden zurückgesetzt.
+
 ## 0.23.2.0 – 2026-11-17
 
 - Die auf dem iPhone geprüfte iOS-CgBI-Korrektur aus 0.22.9.0 in den aktuellen Projektstand integriert; gezielte PNG-Optimierungsausnahme und Bundle-Hash-Prüfung erhalten.

@@ -48,6 +48,25 @@ public partial class ManualScoringPage : ContentPage, IQueryAttributable {
 
     private static partial void ConfigurePointsKeyboard(Entry entry, bool allowNegativePoints);
 
+    private void OnSharedPointsEntryReady(object? sender, EventArgs e) {
+        if (sender is Entry entry)
+            ConfigurePointsKeyboard(entry, _viewModel.AllowNegativePoints);
+    }
+
+    private async void OnSharedPointsTextChanged(object? sender, TextChangedEventArgs e) {
+        if (!_viewModel.IsBusy) {
+            _viewModel.SharedPointsText = e.NewTextValue;
+            await _viewModel.PointsChangedAsync();
+        }
+    }
+
+    private async void OnCooperativeWonChanged(object? sender, ToggledEventArgs e) {
+        if (!_viewModel.IsBusy) {
+            _viewModel.CooperativeWon = e.Value;
+            await _viewModel.PointsChangedAsync();
+        }
+    }
+
     private async void OnPointsTextChanged(object? sender, TextChangedEventArgs e) {
         if (!_viewModel.IsBusy && sender is Entry { BindingContext: ManualScoringPlayerViewModel player }) {
             player.PointsText = e.NewTextValue;
@@ -74,12 +93,10 @@ public partial class ManualScoringPage : ContentPage, IQueryAttributable {
                 await _navigation.ReturnFromCorrectionAsync();
             else
                 await _navigation.ContinueAsync(_id);
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not navigate after manual scoring.");
             await AppDialogPage.ShowAsync(this, AppResources.Scoring, AppResources.ScoringLoadFailed, AppResources.Ok);
-        }
-        finally {
+        } finally {
             _navigating = false;
         }
     }
@@ -96,21 +113,17 @@ public partial class ManualScoringPage : ContentPage, IQueryAttributable {
             if (_correction) {
                 _viewModel.CancelCorrection();
                 await _navigation.ReturnFromCorrectionAsync();
-            }
-            else if (!_points && _viewModel.HasPointsStep) {
+            } else if (!_points && _viewModel.HasPointsStep) {
                 var stack = Navigation.NavigationStack;
                 if (stack.Count > 1 && stack[^2] is ManualScoringPage previous && previous._points)
                     await Shell.Current.GoToAsync("..", false);
                 else {
-                    await Shell.Current.GoToAsync(ManualGameSessionNavigationHandler.PointsRoute, false, new ShellNavigationQueryParameters
-                        { [NavigationParameters.GameSessionId] = _id, [ManualGameSessionNavigationHandler.PointsStepParameter] = true });
+                    await Shell.Current.GoToAsync(ManualGameSessionNavigationHandler.PointsRoute, false, new ShellNavigationQueryParameters { [NavigationParameters.GameSessionId] = _id, [ManualGameSessionNavigationHandler.PointsStepParameter] = true });
                     Navigation.RemovePage(this);
                 }
-            }
-            else
+            } else
                 await ((AppShell)Shell.Current).ReturnToGameSessionCallerAsync();
-        }
-        finally {
+        } finally {
             _navigating = false;
         }
     }
@@ -131,8 +144,7 @@ public partial class ManualScoringPage : ContentPage, IQueryAttributable {
             try {
                 _viewModel.CancelCorrection();
                 await _navigation.ReturnFromCorrectionAsync();
-            }
-            finally {
+            } finally {
                 _navigating = false;
             }
             return;
@@ -141,8 +153,7 @@ public partial class ManualScoringPage : ContentPage, IQueryAttributable {
         _viewModel.IsConfirming = true;
         try {
             confirmed = await AppDialogPage.ShowAsync(this, AppResources.DiscardScoringTitle, AppResources.DiscardScoringMessage, AppResources.Discard, AppResources.Cancel, destructive: true);
-        }
-        finally {
+        } finally {
             _viewModel.IsConfirming = false;
         }
         if (!confirmed)
@@ -151,12 +162,10 @@ public partial class ManualScoringPage : ContentPage, IQueryAttributable {
         try {
             if (await _viewModel.DiscardAsync(confirmed))
                 await ((AppShell)Shell.Current).ReturnToGameSessionCallerAsync();
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not discard manual scoring.");
             await AppDialogPage.ShowAsync(this, AppResources.DiscardScoringTitle, AppResources.DiscardScoringFailed, AppResources.Ok);
-        }
-        finally {
+        } finally {
             _navigating = false;
         }
     }

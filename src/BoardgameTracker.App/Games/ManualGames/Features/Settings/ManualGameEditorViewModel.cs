@@ -79,27 +79,31 @@ public partial class ManualGameEditorViewModel : ObservableObject {
     public partial string MaximumPlayers { get; set; } = "4";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanDeriveResult))]
-    public partial bool CapturePoints { get; set; }
+    [NotifyPropertyChangedFor(nameof(ResultModeText), nameof(PointsChoices), nameof(ShowTies), nameof(ShowPointsResult))]
+    public partial ManualResultMode ResultMode { get; set; } = ManualResultMode.Placements;
 
     [ObservableProperty]
-    public partial bool AllowNegativePoints { get; set; }
+    [NotifyPropertyChangedFor(nameof(PointsModeText), nameof(ShowNegativePoints), nameof(ShowPointsResult))]
+    public partial ManualPointsMode PointsMode { get; set; } = ManualPointsMode.PerPlayer;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanDeriveResult))]
-    public partial bool CaptureWinner { get; set; }
+    public partial bool AllowNegativePoints { get; set; } = true;
 
     [ObservableProperty]
-    public partial bool CapturePlacements { get; set; }
+    public partial bool AllowTies { get; set; } = true;
 
     [ObservableProperty]
-    public partial bool AllowTies { get; set; }
+    [NotifyPropertyChangedFor(nameof(PointsResultModeText))]
+    public partial ManualPointsResultMode PointsResultMode { get; set; } = ManualPointsResultMode.Highest;
 
-    public bool CanDeriveResult => CapturePoints && CaptureWinner;
+    public bool ShowNegativePoints => PointsMode != ManualPointsMode.None;
+    public bool ShowTies => ResultMode is ManualResultMode.Winner or ManualResultMode.Placements;
+    public bool ShowPointsResult => ShowTies && PointsMode == ManualPointsMode.PerPlayer;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ResultModeText))]
-    public partial int ResultMode { get; set; }
+    partial void OnResultModeChanged(ManualResultMode value) {
+        if (value != ManualResultMode.Cooperative && PointsMode == ManualPointsMode.Shared)
+            PointsMode = ManualPointsMode.PerPlayer;
+    }
 
     [ObservableProperty]
     public partial bool CapturePlayerOrder { get; set; }
@@ -125,8 +129,14 @@ public partial class ManualGameEditorViewModel : ObservableObject {
     public string Title => IsEditing ? AppResources.Settings : AppResources.CreateManualGame;
     public string HeaderBadge => IsEditing ? BadgeText : string.Empty;
     public string SaveText => IsSaveCompleted ? AppResources.Done : AppResources.Save;
-    public string ResultModeText => ResultChoices[Math.Clamp(ResultMode, 0, 2)];
-    public IReadOnlyList<string> ResultChoices => [AppResources.ManualResult, AppResources.HighestPointsWin, AppResources.LowestPointsWin];
+    public string ResultModeText => ResultChoices[(int)ResultMode];
+    public string PointsModeText => PointsChoices[(int)PointsMode];
+    public string PointsResultModeText => PointsResultChoices[(int)PointsResultMode];
+    public IReadOnlyList<string> ResultChoices => [AppResources.ManualRecordOnly, AppResources.ManualCooperative, AppResources.ManualWinner, AppResources.ManualPlacements];
+    public IReadOnlyList<string> PointsChoices => ResultMode == ManualResultMode.Cooperative
+        ? [AppResources.ManualNoPoints, AppResources.ManualPerPlayerPoints, AppResources.ManualSharedPoints]
+        : [AppResources.ManualNoPoints, AppResources.ManualPerPlayerPoints];
+    public IReadOnlyList<string> PointsResultChoices => [AppResources.ManualResult, AppResources.HighestPointsWin, AppResources.LowestPointsWin];
 
     #endregion
 
@@ -154,18 +164,13 @@ public partial class ManualGameEditorViewModel : ObservableObject {
             MinimumPlayers = details.MinPlayers.ToString();
             MaximumPlayers = details.MaxPlayers.ToString();
 
-            CapturePoints = details.Options.CapturePoints;
+            ResultMode = details.Options.ResultMode;
+            PointsMode = details.Options.PointsMode;
             AllowNegativePoints = details.Options.AllowNegativePoints;
-            CaptureWinner = details.Options.CaptureWinner;
-            CapturePlacements = details.Options.CapturePlacements;
             AllowTies = details.Options.AllowTies;
+            PointsResultMode = details.Options.PointsResultMode;
             CapturePlayerOrder = details.Options.CapturePlayerOrder;
             CapturePlayerColors = details.Options.CapturePlayerColors;
-
-            if (!details.Options.ResultFromPoints)
-                ResultMode = 0;
-            else
-                ResultMode = details.Options.PointsDirection == PointsDirection.Highest ? 1 : 2;
 
             HasSessions = details.HasSessions;
 
@@ -206,13 +211,8 @@ public partial class ManualGameEditorViewModel : ObservableObject {
                     return false;
                 }
 
-                PointsDirection? pointsDirection = ResultMode switch {
-                    1 => PointsDirection.Highest,
-                    2 => PointsDirection.Lowest,
-                    _ => null
-                };
-                ManualGameOptions options = new(CapturePoints, AllowNegativePoints, CaptureWinner, CapturePlacements, AllowTies,
-                    ResultMode != 0, pointsDirection, CapturePlayerOrder, CapturePlayerColors);
+                ManualGameOptions options = new(ResultMode, PointsMode, AllowNegativePoints, AllowTies,
+                    PointsResultMode, CapturePlayerOrder, CapturePlayerColors);
                 _gameId = await _manualGameUseCase.SaveAsync(new(_gameId, GameName, BadgeText, min, max, options), cancellationToken);
                 IsSaveCompleted = true;
             }

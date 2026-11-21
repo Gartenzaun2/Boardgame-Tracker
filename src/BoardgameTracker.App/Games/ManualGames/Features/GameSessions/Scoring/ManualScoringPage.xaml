@@ -5,7 +5,16 @@
             <controls:AppPageHeader Title="{Binding Title}" BadgeText="{Binding BadgeText}" GameName="{Binding GameName}" Subtitle="{Binding GroupName}" Variant="Subpage" BackClicked="OnBackClicked" />
             <ScrollView Grid.Row="1">
                 <VerticalStackLayout Padding="20,0" Spacing="8" IsEnabled="{Binding CanEdit}">
-                    <VerticalStackLayout IsVisible="{Binding IsPointsPage}" BindableLayout.ItemsSource="{Binding Players}">
+                    <!-- Cooperative outcome and optional shared points belong to this one scoring step. -->
+                    <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}" IsVisible="{Binding IsCooperative}">
+                        <Label Text="{x:Static res:AppResources.ManualWon}" Style="{StaticResource SettingsItemLabel}" />
+                        <Switch Grid.Column="1" IsToggled="{Binding CooperativeWon}" Toggled="OnCooperativeWonChanged" SemanticProperties.Description="{x:Static res:AppResources.ManualWon}" />
+                    </Grid>
+                    <VerticalStackLayout IsVisible="{Binding ShowSharedPoints}">
+                        <Label Text="{x:Static res:AppResources.ManualSharedPointsLabel}" Style="{StaticResource SettingsItemLabel}" />
+                        <Entry Text="{Binding SharedPointsText}" Keyboard="Numeric" Loaded="OnSharedPointsEntryReady" HandlerChanged="OnSharedPointsEntryReady" TextChanged="OnSharedPointsTextChanged" SemanticProperties.Description="{x:Static res:AppResources.ManualSharedPointsLabel}" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout IsVisible="{Binding ShowPlayerPoints}" BindableLayout.ItemsSource="{Binding Players}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="local:ManualScoringPlayerViewModel">
                                 <Border Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,10">

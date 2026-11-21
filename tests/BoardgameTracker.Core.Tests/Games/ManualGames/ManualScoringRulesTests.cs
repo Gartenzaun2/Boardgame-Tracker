@@ -3,12 +3,39 @@ using BoardgameTracker.Core.Games.ManualGames;
 
 namespace BoardgameTracker.Core.Tests.Games.ManualGames;
 
-public sealed class ManualScoringRulesTests
-{
+public sealed class ManualScoringRulesTests {
+    public static IEnumerable<object[]> CooperativeCases() {
+        foreach (ManualPointsMode mode in Enum.GetValues<ManualPointsMode>())
+            foreach (bool won in new[] { false, true })
+                foreach (int points in new[] { int.MinValue, -1, 0, 1, int.MaxValue })
+                    yield return [mode, won, points];
+    }
+
+    [Theory]
+    [MemberData(nameof(CooperativeCases))]
+    public void Cooperative_RequiresExactPointsFormWithoutIndividualWinners(ManualPointsMode mode, bool won, int points) {
+        ScoringRulesSnapshot rules = Rules(new(ManualResultMode.Cooperative, mode));
+        ManualScoreInput[] values = Values(mode == ManualPointsMode.PerPlayer ? [points, 0] : [null, null], [null, null]);
+        int? shared = mode == ManualPointsMode.Shared ? points : null;
+        Assert.Equal(ManualDecisionKind.None, ManualScoringRules.GetDecision(rules, values).Kind);
+        Assert.All(ManualScoringRules.ResolveFinal(rules, values, won, shared).Values, Assert.Null);
+        Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(rules, values, null, shared));
+        Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(rules, [values[0] with { Placement = 1 }, values[1]], won, shared));
+        if (mode == ManualPointsMode.Shared)
+            Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(rules, values, won));
+        if (mode == ManualPointsMode.PerPlayer)
+            Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(rules, [values[0] with { Points = null }, values[1]], won));
+        if (mode != ManualPointsMode.PerPlayer)
+            Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(rules, [values[0] with { Points = 0 }, values[1]], won, shared));
+        if (mode != ManualPointsMode.Shared)
+            Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(rules, values, won, 0));
+        if (mode != ManualPointsMode.None && points < 0)
+            Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(rules with { AllowNegativePoints = false }, values, won, shared));
+    }
+
     [Fact]
-    public void AutomaticTopBlock_PreservesHistoricalFirstPlaceInvariantWhileAllowingGaps()
-    {
-        ScoringRulesSnapshot rules = Rules(new(true, false, true, true, true, true, PointsDirection.Highest));
+    public void AutomaticTopBlock_PreservesHistoricalFirstPlaceInvariantWhileAllowingGaps() {
+        ScoringRulesSnapshot rules = Rules(new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, false, true, ManualPointsResultMode.Highest, false, false));
         ManualScoreInput[] values = Values([100, 100, 100, 60], [1, 3, 3, null]);
         var result = ManualScoringRules.ResolveFinal(rules, values);
         Assert.Equal(new int?[] { 1, 3, 3, 4 }, values.Select(player => result[player.PlayerId]));
@@ -20,18 +47,16 @@ public sealed class ManualScoringRulesTests
     [InlineData(2, 2)]
     [InlineData(2, 3)]
     [InlineData(3, 3)]
-    public void AutomaticPlacements_AllowSharedRanksAndGapsInsidePointBlock(int second, int third)
-    {
-        ScoringRulesSnapshot rules = Rules(new(true, false, true, true, true, true, PointsDirection.Highest));
+    public void AutomaticPlacements_AllowSharedRanksAndGapsInsidePointBlock(int second, int third) {
+        ScoringRulesSnapshot rules = Rules(new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, false, true, ManualPointsResultMode.Highest, false, false));
         ManualScoreInput[] values = Values([100, 80, 80, 60], [null, second, third, null]);
         var result = ManualScoringRules.ResolveFinal(rules, values);
         Assert.Equal(new int?[] { 1, second, third, 4 }, values.Select(player => result[player.PlayerId]));
     }
 
     [Fact]
-    public void AutomaticPlacements_KeepIndependentBlocksAndRejectInvalidDecisions()
-    {
-        ScoringRulesSnapshot rules = Rules(new(true, false, true, true, true, true, PointsDirection.Highest));
+    public void AutomaticPlacements_KeepIndependentBlocksAndRejectInvalidDecisions() {
+        ScoringRulesSnapshot rules = Rules(new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, false, true, ManualPointsResultMode.Highest, false, false));
         ManualScoreInput[] values = Values([100, 80, 80, 60, 60, 20], [null, 3, 3, 5, 5, null]);
         var result = ManualScoringRules.ResolveFinal(rules, values);
         Assert.Equal(new int?[] { 1, 3, 3, 5, 5, 6 }, values.Select(player => result[player.PlayerId]));
@@ -44,26 +69,23 @@ public sealed class ManualScoringRulesTests
         new ManualGame(new Game(ManualGame.CreateKey(), "Game", "G", 1, 12), options)).ScoringRulesSnapshot;
     private static ManualScoreInput[] Values(int?[] points, int?[] ranks) => points.Select((value, index) => new ManualScoreInput(Guid.NewGuid(), value, ranks[index])).ToArray();
 
-    public static IEnumerable<object[]> Combinations()
-    {
-        yield return [new ManualGameOptions(), new int?[] { null, null }, new int?[] { null, null }, new int?[] { null, null }];
-        yield return [new ManualGameOptions(true, true), new int?[] { 0, -2 }, new int?[] { null, null }, new int?[] { null, null }];
-        yield return [new ManualGameOptions(CaptureWinner: true), new int?[] { null, null }, new int?[] { null, 1 }, new int?[] { null, 1 }];
-        yield return [new ManualGameOptions(CaptureWinner: true, CapturePlacements: true), new int?[] { null, null }, new int?[] { 2, 1 }, new int?[] { 2, 1 }];
-        yield return [new ManualGameOptions(true, false, true), new int?[] { 2, 1 }, new int?[] { null, 1 }, new int?[] { null, 1 }];
-        yield return [new ManualGameOptions(true, false, true, true), new int?[] { 2, 1 }, new int?[] { 2, 1 }, new int?[] { 2, 1 }];
-        foreach (PointsDirection direction in Enum.GetValues<PointsDirection>())
-        {
-            yield return [new ManualGameOptions(true, false, true, ResultFromPoints: true, PointsDirection: direction),
-                new int?[] { 2, 1 }, new int?[] { null, null }, direction == PointsDirection.Highest ? new int?[] { 1, null } : new int?[] { null, 1 }];
-            yield return [new ManualGameOptions(true, false, true, true, ResultFromPoints: true, PointsDirection: direction),
-                new int?[] { 2, 1 }, new int?[] { null, null }, direction == PointsDirection.Highest ? new int?[] { 1, 2 } : new int?[] { 2, 1 }];
+    public static IEnumerable<object[]> Combinations() {
+        yield return [new ManualGameOptions(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual, false, false), new int?[] { null, null }, new int?[] { null, null }, new int?[] { null, null }];
+        yield return [new ManualGameOptions(ManualResultMode.None, ManualPointsMode.PerPlayer, true, false, ManualPointsResultMode.Manual, false, false), new int?[] { 0, -2 }, new int?[] { null, null }, new int?[] { null, null }];
+        yield return [new ManualGameOptions(ManualResultMode.Winner, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual, false, false), new int?[] { null, null }, new int?[] { null, 1 }, new int?[] { null, 1 }];
+        yield return [new ManualGameOptions(ManualResultMode.Placements, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual, false, false), new int?[] { null, null }, new int?[] { 2, 1 }, new int?[] { 2, 1 }];
+        yield return [new ManualGameOptions(ManualResultMode.Winner, ManualPointsMode.PerPlayer, false, false, ManualPointsResultMode.Manual, false, false), new int?[] { 2, 1 }, new int?[] { null, 1 }, new int?[] { null, 1 }];
+        yield return [new ManualGameOptions(ManualResultMode.Placements, ManualPointsMode.PerPlayer, false, false, ManualPointsResultMode.Manual, false, false), new int?[] { 2, 1 }, new int?[] { 2, 1 }, new int?[] { 2, 1 }];
+        foreach (ManualPointsResultMode direction in new[] { ManualPointsResultMode.Highest, ManualPointsResultMode.Lowest }) {
+            yield return [new ManualGameOptions(ManualResultMode.Winner, ManualPointsMode.PerPlayer, false, false, direction, false, false),
+                new int?[] { 2, 1 }, new int?[] { null, null }, direction == ManualPointsResultMode.Highest ? new int?[] { 1, null } : new int?[] { null, 1 }];
+            yield return [new ManualGameOptions(ManualResultMode.Placements, ManualPointsMode.PerPlayer, false, false, direction, false, false),
+                new int?[] { 2, 1 }, new int?[] { null, null }, direction == ManualPointsResultMode.Highest ? new int?[] { 1, 2 } : new int?[] { 2, 1 }];
         }
     }
     [Theory]
     [MemberData(nameof(Combinations))]
-    public void EveryResultKind_UsesOnlyItsSnapshot(ManualGameOptions options, int?[] points, int?[] ranks, int?[] expected)
-    {
+    public void EveryResultKind_UsesOnlyItsSnapshot(ManualGameOptions options, int?[] points, int?[] ranks, int?[] expected) {
         ManualScoreInput[] values = Values(points, ranks);
         var result = ManualScoringRules.ResolveFinal(Rules(options), values);
         Assert.Equal(expected, values.Select(player => result[player.PlayerId]));
@@ -72,9 +94,8 @@ public sealed class ManualScoringRulesTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void WinnerTie_ContainsOnlyBestScorersAndSupportsOnlyAllowedWinnerCounts(bool ties)
-    {
-        ScoringRulesSnapshot rules = Rules(new(true, false, true, AllowTies: ties, ResultFromPoints: true, PointsDirection: PointsDirection.Highest));
+    public void WinnerTie_ContainsOnlyBestScorersAndSupportsOnlyAllowedWinnerCounts(bool ties) {
+        ScoringRulesSnapshot rules = Rules(new(ManualResultMode.Winner, ManualPointsMode.PerPlayer, false, ties, ManualPointsResultMode.Highest, false, false));
         ManualScoreInput[] values = Values([10, 10, 5, 5], [1, ties ? 1 : null, null, null]);
         ManualDecision decision = ManualScoringRules.GetDecision(rules, values);
         Assert.Equal(ManualDecisionKind.WinnerTie, decision.Kind);
@@ -88,9 +109,8 @@ public sealed class ManualScoringRulesTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void IndependentPointBlocks_StayInsideOriginalPositionsAndUseCompetitionRanks(bool ties)
-    {
-        ScoringRulesSnapshot rules = Rules(new(true, false, true, true, ties, true, PointsDirection.Highest));
+    public void IndependentPointBlocks_StayInsideOriginalPositionsAndUseCompetitionRanks(bool ties) {
+        ScoringRulesSnapshot rules = Rules(new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, false, ties, ManualPointsResultMode.Highest, false, false));
         ManualScoreInput[] values = Values([100, 80, 80, 60, 60, 20], [null, 2, 3, 4, ties ? 4 : 5, null]);
         ManualDecision decision = ManualScoringRules.GetDecision(rules, values);
         Assert.Equal(new[] { 2, 4 }, decision.Blocks.Select(block => block.FirstRank));
@@ -101,9 +121,8 @@ public sealed class ManualScoringRulesTests
     }
 
     [Fact]
-    public void ManualPlacements_RejectDenseRanksForbiddenTiesAndUnfinishedResults()
-    {
-        ScoringRulesSnapshot ties = Rules(new(CaptureWinner: true, CapturePlacements: true, AllowTies: true));
+    public void ManualPlacements_RejectDenseRanksForbiddenTiesAndUnfinishedResults() {
+        ScoringRulesSnapshot ties = Rules(new(ManualResultMode.Placements, ManualPointsMode.None, false, true, ManualPointsResultMode.Manual, false, false));
         ManualScoreInput[] values = Values([null, null, null], [1, 1, 3]);
         Assert.Equal(3, ManualScoringRules.ResolveFinal(ties, values).Count);
         Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(ties, [values[0], values[1], values[2] with { Placement = 2 }]));
@@ -112,16 +131,15 @@ public sealed class ManualScoringRulesTests
     }
 
     [Fact]
-    public void Points_NullZeroNegativeAndIntegerExtremesAreDistinct()
-    {
-        ScoringRulesSnapshot rules = Rules(new(true, true, true, true, ResultFromPoints: true, PointsDirection: PointsDirection.Lowest));
+    public void Points_NullZeroNegativeAndIntegerExtremesAreDistinct() {
+        ScoringRulesSnapshot rules = Rules(new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, false, ManualPointsResultMode.Lowest, false, false));
         ManualScoreInput[] values = Values([int.MinValue, 0, int.MaxValue], [null, null, null]);
         Assert.Equal(new int?[] { 1, 2, 3 }, values.Select(player => ManualScoringRules.ResolveFinal(rules, values)[player.PlayerId]));
         Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(rules with { AllowNegativePoints = false }, values));
         values[0] = values[0] with { Points = null };
         ManualScoringRules.ValidateDraft(rules, values);
         Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(rules, values));
-        Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(Rules(new()), Values([0], [null])));
-        Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(Rules(new()), Values([null], [1])));
+        Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(Rules(new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual)), Values([0], [null])));
+        Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(Rules(new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual)), Values([null], [1])));
     }
 }

@@ -2,26 +2,40 @@ namespace BoardgameTracker.Core.Games.ManualGames;
 
 /// <summary>Immutable scoring contract captured when a manual session starts.</summary>
 public sealed record ScoringRulesSnapshot(
-    bool CapturePoints, bool AllowNegativePoints, bool CaptureWinner, bool CapturePlacements,
-    bool AllowTies, bool ResultFromPoints, PointsDirection? PointsDirection);
+    ManualResultMode ResultMode, ManualPointsMode PointsMode, bool AllowNegativePoints,
+    bool AllowTies, ManualPointsResultMode PointsResultMode) {
+    public void Validate() {
+        ManualGameOptions options = new(ResultMode, PointsMode, AllowNegativePoints, AllowTies, PointsResultMode);
+        if (options.Normalize() != options)
+            throw new ArgumentException("Scoring rules must be normalized.");
+    }
+}
 
-public sealed class ManualGameSession
-{
+public sealed class ManualGameSession {
     private ManualGameSession() { }
-    public ManualGameSession(Guid gameSessionId, ManualGame game)
-    {
+    public ManualGameSession(Guid gameSessionId, ManualGame game) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
         ArgumentNullException.ThrowIfNull(game);
         GameSessionId = gameSessionId;
-        ScoringRulesSnapshot = new(game.CapturePoints, game.AllowNegativePoints, game.CaptureWinner,
-            game.CapturePlacements, game.AllowTies, game.ResultFromPoints, game.PointsDirection);
+        ScoringRulesSnapshot = new(game.ResultMode, game.PointsMode, game.AllowNegativePoints, game.AllowTies, game.PointsResultMode);
     }
     // A transfer reconstructs only recorded result kinds, never the current game's capture options.
-    public static ManualGameSession FromImportedResult(Guid gameSessionId, ScoringRulesSnapshot snapshot)
-    {
+    public static ManualGameSession FromImportedResult(Guid gameSessionId, ScoringRulesSnapshot snapshot) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
         ArgumentNullException.ThrowIfNull(snapshot);
+        snapshot.Validate();
         return new() { GameSessionId = gameSessionId, ScoringRulesSnapshot = snapshot };
+    }
+
+    public bool? CooperativeWon { get; private set; }
+    public int? SharedPoints { get; private set; }
+
+    public void SetResult(bool? cooperativeWon, int? sharedPoints) {
+        if (ScoringRulesSnapshot.ResultMode != ManualResultMode.Cooperative && cooperativeWon.HasValue
+            || ScoringRulesSnapshot.PointsMode != ManualPointsMode.Shared && sharedPoints.HasValue)
+            throw new ArgumentException("Session values do not match their historical modes.");
+        CooperativeWon = cooperativeWon;
+        SharedPoints = sharedPoints;
     }
 
     public Guid GameSessionId { get; private set; }
@@ -29,11 +43,9 @@ public sealed class ManualGameSession
 }
 
 /// <summary>Optional manual points, independent of shared placements and historical participant metadata.</summary>
-public sealed class ManualGameSessionPlayer
-{
+public sealed class ManualGameSessionPlayer {
     private ManualGameSessionPlayer() { }
-    public ManualGameSessionPlayer(Guid gameSessionId, Guid playerId, int? points = null)
-    {
+    public ManualGameSessionPlayer(Guid gameSessionId, Guid playerId, int? points = null) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(playerId, Guid.Empty);
         GameSessionId = gameSessionId;

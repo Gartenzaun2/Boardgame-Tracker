@@ -3,92 +3,62 @@ using BoardgameTracker.Core.Games.ManualGames;
 
 namespace BoardgameTracker.Core.Tests.Games.ManualGames;
 
-public sealed class ManualHistoricalResultTests
-{
-    private static ScoringRulesSnapshot Snapshot(bool full = false) => new(false, false, full, full, false, false, null);
+public sealed class ManualHistoricalResultTests {
     private static ManualScoreInput[] Values(int?[] points, int?[] places) => points.Select((value, index) => new ManualScoreInput(Guid.NewGuid(), value, places[index])).ToArray();
 
     [Theory]
-    [InlineData(false, ManualHistoricalPlacements.None)]
-    [InlineData(true, ManualHistoricalPlacements.None)]
-    [InlineData(false, ManualHistoricalPlacements.Winners)]
-    [InlineData(true, ManualHistoricalPlacements.Winners)]
-    [InlineData(false, ManualHistoricalPlacements.Full)]
-    [InlineData(true, ManualHistoricalPlacements.Full)]
-    public void RecordedValues_DefineTheFormRegardlessOfDisabledSnapshotOptions(bool points, ManualHistoricalPlacements placements)
-    {
-        int?[] ranks = placements switch
-        {
-            ManualHistoricalPlacements.Winners => [1, 1, null],
-            ManualHistoricalPlacements.Full => [1, 1, 3],
-            _ => [null, null, null]
-        };
-        ManualScoreInput[] values = Values(points ? [0, -2, int.MinValue] : [null, null, null], ranks);
-        ManualHistoricalResult form = ManualHistoricalResult.FromValues(values, Snapshot());
-        Assert.Equal(new(points, placements), form);
-        Assert.Equal(points || placements != ManualHistoricalPlacements.None, form.CanCorrect);
+    [InlineData(ManualResultMode.None, ManualPointsMode.None)]
+    [InlineData(ManualResultMode.None, ManualPointsMode.PerPlayer)]
+    [InlineData(ManualResultMode.Cooperative, ManualPointsMode.None)]
+    [InlineData(ManualResultMode.Cooperative, ManualPointsMode.PerPlayer)]
+    [InlineData(ManualResultMode.Cooperative, ManualPointsMode.Shared)]
+    [InlineData(ManualResultMode.Winner, ManualPointsMode.None)]
+    [InlineData(ManualResultMode.Winner, ManualPointsMode.PerPlayer)]
+    [InlineData(ManualResultMode.Placements, ManualPointsMode.None)]
+    [InlineData(ManualResultMode.Placements, ManualPointsMode.PerPlayer)]
+    public void HistoricalModes_PreserveTheirFormAndAllowRecordedNegativesAndTies(ManualResultMode result, ManualPointsMode points) {
+        ScoringRulesSnapshot snapshot = new(result, points, false, false, ManualPointsResultMode.Manual);
+        int?[] ranks = result == ManualResultMode.Winner ? [1, null, 1] : result == ManualResultMode.Placements ? [1, 3, 3] : [null, null, null];
+        ManualScoreInput[] values = Values(points == ManualPointsMode.PerPlayer ? [0, -2, int.MinValue] : [null, null, null], ranks);
+        bool? won = result == ManualResultMode.Cooperative ? false : null;
+        int? shared = points == ManualPointsMode.Shared ? -2 : null;
+        ManualHistoricalResult form = ManualHistoricalResult.FromValues(values, snapshot, won, shared);
+        Assert.Equal(result, form.ResultMode);
+        Assert.Equal(points, form.PointsMode);
+        Assert.Equal(result != ManualResultMode.None || points != ManualPointsMode.None, form.CanCorrect);
         if (form.CanCorrect)
-            form.ValidateCorrection(values, Snapshot());
+            form.ValidateCorrection(values, snapshot, won, shared);
         else
-            Assert.Throws<ArgumentException>(() => form.ValidateCorrection(values, Snapshot()));
+            Assert.Throws<ArgumentException>(() => form.ValidateCorrection(values, snapshot));
+        Assert.Throws<ArgumentException>(() => ManualHistoricalResult.FromValues(values.Select(value => value with { Points = points == ManualPointsMode.PerPlayer ? null : 0 }).ToArray(), snapshot, won, shared));
     }
 
     [Theory]
-    [InlineData(false, ManualHistoricalPlacements.Winners)]
-    [InlineData(true, ManualHistoricalPlacements.Full)]
-    public void AllFirstPlaces_UseOnlyOriginalCapturePlacementsToDisambiguate(bool full, ManualHistoricalPlacements expected)
-    {
+    [InlineData(ManualResultMode.Winner)]
+    [InlineData(ManualResultMode.Placements)]
+    public void AllFirstPlaces_KeepExplicitHistoricalMode(ManualResultMode result) {
+        ScoringRulesSnapshot snapshot = new(result, ManualPointsMode.None, false, true, ManualPointsResultMode.Manual);
         ManualScoreInput[] values = Values([null, null, null], [1, 1, 1]);
-        ScoringRulesSnapshot snapshot = Snapshot(full);
         ManualHistoricalResult form = ManualHistoricalResult.FromValues(values, snapshot);
-        Assert.Equal(expected, form.Placements);
+        Assert.Equal(result, form.ResultMode);
         form.ValidateCorrection(values, snapshot);
-        ManualScoreInput[] changed = values.Select((value, index) => value with { Placement = index == 0 ? 1 : full ? index + 1 : null }).ToArray();
-        form.ValidateCorrection(changed, snapshot);
-        Assert.Equal(expected, ManualHistoricalResult.FromValues(changed, snapshot).Placements);
+        Assert.Throws<ArgumentException>(() => form.ValidateCorrection(values, snapshot with { ResultMode = result == ManualResultMode.Winner ? ManualResultMode.Placements : ManualResultMode.Winner }));
     }
 
     [Fact]
-    public void Corrections_CannotAddRemoveOrConvertRecordedResultKinds()
-    {
-        ScoringRulesSnapshot snapshot = Snapshot();
-        ManualScoreInput[] winners = Values([null, null], [1, null]);
-        ManualHistoricalResult form = ManualHistoricalResult.FromValues(winners, snapshot);
-        Assert.Throws<ArgumentException>(() => form.ValidateCorrection(winners.Select(player => player with { Points = 0 }).ToArray(), snapshot));
-        Assert.Throws<ArgumentException>(() => form.ValidateCorrection(winners.Select(player => player with { Placement = null }).ToArray(), snapshot));
-        Assert.Throws<ArgumentException>(() => form.ValidateCorrection([winners[0], winners[1] with { Placement = 2 }], snapshot));
-        ManualScoreInput[] full = Values([0, -1, 4], [1, 2, 3]);
-        ManualHistoricalResult complete = ManualHistoricalResult.FromValues(full, snapshot);
-        Assert.Throws<ArgumentException>(() => complete.ValidateCorrection([full[0], full[1] with { Points = null }, full[2]], snapshot));
-        Assert.Throws<ArgumentException>(() => complete.ValidateCorrection(full.Select(player => player with { Placement = 1 }).ToArray(), snapshot));
-        // An explicit all-winners result cannot turn into full placements on reload either.
-        ScoringRulesSnapshot fullSnapshot = Snapshot(true);
-        ManualHistoricalResult winnerForm = ManualHistoricalResult.FromValues(winners, fullSnapshot);
-        Assert.Throws<ArgumentException>(() => winnerForm.ValidateCorrection(winners.Select(player => player with { Placement = 1 }).ToArray(), fullSnapshot));
+    public void InvalidHistoricalData_IsRejectedInsteadOfReinterpreted() {
+        ScoringRulesSnapshot none = new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual);
+        Assert.Throws<ArgumentException>(() => ManualHistoricalResult.FromValues(Values([0, null], [null, null]), none));
+        Assert.Throws<ArgumentException>(() => ManualHistoricalResult.FromValues(Values([null, null], [1, null]), none));
+        ScoringRulesSnapshot full = new(ManualResultMode.Placements, ManualPointsMode.None, false, true, ManualPointsResultMode.Manual);
+        foreach (int?[] ranks in new int?[][] { [2, null], [2, 2], [1, 3] })
+            Assert.Throws<ArgumentException>(() => ManualHistoricalResult.FromValues(Values([null, null], ranks), full));
+        Assert.Throws<ArgumentException>(() => ManualHistoricalResult.FromValues(Values([null, null], [null, null]), none, true));
+        Assert.Throws<ArgumentException>(() => ManualHistoricalResult.FromValues(Values([null, null], [null, null]), none, sharedPoints: 0));
     }
 
     [Fact]
-    public void HistoricalRanks_AcceptSharedRanksAndGapsWithoutDensifyingOrApplyingNewSessionRules()
-    {
-        ManualScoreInput[] values = Values([0, -1, 4, 8], [1, 1, 3, 4]);
-        ManualHistoricalResult form = ManualHistoricalResult.FromValues(values, Snapshot());
-        form.ValidateCorrection(values, Snapshot());
-        form.ValidateCorrection([values[0], values[1] with { Placement = 3 }, values[2], values[3]], Snapshot());
-        Assert.Throws<ArgumentException>(() => form.ValidateCorrection([values[0], values[1] with { Placement = null }, values[2], values[3]], Snapshot()));
-        Assert.Throws<ArgumentException>(() => form.ValidateCorrection([values[0], values[1] with { Placement = 5 }, values[2], values[3]], Snapshot()));
-    }
-
-    [Fact]
-    public void InvalidHistoricalData_IsNotInterpretedAsAnotherResultKind()
-    {
-        Assert.Throws<ArgumentException>(() => ManualHistoricalResult.FromValues(Values([0, null], [null, null]), Snapshot()));
-        Assert.Throws<ArgumentException>(() => ManualHistoricalResult.FromValues(Values([null, null], [2, null]), Snapshot()));
-        Assert.Throws<ArgumentException>(() => ManualHistoricalResult.FromValues(Values([null, null], [2, 2]), Snapshot()));
-    }
-
-    [Fact]
-    public void CorrectionTimestamp_ChangesOnlyModifiedAtOnCompletedSessions()
-    {
+    public void CorrectionTimestamp_ChangesOnlyModifiedAtOnCompletedSessions() {
         DateTimeOffset start = DateTimeOffset.UtcNow.AddHours(-2);
         GameSession session = new(Guid.NewGuid(), Guid.NewGuid(), start, [Guid.NewGuid()]);
         Assert.Throws<InvalidOperationException>(() => session.RecordHistoricalCorrection(start));

@@ -3,64 +3,75 @@ using BoardgameTracker.Core.Games.ManualGames;
 
 namespace BoardgameTracker.Core.Tests.Games.ManualGames;
 
-public sealed class ManualGameTests
-{
+public sealed class ManualGameTests {
     private static Game Game(int min = 1, int max = 12) => new(ManualGame.CreateKey(), " Name ", " Tag ", min, max);
 
     [Fact]
-    public void FullConfiguration_AndMetadataUpdateKeepIdentityAndKey()
-    {
+    public void Defaults_ArePlacementsPerPlayerNegativeTiesAndHighest() {
+        ManualGame manual = new(Game(), new());
+        Assert.Equal(ManualResultMode.Placements, manual.ResultMode);
+        Assert.Equal(ManualPointsMode.PerPlayer, manual.PointsMode);
+        Assert.True(manual.AllowNegativePoints);
+        Assert.True(manual.AllowTies);
+        Assert.Equal(ManualPointsResultMode.Highest, manual.PointsResultMode);
+        Assert.False(manual.CapturePlayerOrder);
+        Assert.False(manual.CapturePlayerColors);
+    }
+
+    public static IEnumerable<object[]> Modes() {
+        foreach (ManualResultMode result in Enum.GetValues<ManualResultMode>())
+            foreach (ManualPointsMode points in Enum.GetValues<ManualPointsMode>())
+                foreach (ManualPointsResultMode derivation in Enum.GetValues<ManualPointsResultMode>())
+                    yield return [result, points, derivation];
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public void Configuration_RejectsSharedNonCooperativeAndNormalizesDependencies(ManualResultMode result, ManualPointsMode points, ManualPointsResultMode derivation) {
+        ManualGameOptions options = new(result, points, true, true, derivation, true, true);
+        if (points == ManualPointsMode.Shared && result != ManualResultMode.Cooperative) {
+            Assert.Throws<ArgumentException>(() => new ManualGame(Game(), options));
+            return;
+        }
+        ManualGame manual = new(Game(), options);
+        bool competitive = result is ManualResultMode.Winner or ManualResultMode.Placements;
+        Assert.Equal(result, manual.ResultMode);
+        Assert.Equal(points, manual.PointsMode);
+        Assert.Equal(points != ManualPointsMode.None, manual.AllowNegativePoints);
+        Assert.Equal(competitive, manual.AllowTies);
+        Assert.Equal(competitive && points == ManualPointsMode.PerPlayer ? derivation : ManualPointsResultMode.Manual, manual.PointsResultMode);
+        Assert.True(manual.CapturePlayerOrder && manual.CapturePlayerColors);
+    }
+
+    [Fact]
+    public void InvalidConfiguration_DoesNotChangePreviousValues() {
+        ManualGame manual = new(Game(), new());
+        Assert.Throws<ArgumentException>(() => manual.SetConfiguration(new((ManualResultMode)99)));
+        Assert.Throws<ArgumentException>(() => manual.SetConfiguration(new(PointsMode: (ManualPointsMode)99)));
+        Assert.Throws<ArgumentException>(() => manual.SetConfiguration(new(PointsResultMode: (ManualPointsResultMode)99)));
+        Assert.Throws<ArgumentException>(() => manual.SetConfiguration(new(PointsMode: ManualPointsMode.Shared)));
+        Assert.Equal(ManualResultMode.Placements, manual.ResultMode);
+        Assert.Equal(ManualPointsMode.PerPlayer, manual.PointsMode);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ManualGame(Game(max: 13), new()));
+        Assert.Throws<ArgumentException>(() => new ManualGame(new("integrated", "Name", "N", 1, 4), new()));
+    }
+
+    [Fact]
+    public void Metadata_KeepsIdentityKeyAndMaximum() {
         Game game = Game();
         Guid id = game.Id;
         string key = game.Key;
-        ManualGame manual = new(game, new(true, true, true, true, true, true, PointsDirection.Lowest, true, true));
+        ManualGame manual = new(game, new());
         manual.UpdateMetadata(game, " Changed ", " C ", 2, 12);
         Assert.Equal(id, manual.GameId);
         Assert.Equal(id, game.Id);
         Assert.Equal(key, game.Key);
-        Assert.True(ManualGame.MatchesKey(key));
         Assert.NotEqual(key, ManualGame.CreateKey());
         Assert.Equal("Changed", game.Name);
         Assert.Equal("C", game.BadgeText);
         Assert.Equal(2, game.MinPlayers);
-        Assert.True(manual.AllowNegativePoints && manual.CapturePlacements && manual.AllowTies);
-        Assert.True(manual.ResultFromPoints && manual.CapturePlayerOrder && manual.CapturePlayerColors);
-        Assert.Equal(PointsDirection.Lowest, manual.PointsDirection);
         Assert.Throws<InvalidOperationException>(() => manual.UpdateMetadata(game, "Other", "O", 1, 11));
         Assert.Equal(12, game.MaxPlayers);
-    }
-
-    [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public void Dependencies_AreNormalizedWithoutCouplingOrderOrColors(bool points, bool winner)
-    {
-        ManualGame manual = new(Game(), new(points, true, winner, true, true, true, PointsDirection.Highest, true, false));
-        Assert.Equal(points, manual.AllowNegativePoints);
-        Assert.Equal(winner, manual.CapturePlacements);
-        Assert.Equal(winner, manual.AllowTies);
-        Assert.Equal(points && winner, manual.ResultFromPoints);
-        Assert.Equal(points && winner ? PointsDirection.Highest : (PointsDirection?)null, manual.PointsDirection);
-        Assert.True(manual.CapturePlayerOrder);
-        Assert.False(manual.CapturePlayerColors);
-        manual.SetConfiguration(new(CapturePlayerColors: true));
-        Assert.False(manual.CapturePoints || manual.CaptureWinner || manual.CapturePlacements || manual.ResultFromPoints);
-        Assert.Null(manual.PointsDirection);
-        Assert.True(manual.CapturePlayerColors);
-    }
-
-    [Fact]
-    public void InvalidConfiguration_DoesNotChangePreviousValues()
-    {
-        ManualGame manual = new(Game(), new(CapturePlayerColors: true));
-        Assert.Throws<ArgumentException>(() => manual.SetConfiguration(new(true, false, true, ResultFromPoints: true)));
-        Assert.Throws<ArgumentException>(() => manual.SetConfiguration(new(true, false, true, ResultFromPoints: true, PointsDirection: (PointsDirection)99)));
-        Assert.False(manual.CapturePoints);
-        Assert.True(manual.CapturePlayerColors);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ManualGame(Game(max: 13), new()));
-        Assert.Throws<ArgumentException>(() => new ManualGame(new("integrated", "Name", "N", 1, 4), new()));
     }
 
     [Theory]
