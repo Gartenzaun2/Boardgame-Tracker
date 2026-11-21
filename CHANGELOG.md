@@ -39,6 +39,12 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.24.1.1 – 2026-11-21
+
+- Ein einmaliger SQLite-Initialisierungsschritt ersetzt ausschließlich das bekannte, leere ManualGames-Schema vor Version 0.24 durch das aktuelle Enum-/Kooperationsschema. Manuelle Daten, unbekannte Strukturen oder zusätzliche Abhängigkeiten führen zum Abbruch.
+- Vor dem transaktionalen Tabellenwechsel wird eine vollständige, erneut geöffnete und geprüfte SQLite-Sicherung erstellt. Integritäts-/Fremdschlüsselprüfungen und ein vollständiger Schema-/Zeilenabgleich sichern den Erhalt aller anderen Spiele und Stammdaten ab. Wiederholte Starts ändern ein aktuelles Schema nicht.
+- Die Setup-Regel erlaubt künftig bewusst abgewogene, begrenzte Schema-Upgrades neben einem freizugebenden Neuaufbau; keine Änderung des Import-/Export-Vertrags. Geräte-Update und externe Sicherung benötigen weiterhin gesonderte Vorbereitung und Freigabe.
+
 ## 0.24.1.0 – 2026-11-21
 
 - ManualGames-Spielanlage und -bearbeitung zeigen Allgemein, Wertung und Partievorbereitung als gleichwertige Abschnitte auf derselben scrollbaren Seite. Separate Einstellungs-Unterseiten und deren Navigation entfallen.

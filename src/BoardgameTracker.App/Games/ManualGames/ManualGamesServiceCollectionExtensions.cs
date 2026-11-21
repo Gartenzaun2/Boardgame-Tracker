@@ -1,3 +1,5 @@
+using BoardgameTracker.Application.Persistence;
+using BoardgameTracker.App.Games.ManualGames.Persistence;
 using BoardgameTracker.Application.History.Transfer;
 using BoardgameTracker.Application.Games.ManualGames.History.Transfer;
 using BoardgameTracker.App.Games.ManualGames.Features.Settings;
@@ -16,6 +18,8 @@ public static class ManualGamesServiceCollectionExtensions
 {
     public static IServiceCollection AddManualGames(this IServiceCollection services)
     {
+        // Schema safety must be checked before any reference-data seeder can write to an older database.
+        services.Insert(0, ServiceDescriptor.Singleton<IDatabaseInitializationStep, ManualGamesSchemaUpgrade>());
         services.AddSingleton<IGameTransferSchema, ManualTransferSchema>();
         services.AddSingleton<IGameTransferPersistence, ManualTransferPersistence>();
         services.AddTransient<ManualGameUseCase>();
