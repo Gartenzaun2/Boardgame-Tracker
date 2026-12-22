@@ -38,7 +38,8 @@ erheblicher UX-Auswirkung wird der Entwickler gefragt.
 | `UI_WIREFRAME.md` | Screens, Controls, Maße, Navigation, Screen-/Modalzustände | Fachvalidierung, Speicherlogik, Styles |
 | `IMPORT_EXPORT.md` | Format, Versionierung, Validierung, Matching, Commit/Transfer | Screenlayout, allgemeine UI-Regeln |
 | `THIRD_PARTY_LICENSE_POLICY.md` | Dependency- und Lizenz-/NOTICE-Regeln | Inventar, allgemeine Release-Anleitung |
-| `TODO.md` | einzige kanonische Sammelstelle für bekannte offene Soll-/Ist-Abweichungen, technische Schulden und konkrete Follow-ups | Roadmap, Wunschliste, Historie |
+| `TODO.md` | Soll-/Ist-Abweichungen bestehender Features, Fehler, technische Schulden, technische Nacharbeiten und offene technische Nachweise | neue oder erweiterte Produktfeatures, Wunschliste, Historie |
+| `ROADMAP.md` | zukünftige Produktfeatures und funktionale Erweiterungen, neue Spielmodule, Prioritäten, grobe Aufwandsschätzungen und offene produktfachliche Entscheidungen | technische Schulden, technische Aufgaben, aktueller Sollzustand, Historie |
 
 ## Spielspezifische Ergänzungen
 
@@ -73,10 +74,33 @@ Soll-Dokumente einschließlich ihrer Spielergänzungen. Sie enthalten keine offe
 technischen Statusnotizen wie „offen“, „noch nicht umgesetzt“, „Follow-up“ oder
 „TODO“.
 
-`docs/TODO.md` ist die **einzige kanonische Sammelstelle** für bekannte offene
-Soll-/Ist-Abweichungen, technische Schulden und konkrete Follow-ups. Bewusst offene
-Punkte werden ausschließlich dort geführt. Erledigte TODOs werden entfernt;
-relevante Historie gehört in Git/`CHANGELOG.md`.
+`docs/TODO.md` ist die **technische Aufgabenliste**. Sie sammelt Abweichungen
+bestehender Features vom aktuell geltenden Sollzustand, Fehler, technische
+Schulden, technische Nacharbeiten und offene technische Nachweise. Auch rein
+technische Verbesserungen ohne neues Produktverhalten gehören ausschließlich
+dorthin.
+
+`docs/ROADMAP.md` ist die **Produkt-Roadmap**. Sie sammelt zukünftige Features
+und funktionale Erweiterungen, die Nutzern einen neuen oder zusätzlichen Nutzen
+bringen, sowie offene produktfachliche Entscheidungen zu diesen Vorhaben.
+Dazu gehören auch bereits als späteres Ziel dokumentierte, aber noch nicht
+beauftragte Features. Sie enthält keine eigenständigen technischen Aufgaben und
+ist keine Implementierungsfreigabe.
+
+**Abgrenzung:** Muss etwas repariert, technisch vervollständigt oder verbessert
+werden, damit bestehendes Verhalten seinem Soll entspricht oder technisch
+tragfähig bleibt, gehört es in `TODO.md`. Soll die App zukünftig etwas Neues
+oder fachlich Zusätzliches können, gehört es in `ROADMAP.md`. Beispielsweise
+gehört ein fehlender Plattformnachweis in die TODO-Liste, ein neues Widget in
+die Roadmap. Dass ein neues Feature technische Umsetzung benötigt, macht es
+nicht zu einem technischen TODO. Technische Arbeiten zu einem neuen Feature
+werden bei dessen Beauftragung geplant; nur bewusst zurückgestellte technische
+Nacharbeiten kommen in die TODO-Liste.
+
+Vor Umsetzung eines Roadmap-Features werden die offenen Produktentscheidungen
+geklärt und die zuständigen kanonischen Spezifikationen aktualisiert. Erledigte
+Einträge werden aus beiden Listen entfernt; relevante Historie gehört in
+Git/`CHANGELOG.md`.
 
 Dokumentation unter `tools/` beschreibt nur Werkzeug, Bedienung oder Reproduktion.
 Reports und Messungen sind Evidenz, keine Quelle für aktuellen Produkt- oder
@@ -87,7 +111,7 @@ Architekturzustand.
 1. Welche Verantwortung beschreibt der Inhalt?
 2. Welche bestehende kanonische Datei besitzt sie bereits?
 3. Allgemein oder wirklich spielspezifisch?
-4. Sollzustand, technische Schuld, How-to oder historische Evidenz?
+4. Sollzustand, technisches TODO, zukünftiges Produktfeature, How-to oder historische Evidenz?
 5. Braucht es wirklich eine neue Datei?
 
 Eine neue Datei ist nur gerechtfertigt, wenn ihre Verantwortung eigenständig,

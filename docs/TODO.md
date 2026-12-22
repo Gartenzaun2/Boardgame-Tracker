@@ -1,12 +1,15 @@
 # Boardgame Tracker – Offene technische Schulden
 
-Diese Datei hält **konkrete bekannte Abweichungen oder Follow-ups** fest, die nicht
-Teil der gewünschten Architektur oder Produktanforderung sind.
+Diese Datei ist die **technische Aufgabenliste** für Soll-/Ist-Abweichungen
+bestehender Features, Fehler, technische Schulden, technische Nacharbeiten und
+offene technische Nachweise. Sie umfasst auch technische Verbesserungen ohne
+neues Produktverhalten.
 
-Sie ist kein allgemeiner Backlog und wird nicht bei normalen Aufgaben vorsorglich
-gelesen. Neue Einträge nur aufnehmen, wenn ein Problem bewusst offen bleibt und
-später gezielt bearbeitet werden soll. Erledigte Einträge entfernen statt eine
-Historie aufzubauen; Historie gehört in Git/CHANGELOG, wenn relevant.
+Zukünftige Produktfeatures und funktionale Erweiterungen gehören ausschließlich
+in [ROADMAP.md](ROADMAP.md). Die Abgrenzung steht in [README.md](README.md).
+Diese Datei wird nicht bei normalen Aufgaben vorsorglich gelesen. Neue Einträge
+nur aufnehmen, wenn ein konkreter technischer Punkt bewusst offen bleibt.
+Erledigte Einträge entfernen; relevante Historie gehört in Git/CHANGELOG.
 
 ## .NET 11 / MAUI 11: ausstehende Plattformabnahme
 
@@ -129,13 +132,6 @@ nicht vorweg.
 - `GamesPage`: `_creation` in einen sprechenden fachlichen Navigationsnamen ändern (Arbeitsvorschlag `_gameCreationNavigation`, `OpenCreateAsync()` → `NavigateToCreationAsync()`), sofern dies nach der Entscheidung zum zentralen Navigationsservice noch fachlich passt. Kein paralleles zweites Navigationsmuster etablieren.
 - Bei UI-Taps/Commands vorhandene gebundene Objekte über `{Binding .}` weitergeben statt IDs zu übergeben und später unnötig neu zu suchen; Prüfungen gegen fremde Objekte erhalten. Nur dort nacharbeiten, wo die aktuelle Pilotüberarbeitung es noch nicht abdeckt.
 - Kurzkommentare für tatsächlich erklärungsbedürftige Framework-Overrides (z. B. `OnAppearing` mit Modal-Guard) konsistent anwenden, keine trivialen Kommentare einführen.
-
-### Produktentscheidung zu entfernten Spielmodulen
-
-Das gewünschte Verhalten bei lokal vorhandenen Daten eines später entfernten
-Spielmoduls festlegen, insbesondere für Historie, Navigation und verfügbare
-Aktionen. Diese Produktentscheidung separat treffen; keine allgemeine Behandlung
-im laufenden Presentation-Refactoring vorwegnehmen.
 
 ### Ark-Nova-Buildverdrahtung in der allgemeinen App-Projektdatei
 
