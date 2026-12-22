@@ -60,6 +60,20 @@ Multi-Agent-Orchestrierung oder Best-of-N-Läufe ohne ausdrücklichen Benutzerau
 Bereits erarbeitete Ergebnisse wiederverwenden. Keine Arbeit zwischen Assistenten
 verschieben, wenn dadurch dieselbe Analyse erneut durchgeführt werden müsste.
 
+### Modellwahl, Denkaufwand und Effizienz
+
+Bei der Vorbereitung eines Codex-Auftrags das dann verfügbare Modell und den
+Denkaufwand empfehlen und die Wahl kurz begründen. Komplexität, Unsicherheit und
+Änderungsrisiko berücksichtigen; keine festen Modellnamen oder Denkstufen
+dauerhaft vorgeben.
+
+Ein möglichst gutes Verhältnis von Ergebnisqualität, Bearbeitungszeit und
+Tokennutzung anstreben. Das für die Aufgabe ausreichend leistungsfähige Modell
+und einen angemessenen Denkaufwand wählen. Höhere Leistungs- oder Denkstufen
+gezielt einsetzen, wenn die erwartete Qualitätssteigerung oder die Vermeidung
+von Fehlern und Nacharbeit den zusätzlichen Aufwand rechtfertigt. Erforderliche
+Sorgfalt und Verifikation nicht allein zur Tokenersparnis einschränken.
+
 ### Arbeitspakete und Agentenaufträge
 
 Vor der Aufteilung eines Auftrags oder mehrerer bekannter Befunde aktiv prüfen,
