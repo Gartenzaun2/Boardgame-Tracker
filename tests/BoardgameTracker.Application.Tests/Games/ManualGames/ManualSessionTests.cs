@@ -335,8 +335,16 @@ public sealed class ManualSessionTests {
         ManualRunningViewModel running = new(fixture.Running, new(fixture.Database), new(fixture.Database), NullLogger<ManualRunningViewModel>.Instance);
         await running.LoadAsync(id, Token);
         ManualRunningData original = (await fixture.Running.GetAsync(id, Token))!;
-        running.RefreshDuration(original.StartedAt.AddMinutes(90));
-        Assert.Equal(string.Format(AppResources.DurationHoursFormat, 1, 30), running.DurationText);
+        Assert.Equal(original.Timing, running.Timing);
+        Assert.Equal(TimeSpan.FromMinutes(90), running.Timing!.Value.GetNetDuration(original.StartedAt.AddMinutes(90)));
+        await running.TogglePauseCommand.ExecuteAsync(null);
+        GameSessionTiming paused = running.Timing!.Value;
+        Assert.True(paused.IsPaused);
+        Assert.Equal(paused.GetNetDuration(DateTimeOffset.UtcNow), paused.GetNetDuration(DateTimeOffset.UtcNow.AddHours(1)));
+        await running.TogglePauseCommand.ExecuteAsync(null);
+        Assert.False(running.Timing!.Value.IsPaused);
+        await running.TogglePauseCommand.ExecuteAsync(null);
+        Assert.True(running.Timing!.Value.IsPaused);
         Assert.False(await running.DiscardAsync(false, Token));
         Assert.NotNull(await fixture.Running.GetAsync(id, Token));
         Assert.True(await running.BeginScoringAsync(Token));
@@ -349,9 +357,9 @@ public sealed class ManualSessionTests {
         await new ManualRunningGameSessionUseCase(fixture.Database).BeginScoringAsync(id, scoring.EndedAt.Value.AddHours(1), Token);
         Assert.Equal(scoring.EndedAt, (await fixture.Running.GetAsync(id, Token))!.EndedAt);
         await running.LoadAsync(id, Token);
-        string frozen = running.DurationText;
-        running.RefreshDuration(DateTimeOffset.UtcNow.AddHours(1));
-        Assert.Equal(frozen, running.DurationText);
+        Assert.Equal(scoring.Timing, running.Timing);
+        Assert.False(running.Timing!.Value.IsPaused);
+        Assert.Equal(scoring.Timing.GetNetDuration(DateTimeOffset.UtcNow), running.Timing.Value.GetNetDuration(DateTimeOffset.UtcNow.AddHours(1)));
         Assert.Equal(original.ScoringRules, scoring.ScoringRules);
         Assert.Equal(original.Players, scoring.Players);
         await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext()) {
@@ -359,6 +367,7 @@ public sealed class ManualSessionTests {
             await db.SaveChangesAsync(Token);
         }
         Assert.True(await running.DiscardAsync(true, Token));
+        Assert.Null(running.Timing);
         Assert.Null(await fixture.Running.GetAsync(id, Token));
         Assert.Null(await fixture.Running.FindOpenAsync(fixture.Key, fixture.GroupId, Token));
         await using BoardgameTrackerDbContext verify = fixture.Database.CreateDbContext();

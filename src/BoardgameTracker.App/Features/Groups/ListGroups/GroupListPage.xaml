@@ -26,7 +26,15 @@
                                     <VerticalStackLayout Spacing="4">
                                         <HorizontalStackLayout Spacing="8">
                                             <Label Text="{Binding Name}" FontSize="18" FontAttributes="Bold" />
-                                            <Image Source="icon_active_session.png" presentation:IconTint.Color="{DynamicResource TextPrimary}" HeightRequest="20" WidthRequest="20" IsVisible="{Binding HasOpenGameSession}" SemanticProperties.Description="{x:Static res:AppResources.OpenGameSession}" />
+                                            <Image Source="icon_active_session.png" presentation:IconTint.Color="{DynamicResource TextPrimary}"
+                                                HeightRequest="20" WidthRequest="20" IsVisible="{Binding HasOpenGameSession}" SemanticProperties.Description="{x:Static res:AppResources.OpenGameSession}">
+                                                <Image.Triggers>
+                                                    <DataTrigger TargetType="Image" Binding="{Binding IsOpenGameSessionPaused}" Value="True">
+                                                        <Setter Property="Source" Value="icon_pause.png" />
+                                                        <Setter Property="SemanticProperties.Description" Value="{x:Static res:AppResources.PausedGameSession}" />
+                                                    </DataTrigger>
+                                                </Image.Triggers>
+                                            </Image>
                                         </HorizontalStackLayout>
                                         <Label Text="{Binding PlayerNames}" />
                                         <Label Text="{Binding LastPlayedText}" IsVisible="{Binding HasLastPlayed}" FontSize="12" TextColor="{DynamicResource TextSecondary}" />

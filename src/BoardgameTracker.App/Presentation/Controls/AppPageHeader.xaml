@@ -27,15 +27,15 @@
 
         <!-- Optional metadata row. -->
         <Grid IsVisible="{Binding HasMetadata, Source={x:Reference Header}}">
-            <Label Text="{Binding Metadata, Source={x:Reference Header}}" FontSize="12" TextColor="{DynamicResource TextSecondary}" LineBreakMode="WordWrap" />
+            <Label Text="{Binding DisplayedMetadata, Source={x:Reference Header}}" FontSize="12" TextColor="{DynamicResource TextSecondary}" LineBreakMode="WordWrap" />
         </Grid>
         <BoxView Style="{StaticResource HeaderDivider}" />
         <ImageButton Style="{StaticResource HeaderIconButton}" Padding="7" WidthRequest="-1" HeightRequest="-1"
-            IsVisible="{Binding ShowPause, Source={x:Reference Header}}" Command="{Binding TogglePauseCommand, Source={x:Reference Header}}"
+            IsVisible="{Binding CanTogglePause, Source={x:Reference Header}}" Command="{Binding TogglePauseCommand, Source={x:Reference Header}}"
             Source="icon_pause.png" SemanticProperties.Description="{x:Static res:AppResources.PauseGame}">
             <ImageButton.Triggers>
                 <DataTrigger TargetType="ImageButton" Binding="{Binding IsPaused, Source={x:Reference Header}}" Value="True">
-                    <Setter Property="Source" Value="icon_resume_session.png" />
+                    <Setter Property="Source" Value="icon_active_session.png" />
                     <Setter Property="SemanticProperties.Description" Value="{x:Static res:AppResources.ResumeGame}" />
                 </DataTrigger>
             </ImageButton.Triggers>

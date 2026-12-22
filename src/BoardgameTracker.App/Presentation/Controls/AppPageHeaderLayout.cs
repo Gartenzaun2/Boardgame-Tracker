@@ -26,16 +26,16 @@ public sealed class AppPageHeaderLayout : Layout {
                 return Size.Zero;
             bool subpage = owner.Variant == AppPageHeaderVariant.Subpage;
             bool showPause = owner.Children[6].Visibility != Visibility.Collapsed;
-            double pauseWidth = showPause ? AppPageHeaderGeometry.PauseWidth : 0;
+            double pauseSpace = showPause ? AppPageHeaderGeometry.PauseSpace : 0;
             Size actions = owner.Children[2].Measure(widthConstraint, double.PositiveInfinity);
             Size title = owner.Children[1].Measure(
-                AppPageHeaderGeometry.TitleWidth(widthConstraint, actions.Width + pauseWidth, subpage), double.PositiveInfinity);
-            Size context = MeasureVisible(owner.Children[3], Math.Max(0, widthConstraint - 32 - pauseWidth));
-            Size metadata = MeasureVisible(owner.Children[4], Math.Max(0, widthConstraint - 32 - pauseWidth));
+                AppPageHeaderGeometry.TitleWidth(widthConstraint, actions.Width + pauseSpace, subpage), double.PositiveInfinity);
+            Size context = MeasureVisible(owner.Children[3], Math.Max(0, widthConstraint - 32 - pauseSpace));
+            Size metadata = MeasureVisible(owner.Children[4], Math.Max(0, widthConstraint - 32 - pauseSpace));
             Size divider = owner.Children[5].Measure(
                 Math.Max(0, widthConstraint - 2 * AppPageHeaderGeometry.DividerHorizontalInset), double.PositiveInfinity);
             owner.Children[0].Measure(44, 44);
-            _measuredWidth = double.IsFinite(widthConstraint) ? widthConstraint : pauseWidth + Math.Max(
+            _measuredWidth = double.IsFinite(widthConstraint) ? widthConstraint : pauseSpace + Math.Max(
                 AppPageHeaderGeometry.TitleLeft(subpage) + title.Width + actions.Width + 24,
                 Math.Max(context.Width, metadata.Width) + 32);
             _frame = AppPageHeaderGeometry.Create(_measuredWidth, title.Height, actions.Width,

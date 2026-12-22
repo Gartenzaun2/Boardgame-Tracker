@@ -9,9 +9,9 @@
     x:DataType="local:ManualRunningViewModel" Shell.NavBarIsVisible="False">
     <Grid>
         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12" IsEnabled="{Binding CanInteract}">
-            <controls:AppPageHeader Title="{x:Static res:AppResources.RunningGame}" Variant="Subpage" GameName="{Binding GameName}"
-                BadgeText="{Binding BadgeText}" Subtitle="{Binding GroupName}" Metadata="{Binding DurationText}" BackClicked="OnBackClicked"
-                ShowPause="{Binding ShowPause}" IsPaused="{Binding IsPaused}" TogglePauseCommand="{Binding TogglePauseCommand}" />
+            <controls:AppPageHeader x:Name="PageHeader" Title="{x:Static res:AppResources.RunningGame}" Variant="Subpage" GameName="{Binding GameName}"
+                BadgeText="{Binding BadgeText}" Subtitle="{Binding GroupName}" BackClicked="OnBackClicked"
+                Timing="{Binding Timing}" TogglePauseCommand="{Binding TogglePauseCommand}" />
             <ScrollView Grid.Row="1">
                 <VerticalStackLayout Padding="20,0" Spacing="12">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Players}">

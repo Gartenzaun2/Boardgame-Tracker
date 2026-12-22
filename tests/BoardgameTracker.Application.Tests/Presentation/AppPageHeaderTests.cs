@@ -109,6 +109,18 @@ public sealed class AppPageHeaderTests
         Assert.True(running.Pause.Y + running.Pause.Height > running.Context.Y + running.Context.Height);
         Assert.True(running.Pause.Y + running.Pause.Height < running.Divider.Y);
         Assert.True(running.Context.X + running.Context.Width < running.Pause.X);
+        Assert.Equal(30, 320 - (running.Pause.X + running.Pause.Width));
+    }
+
+    [Theory]
+    [InlineData("ArkNovaRunningPage")]
+    [InlineData("ManualRunningPage")]
+    public void RunningPagesBindTimingAndCommandToTheSharedHeader(string page)
+    {
+        var header = Header(ReadPage(page));
+        Assert.Equal("{Binding Timing}", (string?)header.Attribute("Timing"));
+        Assert.Equal("{Binding TogglePauseCommand}", (string?)header.Attribute("TogglePauseCommand"));
+        Assert.Null(header.Attribute("Metadata"));
     }
 
     [Fact]
@@ -129,7 +141,7 @@ public sealed class AppPageHeaderTests
         Assert.Equal("Center", (string?)actionRow.Attribute("VerticalOptions"));
         var slots = title.Parent!.Elements().ToArray();
         Assert.Equal(7, slots.Length);
-        Assert.Equal("{Binding ShowPause, Source={x:Reference Header}}", (string?)slots[6].Attribute("IsVisible"));
+        Assert.Equal("{Binding CanTogglePause, Source={x:Reference Header}}", (string?)slots[6].Attribute("IsVisible"));
         Assert.Equal("{Binding TogglePauseCommand, Source={x:Reference Header}}", (string?)slots[6].Attribute("Command"));
         var capsule = Assert.Single(template.Descendants(), element => element.Name.LocalName == "Border");
         Assert.Equal("RoundRectangle 12", (string?)capsule.Attribute("StrokeShape"));
@@ -165,10 +177,10 @@ public sealed class AppPageHeaderTests
         Assert.Equal("0", (string?)spacing.Attribute("Value"));
         Assert.Same(title.Parent, capsule.Parent.Parent);
         Assert.Null(template.Root!.Elements().Single().Attribute("Margin"));
-        var metadata = Assert.Single(template.Descendants(), element => (string?)element.Attribute("Text") == "{Binding Metadata, Source={x:Reference Header}}");
+        var metadata = Assert.Single(template.Descendants(), element => (string?)element.Attribute("Text") == "{Binding DisplayedMetadata, Source={x:Reference Header}}");
         Assert.Null(metadata.Attribute("Grid.Column"));
         Assert.Null(metadata.Parent!.Attribute("ColumnDefinitions"));
-        foreach (string text in new[] { "Subtitle", "Metadata" })
+        foreach (string text in new[] { "Subtitle", "DisplayedMetadata" })
         {
             var label = Assert.Single(template.Descendants(), element => (string?)element.Attribute("Text") == "{Binding " + text + ", Source={x:Reference Header}}");
             Assert.Equal("WordWrap", (string?)label.Attribute("LineBreakMode"));

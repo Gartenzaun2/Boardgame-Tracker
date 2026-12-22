@@ -1,4 +1,7 @@
 using System.Windows.Input;
+using BoardgameTracker.App.Presentation.GameSessions;
+using BoardgameTracker.Core.GameSessions;
+using Microsoft.Maui.Dispatching;
 
 namespace BoardgameTracker.App.Presentation.Controls;
 
@@ -6,6 +9,11 @@ public enum AppPageHeaderVariant { MainSection, Subpage }
 
 /// <summary>Shared header geometry and presentation slots; pages retain navigation ownership.</summary>
 public partial class AppPageHeader : ContentView {
+    private IDispatcherTimer? _timingTimer;
+    private Window? _timingWindow;
+    private bool _timingPageVisible;
+    private bool _timingWindowStopped;
+
     public AppPageHeader() {
         InitializeComponent();
         ActionItems.ChildAdded += (_, args) => {
@@ -17,6 +25,8 @@ public partial class AppPageHeader : ContentView {
                 image.VerticalOptions = LayoutOptions.Center;
             }
         };
+        Loaded += (_, _) => SetTimingWindow(_timingPageVisible ? Window : null);
+        Unloaded += (_, _) => SetTimingWindow(null);
     }
 
     public static readonly BindableProperty VariantProperty = BindableProperty.Create(nameof(Variant), typeof(AppPageHeaderVariant), typeof(AppPageHeader), AppPageHeaderVariant.Subpage, propertyChanged: HeaderChanged);
@@ -27,9 +37,10 @@ public partial class AppPageHeader : ContentView {
     public static readonly BindableProperty GameNameProperty = BindableProperty.Create(nameof(GameName), typeof(string), typeof(AppPageHeader), string.Empty);
     public static readonly BindableProperty SubtitleProperty = BindableProperty.Create(nameof(Subtitle), typeof(string), typeof(AppPageHeader), string.Empty, propertyChanged: HeaderChanged);
     public static readonly BindableProperty MetadataProperty = BindableProperty.Create(nameof(Metadata), typeof(string), typeof(AppPageHeader), string.Empty, propertyChanged: HeaderChanged);
-    public static readonly BindableProperty ShowPauseProperty = BindableProperty.Create(nameof(ShowPause), typeof(bool), typeof(AppPageHeader));
-    public static readonly BindableProperty IsPausedProperty = BindableProperty.Create(nameof(IsPaused), typeof(bool), typeof(AppPageHeader));
-    public static readonly BindableProperty TogglePauseCommandProperty = BindableProperty.Create(nameof(TogglePauseCommand), typeof(ICommand), typeof(AppPageHeader));
+    public static readonly BindableProperty TimingProperty = BindableProperty.Create(nameof(Timing), typeof(GameSessionTiming?), typeof(AppPageHeader),
+        propertyChanged: (view, _, _) => ((AppPageHeader)view).TimingChanged());
+    public static readonly BindableProperty TogglePauseCommandProperty = BindableProperty.Create(nameof(TogglePauseCommand), typeof(ICommand), typeof(AppPageHeader),
+        propertyChanged: (view, _, _) => ((AppPageHeader)view).OnPropertyChanged(nameof(CanTogglePause)));
 
     public AppPageHeaderVariant Variant { get => (AppPageHeaderVariant)GetValue(VariantProperty); set => SetValue(VariantProperty, value); }
     public string Title { get => (string)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
@@ -39,18 +50,77 @@ public partial class AppPageHeader : ContentView {
     public string GameName { get => (string)GetValue(GameNameProperty); set => SetValue(GameNameProperty, value); }
     public string Subtitle { get => (string)GetValue(SubtitleProperty); set => SetValue(SubtitleProperty, value); }
     public string Metadata { get => (string)GetValue(MetadataProperty); set => SetValue(MetadataProperty, value); }
-    public bool ShowPause { get => (bool)GetValue(ShowPauseProperty); set => SetValue(ShowPauseProperty, value); }
-    public bool IsPaused { get => (bool)GetValue(IsPausedProperty); set => SetValue(IsPausedProperty, value); }
+    public GameSessionTiming? Timing { get => (GameSessionTiming?)GetValue(TimingProperty); set => SetValue(TimingProperty, value); }
     public ICommand? TogglePauseCommand { get => (ICommand?)GetValue(TogglePauseCommandProperty); set => SetValue(TogglePauseCommandProperty, value); }
     public IList<IView> Actions => ActionItems.Children;
     public bool IsBackVisible => Variant == AppPageHeaderVariant.Subpage && ShowBack;
     public bool HasBadge => !string.IsNullOrWhiteSpace(BadgeText);
-    public bool HasMetadata => !string.IsNullOrWhiteSpace(Metadata);
+    public string DisplayedMetadata => Timing is { } timing
+        ? GameSessionDurationText.Format(timing.GetNetDuration(DateTimeOffset.UtcNow))
+        : Metadata;
+    public bool HasMetadata => Timing.HasValue || !string.IsNullOrWhiteSpace(Metadata);
+    public bool CanTogglePause => Timing is { EndedAt: null } && TogglePauseCommand is not null;
+    public bool IsPaused => Timing?.IsPaused == true;
 
     // Metadata is measured separately; an absent context row consumes no height.
     public bool HasContextRow => HasBadge || !string.IsNullOrWhiteSpace(Subtitle);
 
     public event EventHandler? BackClicked;
+
+    /// <summary>Running pages forward visibility synchronously, independently of their asynchronous load.</summary>
+    public void SetTimingPageVisible(bool visible) {
+        _timingPageVisible = visible;
+        SetTimingWindow(visible ? Window : null);
+    }
+
+    private void SetTimingWindow(Window? window) {
+        if (_timingWindow != window) {
+            if (_timingWindow is not null) {
+                _timingWindow.Stopped -= OnTimingWindowStopped;
+                _timingWindow.Resumed -= OnTimingWindowResumed;
+            }
+            _timingWindow = window;
+            _timingWindowStopped = false;
+            if (window is not null) {
+                window.Stopped += OnTimingWindowStopped;
+                window.Resumed += OnTimingWindowResumed;
+            }
+        }
+        UpdateTimingDisplay();
+    }
+
+    private void OnTimingWindowStopped(object? sender, EventArgs e) {
+        _timingWindowStopped = true;
+        UpdateTimingDisplay();
+    }
+
+    private void OnTimingWindowResumed(object? sender, EventArgs e) {
+        _timingWindowStopped = false;
+        UpdateTimingDisplay();
+    }
+
+    private void TimingChanged() {
+        OnPropertyChanged(nameof(HasMetadata));
+        OnPropertyChanged(nameof(CanTogglePause));
+        OnPropertyChanged(nameof(IsPaused));
+        UpdateTimingDisplay();
+    }
+
+    private void UpdateTimingDisplay() {
+        OnPropertyChanged(nameof(DisplayedMetadata));
+        if (_timingWindow is null || _timingWindowStopped || Timing is not { EndedAt: null, IsPaused: false }) {
+            _timingTimer?.Stop();
+            return;
+        }
+
+        if (_timingTimer is null) {
+            _timingTimer = Dispatcher.CreateTimer();
+            _timingTimer.Interval = TimeSpan.FromSeconds(15);
+            _timingTimer.Tick += (_, _) => OnPropertyChanged(nameof(DisplayedMetadata));
+        }
+        if (!_timingTimer.IsRunning)
+            _timingTimer.Start();
+    }
 
     private void OnBackClicked(object? sender, EventArgs e) {
         if (BackCommand is null)
@@ -63,6 +133,7 @@ public partial class AppPageHeader : ContentView {
         header.OnPropertyChanged(nameof(IsBackVisible));
         header.OnPropertyChanged(nameof(HasBadge));
         header.OnPropertyChanged(nameof(HasMetadata));
+        header.OnPropertyChanged(nameof(DisplayedMetadata));
         header.OnPropertyChanged(nameof(HasContextRow));
     }
 }

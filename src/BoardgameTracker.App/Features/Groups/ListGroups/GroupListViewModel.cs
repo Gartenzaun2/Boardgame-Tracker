@@ -120,7 +120,8 @@ public partial class GroupListViewModel : ObservableObject {
             foreach (GroupListItem row in rows) {
                 string lastPlayed = row.LastPlayedAt is DateTimeOffset date ? string.Format(CultureInfo.CurrentCulture,
                     AppResources.LastPlayedFormat, date.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)) : string.Empty;
-                Groups.Add(new(row.Id, row.Name, string.Join(" · ", row.PlayerNames), lastPlayed, row.OpenGameSessionId, row.OpenGameSessionStatus));
+                Groups.Add(new(row.Id, row.Name, string.Join(" · ", row.PlayerNames), lastPlayed,
+                    row.OpenGameSessionId, row.OpenGameSessionStatus, row.IsOpenGameSessionPaused));
             }
 
             AvailableGroups.Clear();
@@ -243,7 +244,8 @@ public partial class GroupListViewModel : ObservableObject {
 }
 
 public sealed record AvailablePlayGroup(Guid Id, string Name, string Members);
-public sealed record GroupListItemViewModel(Guid Id, string Name, string PlayerNames, string LastPlayedText, Guid? OpenGameSessionId, GameSessionStatus? OpenGameSessionStatus) {
+public sealed record GroupListItemViewModel(Guid Id, string Name, string PlayerNames, string LastPlayedText,
+    Guid? OpenGameSessionId, GameSessionStatus? OpenGameSessionStatus, bool IsOpenGameSessionPaused) {
     public bool HasOpenGameSession => OpenGameSessionId.HasValue;
     public bool HasLastPlayed => !string.IsNullOrWhiteSpace(LastPlayedText);
 }

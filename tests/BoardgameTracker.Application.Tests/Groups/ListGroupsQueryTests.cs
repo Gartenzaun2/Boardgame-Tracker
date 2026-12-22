@@ -1,13 +1,42 @@
 using BoardgameTracker.Application.Groups;
+using BoardgameTracker.Application.GameSessions;
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Application.Tests.Persistence;
 using BoardgameTracker.Core.Groups;
+using BoardgameTracker.Core.GameSessions;
+using BoardgameTracker.Core.Games.ArkNova;
 using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Tests.Groups;
 
 public sealed class ListGroupsQueryTests
 {
+    [Fact]
+    public async Task ListGroupsAsync_RefreshesPausedIndicatorForTheSameOpenSession()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await new AddGroupGameUseCase(database).AddGroupGameAsync(database.Group.Id, database.GameId, token);
+        GameSession session = await database.AddSessionAsync();
+        ListGroupsQuery query = new(database);
+        RunningGameSessionUseCase lifecycle = new(database);
+
+        GroupListItem running = Assert.Single(await query.ListGroupsAsync(ArkNovaGame.Key, token));
+        Assert.Equal(session.Id, running.OpenGameSessionId);
+        Assert.False(running.IsOpenGameSessionPaused);
+        await lifecycle.SetPausedAsync(session.Id, true, session.StartedAt.AddMinutes(10), token);
+        GroupListItem paused = Assert.Single(await query.ListGroupsAsync(ArkNovaGame.Key, token));
+        Assert.Equal(session.Id, paused.OpenGameSessionId);
+        Assert.Equal(GameSessionStatus.Running, paused.OpenGameSessionStatus);
+        Assert.True(paused.IsOpenGameSessionPaused);
+
+        await lifecycle.SetPausedAsync(session.Id, false, session.StartedAt.AddMinutes(20), token);
+        GroupListItem resumed = Assert.Single(await query.ListGroupsAsync(ArkNovaGame.Key, token));
+        Assert.Equal(session.Id, resumed.OpenGameSessionId);
+        Assert.Equal(GameSessionStatus.Running, resumed.OpenGameSessionStatus);
+        Assert.False(resumed.IsOpenGameSessionPaused);
+    }
+
     [Fact]
     public async Task ListGroupsAsync_ShowsRegularGroupsAndOnlyFiltersArchiveState()
     {

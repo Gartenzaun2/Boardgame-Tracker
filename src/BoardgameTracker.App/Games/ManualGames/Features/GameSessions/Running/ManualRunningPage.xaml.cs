@@ -9,7 +9,6 @@ namespace BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Running;
 public partial class ManualRunningPage : ContentPage, IQueryAttributable {
     private readonly ManualRunningViewModel _viewModel;
     private readonly ManualGameSessionNavigationHandler _navigation;
-    private readonly IDispatcherTimer _durationTimer;
     private readonly ILogger<ManualRunningPage> _logger;
     private Guid _sessionId;
     private bool _isTransitioning;
@@ -19,9 +18,6 @@ public partial class ManualRunningPage : ContentPage, IQueryAttributable {
         _navigation = navigation;
         _logger = logger;
         BindingContext = viewModel;
-        _durationTimer = Dispatcher.CreateTimer();
-        _durationTimer.Interval = TimeSpan.FromSeconds(30);
-        _durationTimer.Tick += (_, _) => _viewModel.RefreshDuration(DateTimeOffset.UtcNow);
     }
     public void ApplyQueryAttributes(IDictionary<string, object> query) {
         if (query.TryGetValue(NavigationParameters.GameSessionId, out object? value) && value is Guid id)
@@ -29,13 +25,12 @@ public partial class ManualRunningPage : ContentPage, IQueryAttributable {
     }
     protected override async void OnAppearing() {
         base.OnAppearing();
+        PageHeader.SetTimingPageVisible(true);
         if (!AppDialogPage.IsOpen(this))
             await _viewModel.LoadAsync(_sessionId);
-        _durationTimer.Start();
     }
-    /// <summary>MAUI hides the page; stop the visual duration timer until the page appears again.</summary>
     protected override void OnDisappearing() {
-        _durationTimer.Stop();
+        PageHeader.SetTimingPageVisible(false);
         base.OnDisappearing();
     }
     private async Task ReturnAsync() {

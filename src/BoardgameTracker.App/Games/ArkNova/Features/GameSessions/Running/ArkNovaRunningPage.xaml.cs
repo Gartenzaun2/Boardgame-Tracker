@@ -9,12 +9,10 @@ using Microsoft.Extensions.Logging;
 namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Running;
 
 /// <summary>
-/// MAUI view for an active Ark Nova gameSession. It owns the visual duration timer and
-/// delegates lifecycle actions to the running GameSession view model.
+/// MAUI view for an active Ark Nova session. It delegates session actions to the view model.
 /// </summary>
 public partial class ArkNovaRunningPage : ContentPage, IQueryAttributable {
     private readonly ArkNovaRunningViewModel _viewModel;
-    private readonly IDispatcherTimer _durationTimer;
     private readonly ILogger<ArkNovaRunningPage> _logger;
     private bool _isNavigating;
     private bool _hasBegunScoring;
@@ -25,26 +23,19 @@ public partial class ArkNovaRunningPage : ContentPage, IQueryAttributable {
         _viewModel = viewModel;
         _logger = logger;
         BindingContext = _viewModel;
-
-        _durationTimer = Dispatcher.CreateTimer();
-        _durationTimer.Interval = TimeSpan.FromSeconds(30);
-        _durationTimer.Tick += (_, _) => _viewModel.RefreshDuration(DateTimeOffset.UtcNow);
     }
 
     protected override async void OnAppearing() {
         base.OnAppearing();
+        PageHeader.SetTimingPageVisible(true);
 
         if (_gameSessionId != Guid.Empty && _viewModel.GameSessionId != _gameSessionId) {
             await _viewModel.LoadAsync(_gameSessionId);
         }
-
-        _viewModel.RefreshDuration(DateTimeOffset.UtcNow);
-        _durationTimer.Start();
     }
 
-    /// <summary>MAUI hides the page; stop the visual duration timer until the page appears again.</summary>
     protected override void OnDisappearing() {
-        _durationTimer.Stop();
+        PageHeader.SetTimingPageVisible(false);
         base.OnDisappearing();
     }
 

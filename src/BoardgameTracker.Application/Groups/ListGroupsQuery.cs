@@ -79,7 +79,8 @@ public sealed class ListGroupsQuery(
                     gameSession.GroupId,
                     gameSession.Id,
                     gameSession.Status,
-                    gameSession.ModifiedAt))
+                    gameSession.ModifiedAt,
+                    gameSession.PausedAt != null))
                 .ToListAsync(cancellationToken);
 
         var openGameSessionByGroup = openGameSessions
@@ -103,6 +104,7 @@ public sealed class ListGroupsQuery(
                 .Select(group =>
                 {
                     string[] playerNames = playerNamesByGroup.GetValueOrDefault(group.Id) ?? [];
+                    GroupOpenGameSessionProjection? openGameSession = openGameSessionByGroup.GetValueOrDefault(group.Id);
 
                     return new GroupListItem(
                         group.Id,
@@ -111,12 +113,9 @@ public sealed class ListGroupsQuery(
                         playerNames.Length,
                         playerNames,
                         lastPlayedByGroup.GetValueOrDefault(group.Id),
-                        openGameSessionByGroup.TryGetValue(group.Id, out var openGameSession)
-                            ? openGameSession.Id
-                            : null,
-                        openGameSessionByGroup.TryGetValue(group.Id, out openGameSession)
-                            ? openGameSession.Status
-                            : null);
+                        openGameSession?.Id,
+                        openGameSession?.Status,
+                        openGameSession?.IsPaused == true);
                 })
                 .OrderByDescending(group => group.OpenGameSessionId.HasValue)
                 .ThenByDescending(group => group.LastPlayedAt)
@@ -147,7 +146,8 @@ public sealed class ListGroupsQuery(
         Guid GroupId,
         Guid Id,
         GameSessionStatus Status,
-        DateTimeOffset ModifiedAt);
+        DateTimeOffset ModifiedAt,
+        bool IsPaused);
 }
 
 /// <summary>
@@ -163,4 +163,5 @@ public sealed record GroupListItem(
     IReadOnlyList<string> PlayerNames,
     DateTimeOffset? LastPlayedAt,
     Guid? OpenGameSessionId,
-    GameSessionStatus? OpenGameSessionStatus);
+    GameSessionStatus? OpenGameSessionStatus,
+    bool IsOpenGameSessionPaused);

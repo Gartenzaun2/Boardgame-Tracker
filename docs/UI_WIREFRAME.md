@@ -74,7 +74,11 @@ Spiele mit offenen Partien/Wertungen stehen zuerst und tragen direkt am Namen da
 
 Header: Zurück · **Gruppen**; darunter die Spielkontext-Capsule, dann `HeaderDivider`.
 
-Eintrag: Gruppenname, Mitglieder, letzte Nutzung im aktuellen Spiel (wenn vorhanden), optional Aktiv-Symbol bei offener Partie/Wertung. Die gesamte Gruppenfläche mit rechtem Chevron öffnet offene Partie/Wertung oder Vorbereitung. **Kein Bearbeiten-Stift** in der Spielliste.
+Der Eintrag zeigt Gruppenname, Mitglieder und die letzte Nutzung im aktuellen
+Spiel, sofern vorhanden. Bei offener Partie oder Wertung steht das Aktiv-Symbol
+am Gruppennamen. Bei einer pausierten Partie erscheint dort das Pause-Symbol.
+Die gesamte Gruppenfläche mit rechtem Chevron öffnet die offene Partie, die
+Wertung oder die Vorbereitung. **Kein Bearbeiten-Stift** in der Spielliste.
 
 Die Gruppenliste zeigt ausschließlich aktive Gruppen mit aktueller Zuordnung zum Spiel. Offene Partie/Wertung steht oben, anschließend nach zuletzt gestarteter Partie der Spiel-Gruppe-Kombination; ungenutzte Gruppen zuletzt.
 

@@ -526,6 +526,7 @@ Lokale Stammdaten bleiben bei Zuordnungen erhalten.</value>
   <data name="Play" xml:space="preserve"><value>Spielen</value></data>
   <data name="ChooseExistingGroup" xml:space="preserve"><value>Vorhandene auswählen</value></data>
   <data name="OpenGameSession" xml:space="preserve"><value>Offene Partie oder Wertung</value></data>
+  <data name="PausedGameSession" xml:space="preserve"><value>Pausierte Partie</value></data>
   <data name="FirstGroupHint" xml:space="preserve"><value>Lege eine neue Gruppe an, um mit diesem Spiel zu beginnen.</value></data>
   <data name="NoGroupsForGame" xml:space="preserve"><value>Keine Gruppen für dieses Spiel</value></data>
   <data name="LoadGamesFailed" xml:space="preserve"><value>Die Spiele konnten nicht geladen werden.</value></data>

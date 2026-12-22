@@ -197,9 +197,10 @@ HeaderDivider
 - **Verwandte Screens:** Beim Wechsel zwischen Screens desselben Ablaufs, insbesondere Wertung, Gleichstände, Ergebnis und Korrektur, dürfen Titel, Zurück, Badge und unveränderte Icons nicht springen. Kein Page-eigenes Header-Layout mit abweichenden lokalen Fontgrößen oder Paddingwerten.
 
 - **Pausenaktion:** Der gemeinsame Spielkontext-Header bietet laufenden Partien
-  rechts eine 56 dp breite Aktion. Sie erstreckt sich über Titel und
-  Kontextzeilen und sitzt vertikal mittig oberhalb des Dividers. Der Wechsel
-  zwischen Pause- und Play-Grafik behält Position und Touchfläche bei.
+  rechts eine 56 dp breite Aktion, deren Touchfläche 30 dp vom rechten
+  Headerrand eingerückt ist. Sie erstreckt sich über Titel und Kontextzeilen
+  und sitzt vertikal mittig oberhalb des Dividers. Pause und Play stehen
+  im gleichen Kreis und behalten beim Wechsel Position und Touchfläche bei.
   Accessibility benennt die jeweils verfügbare Aktion. Titel, Zurück und
   Kontext behalten ihre linken Anker.
 - **Zuständigkeit:** Die Komponente regelt Darstellung und Slots, nicht Rücknavigation, Screenzustand oder konkrete Spieltypen. Pages liefern Handler/Aktionen; Spielmodule liefern Badge-Text und vollständigen Spielnamen. Modal- und Auswahlheader verwenden dieselbe Geometrie, soweit sie als reguläre Seitenheader auftreten; Dialoge behalten ihre dokumentierten Dialogmuster.

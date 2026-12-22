@@ -8,6 +8,8 @@ internal sealed record HeaderFrame(HeaderBox Back, HeaderBox Title, HeaderBox Ac
 internal static class AppPageHeaderGeometry {
     internal const double DividerHorizontalInset = 6;
     internal const double PauseWidth = 56;
+    internal const double PauseInset = 24;
+    internal const double PauseSpace = PauseWidth + PauseInset;
 
     internal static double TitleLeft(bool subpage)
         => subpage ? 44 : 16;
@@ -17,26 +19,26 @@ internal static class AppPageHeaderGeometry {
     internal static HeaderFrame Create(double width, double titleHeight, double actionsWidth,
         double actionsHeight, double contextHeight, double metadataHeight, double dividerHeight, bool subpage,
         bool showPause = false) {
-        double pauseWidth = showPause ? PauseWidth : 0;
+        double pauseSpace = showPause ? PauseSpace : 0;
         // Touch targets may extend four dp beyond the visual title row. They stop
         // before the non-interactive context row, which never becomes a tap target.
         double rowHeight = Math.Max(showPause && contextHeight == 0 && metadataHeight == 0 ? 44 : 36,
             Math.Max(titleHeight, actionsHeight - 8));
         double center = 4 + rowHeight / 2;
         double next = 4 + rowHeight;
-        HeaderBox context = new(16, next + 4, Math.Max(0, width - 32 - pauseWidth), contextHeight);
+        HeaderBox context = new(16, next + 4, Math.Max(0, width - 32 - pauseSpace), contextHeight);
         if (contextHeight > 0)
             next = context.Y + contextHeight;
-        HeaderBox metadata = new(16, next + 4, Math.Max(0, width - 32 - pauseWidth), metadataHeight);
+        HeaderBox metadata = new(16, next + 4, Math.Max(0, width - 32 - pauseSpace), metadataHeight);
         if (metadataHeight > 0)
             next = metadata.Y + metadataHeight;
         HeaderBox divider = new(DividerHorizontalInset, next + 4,
             Math.Max(0, width - 2 * DividerHorizontalInset), dividerHeight);
         double pauseHeight = showPause ? Math.Min(76, next - 4) : 0;
-        HeaderBox pause = new(width - 6 - pauseWidth, (next + 4 - pauseHeight) / 2, pauseWidth, pauseHeight);
+        HeaderBox pause = new(width - 6 - pauseSpace, (next + 4 - pauseHeight) / 2, showPause ? PauseWidth : 0, pauseHeight);
         return new(new(2, center - 22, 44, 44),
-            new(TitleLeft(subpage), 4, TitleWidth(width, actionsWidth + pauseWidth, subpage), rowHeight),
-            new(width - 6 - actionsWidth - pauseWidth, center - actionsHeight / 2, actionsWidth, actionsHeight),
+            new(TitleLeft(subpage), 4, TitleWidth(width, actionsWidth + pauseSpace, subpage), rowHeight),
+            new(width - 6 - actionsWidth - pauseSpace, center - actionsHeight / 2, actionsWidth, actionsHeight),
             context, metadata, divider, pause, divider.Y + dividerHeight);
     }
 }

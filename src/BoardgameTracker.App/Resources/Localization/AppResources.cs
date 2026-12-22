@@ -569,6 +569,7 @@ public static class AppResources {
     public static string Play => GetString(nameof(Play));
     public static string ChooseExistingGroup => GetString(nameof(ChooseExistingGroup));
     public static string OpenGameSession => GetString(nameof(OpenGameSession));
+    public static string PausedGameSession => GetString(nameof(PausedGameSession));
     public static string FirstGroupHint => GetString(nameof(FirstGroupHint));
     public static string NoGroupsForGame => GetString(nameof(NoGroupsForGame));
     public static string LoadGamesFailed => GetString(nameof(LoadGamesFailed));

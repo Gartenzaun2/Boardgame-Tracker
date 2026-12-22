@@ -27,8 +27,7 @@
                     GameName="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameDisplayName}"
                     BadgeText="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameBadgeText}"
                     Subtitle="{Binding GroupName}"
-                    Metadata="{Binding DurationText}" ShowPause="{Binding ShowPause}"
-                    IsPaused="{Binding IsPaused}" TogglePauseCommand="{Binding TogglePauseCommand}" />
+                    Timing="{Binding Timing}" TogglePauseCommand="{Binding TogglePauseCommand}" />
             </VerticalStackLayout>
             <Grid Grid.Row="1" Padding="18,0,18,14" RowDefinitions="Auto,*,Auto" RowSpacing="12">
                 <Label

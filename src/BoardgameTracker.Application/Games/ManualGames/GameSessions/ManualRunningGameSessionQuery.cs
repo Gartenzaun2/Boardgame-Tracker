@@ -61,7 +61,7 @@ public sealed record ManualRunningPlayer(Guid PlayerId, string Name, int? Order,
 
 public sealed class ManualRunningGameSessionUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory)
 {
-    public async Task BeginScoringAsync(Guid sessionId, DateTimeOffset endedAt, CancellationToken cancellationToken = default)
+    public async Task<GameSessionTiming> BeginScoringAsync(Guid sessionId, DateTimeOffset endedAt, CancellationToken cancellationToken = default)
     {
         await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -72,6 +72,7 @@ public sealed class ManualRunningGameSessionUseCase(IDbContextFactory<BoardgameT
             await db.SaveChangesAsync(cancellationToken);
         }
         await transaction.CommitAsync(cancellationToken);
+        return session.GetTiming();
     }
 
     public async Task DiscardAsync(Guid sessionId, CancellationToken cancellationToken = default)
