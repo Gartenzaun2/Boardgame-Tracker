@@ -34,7 +34,17 @@ Gemeinsamer Spielkontext-Header mit Funktion **Partie**, Capsule **Arche Nova**,
 
 ## 4. Wertungsübersicht
 
-Gemeinsamer Spielkontext-Header mit Funktion **Wertung**, Capsule **Arche Nova** und Gruppenname. Pro Spielerkarte vier Informationszeilen: **Name/Punkte · Farbe/Zooplan · Attraktivität/Artenschutz · Spezialkartenanzahl/optional Ruf**. Das Spezialkarten-Icon selbst trägt keinen Zähler.
+Gemeinsamer Spielkontext-Header mit Funktion **Wertung**, Capsule **Arche Nova**
+und Gruppenname. Der obere Informationsblock jeder Spielerkarte zeigt
+**Name/Punkte**, **Farbe/Zooplan** und eine gemeinsame Rohwertzeile in der
+Reihenfolge **Attraktivität · Artenschutz · Ruf**. Ruf erscheint nur bei aktivem
+**Ruf erfassen**. Bei wenig Platz, etwa auf schmalen Displays oder bei größerer
+Systemschrift, darf die Rohwertzeile umbrechen.
+
+Darunter erscheinen die zugeordneten Spezialkarten direkt in der Spielerkarte
+als Kacheln gemäß [UI Design Guide](UI_DESIGN_GUIDE.md). Hinzufügen und Entfernen
+aktualisieren die Anzeige unmittelbar. Ohne zugeordnete Spezialkarten entfällt
+der Kachelbereich. Dieselbe Darstellung gilt für die historische Korrektur.
 
 Navigation: Die Informationsfläche mit rechtem Chevron → Spielereingabe; die räumlich getrennte Spezialkarten-Touchfläche mit weißem Dreierfächer/Stern → Kartenwahl, ohne Auslösen der Spielereingabe; Kamera → Fotoquelle/Review während `Scoring`; Info → Vorschlagsstatus; Einstellungen → Arche-Nova-Einstellungen.
 

@@ -24,13 +24,6 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
 
 ### 1. Kleinere Verbesserungen
 
-#### Arche Nova – Spezialkartenansicht während der Wertung (XS–S, 0,5–1 Tag)
-
-- [ ] Bereits hinzugefügte Spezialkarten während der Ergebniserfassung mit
-  derselben Kacheldarstellung (Name und Symbole) wie im Ergebnisscreen anzeigen,
-  statt nur deren Anzahl darzustellen.
-- Bestehende Hinzufügen-/Entfernen-Aktionen und Wertungslogik erhalten.
-
 #### Partien pausieren (S, 0,5–1,5 Tage)
 
 - [ ] Spielübergreifende Pause-/Fortsetzen-Aktion für laufende Partien.

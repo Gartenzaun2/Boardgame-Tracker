@@ -128,9 +128,9 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
             _cardCatalog = data.CardCatalog;
             Players.Clear();
             foreach (ArkNovaGameSessionResultPlayerData player in data.Players) {
-                Guid[] cards = data.SpecialCards
+                ArkNovaSpecialCardData[] cards = data.SpecialCards
                     .Where(x => x.PlayerId == player.PlayerId)
-                    .Select(x => x.SpecialCardId)
+                    .Select(x => data.CardCatalog.Single(card => card.Id == x.SpecialCardId))
                     .ToArray();
                 Players.Add(new ArkNovaScoringPlayerViewModel(
                     player,
@@ -209,7 +209,7 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
         => IsBusy = false;
 
     public bool IsSpecialCardAssignedToOtherPlayer(Guid playerId, Guid card)
-        => Players.Any(x => x.PlayerId != playerId && x.SpecialCards.Contains(card));
+        => Players.Any(x => x.PlayerId != playerId && x.HasSpecialCard(card));
 
     public async Task<ArkNovaGameSessionCompletionPlan?> PrepareCompletionAsync(CancellationToken cancellationToken = default) {
         if (Players.Count == 0 || Players.Any(x => !x.HasRequiredValues))
@@ -271,8 +271,8 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
 
         SpecialCardOptions.Clear();
         foreach (ArkNovaSpecialCardData card in _cardCatalog) {
-            bool assignedToTarget = Players.Single(x => x.PlayerId == targetPlayerId).SpecialCards.Contains(card.Id);
-            bool assignedToOtherPlayer = Players.Any(x => x.PlayerId != targetPlayerId && x.SpecialCards.Contains(card.Id));
+            bool assignedToTarget = Players.Single(x => x.PlayerId == targetPlayerId).HasSpecialCard(card.Id);
+            bool assignedToOtherPlayer = IsSpecialCardAssignedToOtherPlayer(targetPlayerId, card.Id);
             if (card.IsArchived && !assignedToTarget)
                 continue;
             SpecialCardOptions.Add(new ArkNovaSpecialCardOptionViewModel(card, assignedToTarget, assignedToOtherPlayer));
@@ -285,7 +285,7 @@ public sealed class ArkNovaScoringPlayerViewModel {
 
     public ArkNovaScoringPlayerViewModel(
         ArkNovaGameSessionResultPlayerData data,
-        IReadOnlyList<Guid> specialCards,
+        IReadOnlyList<ArkNovaSpecialCardData> specialCards,
         ArkNovaScoringDisplayMode displayMode,
         bool showReputation, string zooPlanName) {
         PlayerId = data.PlayerId;
@@ -308,24 +308,24 @@ public sealed class ArkNovaScoringPlayerViewModel {
     public int? Attractiveness { get; }
     public int? Conservation { get; }
     public int? Reputation { get; }
-    public IReadOnlyList<Guid> SpecialCards { get; }
+    public IReadOnlyList<ArkNovaSpecialCardData> SpecialCards { get; }
     public bool ShowReputation { get; }
     public bool HasRequiredValues => Attractiveness is not null && Conservation is not null;
     public bool HasSpecialCards => SpecialCards.Count > 0;
-    public string SpecialCardCountText => SpecialCards.Count.ToString();
+    internal bool HasSpecialCard(Guid cardId) => SpecialCards.Any(card => card.Id == cardId);
     public Microsoft.Maui.Graphics.Color PlayerTextColor => PlayerColorPresentation.GetText(Color);
     public string ColorText => PlayerColorPresentation.GetName(Color);
     public Microsoft.Maui.Graphics.Color Tint => PlayerColorPresentation.GetBackground(Color);
     public string ZooPlanText { get; }
     public string Subtitle => $"{ColorText} · {ZooPlanText}";
-    public string RawValuesText =>
-        string.Format(AppResources.RawScoreFormat, Attractiveness?.ToString() ?? "–", Conservation?.ToString() ?? "–");
-    public string SecondaryValuesText => ShowReputation
-        ? string.Format(
-            AppResources.ScoringSecondaryValuesWithReputationFormat,
-            SpecialCards.Count,
-            Reputation?.ToString() ?? "–")
-        : string.Format(AppResources.ScoringSecondaryValuesFormat, SpecialCards.Count);
+    public string RawValuesText {
+        get {
+            string values = string.Format(AppResources.RawScoreFormat, Attractiveness?.ToString() ?? "–", Conservation?.ToString() ?? "–");
+            return ShowReputation
+                ? values + " · " + string.Format(AppResources.ScoringReputationFormat, Reputation?.ToString() ?? "–")
+                : values;
+        }
+    }
     public int? Score {
         get {
             if (!HasRequiredValues)

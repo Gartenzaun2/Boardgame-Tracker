@@ -48,16 +48,17 @@ Farbe allein ist kein Zustandsindikator und die Mehrfachwahl ist kein Fehler.
 
 ## 4. Wertung
 
-Wertungskarten trennen visuell:
-- Spielername/Punkte;
-- Zooplan;
-- Rohwerte;
-- Spezialkarten/Ruf.
+Der obere Informationsblock der Spielerkarte zeigt Name/Punkte, Farbe/Zooplan
+und die Rohwerte. Fehlende Werte erscheinen als `–`. Rechts zeigt die
+Informationsfläche einen Chevron in der zugehörigen Spielertextfarbe und öffnet
+die Spielereingabe.
 
-Fehlende Werte erscheinen als `–`. Das Karten-Icon trägt keinen Zähler; die Anzahl
-steht in der Informationszeile. Die Informations-/Navigationsfläche zeigt rechts einen Chevron in der zugehörigen Spielertextfarbe und öffnet die Spielereingabe. Die separate Spezialkarten-Touchfläche öffnet ausschließlich die Kartenwahl.
-
-Das Spezialkarten-Aktionsicon zeigt drei aufgefächerte, weiß gefüllte Karten mit dunklen Rändern und einem dunklen Stern auf der vordersten Karte. Der Fächer wird mit 40 × 52 dp dargestellt und bleibt untinted. Der Freiraum bis zur dezenten äußeren Buttonkontur bleibt transparent und zeigt die Spielerfarbe; es gibt keine zusätzliche helle Rechteckkachel. Die fachlichen `ark_symbol_*`-Grafiken bleiben unverändert.
+Das Spezialkarten-Aktionsicon sitzt vertikal mittig zum oberen Informationsblock.
+Seine separate Touchfläche öffnet ausschließlich die Kartenwahl. Das Icon zeigt
+drei aufgefächerte, weiß gefüllte Karten mit dunklen Rändern und einem dunklen
+Stern auf der vordersten Karte. Der Fächer wird mit 40 × 52 dp dargestellt und
+bleibt untinted. Der transparente Freiraum bis zur dezenten äußeren Buttonkontur
+zeigt die Spielerfarbe.
 
 Farbige Spielerflächen verwenden ihr PlayerColor-Textpaar; eingebettete Controls
 bleiben neutrales App-Chrome.
@@ -96,7 +97,8 @@ Symbol1 -> Symbol2 -> Symbol3 -> aktueller Name
 
 Grafiken liegen unter `Resources/Images/ark_symbol_*.png`, bleiben untinted und
 bewahren Reihenfolge/Wiederholungen. Auf farbigen Spielerflächen erhalten Karten eine
-neutrale `Surface`-Unterlage.
+neutrale `Surface`-Unterlage. Wertungsübersicht und Ergebnis verwenden dieselben
+Kacheln mit `CardBorder`, 6 dp Innenabstand und 4 dp Abstand zwischen den Kacheln.
 
 ### Verwaltung/Editor
 

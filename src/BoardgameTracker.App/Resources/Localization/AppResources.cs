@@ -436,8 +436,7 @@ public static class AppResources {
     public static string ActiveGame => GetString(nameof(ActiveGame));
     public static string AddSpecialCard => GetString(nameof(AddSpecialCard));
     public static string SpecialCards => GetString(nameof(SpecialCards));
-public static string ScoringSecondaryValuesFormat => GetString(nameof(ScoringSecondaryValuesFormat));
-    public static string ScoringSecondaryValuesWithReputationFormat => GetString(nameof(ScoringSecondaryValuesWithReputationFormat));
+    public static string ScoringReputationFormat => GetString(nameof(ScoringReputationFormat));
     public static string SpecialCardAvailable => GetString(nameof(SpecialCardAvailable));
     public static string SpecialCardAlreadyAssigned => GetString(nameof(SpecialCardAlreadyAssigned));
     public static string SpecialCardAssignedHere => GetString(nameof(SpecialCardAssignedHere));

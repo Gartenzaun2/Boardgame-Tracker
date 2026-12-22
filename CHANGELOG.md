@@ -39,6 +39,10 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.24.2.1 – 2026-12-22
+
+- Die Arche-Nova-Wertungsübersicht zeigt zugeordnete Spezialkarten als Kacheln in der Spielerkarte. Das Kartenwahl-Icon sitzt mittig neben dem Informationsblock, und Ruf steht bei aktivierter Erfassung neben Artenschutz. Dieselbe Darstellung gilt für historische Korrekturen.
+
 ## 0.24.2.0 – 2026-11-21
 
 - Unter der schwebenden iPhone-Tableiste erhält die Fläche bis zum unteren Bildschirmrand die Navigationsfarbe des aktiven Themes.

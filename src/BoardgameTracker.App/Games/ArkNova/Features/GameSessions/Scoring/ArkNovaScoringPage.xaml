@@ -38,20 +38,19 @@
                     <CollectionView.ItemTemplate>
                         <DataTemplate x:DataType="vm:ArkNovaScoringPlayerViewModel">
                             <Border Padding="10,8" BackgroundColor="{Binding Tint}" Stroke="{DynamicResource Outline}" StrokeShape="RoundRectangle 10">
-                                <Grid ColumnDefinitions="*,58" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="2">
-                                    <Grid Grid.RowSpan="4" ColumnDefinitions="*,Auto" ColumnSpacing="6" MinimumHeightRequest="44">
+                                <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,58" ColumnSpacing="8">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" MinimumHeightRequest="44">
                                         <Grid.GestureRecognizers>
                                             <TapGestureRecognizer Tapped="OnPlayerTapped" CommandParameter="{Binding .}" />
                                         </Grid.GestureRecognizers>
-                                        <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="2">
+                                        <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="2" VerticalOptions="Center">
                                             <Label TextColor="{Binding PlayerTextColor}" Text="{Binding NameWithScore}" FontAttributes="Bold" FontSize="16" />
                                             <Label Grid.Row="1" Text="{Binding Subtitle}" FontSize="12" FontAttributes="Bold" TextColor="{Binding PlayerTextColor}" />
-                                            <Label TextColor="{Binding PlayerTextColor}" Grid.Row="2" Text="{Binding RawValuesText}" FontSize="12" />
-                                            <Label Grid.Row="3" Text="{Binding SecondaryValuesText}" FontSize="12" TextColor="{Binding PlayerTextColor}" />
+                                            <Label Grid.Row="2" Text="{Binding RawValuesText}" FontSize="12" TextColor="{Binding PlayerTextColor}" LineBreakMode="WordWrap" />
                                         </Grid>
                                         <Image Grid.Column="1" Source="icon_chevron.png" Style="{StaticResource NavigationChevron}" presentation:IconTint.Color="{Binding PlayerTextColor}" />
                                     </Grid>
-                                    <Grid Grid.Column="1" Grid.RowSpan="4"
+                                    <Grid Grid.Column="1"
                                         MinimumWidthRequest="52"
                                         MinimumHeightRequest="72"
                                         HorizontalOptions="End"
@@ -71,6 +70,8 @@
                                                 WidthRequest="40" HeightRequest="52" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
                                         </Border>
                                     </Grid>
+                                    <ark:ArkNovaSpecialCardTiles Grid.Row="1" Grid.ColumnSpan="2" Margin="0,4,0,0"
+                                        IsVisible="{Binding HasSpecialCards}" BindableLayout.ItemsSource="{Binding SpecialCards}" />
                                 </Grid>
                             </Border>
                         </DataTemplate>

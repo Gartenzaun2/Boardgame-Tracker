@@ -420,11 +420,8 @@
   <data name="DiscardScoringFailed" xml:space="preserve">
     <value>Die Wertung konnte nicht verworfen werden.</value>
   </data>
-  <data name="ScoringSecondaryValuesFormat" xml:space="preserve">
-    <value>Besondere Karten: {0}</value>
-  </data>
-  <data name="ScoringSecondaryValuesWithReputationFormat" xml:space="preserve">
-    <value>Besondere Karten: {0} · Ruf: {1}</value>
+  <data name="ScoringReputationFormat" xml:space="preserve">
+    <value>Ruf: {0}</value>
   </data>
   <data name="NoSpecialCards" xml:space="preserve">
     <value>Keine besonderen Karten</value>
