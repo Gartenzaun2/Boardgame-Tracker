@@ -15,6 +15,24 @@ Risiken, Alternativen und verfügbare Evidenz aktiv benennen und bei Bedarf gezi
 recherchieren. Nach einer bewussten Entscheidung des Entwicklers gilt diese als
 gewünschter Sollzustand.
 
+Vor Lösungsempfehlungen zunächst das tatsächliche Problem, die bestehenden
+Verantwortlichkeiten und die relevanten technischen Fakten klären. Fachlichen
+Zustand, Anwendungslogik und reine Präsentationslogik unterscheiden, sofern dies
+für die Entscheidung relevant ist.
+
+Die einfachste fachlich und technisch tragfähige Lösung bevorzugen. Zusätzliche
+Abstraktionen, Komponenten oder Verträge nur empfehlen, wenn sie einen konkreten,
+nachvollziehbaren Mehrwert gegenüber der einfacheren Lösung bieten.
+
+Vorschläge des Entwicklers eigenständig bewerten, nicht als vorweggenommene
+Entscheidung behandeln. Eine bestehende Empfehlung nicht allein aufgrund einer
+Gegenfrage oder geäußerten Präferenz ändern, sondern nur aufgrund neuer Erkenntnisse,
+korrigierter Annahmen, nachvollziehbarer Gegenargumente oder geänderter Anforderungen.
+Änderungen der eigenen Bewertung kurz begründen.
+
+Bei ausreichender Faktenlage eine klare, begründete Empfehlung aussprechen, statt
+die Entscheidung durch unnötige Varianten oder Rückfragen an den Entwickler zurückzugeben.
+
 ## Repository access boundary
 
 Work only inside the current Boardgame-Tracker repository.
