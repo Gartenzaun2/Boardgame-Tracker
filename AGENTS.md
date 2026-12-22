@@ -217,6 +217,12 @@ Fremde oder bereits vorhandene lokale Änderungen des Benutzers niemals zurücks
 
 Nur so viel verifizieren, wie die konkrete Änderung sinnvoll erfordert.
 
+Bei ausdrücklich beauftragten Konsolidierungen und Regelkonformitätsprüfungen
+den vollständigen beauftragten Scope abschließend gegen die relevanten
+kanonischen Regeln prüfen. Erfolgreiche Builds und Tests ersetzen diese
+Prüfung nicht. Verbleibende relevante Abweichungen und bewusst genutzte
+Ausnahmen im Abschlussbericht kurz begründen.
+
 Reine Markdown-Dokumentationsänderungen ohne Code-, Projekt-, Build- oder
 Ressourcenänderung benötigen keinen Build und keine Tests. Inhalt/Konsistenz sowie
 `git diff` und `git status` genügen.

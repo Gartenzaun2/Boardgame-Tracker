@@ -25,7 +25,11 @@ künstlich einheitliche Schablone zwingen.
 
 **Verbindliche Regeln** stehen im erklärenden Text der jeweiligen Abschnitte.
 „Muss“ und „nicht“ benennen verbindliche Vorgaben; „bevorzugt“ beschreibt eine
-Regel mit begründbaren Ausnahmen, „darf“ eine erlaubte Möglichkeit. Fachliches
+Regel mit begründbaren Ausnahmen, „darf“ eine erlaubte Möglichkeit ohne
+Rechtfertigungspflicht. Bevorzugte Regeln sind der anzuwendende Standard,
+keine frei wählbare Alternative. Abweichungen benötigen einen konkreten
+technischen, semantischen oder nachvollziehbaren Lesbarkeitsgrund.
+Fachliches
 Verhalten und Architekturverträge werden nicht durch Stilbeispiele festgelegt,
 sondern durch ihre jeweils zuständigen kanonischen Dokumente.
 
@@ -75,7 +79,9 @@ ausgeführt wird – möglichst ohne die Implementierung öffnen zu müssen.
 - `IsBusy` bezeichnet allgemein einen gerade laufenden Vorgang; keine
   künstlichen tätigkeitsbezogenen Busy-Namen pro Dialog verlangen.
   `IsSaveCompleted` bezeichnet dagegen einen erfolgreich abgeschlossenen Write,
-  unabhängig vom Ergebnis der anschließenden Navigation.
+  unabhängig vom Ergebnis der anschließenden Navigation. Für diesen technischen
+  Zustand in vergleichbaren Editoren einheitlich `IsSaveCompleted` verwenden;
+  fachlich andere Speicherzustände davon unterscheiden.
 - Interne Umbenennungen vollständig in Aufrufern und Bindings nachziehen; keine
   Compatibility-Aliase allein für alte interne Namen.
 
@@ -226,9 +232,12 @@ C#-Bezeichner und Code-/XML-Kommentare sind **Englisch**; Projektdokumentation i
 
 ## 4. Dateien, Klassen und Methoden gliedern
 
-**Klassen:** Bevorzugte Lesereihenfolge in ViewModels: explizite `readonly`-
-DI-Felder, Konstruktor, eigener Zustand/Properties, anschließend Methoden entlang
-des fachlichen Ablaufs. Technischen Dialogzustand und Formularmodus (etwa
+**Klassen:** ViewModels bevorzugt in dieser Lesereihenfolge gliedern:
+Konstanten und statische Felder, explizite `readonly`-DI-Felder, Konstruktor,
+eigener Zustand einschließlich privater Zustandsfelder und Properties,
+anschließend Lifecycle-/Load-Methoden und weitere Methoden entlang des
+fachlichen Ablaufs. Zugehörige Hilfsmethoden beim jeweiligen Ablauf halten.
+Technischen Dialogzustand und Formularmodus (etwa
 `IsBusy`, `IsSaveCompleted`, `IsCreateMode`) von fachlichen Spielerdaten
 (`PlayerId`, `PlayerName`, `IsPlayerGuest`, `IsPlayerArchived`) trennen;
 abgeleitete Bedingungen und Collections **erkennbar nach Verantwortung**
@@ -381,9 +390,15 @@ Lernen; solche Kommentare sind im selbsterklärenden Produktionscode nicht nöti
 ### Attribute, Properties und Konstruktoren
 
 Attribute stehen **oberhalb** der Deklaration, ohne Leerzeile dazwischen.
-Parameterlose Attribute dürfen in einer Zeile gruppiert werden; parametrisierte
-bevorzugt einzeln und mit ihren Parametern in derselben Zeile. Die XML-Summary
-steht **vor** den Attributen.
+Parameterlose Attribute mit identischem Attributziel bevorzugt in einer
+gemeinsamen Attributliste gruppieren; parametrisierte Attribute bevorzugt
+einzeln und mit ihren Parametern in derselben Zeile schreiben.
+Mehrfach verwendete Attribute desselben Typs an derselben Deklaration müssen
+bei identischem Attributziel zusammengefasst werden, sofern der Attributtyp
+dies unterstützt und die Zusammenfassung semantisch gleichwertig ist.
+Insbesondere `NotifyPropertyChangedFor` und `NotifyCanExecuteChangedFor`
+jeweils einmal mit allen betroffenen Property- bzw. Command-Namen angeben.
+Die XML-Summary steht **vor** den Attributen.
 
 ```csharp
 [ObservableProperty, JsonIgnore]
@@ -393,7 +408,9 @@ public partial ScoringMode Mode { get; private set; }
 
 Zwischen eigenständigen Properties und Methoden eine Leerzeile lassen;
 zusammengehörige kompakte, nicht annotierte Hilfsproperties dürfen direkt
-beieinander stehen. Berechnete Properties können einzeilig sein;
+beieinander stehen. Triviale Getter und Methoden, deren Implementierung aus
+einem übersichtlichen Ausdruck besteht, bevorzugt expression-bodied schreiben.
+Komplexe Ausdrücke nicht künstlich verdichten. Berechnete Properties können einzeilig sein;
 **expression-bodied Methoden** setzen `=>` eingerückt an den Anfang der
 nächsten Zeile. Blockmethoden folgen dem Klammerstil.
 
@@ -516,8 +533,8 @@ zweite Speicherung zu erlauben.
 
 ### Einheitliche Modellierung von Unterdialogen
 
-Selbst implementierte Unterdialoge und Overlays bevorzugt über **einen expliziten
-Enum-Zustand mit `None`** modellieren – auch wenn derzeit nur ein einziger
+Selbst implementierte Unterdialoge und Overlays müssen über **einen expliziten
+Enum-Zustand mit `None`** modelliert werden – auch wenn derzeit nur ein einziger
 Unterdialog existiert. Damit ist das Unterdialogkonzept im ViewModel erkennbar,
 jeder Unterdialog eindeutig benannt und eine spätere Erweiterung ohne Wechsel
 des Zustandsmodells möglich. Bei mehreren Unterdialogen verhindert der Enum
@@ -631,9 +648,12 @@ hinzufügt oder entfernt, ist die Lage anders; dort können beide Mechanismen
 nötig sein. Fachliche Spielerzahlgrenzen, etwa bei der Spielzuordnung,
 bleiben unabhängig davon bestehen.
 
-Rein aus Collections berechenbare UI-Zustände (`HasNoPlayers`,
-`HasAvailablePlayers` usw.) bevorzugt als **Getter ohne eigenen veränderlichen
-Backing-State** modellieren. Bei tatsächlich möglichen Änderungen an der
+Vollständig aus vorhandenem Zustand berechenbare Properties bevorzugt als
+**Getter ohne eigenen veränderlichen Backing-State** modellieren. Separaten
+Zustand nur bei eigenständiger Semantik oder konkretem technischem Bedarf
+vorhalten; seine Konsistenz dann ausdrücklich sicherstellen. Dies gilt auch
+für Collection-basierte UI-Zustände (`HasNoPlayers`, `HasAvailablePlayers`).
+Bei tatsächlich möglichen Änderungen an der
 Collection die betroffenen berechneten Properties gezielt per
 `OnPropertyChanged(nameof(...))` benachrichtigen. `CollectionChanged`
 nicht für unbeeinflusste Werte auswerten: Ein `Move` ändert z. B. keine
@@ -674,10 +694,11 @@ Bei Bedarf in **wenige semantische Gruppen** gliedern: Grundkonfiguration
 und Zustand (`x:Name`, `Grid.Row`, `IsEnabled`, `Style`), Inhalt (`Text`,
 `Title`, `Source`), Interaktion (`Command` und `CommandParameter` oder
 `Clicked`) sowie zusammengehörige Hilfetexte (`ToolTipProperties.Text`
-und `SemanticProperties.Description`). Zusammengehöriges möglichst auf
-derselben Attributzeile halten; insbesondere `Command` und
-`CommandParameter` nicht ohne Lesbarkeitsgrund trennen. Das ist eine
-**Orientierung, keine starre Reihenfolge oder Pflicht zum Umbruch**.
+und `SemanticProperties.Description`). Zusammengehörige Attribute müssen
+semantisch gruppiert bleiben, auch bei einzeiligen Elementen. Bei Umbrüchen
+zusammengehörige Attribute bevorzugt auf derselben Zeile halten; insbesondere
+`Command` und `CommandParameter` nicht ohne Lesbarkeitsgrund trennen.
+Es gibt keine starre Gruppenreihenfolge oder Pflicht zum Umbruch.
 Kein Formatierer nur zur Erzwingung kosmetischer Zeilenlängen.
 
 **Beispiele (nur Attributgliederung, keine vorgegebenen Controls/Commands):**
