@@ -8,6 +8,7 @@
     xmlns:vm="clr-namespace:BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring"
     x:DataType="vm:ArkNovaTieResolutionViewModel"
     Shell.NavBarIsVisible="False">
+    <!-- Placement button style: highlight the current choice for a tied player. -->
     <ContentPage.Resources>
         <Style x:Key="PlacementButton" TargetType="Button" BasedOn="{StaticResource SecondaryActionButton}">
             <Setter Property="WidthRequest" Value="32" />
@@ -37,6 +38,7 @@
             </header:AppPageHeader>
         </VerticalStackLayout>
         <Grid Grid.Row="1" Padding="18,0,18,18" RowDefinitions="*,Auto,Auto" RowSpacing="12">
+            <!-- Placement groups: choose the final order for tied players. -->
             <ScrollView Grid.Row="0">
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding PlacementGroups}" Spacing="12">
                     <BindableLayout.ItemTemplate>

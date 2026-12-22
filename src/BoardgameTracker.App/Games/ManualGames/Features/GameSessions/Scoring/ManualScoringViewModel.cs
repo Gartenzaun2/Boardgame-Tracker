@@ -24,27 +24,32 @@ public partial class ManualScoringPlayerViewModel(Guid id, string name) : Manual
     public bool IsRankSelection => !IsWinnerSelection;
     public ObservableCollection<ManualRankChoice> Ranks { get; } = [];
 }
+
 public sealed record ManualRankChoice(int Rank, bool IsSelected, Func<Task> ChooseAsync);
-public enum ManualSubmitResult { Decision, Completed }
+
+public enum ManualSubmitResult {
+    Decision,
+    Completed
+}
 
 public partial class ManualScoringViewModel : ObservableObject {
-    private readonly ManualScoringQuery _query;
-    private readonly ManualScoringUseCase _drafts;
-    private readonly CompleteManualGameSessionUseCase _complete;
-    private readonly ManualRunningGameSessionUseCase _lifecycle;
+    private readonly ManualScoringQuery _scoringQuery;
+    private readonly ManualScoringUseCase _scoringUseCase;
+    private readonly CompleteManualGameSessionUseCase _completeGameSessionUseCase;
+    private readonly ManualRunningGameSessionUseCase _runningGameSessionUseCase;
     private readonly ILogger<ManualScoringViewModel> _logger;
-    private readonly ManualHistoryCorrectionUseCase _correction;
+    private readonly ManualHistoryCorrectionUseCase _historyCorrectionUseCase;
 
-    public ManualScoringViewModel(ManualScoringQuery query, ManualScoringUseCase drafts, CompleteManualGameSessionUseCase complete, ManualRunningGameSessionUseCase lifecycle, ILogger<ManualScoringViewModel> logger, ManualHistoryCorrectionUseCase correction) {
-        _query = query;
-        _drafts = drafts;
-        _complete = complete;
-        _lifecycle = lifecycle;
+    public ManualScoringViewModel(ManualScoringQuery scoringQuery, ManualScoringUseCase scoringUseCase, CompleteManualGameSessionUseCase completeGameSessionUseCase, ManualRunningGameSessionUseCase runningGameSessionUseCase, ILogger<ManualScoringViewModel> logger, ManualHistoryCorrectionUseCase historyCorrectionUseCase) {
+        _scoringQuery = scoringQuery;
+        _scoringUseCase = scoringUseCase;
+        _completeGameSessionUseCase = completeGameSessionUseCase;
+        _runningGameSessionUseCase = runningGameSessionUseCase;
         _logger = logger;
-        _correction = correction;
+        _historyCorrectionUseCase = historyCorrectionUseCase;
     }
 
-    // Draft saves, final completion and discard share one queue; none may overtake an active write.
+    /// <summary>Serializes draft saves, completion and discard so none can overtake an active write.</summary>
     private readonly SemaphoreSlim _writes = new(1, 1);
     private ManualScoringData? _data;
     private ManualHistoricalResult? _historicalForm;
@@ -54,14 +59,16 @@ public partial class ManualScoringViewModel : ObservableObject {
     public partial bool IsCorrection { get; private set; }
     public string SecondaryText => IsCorrection ? AppResources.Cancel : AppResources.Discard;
     private ManualScoreInput[] _saved = [];
-    // Versions belong to input snapshots, so an older queued request cannot overwrite newer saved input.
+
+    /// <summary>Identifies input snapshots so a queued request cannot overwrite a newer saved snapshot.</summary>
     private long _version;
     private long _savedVersion;
-    // Include queued requests in IsSaving, not only the write currently holding the semaphore.
+
+    /// <summary>Keeps saving active until both the current write and all queued requests have finished.</summary>
     private int _saveRequests;
-    private bool _completed;
-    private bool _loaded;
-    private bool _discarded;
+    private bool _isCompleted;
+    private bool _isLoaded;
+    private bool _isDiscarded;
     private Dictionary<Guid, int?> _seenPoints = [];
     public Guid SessionId => _data?.Session.SessionId ?? Guid.Empty;
     public bool HasPointsStep => _data is not null && (Rules.PointsMode != ManualPointsMode.None || IsCooperative);
@@ -78,17 +85,6 @@ public partial class ManualScoringViewModel : ObservableObject {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSubmit))]
     public partial string SharedPointsText { get; set; } = string.Empty;
-
-    private bool TrySharedPoints(out int? points) {
-        points = null;
-        if (!ShowSharedPoints || string.IsNullOrWhiteSpace(SharedPointsText))
-            return true;
-        if (!int.TryParse(SharedPointsText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value)
-            || value < 0 && !AllowNegativePoints)
-            return false;
-        points = value;
-        return true;
-    }
 
     public ObservableCollection<ManualScoringPlayerViewModel> Players { get; } = [];
     public ObservableCollection<ManualScoringPlayerViewModel> DecisionPlayers { get; } = [];
@@ -116,24 +112,27 @@ public partial class ManualScoringViewModel : ObservableObject {
     [NotifyPropertyChangedFor(nameof(CanEdit))]
     [NotifyPropertyChangedFor(nameof(CanSubmit))]
     public partial bool IsBusy { get; private set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSubmit))]
     public partial bool IsSaving { get; private set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanInteract))]
     [NotifyPropertyChangedFor(nameof(CanEdit))]
     public partial bool IsConfirming { get; set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
     public bool CanInteract => !IsBusy && !IsConfirming;
-    public bool CanEdit => CanInteract && _loaded && !_completed && !_discarded;
+    public bool CanEdit => CanInteract && _isLoaded && !_isCompleted && !_isDiscarded;
     public bool CanSubmit {
         get {
-            if (!CanInteract || IsSaving || _data is null || !_loaded || _discarded)
+            if (!CanInteract || IsSaving || _data is null || !_isLoaded || _isDiscarded)
                 return false;
-            if (_completed)
+            if (_isCompleted)
                 return true;
             if (!TryValues(out ManualScoreInput[] values) || !TrySharedPoints(out int? sharedPoints))
                 return false;
@@ -175,8 +174,8 @@ public partial class ManualScoringViewModel : ObservableObject {
     public void CancelCorrection() {
         if (!IsCorrection || !CanEdit)
             return;
-        _discarded = true;
-        _loaded = false;
+        _isDiscarded = true;
+        _isLoaded = false;
         Players.Clear();
         DecisionPlayers.Clear();
         OnPropertyChanged(nameof(CanEdit));
@@ -185,17 +184,17 @@ public partial class ManualScoringViewModel : ObservableObject {
 
     private async Task LoadSessionAsync(Guid id, bool pointsPage, bool isCorrection, CancellationToken token) {
         // Returning from a confirmation or switching tabs must not reload a correction over its unsaved edits.
-        if (isCorrection && IsCorrection && _loaded && SessionId == id && _historicalForm is not null)
+        if (isCorrection && IsCorrection && _isLoaded && SessionId == id && _historicalForm is not null)
             return;
         if (IsBusy)
             return;
         IsBusy = true;
-        _loaded = false;
+        _isLoaded = false;
         ErrorMessage = null;
         try {
             await _writes.WaitAsync(token);
             try {
-                _data = await _query.GetAsync(id, token) ?? throw new InvalidOperationException("Manual scoring not found.");
+                _data = await _scoringQuery.GetAsync(id, token) ?? throw new InvalidOperationException("Manual scoring not found.");
                 GameSessionStatus requiredStatus = isCorrection ? GameSessionStatus.Completed : GameSessionStatus.Scoring;
                 if (_data.Session.Status != requiredStatus)
                     throw new InvalidOperationException("The session is not in the required state.");
@@ -203,8 +202,8 @@ public partial class ManualScoringViewModel : ObservableObject {
                 if (isCorrection && !_historicalForm!.CanCorrect)
                     throw new InvalidOperationException("The session has no correctable result.");
                 IsCorrection = isCorrection;
-                _completed = false;
-                _discarded = false;
+                _isCompleted = false;
+                _isDiscarded = false;
                 IsPointsPage = IsCooperative || (isCorrection ? Rules.PointsMode != ManualPointsMode.None : pointsPage);
                 CooperativeWon = _data.CooperativeWon ?? false;
                 SharedPointsText = _data.SharedPoints?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
@@ -224,7 +223,7 @@ public partial class ManualScoringViewModel : ObservableObject {
                         Placement = value.Placement, AllowNegativePoints = Rules.AllowNegativePoints
                     });
                 }
-                _loaded = true;
+                _isLoaded = true;
                 _saved = _data.Values.ToArray();
                 _seenPoints = _saved.ToDictionary(player => player.PlayerId, player => player.Points);
                 RefreshDecision();
@@ -256,6 +255,20 @@ public partial class ManualScoringViewModel : ObservableObject {
         values = result.ToArray();
         return true;
     }
+
+    private bool TrySharedPoints(out int? points) {
+        points = null;
+        if (!ShowSharedPoints || string.IsNullOrWhiteSpace(SharedPointsText))
+            return true;
+
+        if (!int.TryParse(SharedPointsText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value)
+            || value < 0 && !AllowNegativePoints)
+            return false;
+
+        points = value;
+        return true;
+    }
+
     private void RefreshDecision() {
         DecisionPlayers.Clear();
         if (_data is null || !TryValues(out ManualScoreInput[] values) || !TrySharedPoints(out int? sharedPoints)) {
@@ -286,7 +299,7 @@ public partial class ManualScoringViewModel : ObservableObject {
     }
 
     public async Task PointsChangedAsync() {
-        if (IsBusy || _completed || _data is null)
+        if (IsBusy || _isCompleted || _data is null)
             return;
         bool parsed = TryValues(out ManualScoreInput[] current);
         bool changed = !parsed || current.Any(player => player.Points != _seenPoints.GetValueOrDefault(player.PlayerId));
@@ -298,6 +311,7 @@ public partial class ManualScoringViewModel : ObservableObject {
         RefreshDecision();
         await SaveDraftAsync();
     }
+
     public async Task SelectWinnerAsync(ManualScoringPlayerViewModel player, bool selected) {
         if (!CanEdit || !DecisionPlayers.Contains(player) || player.IsWinner == selected)
             return;
@@ -308,6 +322,7 @@ public partial class ManualScoringViewModel : ObservableObject {
         RefreshDecision();
         await SaveDraftAsync();
     }
+
     public async Task SelectRankAsync(ManualScoringPlayerViewModel player, int rank) {
         if (!CanEdit || !DecisionPlayers.Contains(player) || !player.Ranks.Any(choice => choice.Rank == rank))
             return;
@@ -315,9 +330,10 @@ public partial class ManualScoringViewModel : ObservableObject {
         RefreshDecision();
         await SaveDraftAsync();
     }
+
     /// <returns>True when the draft was saved or no write is needed, including corrections and superseded requests; false for invalid input or a failed write.</returns>
     public async Task<bool> SaveDraftAsync(CancellationToken token = default) {
-        if (IsCorrection || _data is null || _completed || _discarded)
+        if (IsCorrection || _data is null || _isCompleted || _isDiscarded)
             return true;
         if (!TryValues(out ManualScoreInput[] values) || !TrySharedPoints(out int? sharedPoints)) {
             ErrorMessage = AppResources.ManualIntegerRequired;
@@ -331,9 +347,9 @@ public partial class ManualScoringViewModel : ObservableObject {
             await _writes.WaitAsync(token);
             try {
                 // An older queued snapshot is already obsolete after a newer write or terminal transition.
-                if (_completed || _discarded || version <= _savedVersion)
+                if (_isCompleted || _isDiscarded || version <= _savedVersion)
                     return true;
-                await _drafts.SaveDraftAsync(SessionId, values, token, outcome, sharedPoints);
+                await _scoringUseCase.SaveDraftAsync(SessionId, values, token, outcome, sharedPoints);
                 _saved = values;
                 _savedVersion = version;
                 ErrorMessage = null;
@@ -349,16 +365,17 @@ public partial class ManualScoringViewModel : ObservableObject {
             IsSaving = Interlocked.Decrement(ref _saveRequests) > 0;
         }
     }
+
     /// <returns>True after the confirmed live session is discarded; false for corrections, cancellation, unavailable state, or persistence failure.</returns>
     public async Task<bool> DiscardAsync(bool confirmed, CancellationToken token = default) {
-        if (IsCorrection || !confirmed || !CanInteract || _data is null || _completed || _discarded)
+        if (IsCorrection || !confirmed || !CanInteract || _data is null || _isCompleted || _isDiscarded)
             return false;
         IsBusy = true;
         try {
             await _writes.WaitAsync(token);
             try {
-                await _lifecycle.DiscardAsync(SessionId, token);
-                _discarded = true;
+                await _runningGameSessionUseCase.DiscardAsync(SessionId, token);
+                _isDiscarded = true;
                 return true;
             } finally {
                 _writes.Release();
@@ -371,11 +388,12 @@ public partial class ManualScoringViewModel : ObservableObject {
             IsBusy = false;
         }
     }
+
     /// <returns>The next decision step or completed result; null when blocked, invalid, discarded, or saving fails.</returns>
     public async Task<ManualSubmitResult?> SubmitAsync(CancellationToken token = default) {
-        if (!CanInteract || _data is null || _discarded)
+        if (!CanInteract || _data is null || _isDiscarded)
             return null;
-        if (_completed)
+        if (_isCompleted)
             return ManualSubmitResult.Completed;
         if (!CanSubmit || !TryValues(out ManualScoreInput[] values) || !TrySharedPoints(out int? sharedPoints)) {
             ErrorMessage = AppResources.ManualScoringInvalid;
@@ -394,13 +412,13 @@ public partial class ManualScoringViewModel : ObservableObject {
                         OnPropertyChanged(nameof(IsDecisionPage));
                         RefreshDecision();
                     } else
-                        await _drafts.SaveDraftAsync(SessionId, values, token, outcome, sharedPoints);
+                        await _scoringUseCase.SaveDraftAsync(SessionId, values, token, outcome, sharedPoints);
                 } else {
                     if (IsCorrection)
-                        await _correction.SaveCorrectionAsync(SessionId, values, token, outcome, sharedPoints);
+                        await _historyCorrectionUseCase.SaveCorrectionAsync(SessionId, values, token, outcome, sharedPoints);
                     else
-                        await _complete.CompleteAsync(SessionId, values, token, outcome, sharedPoints);
-                    _completed = true;
+                        await _completeGameSessionUseCase.CompleteAsync(SessionId, values, token, outcome, sharedPoints);
+                    _isCompleted = true;
                 }
                 _saved = values;
                 _savedVersion = version;

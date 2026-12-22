@@ -12,6 +12,7 @@
             <controls:AppPageHeader x:Name="PageHeader" Title="{x:Static res:AppResources.RunningGame}" Variant="Subpage" GameName="{Binding GameName}"
                 BadgeText="{Binding BadgeText}" Subtitle="{Binding GroupName}" BackClicked="OnBackClicked"
                 Timing="{Binding Timing}" TogglePauseCommand="{Binding TogglePauseCommand}" />
+            <!-- Active session: show participants and their starting order. -->
             <ScrollView Grid.Row="1">
                 <VerticalStackLayout Padding="20,0" Spacing="12">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Players}">
@@ -62,6 +63,7 @@
                     </VerticalStackLayout>
                 </VerticalStackLayout>
             </ScrollView>
+            <!-- Session actions: end the game or discard it after confirmation. -->
             <VerticalStackLayout Grid.Row="2" Padding="20,0,20,20" Spacing="8">
                 <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="{DynamicResource Danger}" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">

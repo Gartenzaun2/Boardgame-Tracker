@@ -60,13 +60,11 @@ public partial class ArkNovaTieResolutionPage : ContentPage, IQueryAttributable 
                 return;
             }
             await Shell.Current.GoToAsync(nameof(ArkNovaResultPage), false, new ShellNavigationQueryParameters { [NavigationParameters.GameSessionId] = _gameSessionId });
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Ark Nova tie completion failed. Persistence completed: {Persisted}.", persisted);
             await AppDialogPage.ShowAsync(this, AppResources.Scoring,
                 persisted ? AppResources.NavigationAfterSaveFailed : AppResources.CorrectionFailed, AppResources.Ok);
-        }
-        finally {
+        } finally {
             _isSavingOrNavigating = false;
             ResolutionContent.IsEnabled = true;
         }
@@ -74,6 +72,7 @@ public partial class ArkNovaTieResolutionPage : ContentPage, IQueryAttributable 
 
     private async void OnBackClicked(object? sender, EventArgs e)
         => await Shell.Current.GoToAsync("..", false);
+
     /// <summary>Consumes system back until both saving the resolution and navigating to its destination have finished.</summary>
     protected override bool OnBackButtonPressed()
         => _isSavingOrNavigating || base.OnBackButtonPressed();

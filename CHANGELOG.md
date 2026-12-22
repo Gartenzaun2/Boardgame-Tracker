@@ -39,6 +39,10 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.25.3.0 – 2026-12-22
+
+- Codegestaltung der App-Schicht für Arche Nova, ManualGames und gemeinsame Oberflächen anhand der bestehenden Richtlinien konsolidiert.
+
 ## 0.25.2.0 – 2026-12-22
 
 - Der Spezialkarten-Button sitzt mittig neben dem Informationsblock der Arche-Nova-Wertungsübersicht. Pause und Fortsetzen sind im gemeinsamen Header größer dargestellt.

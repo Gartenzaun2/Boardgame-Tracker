@@ -17,6 +17,8 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
     private readonly ArkNovaScoringViewModel _viewModel;
     private readonly ILogger<ArkNovaScoringPage> _logger;
 
+    private bool _isHandlingScoringAction;
+
     public ArkNovaScoringPage(ArkNovaScoringViewModel viewModel, ILogger<ArkNovaScoringPage> logger) {
         InitializeComponent();
         _viewModel = viewModel;
@@ -44,8 +46,7 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
                     [NavigationParameters.PlayerId] = player.PlayerId,
                     [NavigationParameters.CorrectionDraft] = _viewModel.Draft!
                 });
-        }
-        finally {
+        } finally {
             _viewModel.EndNavigation();
         }
     }
@@ -88,12 +89,10 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
             }
 
             await _viewModel.AssignSpecialCardAsync(playerId, option.Card.Id);
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Ark Nova scoring operation failed for GameSession {GameSessionId}.", _gameSessionId);
             await AppDialogPage.ShowAsync(this, AppResources.Scoring, AppResources.CorrectionFailed, AppResources.Ok);
-        }
-        finally {
+        } finally {
             _viewModel.IsSaving = false;
             _isHandlingScoringAction = false;
         }
@@ -102,7 +101,6 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
     private void OnSpecialCardPickerBackClicked(object? sender, EventArgs e)
         => _viewModel.CloseSpecialCardPicker();
 
-    private bool _isHandlingScoringAction;
     private async void OnCompleteClicked(object? sender, EventArgs e) {
         if (_isHandlingScoringAction || !_viewModel.CanComplete)
             return;
@@ -136,8 +134,7 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
             _logger.LogError(exception, "Ark Nova scoring completion failed. Persistence completed: {Persisted}.", persisted);
             await AppDialogPage.ShowAsync(this, AppResources.Scoring,
                 persisted ? AppResources.NavigationAfterSaveFailed : AppResources.CorrectionFailed, AppResources.Ok);
-        }
-        finally {
+        } finally {
             _viewModel.IsSaving = false;
             _isHandlingScoringAction = false;
         }
@@ -159,8 +156,7 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
                 await AppShell.CurrentInstance.ReturnToGameSessionCallerAsync();
             }
 
-        }
-        finally {
+        } finally {
             _viewModel.IsSaving = false;
             _isHandlingScoringAction = false;
         }
@@ -168,16 +164,22 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
 
     private void OnPhotoSourceBackClicked(object? sender, EventArgs e)
         => _viewModel.ClosePhotoSource();
+
     private void OnCameraClicked(object? sender, EventArgs e)
         => _viewModel.OpenPhotoSource();
+
     private async void OnTakePhotoClicked(object? sender, EventArgs e)
         => await _viewModel.AnalyzePhotoAsync(ArkNovaPhotoSource.Camera);
+
     private async void OnChoosePhotoClicked(object? sender, EventArgs e)
         => await _viewModel.AnalyzePhotoAsync(ArkNovaPhotoSource.Library);
+
     private async void OnConfirmPhotoClicked(object? sender, EventArgs e)
         => await _viewModel.ConfirmPhotoReviewAsync();
+
     private async void OnCancelPhotoClicked(object? sender, EventArgs e)
         => await _viewModel.CancelPhotoReviewAsync();
+
     private async void OnPhotoReviewInfoClicked(object? sender, EventArgs e) {
         if (_viewModel.IsIdle && _viewModel.IsPhotoReviewVisible)
             await AppDialogPage.ShowAsync(this, AppResources.PhotoReviewTitle, AppResources.PhotoReviewHint, AppResources.Ok);
@@ -208,17 +210,14 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
             }
 
             await AppShell.CurrentInstance.ReturnToGameSessionCallerAsync();
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not return from Ark Nova scoring.");
             try {
                 await AppDialogPage.ShowAsync(this, AppResources.Scoring, AppResources.NavigationFailed, AppResources.Ok);
-            }
-            catch (Exception dialogException) {
+            } catch (Exception dialogException) {
                 _logger.LogError(dialogException, "Could not display the Ark Nova scoring navigation error.");
             }
-        }
-        finally {
+        } finally {
             _viewModel.EndNavigation();
         }
     }

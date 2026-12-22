@@ -13,11 +13,11 @@ namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring;
 
 public partial class ArkNovaTieResolutionViewModel : ObservableObject {
     private readonly ArkNovaScoringUseCase _scoringUseCase;
-    private readonly ArkNovaHistoryCorrectionUseCase _correction;
+    private readonly ArkNovaHistoryCorrectionUseCase _historyCorrectionUseCase;
 
-    public ArkNovaTieResolutionViewModel(ArkNovaScoringUseCase scoringUseCase, ArkNovaHistoryCorrectionUseCase correction) {
+    public ArkNovaTieResolutionViewModel(ArkNovaScoringUseCase scoringUseCase, ArkNovaHistoryCorrectionUseCase historyCorrectionUseCase) {
         _scoringUseCase = scoringUseCase;
-        _correction = correction;
+        _historyCorrectionUseCase = historyCorrectionUseCase;
     }
 
     public ArkNovaHistoryCorrectionDraft? Draft { get; set; }
@@ -26,8 +26,8 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
     private readonly Dictionary<Guid, string> _names = [];
     private readonly Dictionary<Guid, PlayerColor?> _colors = [];
     private IReadOnlyList<ArkNovaTieBlock> _tieBlocks = [];
-    private bool _loaded;
-    private bool _completed;
+    private bool _isLoaded;
+    private bool _isCompleted;
 
     [ObservableProperty]
     public partial string GroupName { get; private set; } = string.Empty;
@@ -36,18 +36,20 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
     public ObservableCollection<ArkNovaPlacementGroupViewModel> PlacementGroups { get; } = [];
     [ObservableProperty]
     public partial Guid GameSessionId { get; private set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanFinish))]
     public partial bool IsBusy { get; private set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanFinish))]
     [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
     public partial string? ValidationMessage { get; private set; }
     public bool HasValidationMessage => ValidationMessage is not null;
-    public bool CanFinish => !IsBusy && !_completed && Players.Count > 0 && !HasValidationMessage;
+    public bool CanFinish => !IsBusy && !_isCompleted && Players.Count > 0 && !HasValidationMessage;
 
     public async Task LoadAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
-        if (IsBusy || (_loaded && GameSessionId == gameSessionId))
+        if (IsBusy || (_isLoaded && GameSessionId == gameSessionId))
             return;
 
         IsBusy = true;
@@ -55,12 +57,12 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
             ArkNovaGameSessionResultData gameSession = Draft?.Data ?? await _scoringUseCase.LoadGameSessionResultAsync(gameSessionId, cancellationToken)
                 ?? throw new InvalidOperationException("The scoring GameSession does not exist.");
             if (Draft is null && gameSession.Status == GameSessionStatus.Completed) {
-                Draft = await _correction.LoadCorrectionDraftAsync(gameSessionId, cancellationToken);
+                Draft = await _historyCorrectionUseCase.LoadCorrectionDraftAsync(gameSessionId, cancellationToken);
                 gameSession = Draft.Data;
             }
             ArkNovaGameSessionCompletionPlan plan;
             if (Draft is not null)
-                plan = _correction.CreateCorrectionCompletionPlan(Draft);
+                plan = _historyCorrectionUseCase.CreateCorrectionCompletionPlan(Draft);
             else
                 plan = await _scoringUseCase.PrepareCompletionAsync(gameSessionId, cancellationToken);
 
@@ -81,17 +83,16 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
             foreach (ArkNovaTieBlock block in _tieBlocks)
                 CopyPlacements(block);
 
-            _completed = false;
+            _isCompleted = false;
             RefreshPlayers();
-            _loaded = true;
-        }
-        finally {
+            _isLoaded = true;
+        } finally {
             IsBusy = false;
         }
     }
 
     public void SelectPlacement(Guid playerId, int placement) {
-        if (IsBusy || _completed)
+        if (IsBusy || _isCompleted)
             return;
 
         ArkNovaTieBlock? block = _tieBlocks.FirstOrDefault(candidate => candidate.PlayerIds.Contains(playerId));
@@ -111,13 +112,12 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
         try {
             ArkNovaPlacementRules.ValidateResolution(_scores, _placements);
             if (Draft is not null)
-                await _correction.SaveCorrectionAsync(Draft, _placements, cancellationToken);
+                await _historyCorrectionUseCase.SaveCorrectionAsync(Draft, _placements, cancellationToken);
             else
                 await _scoringUseCase.CompleteAsync(GameSessionId, _placements, DateTimeOffset.UtcNow, cancellationToken);
 
-            _completed = true;
-        }
-        finally {
+            _isCompleted = true;
+        } finally {
             IsBusy = false;
         }
     }
@@ -141,8 +141,7 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
         try {
             ArkNovaPlacementRules.ValidateResolution(_scores, _placements);
             ValidationMessage = null;
-        }
-        catch (ArgumentException) {
+        } catch (ArgumentException) {
             ValidationMessage = AppResources.TieInvalid;
         }
         OnPropertyChanged(nameof(CanFinish));

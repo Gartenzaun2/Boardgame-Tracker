@@ -19,33 +19,38 @@ public partial class ManualRunningPage : ContentPage, IQueryAttributable {
         _logger = logger;
         BindingContext = viewModel;
     }
+
     public void ApplyQueryAttributes(IDictionary<string, object> query) {
         if (query.TryGetValue(NavigationParameters.GameSessionId, out object? value) && value is Guid id)
             _sessionId = id;
     }
+
     protected override async void OnAppearing() {
         base.OnAppearing();
         PageHeader.SetTimingPageVisible(true);
         if (!AppDialogPage.IsOpen(this))
             await _viewModel.LoadAsync(_sessionId);
     }
+
     protected override void OnDisappearing() {
         PageHeader.SetTimingPageVisible(false);
         base.OnDisappearing();
     }
+
     private async Task ReturnAsync() {
         if (_isTransitioning || !_viewModel.CanInteract)
             return;
         _isTransitioning = true;
         try {
             await ((AppShell)Shell.Current).ReturnToGameSessionCallerAsync();
-        }
-        finally {
+        } finally {
             _isTransitioning = false;
         }
     }
+
     private async void OnBackClicked(object? sender, EventArgs e)
         => await ReturnAsync();
+
     /// <summary>Routes system back to the retained session caller instead of popping an arbitrary session page.</summary>
     protected override bool OnBackButtonPressed() {
         // The synchronous back callback dispatches the asynchronous close/navigation flow.
@@ -53,6 +58,7 @@ public partial class ManualRunningPage : ContentPage, IQueryAttributable {
             Dispatcher.Dispatch(async () => await ReturnAsync());
         return true;
     }
+
     private async void OnEndClicked(object? sender, EventArgs e) {
         if (_isTransitioning || !_viewModel.CanInteract)
             return;
@@ -60,16 +66,15 @@ public partial class ManualRunningPage : ContentPage, IQueryAttributable {
         try {
             if (await _viewModel.BeginScoringAsync())
                 await _navigation.ContinueAsync(_viewModel.SessionId);
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not open manual scoring.");
             await AppDialogPage.ShowAsync(this, AppResources.Scoring,
                 _viewModel.IsScoring ? AppResources.NavigationAfterScoringStartedFailed : AppResources.ScoringLoadFailed, AppResources.Ok);
-        }
-        finally {
+        } finally {
             _isTransitioning = false;
         }
     }
+
     private async void OnDiscardClicked(object? sender, EventArgs e) {
         if (!_viewModel.CanInteract || _isTransitioning)
             return;
@@ -78,8 +83,7 @@ public partial class ManualRunningPage : ContentPage, IQueryAttributable {
         try {
             confirmed = await AppDialogPage.ShowAsync(this, AppResources.DiscardGameTitle, AppResources.DiscardGameMessage,
                 AppResources.Discard, AppResources.Cancel, destructive: true);
-        }
-        finally {
+        } finally {
             _viewModel.IsConfirming = false;
         }
         if (await _viewModel.DiscardAsync(confirmed))

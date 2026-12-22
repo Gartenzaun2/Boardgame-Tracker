@@ -32,6 +32,7 @@
                     </header:AppPageHeader.Actions>
                 </header:AppPageHeader>
             </VerticalStackLayout>
+            <!-- Session setup: choose player order, colors and zoo plans. -->
             <Grid Grid.Row="1" Padding="18,0,18,14" RowDefinitions="Auto,*,Auto" RowSpacing="12">
                 <Label
                     Grid.Row="0"
@@ -184,7 +185,7 @@
                                                             Aspect="Fill"
                                                             HeightRequest="81"
                                                             Source="{Binding ZooPlanOption1IconSource}" />
-                                                        <Label Text="{x:Static res:AppResources.ZooPlanSelected}" IsVisible="{Binding Option1Selected}" FontSize="10" FontAttributes="Bold" HorizontalOptions="Center" VerticalOptions="End" BackgroundColor="{DynamicResource IconSurface}" TextColor="{DynamicResource GameGraphicText}" />
+                                                        <Label Text="{x:Static res:AppResources.ZooPlanSelected}" IsVisible="{Binding IsZooPlanOption1Selected}" FontSize="10" FontAttributes="Bold" HorizontalOptions="Center" VerticalOptions="End" BackgroundColor="{DynamicResource IconSurface}" TextColor="{DynamicResource GameGraphicText}" />
                                                         <Border
                                                             Margin="0,3,0,0"
                                                             Padding="7,2"
@@ -218,7 +219,7 @@
                                                             Aspect="Fill"
                                                             HeightRequest="81"
                                                             Source="{Binding ZooPlanOption2IconSource}" />
-                                                        <Label Text="{x:Static res:AppResources.ZooPlanSelected}" IsVisible="{Binding Option2Selected}" FontSize="10" FontAttributes="Bold" HorizontalOptions="Center" VerticalOptions="End" BackgroundColor="{DynamicResource IconSurface}" TextColor="{DynamicResource GameGraphicText}" />
+                                                        <Label Text="{x:Static res:AppResources.ZooPlanSelected}" IsVisible="{Binding IsZooPlanOption2Selected}" FontSize="10" FontAttributes="Bold" HorizontalOptions="Center" VerticalOptions="End" BackgroundColor="{DynamicResource IconSurface}" TextColor="{DynamicResource GameGraphicText}" />
                                                         <Border
                                                             Margin="0,3,0,0"
                                                             Padding="7,2"
@@ -250,6 +251,7 @@
                     Text="{x:Static res:AppResources.StartGame}" />
             </Grid>
         </Grid>
+        <!-- Zoo plan picker: set a plan manually before drawing plans. -->
         <Grid IsVisible="{Binding IsZooPlanPickerVisible}" BackgroundColor="{DynamicResource ModalOverlay}" Padding="18">
             <Border Style="{StaticResource SelectionDialog}">
                 <Grid RowDefinitions="Auto,*" RowSpacing="12" MaximumHeightRequest="440">

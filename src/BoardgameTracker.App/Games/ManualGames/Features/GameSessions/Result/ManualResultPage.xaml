@@ -7,6 +7,7 @@
                     <ImageButton IsVisible="{Binding CanCorrect}" IsEnabled="{Binding CanCorrect}" Source="icon_edit.png" Style="{StaticResource HeaderIconButton}" Clicked="OnEditClicked" SemanticProperties.Description="{x:Static res:AppResources.EditResult}" />
                 </controls:AppPageHeader.Actions>
             </controls:AppPageHeader>
+            <!-- Session result: show the outcome and the recorded scores or placements. -->
             <ScrollView Grid.Row="1">
                 <VerticalStackLayout Padding="20,0" Spacing="12">
                     <Label Text="{Binding CooperativeResultText}" IsVisible="{Binding HasCooperativeResult}" Style="{StaticResource SettingsItemLabel}" />
@@ -69,6 +70,7 @@
             </ScrollView>
             <Button Grid.Row="2" Margin="20,0,20,20" Text="{x:Static res:AppResources.Done}" Clicked="OnDoneClicked" Style="{StaticResource PrimaryCompactButton}" />
         </Grid>
+        <!-- Busy overlay: block interaction while loading the result. -->
         <Grid IsVisible="{Binding IsBusy}" BackgroundColor="{DynamicResource BusyOverlay}">
             <ActivityIndicator IsRunning="{Binding IsBusy}" Color="{DynamicResource BusyIndicator}" HorizontalOptions="Center" VerticalOptions="Center" />
         </Grid>

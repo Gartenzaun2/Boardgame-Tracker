@@ -99,8 +99,7 @@ public partial class AppShell : Shell {
             }
             // One Shell request builds the logical stack and presents only its final page.
             await GoToAsync(route, false, parameters);
-        }
-        catch {
+        } catch {
             // Shell can change its stack before reporting an error. Keep the state of
             // an already reached root instead of restoring an obsolete session context.
             bool reachedDestination = false;
@@ -115,8 +114,7 @@ public partial class AppShell : Shell {
             else
                 ReconcileFailedNavigation(previousSection, previousPage);
             throw;
-        }
-        finally {
+        } finally {
             _isProgrammaticMainNavigation = false;
         }
 
@@ -146,8 +144,7 @@ public partial class AppShell : Shell {
             if (destinationRoute is not null)
                 route += $"/{destinationRoute}";
             await GoToAsync(route, false, parameters);
-        }
-        catch {
+        } catch {
             bool reachedDestination = false;
             if (CurrentItem.CurrentItem == _gamesTab && previousPage != _gamesTab.Navigation.NavigationStack[^1]) {
                 if (destinationRoute is null)
@@ -161,8 +158,7 @@ public partial class AppShell : Shell {
             else
                 ReconcileFailedNavigation(previousSection, previousPage, preserveResumeTarget: resumeGameSessionId is not null);
             throw;
-        }
-        finally {
+        } finally {
             _isProgrammaticMainNavigation = false;
         }
         RememberDestination();
@@ -189,8 +185,7 @@ public partial class AppShell : Shell {
         _isProgrammaticMainNavigation = true;
         try {
             await GoToAsync(route, false, parameters);
-        }
-        catch {
+        } catch {
             // These handlers push one registered page. Inspect page identity rather
             // than CurrentState, which may not have been updated before the failure.
             if (CurrentItem.CurrentItem == section && section.Navigation.NavigationStack.Contains(caller)
@@ -199,15 +194,14 @@ public partial class AppShell : Shell {
             else
                 ReconcileFailedNavigation(section, caller);
             throw;
-        }
-        finally {
+        } finally {
             _isProgrammaticMainNavigation = false;
         }
         RememberDestination();
 
         void RememberDestination() {
             _gameSessionCallerSection = CurrentItem.CurrentItem;
-            var stack = _gameSessionCallerSection.Navigation.NavigationStack;
+            IReadOnlyList<Page> stack = _gameSessionCallerSection.Navigation.NavigationStack;
             _gameSessionCaller = _gameSessionCallerSection == section && stack.Contains(caller) ? caller : stack[0];
             AppNavigationSettings current = _navigationSettingsStore.Get();
             _navigationSettingsStore.Save(current with {
@@ -225,7 +219,7 @@ public partial class AppShell : Shell {
 
     private void ReconcileFailedNavigation(ShellSection previousSection, Page previousPage, bool preserveResumeTarget = false) {
         ShellSection section = CurrentItem.CurrentItem;
-        var stack = section.Navigation.NavigationStack;
+        IReadOnlyList<Page> stack = section.Navigation.NavigationStack;
         AppNavigationSettings current = _navigationSettingsStore.Get();
         if (section == previousSection && stack[^1] == previousPage
             && (previousPage is not GroupListPage visibleGroups || visibleGroups.GameKey == current.SelectedGameKey))
@@ -244,7 +238,7 @@ public partial class AppShell : Shell {
 
     public void CaptureGameSessionCaller(bool useRoot = false) {
         _gameSessionCallerSection = CurrentItem.CurrentItem;
-        var stack = _gameSessionCallerSection.Navigation.NavigationStack;
+        IReadOnlyList<Page> stack = _gameSessionCallerSection.Navigation.NavigationStack;
         _gameSessionCaller = useRoot ? stack.OfType<GroupListPage>().LastOrDefault() ?? stack[0] : stack[^1];
     }
 
@@ -268,8 +262,7 @@ public partial class AppShell : Shell {
                 await GoToAsync("..", false);
             // Leaving the session flow ends resume even when its caller is below the section root.
             RememberReturn();
-        }
-        catch {
+        } catch {
             if (CurrentItem.CurrentItem == section && navigation.NavigationStack[^1] == caller)
                 RememberReturn();
             else {
@@ -280,8 +273,7 @@ public partial class AppShell : Shell {
                 }
             }
             throw;
-        }
-        finally {
+        } finally {
             _isReturningToCaller = false;
             _isProgrammaticMainNavigation = false;
         }
@@ -303,8 +295,7 @@ public partial class AppShell : Shell {
         _isMainTabTapInProgress = true;
         try {
             await NavigateToMainSectionAsync(GetMainSection(tab));
-        }
-        finally {
+        } finally {
             _isMainTabTapInProgress = false;
         }
     }

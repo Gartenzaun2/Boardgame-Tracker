@@ -77,8 +77,7 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable {
             await Task.WhenAll(
                 RandomStartButton.RotateToAsync(360, 180, Easing.CubicIn),
                 RandomStartButton.ScaleToAsync(1.0, 180, Easing.CubicIn));
-        }
-        finally {
+        } finally {
             RandomStartButton.Rotation = 0;
             RandomStartButton.Scale = 1;
             RandomStartButton.IsEnabled = true;
@@ -188,18 +187,15 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable {
             await Shell.Current.GoToAsync(nameof(ArkNovaRunningPage), false, new ShellNavigationQueryParameters {
                     [NavigationParameters.GameSessionId] = gameSessionId.Value
                 });
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not open Ark Nova after starting. Persistence completed: {Persisted}.", _startedGameSessionId is not null);
             try {
                 await AppDialogPage.ShowAsync(this, AppResources.ArkNova,
                     _startedGameSessionId is not null ? AppResources.NavigationAfterStartFailed : AppResources.StartGameFailed, AppResources.Ok);
-            }
-            catch (Exception dialogException) {
+            } catch (Exception dialogException) {
                 _logger.LogError(dialogException, "Could not display the Ark Nova start navigation error.");
             }
-        }
-        finally {
+        } finally {
             _isStartingOrNavigating = false;
         }
     }

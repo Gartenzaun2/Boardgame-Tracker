@@ -29,6 +29,7 @@
                     Subtitle="{Binding GroupName}"
                     Timing="{Binding Timing}" TogglePauseCommand="{Binding TogglePauseCommand}" />
             </VerticalStackLayout>
+            <!-- Active session: display starting order and zoo plans and offer scoring or discard. -->
             <Grid Grid.Row="1" Padding="18,0,18,14" RowDefinitions="Auto,*,Auto" RowSpacing="12">
                 <Label
                     Grid.Row="0"

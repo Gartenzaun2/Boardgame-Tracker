@@ -20,16 +20,17 @@ public sealed class ManualResultPlayerViewModel(Guid id, string name) : ManualPa
     public bool HasPlacement => !string.IsNullOrEmpty(PlacementText);
 }
 public partial class ManualResultViewModel : ObservableObject {
-    private readonly ManualScoringQuery _query;
+    private readonly ManualScoringQuery _scoringQuery;
     private readonly ILogger<ManualResultViewModel> _logger;
 
-    public ManualResultViewModel(ManualScoringQuery query, ILogger<ManualResultViewModel> logger) {
-        _query = query;
+    public ManualResultViewModel(ManualScoringQuery scoringQuery, ILogger<ManualResultViewModel> logger) {
+        _scoringQuery = scoringQuery;
         _logger = logger;
     }
 
     [ObservableProperty]
     public partial bool CanCorrect { get; private set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCooperativeResult))]
     public partial string CooperativeResultText { get; private set; } = string.Empty;
@@ -59,6 +60,7 @@ public partial class ManualResultViewModel : ObservableObject {
     public bool HasStartingOrder => !string.IsNullOrEmpty(StartingOrderText);
     [ObservableProperty]
     public partial bool IsBusy { get; private set; }
+
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
     public async Task LoadAsync(Guid id, CancellationToken token = default) {
@@ -68,7 +70,7 @@ public partial class ManualResultViewModel : ObservableObject {
         ErrorMessage = null;
         CanCorrect = false;
         try {
-            ManualScoringData data = await _query.GetAsync(id, token) ?? throw new InvalidOperationException("Manual result not found.");
+            ManualScoringData data = await _scoringQuery.GetAsync(id, token) ?? throw new InvalidOperationException("Manual result not found.");
             if (data.Session.Status != GameSessionStatus.Completed)
                 throw new InvalidOperationException("The session is not completed.");
             GameName = data.Session.GameName;

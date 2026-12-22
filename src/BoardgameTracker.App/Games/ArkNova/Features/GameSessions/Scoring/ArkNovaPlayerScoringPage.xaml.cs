@@ -13,6 +13,8 @@ public partial class ArkNovaPlayerScoringPage : ContentPage, IQueryAttributable 
     private Guid _gameSessionId;
     private Guid _playerId;
 
+    private bool _isSavingOrNavigating;
+
     public ArkNovaPlayerScoringPage(ArkNovaPlayerScoringViewModel viewModel, ILogger<ArkNovaPlayerScoringPage> logger) {
         InitializeComponent();
         _viewModel = viewModel;
@@ -59,9 +61,9 @@ public partial class ArkNovaPlayerScoringPage : ContentPage, IQueryAttributable 
         slider.Value = _viewModel.ReputationSliderValue;
     }
 
-    private bool _isSavingOrNavigating;
     private async void OnDoneClicked(object? sender, EventArgs e)
         => await SaveAndCloseAsync(true);
+
     private async void OnBackClicked(object? sender, EventArgs e)
         => await SaveAndCloseAsync(false);
 
@@ -80,13 +82,11 @@ public partial class ArkNovaPlayerScoringPage : ContentPage, IQueryAttributable 
             await _viewModel.FlushAsync();
             persisted = true;
             await Shell.Current.GoToAsync("..", false);
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Ark Nova player scoring failed. Persistence completed: {Persisted}.", persisted);
             await AppDialogPage.ShowAsync(this, AppResources.Scoring,
                 persisted ? AppResources.NavigationAfterSaveFailed : AppResources.CorrectionFailed, AppResources.Ok);
-        }
-        finally {
+        } finally {
             _isSavingOrNavigating = false;
             ScoringInput.IsEnabled = true;
         }

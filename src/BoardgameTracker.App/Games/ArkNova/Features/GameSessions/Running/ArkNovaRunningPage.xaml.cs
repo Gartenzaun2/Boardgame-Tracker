@@ -55,12 +55,10 @@ public partial class ArkNovaRunningPage : ContentPage, IQueryAttributable {
         _isNavigating = true;
         try {
             await AppShell.CurrentInstance.ReturnToGameSessionCallerAsync();
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not return from the running Ark Nova session.");
             await ShowNavigationErrorAsync(_isDiscarded ? AppResources.NavigationAfterDiscardFailed : AppResources.NavigationFailed);
-        }
-        finally {
+        } finally {
             _isNavigating = false;
         }
     }
@@ -79,12 +77,10 @@ public partial class ArkNovaRunningPage : ContentPage, IQueryAttributable {
             await Shell.Current.GoToAsync(nameof(ArkNovaScoringPage), false, new ShellNavigationQueryParameters {
                     [NavigationParameters.GameSessionId] = _viewModel.GameSessionId
                 });
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not open Ark Nova scoring. Persistence completed: {Persisted}.", _hasBegunScoring);
             await ShowNavigationErrorAsync(_hasBegunScoring ? AppResources.NavigationAfterScoringStartedFailed : AppResources.EndGameFailed);
-        }
-        finally {
+        } finally {
             _isNavigating = false;
         }
     }
@@ -107,12 +103,10 @@ public partial class ArkNovaRunningPage : ContentPage, IQueryAttributable {
             }
 
             await AppShell.CurrentInstance.ReturnToGameSessionCallerAsync();
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not leave discarded Ark Nova session. Persistence completed: {Persisted}.", _isDiscarded);
             await ShowNavigationErrorAsync(_isDiscarded ? AppResources.NavigationAfterDiscardFailed : AppResources.DiscardGameFailed);
-        }
-        finally {
+        } finally {
             _isNavigating = false;
         }
     }
@@ -120,8 +114,7 @@ public partial class ArkNovaRunningPage : ContentPage, IQueryAttributable {
     private async Task ShowNavigationErrorAsync(string message) {
         try {
             await AppDialogPage.ShowAsync(this, AppResources.ArkNova, message, AppResources.Ok);
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not display the Ark Nova running navigation error.");
         }
     }

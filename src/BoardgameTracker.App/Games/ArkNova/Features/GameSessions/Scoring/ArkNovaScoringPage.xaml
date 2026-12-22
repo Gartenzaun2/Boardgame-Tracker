@@ -31,6 +31,7 @@
                 </header:AppPageHeader>
             </VerticalStackLayout>
             <Grid Grid.Row="1" Padding="14,0,14,14" RowDefinitions="*,Auto" RowSpacing="10">
+                <!-- Player scores: open individual scoring and manage assigned special cards. -->
                 <CollectionView Grid.Row="0" ItemsSource="{Binding Players}" SelectionMode="None" VerticalScrollBarVisibility="Never">
                     <CollectionView.ItemsLayout>
                         <LinearItemsLayout Orientation="Vertical" ItemSpacing="7" />
@@ -77,6 +78,7 @@
                 </VerticalStackLayout>
             </Grid>
         </Grid>
+        <!-- Special card picker: assign or remove a card for the selected player. -->
         <Grid IsVisible="{Binding IsSpecialCardPickerVisible}" IsEnabled="{Binding IsIdle}" BackgroundColor="{DynamicResource ModalOverlay}" Padding="18">
             <Border Style="{StaticResource SelectionDialog}">
                 <Grid RowDefinitions="Auto,Auto" RowSpacing="12">
@@ -115,6 +117,7 @@
                 </Grid>
             </Border>
         </Grid>
+        <!-- Photo source: take a board photo or choose one from the library. -->
         <Grid IsVisible="{Binding IsPhotoSourceVisible}" BackgroundColor="{DynamicResource ModalOverlay}" Padding="18">
             <Border Style="{StaticResource SelectionDialog}" IsEnabled="{Binding IsIdle}">
                 <VerticalStackLayout Spacing="12">
@@ -128,6 +131,7 @@
                 </VerticalStackLayout>
             </Border>
         </Grid>
+        <!-- Photo review: check the proposed values before applying them to scoring. -->
         <Grid IsVisible="{Binding IsPhotoReviewVisible}" BackgroundColor="{DynamicResource ModalOverlay}" Padding="18">
             <Border Style="{StaticResource SelectionDialog}" IsEnabled="{Binding IsIdle}">
                 <VerticalStackLayout Spacing="10">
@@ -185,11 +189,12 @@
                             </DataTemplate>
                         </CollectionView.ItemTemplate>
                     </CollectionView>
-                    <Label Text="{Binding PhotoError}" TextColor="{DynamicResource Danger}" FontSize="12" />
+                    <Label Text="{Binding PhotoReviewErrorMessage}" TextColor="{DynamicResource Danger}" FontSize="12" />
                     <Button Text="{x:Static res:AppResources.PhotoConfirm}" Clicked="OnConfirmPhotoClicked" Style="{StaticResource PrimaryCompactButton}" />
                 </VerticalStackLayout>
             </Border>
         </Grid>
+        <!-- Busy overlay: block interaction during scoring work. -->
         <Grid IsVisible="{Binding IsBusy}" BackgroundColor="{DynamicResource BusyOverlay}">
             <ActivityIndicator Color="{DynamicResource BusyIndicator}" IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" />
         </Grid>

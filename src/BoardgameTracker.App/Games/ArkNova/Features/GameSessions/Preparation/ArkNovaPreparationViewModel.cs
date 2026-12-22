@@ -19,6 +19,8 @@ namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Preparation;
 /// delegates persistence to the start-gameSession Application use case.
 /// </summary>
 public partial class ArkNovaPreparationViewModel : ObservableObject {
+    private static readonly PlayerColor[] AllColors = [.. ArkNovaPlayerColors.Rules.AllowedColors];
+
     private readonly ArkNovaPreparationQuery _preparationQuery;
     private readonly StartArkNovaGameSessionUseCase _startGameSessionUseCase;
     private readonly ILogger<ArkNovaPreparationViewModel> _logger;
@@ -30,7 +32,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     }
 
     private IReadOnlyDictionary<int, string> _zooPlanNames = new Dictionary<int, string>();
-    private ArkNovaPreparationPlayerViewModel? _zooPlanTarget;
+    private ArkNovaPreparationPlayerViewModel? _zooPlanTargetPlayer;
 
     public ObservableCollection<ArkNovaManualZooPlanOptionViewModel> ZooPlanOptions { get; } = [];
 
@@ -40,7 +42,6 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
 
     public bool CanInteract => !IsBusy && !IsZooPlanPickerVisible;
 
-    private static readonly PlayerColor[] AllColors = [.. ArkNovaPlayerColors.Rules.AllowedColors];
 
     public ObservableCollection<ArkNovaPreparationPlayerViewModel> Players { get; } = [];
 
@@ -75,9 +76,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
             && ArkNovaPlayerColors.Rules.Allows(player.Color))
         && Players.Select(player => player.Color).Distinct().Count() == Players.Count;
 
-    public async Task LoadAsync(
-        Guid groupId,
-        CancellationToken cancellationToken = default) {
+    public async Task LoadAsync(Guid groupId, CancellationToken cancellationToken = default) {
         if (IsBusy)
             return;
 
@@ -123,15 +122,13 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
                     assignedColors[index]));
             }
 
-            UpdatePositions();
-        }
-        catch (Exception exception) {
+            RefreshPositionsAndMoveAvailability();
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not load Ark Nova preparation for group {GroupId}.", groupId);
             ErrorMessage = UserErrorMessage.Create(
                 AppResources.LoadPreparationFailed,
                 exception);
-        }
-        finally {
+        } finally {
             IsBusy = false;
             OnPropertyChanged(nameof(CanStart));
         }
@@ -167,7 +164,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     public void OpenZooPlanPicker(ArkNovaPreparationPlayerViewModel player) {
         if (IsBusy || PlansDrawn || !Players.Contains(player))
             return;
-        _zooPlanTarget = player;
+        _zooPlanTargetPlayer = player;
         ZooPlanOptions.Clear();
         foreach (ArkNovaZooPlanOption plan in ArkNovaZooPlanCatalog.All) {
             ZooPlanOptions.Add(new(plan.Number,
@@ -179,17 +176,17 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     }
 
     public void SelectManualZooPlan(ArkNovaManualZooPlanOptionViewModel option) {
-        if (IsBusy || PlansDrawn || !IsZooPlanPickerVisible || _zooPlanTarget is null
+        if (IsBusy || PlansDrawn || !IsZooPlanPickerVisible || _zooPlanTargetPlayer is null
             || !ZooPlanOptions.Contains(option))
             return;
-        _zooPlanTarget.SetManualZooPlan(option.Number, option.Title);
+        _zooPlanTargetPlayer.SetManualZooPlan(option.Number, option.Title);
         CloseZooPlanPicker();
         OnPropertyChanged(nameof(CanStart));
     }
 
     public void CloseZooPlanPicker() {
         IsZooPlanPickerVisible = false;
-        _zooPlanTarget = null;
+        _zooPlanTargetPlayer = null;
         ZooPlanOptions.Clear();
     }
 
@@ -225,9 +222,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
         }
     }
 
-    public void SetColor(
-        ArkNovaPreparationPlayerViewModel player,
-        PlayerColor color) {
+    public void SetColor(ArkNovaPreparationPlayerViewModel player, PlayerColor color) {
         ArgumentNullException.ThrowIfNull(player);
         player.Color = color;
         player.IsColorPickerOpen = false;
@@ -256,15 +251,13 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
                 setupPlayers);
 
             return await _startGameSessionUseCase.StartAsync(command, cancellationToken);
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not start Ark Nova GameSession for group {GroupId}.", GroupId);
             ErrorMessage = UserErrorMessage.Create(
                 AppResources.StartGameFailed,
                 exception);
             return null;
-        }
-        finally {
+        } finally {
             IsBusy = false;
             OnPropertyChanged(nameof(CanStart));
         }
@@ -289,8 +282,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
         return $"{header}\n{placements}";
     }
 
-    private static PlayerColor[] AssignColors(
-        IReadOnlyList<ArkNovaPreparationPlayer> players) {
+    private static PlayerColor[] AssignColors(IReadOnlyList<ArkNovaPreparationPlayer> players) {
         PlayerColor?[] assigned = new PlayerColor?[players.Count];
         HashSet<PlayerColor> used = [];
 
@@ -317,7 +309,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
             Players.Add(player);
         }
 
-        UpdatePositions();
+        RefreshPositionsAndMoveAvailability();
     }
 
     public void MovePlayer(ArkNovaPreparationPlayerViewModel player, int offset) {
@@ -329,7 +321,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
         ReplacePlayers(StartingPlayerRotation.MovePlayer([.. Players], sourceIndex, targetIndex));
     }
 
-    private void UpdatePositions() {
+    private void RefreshPositionsAndMoveAvailability() {
         for (int index = 0; index < Players.Count; index++) {
             Players[index].Position = index + 1;
             Players[index].CanMoveUp = index > 0;
@@ -351,6 +343,7 @@ public partial class ArkNovaPreparationPlayerViewModel(Guid playerId, string nam
 
     [ObservableProperty]
     public partial bool CanMoveUp { get; set; }
+
     [ObservableProperty]
     public partial bool CanMoveDown { get; set; }
 
@@ -386,8 +379,8 @@ public partial class ArkNovaPreparationPlayerViewModel(Guid playerId, string nam
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ZooPlanOption1Description))]
     [NotifyPropertyChangedFor(nameof(ZooPlanOption2Description))]
-    [NotifyPropertyChangedFor(nameof(Option1Selected))]
-    [NotifyPropertyChangedFor(nameof(Option2Selected))]
+    [NotifyPropertyChangedFor(nameof(IsZooPlanOption1Selected))]
+    [NotifyPropertyChangedFor(nameof(IsZooPlanOption2Selected))]
     [NotifyPropertyChangedFor(nameof(Option1StrokeThickness))]
     [NotifyPropertyChangedFor(nameof(Option2StrokeThickness))]
     [NotifyPropertyChangedFor(nameof(CanChooseManualZooPlan))]
@@ -431,23 +424,23 @@ public partial class ArkNovaPreparationPlayerViewModel(Guid playerId, string nam
         ZooPlanOption1 is null ? null : ArkNovaZooPlanPresentation.GetIconSource(ZooPlanOption1.Number);
     public string? ZooPlanOption2IconSource =>
         ZooPlanOption2 is null ? null : ArkNovaZooPlanPresentation.GetIconSource(ZooPlanOption2.Number);
-    public string ZooPlanOption1Description => DescribeOption(ZooPlanOption1, Option1Selected);
-    public string ZooPlanOption2Description => DescribeOption(ZooPlanOption2, Option2Selected);
+    public string ZooPlanOption1Description => DescribeOption(ZooPlanOption1, IsZooPlanOption1Selected);
+    public string ZooPlanOption2Description => DescribeOption(ZooPlanOption2, IsZooPlanOption2Selected);
     private static string DescribeOption(ArkNovaZooPlanOption? plan, bool selected)
         => plan is null ? string.Empty
         : string.Format(AppResources.ZooPlanFormat, ArkNovaZooPlanPresentation.GetLabel(plan.Number))
             + (selected ? $" · {AppResources.ZooPlanSelected}" : string.Empty);
-    public bool Option1Selected =>
+    public bool IsZooPlanOption1Selected =>
         SelectedZooPlanNumber.HasValue
         && ZooPlanOption1 is not null
         && ZooPlanOption1.Number == SelectedZooPlanNumber.Value;
 
-    public bool Option2Selected =>
+    public bool IsZooPlanOption2Selected =>
         SelectedZooPlanNumber.HasValue
         && ZooPlanOption2 is not null
         && ZooPlanOption2.Number == SelectedZooPlanNumber.Value;
-    public double Option1StrokeThickness => Option1Selected ? 3 : 0;
-    public double Option2StrokeThickness => Option2Selected ? 3 : 0;
+    public double Option1StrokeThickness => IsZooPlanOption1Selected ? 3 : 0;
+    public double Option2StrokeThickness => IsZooPlanOption2Selected ? 3 : 0;
 
     public void SetZooPlans(ArkNovaZooPlanOption option1, ArkNovaZooPlanOption option2) {
         ZooPlanOption1 = option1;

@@ -18,26 +18,27 @@ public partial class ManualResultPage : ContentPage, IQueryAttributable {
         _logger = logger;
         BindingContext = viewModel;
     }
+
     public void ApplyQueryAttributes(IDictionary<string, object> query) {
         if (query.TryGetValue(NavigationParameters.GameSessionId, out object? value) && value is Guid id)
             _id = id;
     }
+
     protected override async void OnAppearing() {
         base.OnAppearing();
         await _viewModel.LoadAsync(_id);
     }
+
     private async void OnEditClicked(object? sender, EventArgs e) {
         if (_isNavigating || _viewModel.IsBusy || !_viewModel.CanCorrect)
             return;
         _isNavigating = true;
         try {
             await _navigation.OpenCorrectionAsync(_id);
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not open historical manual correction.");
             await AppDialogPage.ShowAsync(this, AppResources.EditResult, AppResources.ScoringLoadFailed, AppResources.Ok);
-        }
-        finally {
+        } finally {
             _isNavigating = false;
         }
     }
@@ -48,13 +49,14 @@ public partial class ManualResultPage : ContentPage, IQueryAttributable {
         _isNavigating = true;
         try {
             await ((AppShell)Shell.Current).ReturnToGameSessionCallerAsync();
-        }
-        finally {
+        } finally {
             _isNavigating = false;
         }
     }
+
     private async void OnDoneClicked(object? sender, EventArgs e)
         => await ReturnAsync();
+
     /// <summary>Routes system back to the retained caller so completed session pages do not remain in the back stack.</summary>
     protected override bool OnBackButtonPressed() {
         // The synchronous back callback dispatches the asynchronous close/navigation flow.

@@ -8,13 +8,13 @@ using Microsoft.Extensions.Logging;
 namespace BoardgameTracker.App.Features.Games.ListGames;
 
 public partial class GamesViewModel : ObservableObject {
-    private readonly PlayOverviewQuery _query;
-    private readonly IEnumerable<IGameSessionNavigationHandler> _handlers;
+    private readonly PlayOverviewQuery _playOverviewQuery;
+    private readonly IEnumerable<IGameSessionNavigationHandler> _gameSessionNavigationHandlers;
     private readonly ILogger<GamesViewModel> _logger;
 
-    public GamesViewModel(PlayOverviewQuery query, IEnumerable<IGameSessionNavigationHandler> handlers, ILogger<GamesViewModel> logger) {
-        _query = query;
-        _handlers = handlers;
+    public GamesViewModel(PlayOverviewQuery playOverviewQuery, IEnumerable<IGameSessionNavigationHandler> gameSessionNavigationHandlers, ILogger<GamesViewModel> logger) {
+        _playOverviewQuery = playOverviewQuery;
+        _gameSessionNavigationHandlers = gameSessionNavigationHandlers;
         _logger = logger;
     }
 
@@ -34,10 +34,10 @@ public partial class GamesViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            IReadOnlyList<PlayGame> games = await _query.ListAsync(cancellationToken);
+            IReadOnlyList<PlayGame> games = await _playOverviewQuery.ListAsync(cancellationToken);
             Games.Clear();
             foreach (PlayGame game in games) {
-                IGameSessionNavigationHandler? handler = _handlers.SingleOrDefault(handler => handler.CanHandle(game.Key));
+                IGameSessionNavigationHandler? handler = _gameSessionNavigationHandlers.SingleOrDefault(handler => handler.CanHandle(game.Key));
                 Games.Add(new(game.Key, game.Name, game.HasOpenSession, handler is not null));
             }
         } catch (Exception exception) {

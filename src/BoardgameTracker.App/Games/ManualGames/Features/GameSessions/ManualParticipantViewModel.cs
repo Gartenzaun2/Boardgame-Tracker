@@ -26,6 +26,7 @@ public partial class ManualParticipantViewModel(Guid playerId, string name) : Ob
     public string ColorName => Color is PlayerColor color ? PlayerColorPresentation.GetName(color) : string.Empty;
     [ObservableProperty]
     public partial bool CanMoveUp { get; set; }
+
     [ObservableProperty]
     public partial bool CanMoveDown { get; set; }
     public bool CanChooseColor { get; init; }

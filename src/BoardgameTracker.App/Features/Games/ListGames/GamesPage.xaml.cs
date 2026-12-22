@@ -39,6 +39,7 @@ public partial class GamesPage : ContentPage {
 
     private async void OnInfoClicked(object? sender, EventArgs e)
         => await AppDialogPage.ShowAsync(this, AppResources.Games, AppResources.GameCatalogHint, AppResources.Ok);
+
     private async void OnGameTapped(object? sender, TappedEventArgs e) {
         if (_isNavigating || _viewModel.IsBusy || e.Parameter is not string key
             || !_viewModel.Games.Any(game => game.Key == key && game.CanOpen))

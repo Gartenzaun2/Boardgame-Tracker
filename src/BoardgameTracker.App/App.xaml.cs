@@ -81,8 +81,7 @@ public partial class App : Microsoft.Maui.Controls.Application {
             stage = "main section navigation";
             await shell.NavigateToMainSectionAsync(startup.Section, remember: false);
             shell.EnableNavigationMemory();
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogCritical(exception, "Application startup failed during {StartupStage}.", stage);
             window.Page = CreateStartupErrorPage(window, exception);
         }

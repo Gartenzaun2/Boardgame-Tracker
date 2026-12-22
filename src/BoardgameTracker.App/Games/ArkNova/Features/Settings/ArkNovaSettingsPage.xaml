@@ -17,6 +17,7 @@
                 GameName="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameDisplayName}"
                 BadgeText="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameBadgeText}" />
         </VerticalStackLayout>
+        <!-- Game settings: availability, scoring, localized content and photo data. -->
         <Grid Grid.Row="1" Style="{StaticResource SettingsPageBody}" RowDefinitions="*">
             <ScrollView Grid.Row="0">
                 <VerticalStackLayout Style="{StaticResource SettingsContent}">

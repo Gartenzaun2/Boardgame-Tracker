@@ -18,6 +18,7 @@
                     GameName="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameDisplayName}"
                     BadgeText="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameBadgeText}" />
             </VerticalStackLayout>
+            <!-- Card editor: edit the name, symbols and archive state while previewing the card. -->
             <Grid Grid.Row="1" Padding="18,0,18,18" RowDefinitions="*,Auto" RowSpacing="16">
                 <ScrollView Grid.Row="0" IsEnabled="{Binding CanEdit}">
                     <VerticalStackLayout Spacing="16">
@@ -51,6 +52,7 @@
                 </VerticalStackLayout>
             </Grid>
         </Grid>
+        <!-- Symbol picker: change or clear the selected slot. -->
         <Grid IsVisible="{Binding IsSymbolPickerVisible}" IsEnabled="{Binding IsIdle}" BackgroundColor="{DynamicResource ModalOverlay}" Padding="12">
             <Border Style="{StaticResource SelectionDialog}">
                 <Grid RowDefinitions="Auto,*" RowSpacing="12" MaximumHeightRequest="480">
@@ -88,6 +90,7 @@
                 </Grid>
             </Border>
         </Grid>
+        <!-- Busy overlay: protect card loading and saving. -->
         <Grid IsVisible="{Binding IsBusy}" BackgroundColor="{DynamicResource BusyOverlay}">
             <ActivityIndicator Color="{DynamicResource BusyIndicator}" IsRunning="True" HorizontalOptions="Center" VerticalOptions="Center" />
         </Grid>

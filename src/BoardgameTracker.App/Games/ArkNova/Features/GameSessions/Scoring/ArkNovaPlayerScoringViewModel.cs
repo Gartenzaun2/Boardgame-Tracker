@@ -28,10 +28,14 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
     public const double ReputationMaximum = ArkNovaScoringRules.MaximumReputation;
 
     public ArkNovaHistoryCorrectionDraft? Draft { get; set; }
-    private CancellationTokenSource? _autosaveCts;
-    // The final flush waits for an active autosave; cancellation only removes queued/debounced work.
+
+    private CancellationTokenSource? _autosaveCancellation;
+
+    /// <summary>Lets the final flush wait for an active write while cancelling only queued or debounced work.</summary>
     private readonly SemaphoreSlim _saveGate = new(1, 1);
-    private bool _loading;
+
+    /// <summary>Suppresses autosave while loading populates the score inputs.</summary>
+    private bool _isLoading;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
@@ -40,32 +44,67 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
 
     [ObservableProperty]
     public partial Guid GameSessionId { get; private set; }
+
     [ObservableProperty]
     public partial Guid PlayerId { get; private set; }
+
     [ObservableProperty]
     public partial string Name { get; private set; } = string.Empty;
 
+    private static readonly NumberWheelRange AttractivenessRange = new(ArkNovaScoringRules.MinimumAttractiveness, ArkNovaScoringRules.MaximumAttractiveness);
+    private static readonly NumberWheelRange ConservationRange = new(ArkNovaScoringRules.MinimumConservation, ArkNovaScoringRules.MaximumConservation);
+    private static readonly NumberWheelRange ReputationRange = new(ArkNovaScoringRules.MinimumReputation, ArkNovaScoringRules.MaximumReputation);
+
     [ObservableProperty]
     public partial string AttractivenessText { get; set; } = string.Empty;
+    public int? AttractivenessValue {
+        get => ParseWheelValue(AttractivenessText, AttractivenessRange);
+        set => AttractivenessText = value?.ToString() ?? string.Empty;
+    }
+    public bool IsAttractivenessSuggested => string.IsNullOrWhiteSpace(AttractivenessText);
+    public string AttractivenessRangeText => $"{AttractivenessRange.Minimum}–{AttractivenessRange.Maximum}";
+    public string AttractivenessSuggestion => AttractivenessRange.DisplayedValue(null).ToString();
 
     [ObservableProperty]
     public partial string ConservationText { get; set; } = string.Empty;
+    public int? ConservationValue {
+        get => ParseWheelValue(ConservationText, ConservationRange);
+        set => ConservationText = value?.ToString() ?? string.Empty;
+    }
+    public bool IsConservationSuggested => string.IsNullOrWhiteSpace(ConservationText);
+    public string ConservationRangeText => $"{ConservationRange.Minimum}–{ConservationRange.Maximum}";
+    public string ConservationSuggestion => ConservationRange.DisplayedValue(null).ToString();
 
     [ObservableProperty]
     public partial string ReputationText { get; set; } = string.Empty;
+    public int? ReputationValue {
+        get => ParseWheelValue(ReputationText, ReputationRange);
+        set => ReputationText = value?.ToString() ?? string.Empty;
+    }
+    public bool IsReputationSuggested => string.IsNullOrWhiteSpace(ReputationText);
+    public string ReputationRangeText => $"{ReputationRange.Minimum}–{ReputationRange.Maximum}";
+    public string ReputationSuggestion => ReputationRange.DisplayedValue(null).ToString();
+    public double ReputationSliderValue {
+        get => ReputationRange.DisplayedValue(ReputationValue);
+        set => ReputationValue = (int)Math.Round(value, MidpointRounding.AwayFromZero);
+    }
 
     [ObservableProperty]
     public partial bool IsReputationVisible { get; private set; }
-    [ObservableProperty]
-    public partial string ScoreText { get; private set; } = "–";
-
-    [ObservableProperty]
-    public partial string? ValidationMessage { get; private set; }
 
     private ArkNovaScoringDisplayMode _displayMode;
 
+    [ObservableProperty]
+    public partial string ScoreText { get; private set; } = "–";
+    public string ScoreTitle => IsAttractivenessSuggested || IsConservationSuggested
+        ? AppResources.ScorePreview : AppResources.CalculatedPoints;
+
+    [ObservableProperty]
+    public partial string? ValidationMessage { get; private set; }
+    public bool IsValid => TryReadValues(out _, out _, out _);
+
     public async Task LoadAsync(Guid gameSessionId, Guid playerId, CancellationToken cancellationToken = default) {
-        _loading = true;
+        _isLoading = true;
         try {
             ArkNovaGameSessionResultData? gameSession = Draft?.Data ?? await _scoringUseCase.LoadGameSessionResultAsync(gameSessionId, cancellationToken);
             ArkNovaGameSessionResultPlayerData? player = gameSession?.Players.SingleOrDefault(x => x.PlayerId == playerId);
@@ -82,45 +121,10 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
             ReputationText = player.Reputation?.ToString() ?? string.Empty;
             IsReputationVisible = settings.CaptureReputation;
             RefreshCalculatedScore();
+        } finally {
+            _isLoading = false;
         }
-        finally {
-            _loading = false;
-        }
     }
-
-    public int? AttractivenessValue {
-        get => ParseWheelValue(AttractivenessText, AttractivenessRange);
-        set => AttractivenessText = value?.ToString() ?? string.Empty;
-    }
-    public int? ConservationValue {
-        get => ParseWheelValue(ConservationText, ConservationRange);
-        set => ConservationText = value?.ToString() ?? string.Empty;
-    }
-    public int? ReputationValue {
-        get => ParseWheelValue(ReputationText, ReputationRange);
-        set => ReputationText = value?.ToString() ?? string.Empty;
-    }
-    public bool IsAttractivenessSuggested => string.IsNullOrWhiteSpace(AttractivenessText);
-    public bool IsConservationSuggested => string.IsNullOrWhiteSpace(ConservationText);
-    public bool IsReputationSuggested => string.IsNullOrWhiteSpace(ReputationText);
-    public double ReputationSliderValue {
-        get => ReputationRange.DisplayedValue(ReputationValue);
-        set => ReputationValue = (int)Math.Round(value, MidpointRounding.AwayFromZero);
-    }
-    public string ScoreTitle => IsAttractivenessSuggested || IsConservationSuggested
-        ? AppResources.ScorePreview : AppResources.CalculatedPoints;
-
-    private static readonly NumberWheelRange AttractivenessRange = new(ArkNovaScoringRules.MinimumAttractiveness, ArkNovaScoringRules.MaximumAttractiveness);
-    private static readonly NumberWheelRange ConservationRange = new(ArkNovaScoringRules.MinimumConservation, ArkNovaScoringRules.MaximumConservation);
-    private static readonly NumberWheelRange ReputationRange = new(ArkNovaScoringRules.MinimumReputation, ArkNovaScoringRules.MaximumReputation);
-
-    public string AttractivenessRangeText => $"{AttractivenessRange.Minimum}–{AttractivenessRange.Maximum}";
-    public string ConservationRangeText => $"{ConservationRange.Minimum}–{ConservationRange.Maximum}";
-    public string ReputationRangeText => $"{ReputationRange.Minimum}–{ReputationRange.Maximum}";
-
-    public string AttractivenessSuggestion => AttractivenessRange.DisplayedValue(null).ToString();
-    public string ConservationSuggestion => ConservationRange.DisplayedValue(null).ToString();
-    public string ReputationSuggestion => ReputationRange.DisplayedValue(null).ToString();
 
     public void ConfirmSuggestedValues() {
         if (IsAttractivenessSuggested)
@@ -135,12 +139,14 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
         OnPropertyChanged(nameof(ScoreTitle));
         ScheduleAutosave();
     }
+
     partial void OnConservationTextChanged(string value) {
         OnPropertyChanged(nameof(ConservationValue));
         OnPropertyChanged(nameof(IsConservationSuggested));
         OnPropertyChanged(nameof(ScoreTitle));
         ScheduleAutosave();
     }
+
     partial void OnReputationTextChanged(string value) {
         OnPropertyChanged(nameof(ReputationValue));
         OnPropertyChanged(nameof(ReputationSliderValue));
@@ -148,14 +154,12 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
         ScheduleAutosave();
     }
 
-    public bool IsValid => TryReadValues(out _, out _, out _);
     public async Task FlushAsync(CancellationToken cancellationToken = default) {
-        _autosaveCts?.Cancel();
+        _autosaveCancellation?.Cancel();
         IsBusy = true;
         try {
             await SaveValuesAsync(cancellationToken, cancellationToken);
-        }
-        finally {
+        } finally {
             IsBusy = false;
         }
     }
@@ -168,46 +172,43 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
 
             if (Draft is not null) {
                 Draft.SetScore(PlayerId, attractiveness, conservation, reputation);
-            }
-            else {
+            } else {
                 await _scoringUseCase.SavePlayerScoreAsync(GameSessionId, PlayerId, attractiveness, conservation, reputation, saveToken);
             }
-        }
-        finally {
+        } finally {
             _saveGate.Release();
         }
     }
 
     private void ScheduleAutosave() {
-        if (_loading || GameSessionId == Guid.Empty)
+        if (_isLoading || GameSessionId == Guid.Empty)
             return;
+
         RefreshCalculatedScore();
         if (Draft is not null)
             return;
-        _autosaveCts?.Cancel();
-        CancellationTokenSource cts = new();
-        _autosaveCts = cts;
-        _ = AutosaveAfterDelayAsync(cts);
+
+        _autosaveCancellation?.Cancel();
+        CancellationTokenSource autosaveCancellation = new();
+        _autosaveCancellation = autosaveCancellation;
+        _ = AutosaveAfterDelayAsync(autosaveCancellation);
     }
 
-    private async Task AutosaveAfterDelayAsync(CancellationTokenSource cts) {
+    private async Task AutosaveAfterDelayAsync(CancellationTokenSource autosaveCancellation) {
         try {
-            await Task.Delay(450, cts.Token);
+            await Task.Delay(450, autosaveCancellation.Token);
             // Cancel queued/debounced work, but let an active write finish before the final flush.
-            await SaveValuesAsync(cts.Token, CancellationToken.None);
-        }
-        catch (OperationCanceledException) when (cts.IsCancellationRequested) {
+            await SaveValuesAsync(autosaveCancellation.Token, CancellationToken.None);
+        } catch (OperationCanceledException) when (autosaveCancellation.IsCancellationRequested) {
             // A newer edit or final flush replaces this queued/debounced autosave.
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not autosave Ark Nova player scoring.");
             ValidationMessage = AppResources.CorrectionFailed;
-        }
-        finally {
-            if (ReferenceEquals(_autosaveCts, cts)) {
-                _autosaveCts = null;
+        } finally {
+            if (ReferenceEquals(_autosaveCancellation, autosaveCancellation)) {
+                _autosaveCancellation = null;
             }
-            cts.Dispose();
+            autosaveCancellation.Dispose();
         }
     }
 
@@ -248,8 +249,7 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
                 ? ArkNovaScoringRules.CalculateOldScore(attractiveness.Value, conservation.Value)
                 : ArkNovaScoringRules.CalculateNewScore(attractiveness.Value, conservation.Value);
             ScoreText = score.ToString();
-        }
-        else {
+        } else {
             ScoreText = "–";
         }
     }

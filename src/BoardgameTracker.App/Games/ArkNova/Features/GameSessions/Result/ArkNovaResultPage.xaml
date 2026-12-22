@@ -25,6 +25,7 @@
                     <ImageButton WidthRequest="48" HeightRequest="48" x:Name="EditButton" IsVisible="False" Source="icon_edit.png" Style="{StaticResource HeaderIconButton}" Clicked="OnEditClicked" SemanticProperties.Description="{x:Static res:AppResources.EditResult}" />
                 </header:AppPageHeader.Actions>
             </header:AppPageHeader>
+            <!-- Session summary: show duration and starting order. -->
             <VerticalStackLayout Padding="18,0,18,0" Spacing="8">
                 <FlexLayout Direction="Row" Wrap="Wrap" JustifyContent="Start" AlignItems="Center" AlignContent="Start"
                     BindableLayout.ItemsSource="{Binding StartingOrderPlayers}"
@@ -54,6 +55,7 @@
             </VerticalStackLayout>
         </VerticalStackLayout>
         <Grid Grid.Row="1" Padding="18,0,18,18" RowDefinitions="*,Auto" RowSpacing="14">
+            <!-- Results: show placements, final scores and assigned special cards. -->
             <CollectionView Grid.Row="0" ItemsSource="{Binding Players}" SelectionMode="None">
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="vm:ArkNovaResultPlayerViewModel">

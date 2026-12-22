@@ -20,15 +20,15 @@ namespace BoardgameTracker.App.Features.Groups.ListGroups;
 /// </summary>
 public partial class GroupListViewModel : ObservableObject {
     private readonly INavigationService _navigationService;
-    private readonly ListGroupsQuery _query;
-    private readonly AddGroupGameUseCase _addAssignment;
+    private readonly ListGroupsQuery _listGroupsQuery;
+    private readonly AddGroupGameUseCase _addGroupGameUseCase;
     private readonly GamesQuery _gamesQuery;
     private readonly ILogger<GroupListViewModel> _logger;
     private readonly IEnumerable<IGameSessionNavigationHandler> _handlers;
 
-    public GroupListViewModel(ListGroupsQuery query, AddGroupGameUseCase addAssignment, GamesQuery gamesQuery, ILogger<GroupListViewModel> logger, IEnumerable<IGameSessionNavigationHandler> handlers, INavigationService navigationService) {
-        _query = query;
-        _addAssignment = addAssignment;
+    public GroupListViewModel(ListGroupsQuery listGroupsQuery, AddGroupGameUseCase addGroupGameUseCase, GamesQuery gamesQuery, ILogger<GroupListViewModel> logger, IEnumerable<IGameSessionNavigationHandler> handlers, INavigationService navigationService) {
+        _listGroupsQuery = listGroupsQuery;
+        _addGroupGameUseCase = addGroupGameUseCase;
         _gamesQuery = gamesQuery;
         _logger = logger;
         _handlers = handlers;
@@ -106,7 +106,7 @@ public partial class GroupListViewModel : ObservableObject {
             SelectedGameName = game.Name;
             BadgeText = game.BadgeText;
 
-            GroupPresence presence = await _query.GetPresenceAsync(cancellationToken);
+            GroupPresence presence = await _listGroupsQuery.GetPresenceAsync(cancellationToken);
             CanCreate = presence.HasPlayers;
             if (!presence.HasPlayers)
                 EmptyMessage = AppResources.FirstPlayerHint;
@@ -115,7 +115,7 @@ public partial class GroupListViewModel : ObservableObject {
             else
                 EmptyMessage = AppResources.NoGroupsForGame;
 
-            IReadOnlyList<GroupListItem> rows = await _query.ListGroupsAsync(SelectedGameKey, cancellationToken);
+            IReadOnlyList<GroupListItem> rows = await _listGroupsQuery.ListGroupsAsync(SelectedGameKey, cancellationToken);
             Groups.Clear();
             foreach (GroupListItem row in rows) {
                 string lastPlayed = row.LastPlayedAt is DateTimeOffset date ? string.Format(CultureInfo.CurrentCulture,
@@ -125,7 +125,7 @@ public partial class GroupListViewModel : ObservableObject {
             }
 
             AvailableGroups.Clear();
-            foreach (ManagedGroup group in await _query.GetAvailableGroupsAsync(SelectedGameKey, cancellationToken))
+            foreach (ManagedGroup group in await _listGroupsQuery.GetAvailableGroupsAsync(SelectedGameKey, cancellationToken))
                 AvailableGroups.Add(new(group.Id, group.Name, string.Join(" · ", group.PlayerNames)));
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load groups for game.");
@@ -167,7 +167,7 @@ public partial class GroupListViewModel : ObservableObject {
 
         try {
             Guid gameId = (await _gamesQuery.GetEnabledAsync()).Single(game => game.Key == SelectedGameKey).Id;
-            await _addAssignment.AddGroupGameAsync(group.Id, gameId);
+            await _addGroupGameUseCase.AddGroupGameAsync(group.Id, gameId);
             // The assignment is complete even if preparation cannot open. Retry from the
             // assigned list rather than offering an already assigned group for another write.
             AvailableGroups.Remove(group);
@@ -196,7 +196,7 @@ public partial class GroupListViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            GroupListItem group = (await _query.ListGroupsAsync(SelectedGameKey)).Single(group => group.Id == groupId);
+            GroupListItem group = (await _listGroupsQuery.ListGroupsAsync(SelectedGameKey)).Single(group => group.Id == groupId);
             await _handlers.Single(handler => handler.CanHandle(SelectedGameKey)).OpenGroupAsync(SelectedGameKey, group.Id, group.OpenGameSessionId, group.OpenGameSessionStatus);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not open game group.");

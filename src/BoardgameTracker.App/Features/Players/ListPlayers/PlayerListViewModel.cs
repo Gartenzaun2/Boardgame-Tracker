@@ -9,18 +9,18 @@ using Microsoft.Extensions.Logging;
 namespace BoardgameTracker.App.Features.Players.ListPlayers;
 
 public partial class PlayerListViewModel : ObservableObject {
-    private readonly ListPlayersQuery _query;
+    private readonly ListPlayersQuery _listPlayersQuery;
     private readonly ListManagedGroupsQuery _groupsQuery;
     private readonly ILogger<PlayerListViewModel> _logger;
 
-    public PlayerListViewModel(ListPlayersQuery query, ListManagedGroupsQuery groupsQuery, ILogger<PlayerListViewModel> logger) {
-        _query = query;
+    public PlayerListViewModel(ListPlayersQuery listPlayersQuery, ListManagedGroupsQuery groupsQuery, ILogger<PlayerListViewModel> logger) {
+        _listPlayersQuery = listPlayersQuery;
         _groupsQuery = groupsQuery;
         _logger = logger;
     }
 
     /// <summary>Filter changes during a load request one more pass so the latest input is not lost while busy.</summary>
-    private bool _reloadRequested;
+    private bool _isReloadRequested;
 
     [ObservableProperty]
     public partial bool IsBusy { get; private set; }
@@ -71,7 +71,7 @@ public partial class PlayerListViewModel : ObservableObject {
 
     public async Task LoadAsync(CancellationToken cancellationToken = default) {
         if (IsBusy) {
-            _reloadRequested = true;
+            _isReloadRequested = true;
             return;
         }
 
@@ -79,11 +79,11 @@ public partial class PlayerListViewModel : ObservableObject {
             IsBusy = true;
 
             do {
-                _reloadRequested = false;
+                _isReloadRequested = false;
                 ErrorMessage = null;
 
-                IReadOnlyList<PlayerListItem> rows = await _query.ListPlayersAsync(IncludeGuests, IncludeArchived, cancellationToken);
-                HasPlayers = await _query.HasPlayersAsync(cancellationToken);
+                IReadOnlyList<PlayerListItem> rows = await _listPlayersQuery.ListPlayersAsync(IncludeGuests, IncludeArchived, cancellationToken);
+                HasPlayers = await _listPlayersQuery.HasPlayersAsync(cancellationToken);
                 if (!HasPlayers)
                     ShowGroups = false;
 
@@ -95,7 +95,7 @@ public partial class PlayerListViewModel : ObservableObject {
                 Players.Clear();
                 foreach (PlayerListItem row in rows)
                     Players.Add(new PlayerListRow(row));
-            } while (_reloadRequested && !cancellationToken.IsCancellationRequested);
+            } while (_isReloadRequested && !cancellationToken.IsCancellationRequested);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load players.");
             ErrorMessage = AppResources.PlayersLoadFailed;

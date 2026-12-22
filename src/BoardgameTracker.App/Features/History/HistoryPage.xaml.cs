@@ -23,17 +23,17 @@ public partial class HistoryPage : ContentPage {
     private readonly HistoryTransferUseCase _transfer;
     private readonly HistoryExportFlow _exportFlow;
     private readonly ILogger<HistoryPage> _logger;
-    private readonly IAppNavigationSettingsStore _settings;
+    private readonly IAppNavigationSettingsStore _navigationSettingsStore;
     private readonly IEnumerable<IGameSessionNavigationHandler> _navigationHandlers;
 
-    public HistoryPage(CompletedGameSessionsQuery query, IAppNavigationSettingsStore settings, ILogger<HistoryPage> logger, IEnumerable<IGameSessionNavigationHandler> navigationHandlers, HistoryTransferUseCase transfer, HistoryExportFlow exportFlow, GamesQuery gamesQuery) {
+    public HistoryPage(CompletedGameSessionsQuery query, IAppNavigationSettingsStore navigationSettingsStore, ILogger<HistoryPage> logger, IEnumerable<IGameSessionNavigationHandler> navigationHandlers, HistoryTransferUseCase transfer, HistoryExportFlow exportFlow, GamesQuery gamesQuery) {
         InitializeComponent();
         ExportButton.Text = string.Format(AppResources.TransferExportMany, 0);
         _query = query;
         _gamesQuery = gamesQuery;
         _transfer = transfer;
         _exportFlow = exportFlow;
-        _settings = settings;
+        _navigationSettingsStore = navigationSettingsStore;
         _logger = logger;
         _navigationHandlers = navigationHandlers;
     }
@@ -82,7 +82,7 @@ public partial class HistoryPage : ContentPage {
             _groupFilterIds = new Guid?[] { null }.Concat(_visibleSessions.Select(s => (Guid?)s.GroupId).Distinct()).ToArray();
 
             if (!_isInitialFilterSelectionApplied)
-                game = _settings.Get().SelectedGameKey;
+                game = _navigationSettingsStore.Get().SelectedGameKey;
 
             _selectedGameIndex = Math.Max(0, Array.IndexOf(_gameFilterKeys, game));
             _selectedGroupIndex = Math.Max(0, Array.IndexOf(_groupFilterIds, group));
@@ -104,6 +104,7 @@ public partial class HistoryPage : ContentPage {
 
     private async void OnGameFilterClicked(object? sender, EventArgs e)
         => await ChooseFilterAsync(true);
+
     private async void OnGroupFilterClicked(object? sender, EventArgs e)
         => await ChooseFilterAsync(false);
 

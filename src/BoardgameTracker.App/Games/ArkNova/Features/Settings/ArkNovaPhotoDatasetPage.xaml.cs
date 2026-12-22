@@ -8,8 +8,8 @@ namespace BoardgameTracker.App.Games.ArkNova.Features.Settings;
 public partial class ArkNovaPhotoDatasetPage : ContentPage {
     private readonly ArkNovaPhotoDataset _dataset;
     private readonly ILogger<ArkNovaPhotoDatasetPage> _logger;
-    private bool _busy;
-    private bool _loading;
+    private bool _isBusy;
+    private bool _isLoading;
 
     public ArkNovaPhotoDatasetPage(ArkNovaPhotoDataset dataset, ILogger<ArkNovaPhotoDatasetPage> logger) {
         InitializeComponent();
@@ -25,19 +25,18 @@ public partial class ArkNovaPhotoDatasetPage : ContentPage {
 
     private async Task RefreshAsync() {
         ArkNovaDatasetSummary summary = await _dataset.GetSummaryAsync();
-        _loading = true;
+        _isLoading = true;
         try {
             CollectionSwitch.IsToggled = summary.Enabled;
-        }
-        finally {
-            _loading = false;
+        } finally {
+            _isLoading = false;
         }
         SummaryLabel.Text = string.Format(AppResources.PhotoDatasetSummary, summary.Count, summary.Bytes / 1048576d);
         ExportButton.IsEnabled = DeleteButton.IsEnabled = summary.Count > 0;
     }
 
     private async void OnCollectionToggled(object? sender, ToggledEventArgs e) {
-        if (_loading || _busy)
+        if (_isLoading || _isBusy)
             return;
         await RunAsync(async () => {
             ArkNovaDatasetSummary summary = await _dataset.GetSummaryAsync();
@@ -51,8 +50,7 @@ public partial class ArkNovaPhotoDatasetPage : ContentPage {
                 await _dataset.SetEnabledAsync(false);
                 if (choice == 1)
                     await _dataset.DeleteSamplesAsync();
-            }
-            else
+            } else
                 await _dataset.SetEnabledAsync(e.Value);
             await RefreshAsync();
         });
@@ -79,36 +77,35 @@ public partial class ArkNovaPhotoDatasetPage : ContentPage {
     });
 
     private async Task RunAsync(Func<Task> action) {
-        if (_busy)
+        if (_isBusy)
             return;
-        _busy = true;
+        _isBusy = true;
         Actions.IsEnabled = false;
         ErrorLabel.IsVisible = false;
         try {
             await action();
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogWarning(exception, "Ark Nova dataset settings operation failed.");
             ErrorLabel.Text = AppResources.PhotoDatasetFailed;
             ErrorLabel.IsVisible = true;
             // A failed preference write must not leave the switch claiming a new persisted state.
             try {
                 await RefreshAsync();
+            } catch (Exception refreshException) {
+                _logger.LogWarning(refreshException, "Dataset summary unavailable.");
             }
-            catch (Exception refreshException) { _logger.LogWarning(refreshException, "Dataset summary unavailable."); }
-        }
-        finally {
+        } finally {
             Actions.IsEnabled = true;
-            _busy = false;
+            _isBusy = false;
         }
     }
 
     private async void OnBackClicked(object? sender, EventArgs e) {
-        if (!_busy)
+        if (!_isBusy)
             await Shell.Current.GoToAsync("..", false);
     }
 
     /// <summary>Consumes system back while a dataset operation is pending; otherwise MAUI handles departure.</summary>
     protected override bool OnBackButtonPressed()
-        => _busy || base.OnBackButtonPressed();
+        => _isBusy || base.OnBackButtonPressed();
 }

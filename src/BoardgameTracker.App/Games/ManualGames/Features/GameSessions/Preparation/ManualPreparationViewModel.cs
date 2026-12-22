@@ -12,13 +12,13 @@ using Microsoft.Extensions.Logging;
 namespace BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Preparation;
 
 public partial class ManualPreparationViewModel : ObservableObject {
-    private readonly ManualPreparationQuery _query;
-    private readonly StartManualGameSessionUseCase _start;
+    private readonly ManualPreparationQuery _preparationQuery;
+    private readonly StartManualGameSessionUseCase _startGameSessionUseCase;
     private readonly ILogger<ManualPreparationViewModel> _logger;
 
-    public ManualPreparationViewModel(ManualPreparationQuery query, StartManualGameSessionUseCase start, ILogger<ManualPreparationViewModel> logger) {
-        _query = query;
-        _start = start;
+    public ManualPreparationViewModel(ManualPreparationQuery preparationQuery, StartManualGameSessionUseCase startGameSessionUseCase, ILogger<ManualPreparationViewModel> logger) {
+        _preparationQuery = preparationQuery;
+        _startGameSessionUseCase = startGameSessionUseCase;
         _logger = logger;
     }
 
@@ -43,16 +43,20 @@ public partial class ManualPreparationViewModel : ObservableObject {
 
     [ObservableProperty]
     public partial bool LastSessionHasWinners { get; private set; }
+
     [ObservableProperty]
     public partial bool CapturePlayerOrder { get; private set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanInteract))]
     [NotifyPropertyChangedFor(nameof(CanStart))]
     public partial bool IsBusy { get; private set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanInteract))]
     [NotifyPropertyChangedFor(nameof(CanStart))]
     public partial bool IsChoosingColor { get; private set; }
+
     [ObservableProperty]
     public partial string ColorPickerTitle { get; private set; } = string.Empty;
 
@@ -79,7 +83,7 @@ public partial class ManualPreparationViewModel : ObservableObject {
         IsBusy = true;
         ErrorMessage = null;
         try {
-            ManualPreparationData data = await _query.GetAsync(gameKey, groupId, cancellationToken);
+            ManualPreparationData data = await _preparationQuery.GetAsync(gameKey, groupId, cancellationToken);
             GameName = data.GameName;
             BadgeText = data.BadgeText;
             GroupName = data.GroupName;
@@ -108,7 +112,7 @@ public partial class ManualPreparationViewModel : ObservableObject {
                     CanChooseColor = data.CapturePlayerColors
                 });
             _data = data;
-            UpdatePositions();
+            RefreshPositionsAndMoveAvailability();
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load manual session preparation.");
             ErrorMessage = AppResources.ManualPreparationInvalid;
@@ -130,17 +134,20 @@ public partial class ManualPreparationViewModel : ObservableObject {
         if (CanInteract && CapturePlayerOrder && Players.Count > 1)
             ReplacePlayers(StartingPlayerRotation.RotateToStart(Players.ToArray(), startIndex));
     }
+
     public void RotateRandom(Random? random = null) {
         if (Players.Count > 1)
             Rotate((random ?? Random.Shared).Next(Players.Count));
     }
+
     private void ReplacePlayers(IReadOnlyList<ManualParticipantViewModel> players) {
         Players.Clear();
         foreach (ManualParticipantViewModel player in players)
             Players.Add(player);
-        UpdatePositions();
+        RefreshPositionsAndMoveAvailability();
     }
-    private void UpdatePositions() {
+
+    private void RefreshPositionsAndMoveAvailability() {
         for (int index = 0; index < Players.Count; index++) {
             Players[index].Position = CapturePlayerOrder ? index + 1 : null;
             Players[index].CanMoveUp = CapturePlayerOrder && index > 0;
@@ -160,6 +167,7 @@ public partial class ManualPreparationViewModel : ObservableObject {
                 PlayerColorPresentation.GetText(color), color == player.Color));
         IsChoosingColor = true;
     }
+
     public void SelectColor(PlayerColor color) {
         if (_colorTarget is null || !IsChoosingColor || !Enum.IsDefined(color))
             return;
@@ -171,6 +179,7 @@ public partial class ManualPreparationViewModel : ObservableObject {
         CloseColorPicker();
         OnPropertyChanged(nameof(CanStart));
     }
+
     public void CloseColorPicker() {
         _colorTarget = null;
         IsChoosingColor = false;
@@ -184,7 +193,7 @@ public partial class ManualPreparationViewModel : ObservableObject {
         IsBusy = true;
         ErrorMessage = null;
         try {
-            _startedSessionId = await _start.StartAsync(new(GameKey, _data.GroupId, DateTimeOffset.UtcNow,
+            _startedSessionId = await _startGameSessionUseCase.StartAsync(new(GameKey, _data.GroupId, DateTimeOffset.UtcNow,
                 Players.Select(player => new ManualStartingPlayer(player.PlayerId, player.Position, player.Color)).ToArray()), cancellationToken);
             return _startedSessionId;
         } catch (Exception exception) {

@@ -3,6 +3,7 @@
     <Grid>
         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12" IsEnabled="{Binding CanInteract}">
             <controls:AppPageHeader Title="{Binding Title}" BadgeText="{Binding BadgeText}" GameName="{Binding GameName}" Subtitle="{Binding GroupName}" Variant="Subpage" BackClicked="OnBackClicked" />
+            <!-- Scoring form: enter points and select the outcome or placements required by the game. -->
             <ScrollView Grid.Row="1">
                 <VerticalStackLayout Padding="20,0" Spacing="8" IsEnabled="{Binding CanEdit}">
                     <!-- Cooperative outcome and optional shared points belong to this one scoring step. -->
@@ -115,6 +116,7 @@
                 </Grid>
             </VerticalStackLayout>
         </Grid>
+        <!-- Busy overlay: protect scoring while a session operation is pending. -->
         <Grid IsVisible="{Binding IsBusy}" BackgroundColor="{DynamicResource BusyOverlay}">
             <ActivityIndicator IsRunning="{Binding IsBusy}" Color="{DynamicResource BusyIndicator}" HorizontalOptions="Center" VerticalOptions="Center" />
         </Grid>

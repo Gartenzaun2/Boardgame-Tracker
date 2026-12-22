@@ -19,7 +19,7 @@ public partial class PlayerListPage : ContentPage {
         BindingContext = viewModel;
     }
 
-    private bool _navigating;
+    private bool _isNavigating;
 
     /// <summary>MAUI shows or resumes this page; reload filters unless only this page's own modal dialog was dismissed.</summary>
     protected override async void OnAppearing() {
@@ -57,9 +57,9 @@ public partial class PlayerListPage : ContentPage {
     }
 
     private async Task NavigateAsync(string route, ShellNavigationQueryParameters parameters) {
-        if (_navigating || _viewModel.IsBusy)
+        if (_isNavigating || _viewModel.IsBusy)
             return;
-        _navigating = true;
+        _isNavigating = true;
         IsEnabled = false;
         try {
             await Shell.Current.GoToAsync(route, false, parameters);
@@ -67,12 +67,12 @@ public partial class PlayerListPage : ContentPage {
             _logger.LogError(exception, "Could not open management editor.");
             await AppDialogPage.ShowAsync(this, AppResources.Participants, AppResources.PlayerNavigationFailed, AppResources.Ok);
         } finally {
-            _navigating = false;
+            _isNavigating = false;
             IsEnabled = true;
         }
     }
 
     /// <summary>Blocks system back while loading or opening an editor, independently of the page actions.</summary>
     protected override bool OnBackButtonPressed()
-        => _navigating || _viewModel.IsBusy || base.OnBackButtonPressed();
+        => _isNavigating || _viewModel.IsBusy || base.OnBackButtonPressed();
 }

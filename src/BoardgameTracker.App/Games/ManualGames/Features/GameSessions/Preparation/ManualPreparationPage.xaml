@@ -16,6 +16,7 @@
                         IsVisible="{Binding CapturePlayerOrder}" Clicked="OnRandomClicked" SemanticProperties.Description="{x:Static res:AppResources.RotateOrder}" />
                 </controls:AppPageHeader.Actions>
             </controls:AppPageHeader>
+            <!-- Session setup: review participants, starting order and player colors. -->
             <ScrollView Grid.Row="1">
                 <VerticalStackLayout Padding="20,0" Spacing="12">
                     <Label Text="{x:Static res:AppResources.PreviousGameSection}" FontAttributes="Bold" />
@@ -98,6 +99,7 @@
                 <Button Text="{x:Static res:AppResources.StartGame}" Clicked="OnStartClicked" IsEnabled="{Binding CanStart}" Style="{StaticResource PrimaryCompactButton}" />
             </VerticalStackLayout>
         </Grid>
+        <!-- Color selection overlay: choose a color for the selected player. -->
         <Grid IsVisible="{Binding IsChoosingColor}" BackgroundColor="{DynamicResource ModalOverlay}" Padding="18">
             <Border Style="{StaticResource SelectionDialog}">
                 <Grid RowDefinitions="Auto,*" RowSpacing="12" MaximumHeightRequest="520">
@@ -131,6 +133,7 @@
                 </Grid>
             </Border>
         </Grid>
+        <!-- Busy overlay: protect preparation and session start. -->
         <Grid IsVisible="{Binding IsBusy}" BackgroundColor="{DynamicResource BusyOverlay}">
             <ActivityIndicator IsRunning="{Binding IsBusy}" Color="{DynamicResource BusyIndicator}" HorizontalOptions="Center" VerticalOptions="Center" />
         </Grid>

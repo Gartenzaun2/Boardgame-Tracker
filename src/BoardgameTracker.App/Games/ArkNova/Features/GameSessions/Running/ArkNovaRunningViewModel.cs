@@ -49,9 +49,7 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    public async Task LoadAsync(
-        Guid gameSessionId,
-        CancellationToken cancellationToken = default) {
+    public async Task LoadAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
         if (IsBusy)
             return;
 
@@ -81,14 +79,12 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
                     player.Color,
                     player.ZooPlanNumber, player.ZooPlanName));
             }
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not load running Ark Nova GameSession {GameSessionId}.", gameSessionId);
             ErrorMessage = UserErrorMessage.Create(
                 AppResources.LoadRunningGameSessionFailed,
                 exception);
-        }
-        finally {
+        } finally {
             IsBusy = false;
         }
     }
@@ -102,12 +98,10 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
         ErrorMessage = null;
         try {
             Timing = await _runningGameSessionUseCase.SetPausedAsync(GameSessionId, !timing.IsPaused, DateTimeOffset.UtcNow);
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not change the pause state of Ark Nova GameSession {GameSessionId}.", GameSessionId);
             ErrorMessage = UserErrorMessage.Create(AppResources.ChangePauseFailed, exception);
-        }
-        finally {
+        } finally {
             IsBusy = false;
         }
     }
@@ -125,15 +119,13 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
                 DateTimeOffset.UtcNow,
                 cancellationToken);
             return true;
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not end Ark Nova GameSession {GameSessionId}.", GameSessionId);
             ErrorMessage = UserErrorMessage.Create(
                 AppResources.EndGameFailed,
                 exception);
             return false;
-        }
-        finally {
+        } finally {
             IsBusy = false;
         }
     }
@@ -149,15 +141,13 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
             await _runningGameSessionUseCase.DiscardAsync(GameSessionId, cancellationToken);
             Timing = null;
             return true;
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not discard Ark Nova GameSession {GameSessionId}.", GameSessionId);
             ErrorMessage = UserErrorMessage.Create(
                 AppResources.DiscardGameFailed,
                 exception);
             return false;
-        }
-        finally {
+        } finally {
             IsBusy = false;
         }
     }
@@ -169,11 +159,7 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
 public sealed class ArkNovaRunningPlayerViewModel {
     private readonly PlayerColor _color;
 
-    public ArkNovaRunningPlayerViewModel(
-        string name,
-        int? position,
-        PlayerColor color,
-        int zooPlanNumber, string zooPlanName) {
+    public ArkNovaRunningPlayerViewModel(string name, int? position, PlayerColor color, int zooPlanNumber, string zooPlanName) {
         Name = name;
         Position = position;
         _color = color;

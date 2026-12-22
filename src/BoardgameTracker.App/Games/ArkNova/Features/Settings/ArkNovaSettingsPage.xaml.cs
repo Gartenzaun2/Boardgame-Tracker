@@ -11,6 +11,8 @@ public partial class ArkNovaSettingsPage : ContentPage {
     private bool _isChoosingOrNavigating;
     private readonly MyGamesViewModel _gamesSettingsViewModel;
 
+    private bool _isOpeningCards;
+
     public ArkNovaSettingsPage(ArkNovaSettingsViewModel viewModel, MyGamesViewModel gamesSettingsViewModel) {
         InitializeComponent();
         _viewModel = viewModel;
@@ -47,27 +49,25 @@ public partial class ArkNovaSettingsPage : ContentPage {
         base.OnDisappearing();
     }
 
-    private bool _openingCards;
     private async void OnPhotoDatasetClicked(object? sender, EventArgs e) {
         if (_isChoosingOrNavigating)
             return;
         _isChoosingOrNavigating = true;
         try {
             await Shell.Current.GoToAsync(nameof(ArkNovaPhotoDatasetPage), false);
-        }
-        finally {
+        } finally {
             _isChoosingOrNavigating = false;
         }
     }
 
     private async void OnSpecialCardsClicked(object? sender, EventArgs e) {
-        if (_openingCards)
+        if (_isOpeningCards)
             return;
-        _openingCards = true;
+        _isOpeningCards = true;
         try {
             await Shell.Current.GoToAsync(nameof(ArkNovaSpecialCardsPage), false);
         } finally {
-            _openingCards = false;
+            _isOpeningCards = false;
         }
     }
 
@@ -92,7 +92,7 @@ public partial class ArkNovaSettingsPage : ContentPage {
 
         _isChoosingOrNavigating = true;
         try {
-            var options = _viewModel.ContentLanguages;
+            IReadOnlyList<ContentLanguageOption> options = _viewModel.ContentLanguages;
 
             int selected = Math.Max(
                 0,

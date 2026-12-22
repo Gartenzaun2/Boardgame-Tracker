@@ -7,20 +7,22 @@ using Microsoft.Extensions.Logging;
 namespace BoardgameTracker.App.Games.ArkNova.Features.SpecialCards;
 
 public partial class ArkNovaSpecialCardsViewModel : ObservableObject {
-    private readonly ArkNovaSpecialCardUseCase _useCase;
+    private readonly ArkNovaSpecialCardUseCase _specialCardUseCase;
     private readonly ILogger<ArkNovaSpecialCardsViewModel> _logger;
 
-    public ArkNovaSpecialCardsViewModel(ArkNovaSpecialCardUseCase useCase, ILogger<ArkNovaSpecialCardsViewModel> logger) {
-        _useCase = useCase;
+    public ArkNovaSpecialCardsViewModel(ArkNovaSpecialCardUseCase specialCardUseCase, ILogger<ArkNovaSpecialCardsViewModel> logger) {
+        _specialCardUseCase = specialCardUseCase;
         _logger = logger;
     }
 
     public ObservableCollection<ArkNovaSpecialCardListItem> Cards { get; } = [];
     [ObservableProperty]
     public partial bool ShowArchived { get; set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
     public partial bool IsBusy { get; private set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
@@ -35,16 +37,14 @@ public partial class ArkNovaSpecialCardsViewModel : ObservableObject {
         try {
             IsBusy = true;
             ErrorMessage = null;
-            IReadOnlyList<ArkNovaSpecialCardData> cards = await _useCase.ListAsync(ShowArchived);
+            IReadOnlyList<ArkNovaSpecialCardData> cards = await _specialCardUseCase.ListAsync(ShowArchived);
             Cards.Clear();
             foreach (ArkNovaSpecialCardData card in cards)
                 Cards.Add(new(card));
-        }
-        catch (Exception exception) {
+        } catch (Exception exception) {
             _logger.LogError(exception, "Could not load special cards.");
             ErrorMessage = AppResources.SpecialCardOperationFailed;
-        }
-        finally {
+        } finally {
             IsBusy = false;
         }
     }

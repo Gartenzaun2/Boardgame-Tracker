@@ -64,10 +64,7 @@ public partial class ArkNovaResultViewModel : ObservableObject {
 }
 
 public sealed class ArkNovaResultPlayerViewModel {
-    public ArkNovaResultPlayerViewModel(
-        ArkNovaGameSessionResultPlayerData player,
-        IReadOnlyList<ArkNovaSpecialCardData> cards,
-        ArkNovaScoringDisplayMode mode) {
+    public ArkNovaResultPlayerViewModel(ArkNovaGameSessionResultPlayerData player, IReadOnlyList<ArkNovaSpecialCardData> cards, ArkNovaScoringDisplayMode mode) {
         Placement = player.Placement ?? 0;
         Name = player.Name;
         ColorText = PlayerColorPresentation.GetName(player.Color);
@@ -83,8 +80,7 @@ public sealed class ArkNovaResultPlayerViewModel {
                 Score = ArkNovaScoringRules.CalculateOldScore(attractiveness, conservation);
             else
                 Score = ArkNovaScoringRules.CalculateNewScore(attractiveness, conservation);
-        }
-        else
+        } else
             Score = 0;
         Cards = cards;
     }
