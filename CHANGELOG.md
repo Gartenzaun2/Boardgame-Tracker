@@ -39,6 +39,10 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.25.2.0 – 2026-12-22
+
+- Der Spezialkarten-Button sitzt mittig neben dem Informationsblock der Arche-Nova-Wertungsübersicht. Pause und Fortsetzen sind im gemeinsamen Header größer dargestellt.
+
 ## 0.25.1.0 – 2026-12-22
 
 - Der gemeinsame Spielkontext-Header aktualisiert die Netto-Spielzeit sichtbarer laufender Partien und zeigt Pause und Play in einem eingerückten Kreis. Die Gruppenübersicht kennzeichnet pausierte Partien mit dem Pause-Symbol.

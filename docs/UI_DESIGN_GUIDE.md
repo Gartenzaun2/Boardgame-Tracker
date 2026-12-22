@@ -141,7 +141,11 @@ Zurück, Info, Bearbeiten und Farbpalette behalten appweit dieselbe Bedeutung.
 Bildressourcen statt fontabhängiger Unicode-Icons. Iconbuttons sind transparent
 und haben eine semantische Beschreibung; Pointer darf zusätzlich Tooltip nutzen.
 Die Größe der Touchfläche darf nicht unbeabsichtigt die sichtbare Icongrafik
-vergrößern.
+vergrößern. Bei verschachtelten Icon-Aktionen gelten Größenanforderungen auf der
+Ebene, die sie benötigt, etwa eine Mindestgröße für die Touchfläche oder feste
+Maße für die Grafik. Rahmen und Grafik werden innerhalb der vorgesehenen Fläche
+ausgerichtet. Doppelte oder konkurrierende Größenanforderungen zwischen
+Touchfläche, Rahmen und Grafik sind zu vermeiden.
 
 Navigierbare ganze Listenzeilen/Karten zeigen rechts eine dekorative Chevron-Grafik. Die gesamte vorgesehene Navigationsfläche öffnet genau ein Ziel; der Chevron erhält keine eigene Tap- oder Fokusaktion. Separate Aktionen (Bearbeiten, Kamera, Info, Palette, Hoch/Runter, Spezialkarten) behalten eigene, nicht überlappende Touchflächen. Rein informative Karten haben weder Chevron noch Tap-Verhalten. In der Spieler-/Gruppenverwaltung öffnet weiterhin ausschließlich der Stift den Editor. Auswahlkacheln erhalten keinen Navigations-Chevron.
 

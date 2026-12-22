@@ -57,8 +57,8 @@ Das Spezialkarten-Aktionsicon sitzt vertikal mittig zum oberen Informationsblock
 Seine separate Touchfläche öffnet ausschließlich die Kartenwahl. Das Icon zeigt
 drei aufgefächerte, weiß gefüllte Karten mit dunklen Rändern und einem dunklen
 Stern auf der vordersten Karte. Der Fächer wird mit 40 × 52 dp dargestellt und
-bleibt untinted. Der transparente Freiraum bis zur dezenten äußeren Buttonkontur
-zeigt die Spielerfarbe.
+bleibt untinted. Der Fächer sitzt mittig in der Buttonkontur mit 3 dp Innenabstand.
+Der transparente Freiraum zeigt die Spielerfarbe.
 
 Farbige Spielerflächen verwenden ihr PlayerColor-Textpaar; eingebettete Controls
 bleiben neutrales App-Chrome.

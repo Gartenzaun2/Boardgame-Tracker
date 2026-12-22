@@ -24,10 +24,14 @@ public sealed class UxConsolidationTests
         Assert.Equal("1", (string?)cardSurface.Attribute("Grid.Column"));
         Assert.Contains(playerSurface.Descendants(), element => (string?)element.Attribute("Source") == "icon_chevron.png");
         Assert.DoesNotContain(cardSurface.Descendants(), element => (string?)element.Attribute("Source") == "icon_chevron.png");
-        var border = Assert.Single(cardSurface.Elements(), element => element.Name.LocalName == "Border");
-        Assert.Equal("Transparent", (string?)border.Attribute("BackgroundColor"));
-        var icon = Assert.Single(border.Elements());
+        Assert.Equal("Border", cardSurface.Name.LocalName);
+        Assert.Equal("Transparent", (string?)cardSurface.Attribute("BackgroundColor"));
+        Assert.Equal("Center", (string?)cardSurface.Attribute("VerticalOptions"));
+        Assert.Equal("3", (string?)cardSurface.Attribute("Padding"));
+        var icon = Assert.Single(cardSurface.Elements(), element => element.Name.LocalName == "Image");
         Assert.Equal("icon_special_card.png", (string?)icon.Attribute("Source"));
+        Assert.Equal("Center", (string?)icon.Attribute("HorizontalOptions"));
+        Assert.Equal("Center", (string?)icon.Attribute("VerticalOptions"));
         Assert.DoesNotContain(icon.Attributes(), attribute => attribute.Name.LocalName == "IconTint.Color");
         var svg = XDocument.Parse(Resource("icon_special_card.svg"));
         Assert.Equal(3, svg.Descendants().Count(element => element.Name.LocalName == "rect" && (string?)element.Attribute("fill") == "#FFFFFF"));

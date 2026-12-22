@@ -50,26 +50,15 @@
                                         </Grid>
                                         <Image Grid.Column="1" Source="icon_chevron.png" Style="{StaticResource NavigationChevron}" presentation:IconTint.Color="{Binding PlayerTextColor}" />
                                     </Grid>
-                                    <Grid Grid.Column="1"
-                                        MinimumWidthRequest="52"
-                                        MinimumHeightRequest="72"
-                                        HorizontalOptions="End"
-                                        VerticalOptions="Center"
+                                    <Border Grid.Column="1" MinimumWidthRequest="52" Padding="3" HorizontalOptions="End" VerticalOptions="Center"
+                                        BackgroundColor="Transparent" Stroke="{DynamicResource Outline}" StrokeShape="RoundRectangle 9"
                                         SemanticProperties.Description="{x:Static res:AppResources.SpecialCards}">
-                                        <Grid.GestureRecognizers>
+                                        <Border.GestureRecognizers>
                                             <TapGestureRecognizer Tapped="OnAddSpecialCardTapped" CommandParameter="{Binding PlayerId}" />
-                                        </Grid.GestureRecognizers>
-                                        <Border Padding="0"
-                                            BackgroundColor="Transparent"
-                                            Stroke="{DynamicResource Outline}"
-                                            StrokeShape="RoundRectangle 9"
-                                            HorizontalOptions="Fill"
-                                            VerticalOptions="Fill">
-                                            <Image Source="icon_special_card.png"
-                                                Aspect="AspectFit"
-                                                WidthRequest="40" HeightRequest="52" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
-                                        </Border>
-                                    </Grid>
+                                        </Border.GestureRecognizers>
+                                        <Image Source="icon_special_card.png" Aspect="AspectFit" HorizontalOptions="Center" VerticalOptions="Center"
+                                            WidthRequest="40" HeightRequest="52" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
+                                    </Border>
                                     <ark:ArkNovaSpecialCardTiles Grid.Row="1" Grid.ColumnSpan="2" Margin="0,4,0,0"
                                         IsVisible="{Binding HasSpecialCards}" BindableLayout.ItemsSource="{Binding SpecialCards}" />
                                 </Grid>
