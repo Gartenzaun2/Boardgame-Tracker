@@ -420,8 +420,9 @@ zum selben Arbeitspaket wie die Schemaänderung, nicht in ein späteres Follow-u
    Abbruch, nicht zu einer geratenen Konvertierung.
 
 Ein ausdrücklich unterstütztes Upgrade läuft vor Referenzdaten-Seedern über den bestehenden
-Initialisierungsschritt-Vertrag. SQLite-spezifische Umsetzung bleibt am App-/Host-Rand
-im zuständigen Spielmodul. Es wird kein allgemeines EF-Migrationsframework eingeführt.
+Initialisierungsschritt-Vertrag. SQLite-spezifische Umsetzung bleibt am App-/Host-Rand.
+Spielbezogene Upgrades liegen im zuständigen Spielmodul.
+Es wird kein allgemeines EF-Migrationsframework eingeführt.
 Das Upgrade muss den erwarteten Ausgangszustand erkennen, idempotent sein, andere
 Daten erhalten und den Fehlerfall sicher behandeln. Geräteoperationen und
 Freigaben richten sich weiterhin nach `AGENTS.md` und dem iOS-Abschnitt oben.
@@ -453,21 +454,22 @@ Ab der ersten öffentlichen Veröffentlichung darf ein benötigter Updatepfad
 nicht allein wegen abgeschlossener eigener Gerätetests entfallen; die dafür
 festgelegte Release-Migrationsstrategie hat Vorrang.
 
-Für das einmalige Upgrade des leeren ManualGames-Schemas vor Version 0.24 gilt:
+### Upgrade für Partienpausen ab 0.25.0.0
 
-- Nur die bekannte alte Struktur ist zulässig; vorhandene manuelle Game-Einträge,
-  Session-/Kinddaten, unbekannte DDL oder zusätzliche Abhängigkeiten brechen ab.
-- Vor der ersten Tabellenänderung wird unter Schreibsperre eine vollständige
+- Neuinstallationen erhalten die aktuelle Struktur über `EnsureCreated`.
+  Vorhandene Installationen benötigen die bekannte vorherige `GameSessions`-Struktur
+  und das aktuelle ManualGames-Schema. Der frühere Pfad für das leere
+  ManualGames-Schema vor 0.24 wurde nach Abschluss des Entwickler-Upgrades entfernt.
+- Vor der Tabellenänderung wird unter Schreibsperre eine vollständige
   SQLite-Online-Sicherung neben der Originaldatei erzeugt. Eine frische Verbindung
   prüft Integrität, Fremdschlüssel und den vollständigen Schema-/Datenabgleich.
-- Die Datei heißt `boardgame-tracker.db.manualgames-before-0.24.1.1-<Zufallswert>.db`.
-  Sie wird nicht überschrieben oder nach erfolgreichem Upgrade automatisch entfernt.
-- Nur die drei leeren ManualGames-Tabellen werden in einer Transaktion ersetzt.
-  Fremdschlüssel bleiben aktiviert. Schema und sämtliche Zeilen aller anderen Tabellen
-  müssen vor Commit identisch sein; sonst Rollback. Aktuelle Datenbanken werden nicht umgebaut.
-- Die Sicherung ist vollständig und unabhängig von den ursprünglichen WAL-/SHM-Dateien.
-  Ihre Wiederherstellung wurde automatisiert in eine separate Testdatenbank geprüft.
-  Auf dem Gerät keine Originaldatei oder WAL-Dateien bei laufender App ersetzen.
+  Die Datei heißt `boardgame-tracker.db.before-pause-0.25.0.0-<Zufallswert>.db`
+  und bleibt als eigenständige Sicherung erhalten.
+- Zwei `ALTER TABLE`-Anweisungen ergänzen `PausedAt` mit `NULL` und
+  `PausedDuration` mit `0` für alle vorhandenen Partien. Der Initialisierungsschritt
+  prüft vor dem Commit die neue Struktur, Fremdschlüssel und den Erhalt der
+  bisherigen Daten und übrigen Schemaobjekte. Bei einem Fehler greift der
+  Rollback. Das aktuelle Schema benötigt weder DDL noch weitere Sicherung.
 
 Vor dem tatsächlichen iPhone-Eingriff muss zusätzlich die vollständige bestehende
 App-Datenablage über den lokalen Mac-/Xcode-Deploymentweg extern gesichert werden.
@@ -479,10 +481,10 @@ Geräte-Update. Eine Wiederherstellung wird nur mit erneuter ausdrücklicher Fre
 geplant; keine automatische Rücksicherung, Deinstallation oder Datenlöschung.
 
 Nach Freigabe den bestehenden lokalen Deploymentweg für ein Update mit derselben
-Bundle-ID verwenden. Vorher/nachher Spieler, Gruppen, Zuordnungen und Arche-Nova-Ergebnisse
-vergleichen; beim ersten Start den Upgrade-Erfolg sowie einen neuen ManualGames-Eintrag
-prüfen. Geräte-Build, Signing-Reparatur, Installation und Start benötigen unmittelbar zuvor
-jeweils die im Auftrag bzw. in AGENTS.md verlangte ausdrückliche Freigabe.
+Bundle-ID verwenden. Vor und nach dem Upgrade Spieler, Gruppen, Zuordnungen und
+Ergebnisse vergleichen. Geräte-Build, Signing-Reparatur, Installation und Start
+benötigen unmittelbar zuvor jeweils die im Auftrag bzw. in AGENTS.md verlangte
+ausdrückliche Freigabe.
 
 Historische einzelne Schemaumbrüche gehören in `CHANGELOG.md`.
 

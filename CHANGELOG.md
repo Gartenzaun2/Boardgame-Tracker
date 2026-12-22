@@ -39,6 +39,12 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.25.0.0 – 2026-12-22
+
+- Laufende Partien aller Spiele lassen sich pausieren und fortsetzen. Die App speichert den Zustand und zeigt durchgängig die Netto-Spielzeit.
+- Ein datenbewahrendes SQLite-Upgrade ergänzt die Pausenfelder und legt vorab eine geprüfte Sicherung an. Der temporäre Upgradepfad für das alte ManualGames-Schema entfällt.
+- Historientransfer v2 überträgt die genaue Pausensumme abgeschlossener Partien. Dateien in Format v1 bleiben importierbar.
+
 ## 0.24.2.1 – 2026-12-22
 
 - Die Arche-Nova-Wertungsübersicht zeigt zugeordnete Spezialkarten als Kacheln in der Spielerkarte. Das Kartenwahl-Icon sitzt mittig neben dem Informationsblock, und Ruf steht bei aktivierter Erfassung neben Artenschutz. Dieselbe Darstellung gilt für historische Korrekturen.

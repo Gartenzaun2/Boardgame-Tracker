@@ -2,9 +2,9 @@
 
 ## 1. Vertrag
 
-Dieser Vertrag ergänzt ausschließlich [../../IMPORT_EXPORT.md](../../IMPORT_EXPORT.md). Der gemeinsame `.bgt`-Envelope bleibt `formatVersion = 1`; sämtliche manuellen Spiele verwenden **ein** ManualGames-Transferschema mit `schemaVersion = 1`.
+Dieser Vertrag ergänzt ausschließlich den [gemeinsamen Transfervertrag](../../IMPORT_EXPORT.md). Sämtliche manuellen Spiele verwenden ein ManualGames-Transferschema mit `schemaVersion = 1`.
 
-Der ManualGames-v1-Vertrag verwendet unmittelbar die neuen **Enums** für Ergebnisart, Punkteart und Wertung aus Punkten. Für frühere ManualGames-Payloadformen ohne diese Enums gibt es **keinen** Legacy-Einlesepfad, keine Migration und keine Kompatibilitäts-Aliase. Dateien mit fehlenden oder veralteten ManualGames-Feldern sind nach der gemeinsamen strikten Validierung ungültig. Die allgemeine `.bgt`-Version und die Verträge integrierter Spiele ändern sich dadurch nicht.
+Der ManualGames-v1-Vertrag verwendet unmittelbar die neuen **Enums** für Ergebnisart, Punkteart und Wertung aus Punkten. Für frühere ManualGames-Payloadformen ohne diese Enums gibt es **keinen** Legacy-Einlesepfad, keine Migration und keine Kompatibilitäts-Aliase. Dateien mit fehlenden oder veralteten ManualGames-Feldern sind nach der gemeinsamen strikten Validierung ungültig.
 
 Jedes `games[]`-Element eines manuellen Spiels trägt seine **vollständige aktuelle Konfiguration**, damit es bei Bedarf neu angelegt werden kann. Die aktuellen lokalen Einstellungen werden beim Matching nicht ersetzt.
 

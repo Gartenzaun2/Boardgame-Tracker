@@ -94,6 +94,24 @@ public sealed class AppPageHeaderTests
     }
 
     [Fact]
+    public void PauseActionSpansHeaderRowsWithoutShiftingTheExistingAnchors()
+    {
+        HeaderFrame standard = AppPageHeaderGeometry.Create(320, 30, 0, 0, 24, 16, 1, subpage: true);
+        HeaderFrame running = AppPageHeaderGeometry.Create(320, 30, 0, 0, 24, 16, 1, subpage: true, showPause: true);
+
+        Assert.Equal(standard.Back, running.Back);
+        Assert.Equal(standard.Title.X, running.Title.X);
+        Assert.Equal(standard.Context.Y, running.Context.Y);
+        Assert.Equal(standard.Metadata.Y, running.Metadata.Y);
+        Assert.Equal(standard.Divider, running.Divider);
+        Assert.True(running.Pause.Height >= 44);
+        Assert.True(running.Pause.Y < running.Context.Y);
+        Assert.True(running.Pause.Y + running.Pause.Height > running.Context.Y + running.Context.Height);
+        Assert.True(running.Pause.Y + running.Pause.Height < running.Divider.Y);
+        Assert.True(running.Context.X + running.Context.Width < running.Pause.X);
+    }
+
+    [Fact]
     public void SharedTemplateKeepsAnchorsAndAllowsRealContextHeight()
     {
         var template = XDocument.Parse(ReadHeaderText());
@@ -109,7 +127,10 @@ public sealed class AppPageHeaderTests
         Assert.Equal("End", (string?)actionRow.Attribute("HorizontalOptions"));
         Assert.Equal("0", (string?)actionRow.Attribute("Spacing"));
         Assert.Equal("Center", (string?)actionRow.Attribute("VerticalOptions"));
-        Assert.Equal(6, title.Parent!.Elements().Count());
+        var slots = title.Parent!.Elements().ToArray();
+        Assert.Equal(7, slots.Length);
+        Assert.Equal("{Binding ShowPause, Source={x:Reference Header}}", (string?)slots[6].Attribute("IsVisible"));
+        Assert.Equal("{Binding TogglePauseCommand, Source={x:Reference Header}}", (string?)slots[6].Attribute("Command"));
         var capsule = Assert.Single(template.Descendants(), element => element.Name.LocalName == "Border");
         Assert.Equal("RoundRectangle 12", (string?)capsule.Attribute("StrokeShape"));
         Assert.Equal("{Binding GameName, Source={x:Reference Header}}", (string?)capsule.Attribute("SemanticProperties.Description"));
@@ -154,7 +175,8 @@ public sealed class AppPageHeaderTests
             Assert.Null(label.Attribute("HeightRequest"));
             Assert.Null(label.Attribute("MaxLines"));
         }
-        Assert.Equal("BoxView", template.Root!.Elements().Single().Elements().Last().Name.LocalName);
+        Assert.Equal("BoxView", slots[5].Name.LocalName);
+        Assert.Equal("{StaticResource HeaderDivider}", (string?)slots[5].Attribute("Style"));
         using StreamReader code = new(Assembly.GetManifestResourceStream("HeaderContract.AppPageHeader.xaml.cs")!);
         string source = code.ReadToEnd();
         Assert.Contains("HasBadge || !string.IsNullOrWhiteSpace(Subtitle);", source);

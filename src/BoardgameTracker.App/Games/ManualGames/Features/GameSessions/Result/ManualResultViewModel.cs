@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using BoardgameTracker.App.Presentation.GameSessions;
 using BoardgameTracker.Application.Games.ManualGames.GameSessions;
 using BoardgameTracker.App.Resources.Localization;
 using BoardgameTracker.Core.GameSessions;
@@ -73,9 +74,8 @@ public partial class ManualResultViewModel : ObservableObject {
             GameName = data.Session.GameName;
             BadgeText = data.Session.BadgeText;
             GroupName = data.Session.GroupName;
-            TimeSpan duration = data.Session.EndedAt!.Value - data.Session.StartedAt;
-            string elapsed = duration.TotalHours >= 1 ? string.Format(AppResources.DurationHoursFormat, (int)duration.TotalHours, duration.Minutes)
-                : string.Format(AppResources.DurationMinutesFormat, (int)duration.TotalMinutes);
+            TimeSpan duration = data.Session.Timing.GetNetDuration(DateTimeOffset.UtcNow);
+            string elapsed = GameSessionDurationText.Format(duration);
             Metadata = data.Session.StartedAt.ToLocalTime().ToString("g") + " · " + elapsed;
             StartingOrderText = data.Session.Players.All(player => player.Order.HasValue)
                 ? string.Format(AppResources.StartingOrderFormat, string.Join(" → ", data.Session.Players.OrderBy(player => player.Order).Select(player => player.Name))) : string.Empty;

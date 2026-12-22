@@ -14,7 +14,7 @@ public sealed class CompletedGameSessionsQuery(IDbContextFactory<BoardgameTracke
                               join grp in db.Groups on s.GroupId equals grp.Id
                               where s.Status == GameSessionStatus.Completed && (gameKey == null || g.Key == gameKey)
                                   && (groupId == null || s.GroupId == groupId)
-                              select new { s.Id, g.Key, GameName = g.Name, s.GroupId, GroupName = grp.Name, s.StartedAt, s.EndedAt }).ToListAsync(cancellationToken);
+                              select new { s.Id, g.Key, GameName = g.Name, s.GroupId, GroupName = grp.Name, s.StartedAt, s.EndedAt, s.PausedDuration }).ToListAsync(cancellationToken);
         var ids = sessions.Select(s => s.Id).ToArray();
         var players = await (from sp in db.GameSessionPlayers.AsNoTracking()
                              join p in db.Players on sp.PlayerId equals p.Id
@@ -25,10 +25,13 @@ public sealed class CompletedGameSessionsQuery(IDbContextFactory<BoardgameTracke
         return sessions.OrderByDescending(s => s.StartedAt).ThenBy(s => s.Id).Select(s => new HistoryGameSession(
             s.Id, s.Key, s.GameName, s.GroupId, s.GroupName, s.StartedAt, s.EndedAt,
             players.Where(p => p.GameSessionId == s.Id).OrderBy(p => p.Placement ?? int.MaxValue).ThenBy(p => p.Order).ThenBy(p => p.Name, StringComparer.CurrentCulture)
-                .Select(p => new HistoryPlayer(p.PlayerId, p.Name, p.Placement)).ToArray())).ToArray();
+                .Select(p => new HistoryPlayer(p.PlayerId, p.Name, p.Placement)).ToArray(), s.PausedDuration)).ToArray();
     }
 }
 
 public sealed record HistoryPlayer(Guid PlayerId, string Name, int? Placement);
 public sealed record HistoryGameSession(Guid GameSessionId, string GameKey, string GameName, Guid GroupId, string GroupName,
-    DateTimeOffset StartedAt, DateTimeOffset? EndedAt, IReadOnlyList<HistoryPlayer> Players);
+    DateTimeOffset StartedAt, DateTimeOffset? EndedAt, IReadOnlyList<HistoryPlayer> Players, TimeSpan PausedDuration = default)
+{
+    public GameSessionTiming Timing => new(StartedAt, EndedAt, null, PausedDuration);
+}

@@ -315,6 +315,9 @@
   <data name="LoadRunningGameSessionFailed" xml:space="preserve">
     <value>Die laufende Partie konnte nicht geladen werden.</value>
   </data>
+  <data name="PauseGame" xml:space="preserve"><value>Partie pausieren</value></data>
+  <data name="ResumeGame" xml:space="preserve"><value>Partie fortsetzen</value></data>
+  <data name="ChangePauseFailed" xml:space="preserve"><value>Der Pausenzustand konnte nicht geändert werden.</value></data>
   <data name="DurationHoursFormat" xml:space="preserve">
     <value>Dauer: {0}:{1:00} h</value>
   </data>

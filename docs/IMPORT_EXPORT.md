@@ -25,7 +25,7 @@ Nicht-Ziele:
 
 Importzuordnungen gelten nur für den jeweiligen Importvorgang.
 
-## 2. Format v1
+## 2. Format v2
 
 Datei:
 
@@ -34,10 +34,10 @@ UTF-8 JSON ohne BOM
 Endung .bgt
 kein ZIP
 keine Anhänge
-formatVersion = 1
+formatVersion = 2
 ```
 
-Envelope, camelCase; alle aufgeführten Konstruktorfelder sind Pflicht:
+Envelope in camelCase. Beim Import ist `pausedDurationTicks` optional:
 
 ```text
 formatVersion, appVersion, exportedAtUtc
@@ -56,7 +56,7 @@ groups: [{
 }]
 
 gameSessions: [{
-  id, gameId, groupId, startedAt, endedAt, modifiedAt,
+  id, gameId, groupId, startedAt, endedAt, modifiedAt, pausedDurationTicks,
   players: [{ playerId, order, placement }],
   data
 }]
@@ -64,6 +64,11 @@ gameSessions: [{
 
 `gameSessions` enthält ausschließlich `Completed`-Partien; der Status wird nicht
 redundant transportiert.
+
+`pausedDurationTicks` enthält die gesamte Pausendauer als ganzzahlige Anzahl von
+100-ns-Ticks. So bleibt die Netto-Spielzeit beim Roundtrip exakt erhalten.
+Fehlt der Wert beim Import, beträgt die Pausendauer null. Der Export enthält
+weder `pausedAt` noch einzelne Pausenintervalle.
 
 Zeitstempel sind `DateTimeOffset` in JSON-ISO-Darstellung. `createdAt` ist der echte
 Anlagezeitpunkt und wird nicht aus Gruppen oder Partien abgeleitet.
@@ -74,7 +79,10 @@ Alle IDs sind nichtleere GUIDs. UUIDv7 ist keine Importvoraussetzung.
 
 ### Legacy-Kompatibilität von `groups[].isTemporary`
 
-Das Feld bleibt im bestehenden **Wireformat v1** ein erforderlicher boolescher Wert, obwohl das aktuelle Gruppen-Domainmodell keinen temporären Status mehr kennt. Der neue Export schreibt stets `isTemporary: false`. Beim Import werden alte Werte `true` und `false` akzeptiert, aber **nicht** ins Domainmodell übertragen. Unbekannte Felder bleiben weiterhin verboten.
+Das Feld bleibt für das Gruppen-Envelope ein erforderlicher boolescher Wert.
+Der Export schreibt stets `isTemporary: false`. Der Import akzeptiert beide
+booleschen Werte und ignoriert sie im Domainmodell. Unbekannte Felder bleiben
+verboten.
 
 ## 3. Format- und Spielversionen
 
@@ -89,11 +97,9 @@ unterstützter Modul-Namensräume werden als **gesamte Datei** abgelehnt. Feste
 registrierte Keys gehören integrierten Spielen; `manual:<GUID>` wird vom
 ManualGames-Transferschema aufgelöst. Es gibt kein Best Effort.
 
-Unterstützte ältere Versionen werden vor Matching in aktuelle DTOs
-migriert; die Quelldatei bleibt unverändert. Der strukturelle Format-v1-Vertrag
-bleibt bestehen; eine neue allgemeine Formatversion ist nicht erforderlich.
-Der Legacy-Wert `isTemporary` wird beim Transfer in das aktuelle Gruppenmodell
-ignoriert. Die Unterstützung früherer spielspezifischer Schemas wird ausschließlich
+Format v1 bleibt lesbar. Der Import normalisiert fehlende Pausendauer auf null
+und verwendet vor dem Matching das aktuelle DTO. Die Quelldatei bleibt
+unverändert. Die Unterstützung früherer spielspezifischer Schemas wird ausschließlich
 im jeweiligen Spielschema festgelegt; für Arche Nova gelten die explizit
 unterstützten und abgelehnten Versionen in
 [Games/ArkNova/IMPORT_EXPORT.md](Games/ArkNova/IMPORT_EXPORT.md).
@@ -119,7 +125,7 @@ Ein gemeinsamer lesender Snapshot enthält nur die für diese Sessions benötigt
 - vom Spielmodul für diese Sessions benötigten Referenzdaten.
 
 Nicht exportiert werden Preferences, nicht benötigte Stammdaten oder
-spielabhängige Gruppendefaults. Format v1 besitzt dafür kein spielabhängiges
+spielabhängige Gruppendefaults. Das Envelope besitzt dafür kein spielabhängiges
 Group-Payload.
 
 Aktuelle `GroupGame`-Zuordnungen werden im History-Transfer nicht separat exportiert. Der Export ist kein Backup der aktuellen Spieleauswahl oder Gruppenverwaltung.
@@ -168,7 +174,8 @@ Zentrale Grenzen:
 - Session-Spielermenge muss exakt der Spieler-Menge ihrer Gruppe entsprechen;
 - `placement` ist ein erforderliches Feld mit nullable Wert; vorhandene Plätze liegen in `1..n`. Spielmodule prüfen die jeweils erforderliche Ergebnisform;
 - `EndedAt >= StartedAt`;
-- `ModifiedAt >= EndedAt`.
+- `ModifiedAt >= EndedAt`;
+- `0 <= pausedDurationTicks <= (EndedAt - StartedAt).Ticks`.
 
 Spielspezifische `data`-Felder und Invarianten validiert das registrierte
 `IGameTransferSchema`.
@@ -178,7 +185,8 @@ Ungültige Eingaben verändern keine produktiven Daten.
 ## 6. Bereits bekannte Sessions und Dependency-Pruning
 
 Eine lokal bereits vorhandene `GameSession.Id` wird ohne Inhaltsvergleich
-übersprungen und niemals überschrieben.
+übersprungen und niemals überschrieben. Das gilt auch bei abweichender
+Pausendauer. Für neue Partien wird die validierte Pausendauer übernommen.
 
 Danach werden alle ausschließlich von übersprungenen Sessions benötigten Groups,
 Players, Games und Modulreferenzen aus dem Importplan entfernt.

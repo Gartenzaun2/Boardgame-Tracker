@@ -205,7 +205,7 @@ public sealed record HistoryCard(HistoryGameSession Data, string GameName) {
             if (Data.EndedAt is null)
                 return "–";
 
-            int minutes = Math.Max(0, (int)(Data.EndedAt.Value - Data.StartedAt).TotalMinutes);
+            int minutes = (int)Data.Timing.GetNetDuration(Data.EndedAt.Value).TotalMinutes;
             return string.Format(AppResources.HistoryDurationFormat, minutes / 60, minutes % 60);
         }
     }

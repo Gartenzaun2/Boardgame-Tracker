@@ -10,11 +10,12 @@ public sealed record BgtFile(int FormatVersion, string AppVersion, DateTimeOffse
     BgtGame[] Games, BgtPlayer[] Players, BgtGroup[] Groups, BgtGameSession[] GameSessions);
 public sealed record BgtGame(Guid Id, string Key, int SchemaVersion, JsonElement Data);
 public sealed record BgtPlayer(Guid Id, string Name, bool IsGuest, bool IsArchived, DateTimeOffset CreatedAt);
-// IsTemporary remains required only for format-v1 wire compatibility; imports ignore it.
+// IsTemporary is retained in the group envelope; imports ignore it.
 public sealed record BgtGroup(Guid Id, string Name, bool IsTemporary, bool IsArchived, BgtGroupPlayer[] GroupPlayers);
 public sealed record BgtGroupPlayer(Guid PlayerId, int DefaultOrder);
 public sealed record BgtGameSession(Guid Id, Guid GameId, Guid GroupId, DateTimeOffset StartedAt,
-    DateTimeOffset EndedAt, DateTimeOffset ModifiedAt, BgtGameSessionPlayer[] Players, JsonElement Data);
+    DateTimeOffset EndedAt, DateTimeOffset ModifiedAt, BgtGameSessionPlayer[] Players, JsonElement Data,
+    long PausedDurationTicks = 0);
 public sealed record BgtGameSessionPlayer(Guid PlayerId, int? Order, int? Placement);
 
 public interface IGameTransferSchema
@@ -29,6 +30,7 @@ public interface IGameTransferSchema
 
 public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
 {
+    public const int CurrentVersion = 2;
     public const int MaximumBytes = 16 * 1024 * 1024;
     public const int MaximumItems = 10000;
     public const int MaximumStringLength = 1000;
@@ -56,7 +58,8 @@ public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
         string json = new UTF8Encoding(false, true).GetString(buffer.ToArray());
         using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 32 });
         CheckProperties(document.RootElement);
-        if (!document.RootElement.TryGetProperty("formatVersion", out JsonElement version) || !version.TryGetInt32(out int value) || value != 1)
+        if (!document.RootElement.TryGetProperty("formatVersion", out JsonElement version)
+            || !version.TryGetInt32(out int value) || value is not (1 or CurrentVersion))
             throw new InvalidDataException("UpdateRequired");
         BgtFile file = JsonSerializer.Deserialize<BgtFile>(json, JsonOptions) ?? throw new InvalidDataException("InvalidFile");
         Validate(file);
@@ -64,6 +67,7 @@ public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
         IGameTransferSchema Resolve(string key) => schemas.Single(schema => schema.CanHandle(key));
         return file with
         {
+            FormatVersion = CurrentVersion,
             GameSessions = file.GameSessions.Select(session => session with
             {
                 Data = Resolve(games[session.GameId].Key).NormalizeGameSessionData(
@@ -98,7 +102,7 @@ public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
 
     public void Validate(BgtFile file)
     {
-        if (file.FormatVersion != 1)
+        if (file.FormatVersion is not (1 or CurrentVersion))
             throw new InvalidDataException("UpdateRequired");
         if (file.AppVersion is null || file.AppVersion.Length > 100)
             throw new InvalidDataException("InvalidMetadata");
@@ -137,7 +141,9 @@ public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
             CheckIds(gameSession.Players.Select(player => player.PlayerId));
             if (!gameSession.Players.Select(player => player.PlayerId).ToHashSet().SetEquals(group.GroupPlayers.Select(player => player.PlayerId))
                 || gameSession.Players.Any(player => player.Placement < 1 || player.Placement > gameSession.Players.Length)
-                || gameSession.EndedAt < gameSession.StartedAt || gameSession.ModifiedAt < gameSession.EndedAt)
+                || gameSession.EndedAt < gameSession.StartedAt || gameSession.ModifiedAt < gameSession.EndedAt
+                || gameSession.PausedDurationTicks < 0
+                || gameSession.PausedDurationTicks > (gameSession.EndedAt - gameSession.StartedAt).Ticks)
                 throw new InvalidDataException("InvalidGameSession");
         }
         foreach (BgtGame game in file.Games)

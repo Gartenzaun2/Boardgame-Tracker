@@ -27,7 +27,7 @@ public sealed class ManualSessionTests {
     public async Task ScoringNavigationFailure_ExposesRetryWithoutChangingSessionOrEndTime() {
         await using Fixture fixture = await Fixture.CreateAsync();
         Guid id = await fixture.Start.StartAsync(await fixture.CommandAsync(), Token);
-        ManualRunningViewModel model = new(fixture.Running, new(fixture.Database), NullLogger<ManualRunningViewModel>.Instance);
+        ManualRunningViewModel model = new(fixture.Running, new(fixture.Database), new(fixture.Database), NullLogger<ManualRunningViewModel>.Instance);
         await model.LoadAsync(id, Token);
         Assert.True(await model.BeginScoringAsync(Token));
         ManualRunningData before = (await fixture.Running.GetAsync(id, Token))!;
@@ -332,7 +332,7 @@ public sealed class ManualSessionTests {
     public async Task Running_EndsInScoringResumesWithoutChangesAndDiscardsOnlyAfterConfirmation() {
         await using Fixture fixture = await Fixture.CreateAsync();
         Guid id = await fixture.Start.StartAsync(await fixture.CommandAsync(), Token);
-        ManualRunningViewModel running = new(fixture.Running, new(fixture.Database), NullLogger<ManualRunningViewModel>.Instance);
+        ManualRunningViewModel running = new(fixture.Running, new(fixture.Database), new(fixture.Database), NullLogger<ManualRunningViewModel>.Instance);
         await running.LoadAsync(id, Token);
         ManualRunningData original = (await fixture.Running.GetAsync(id, Token))!;
         running.RefreshDuration(original.StartedAt.AddMinutes(90));

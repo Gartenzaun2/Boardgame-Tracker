@@ -30,7 +30,7 @@ public sealed class GroupAssignmentsTransferTests
         await useCase.CommitAsync(plan, Token);
 
         BgtFile exported = await database.Store.ExportAsync(file.GameSessions.Select(session => session.Id).ToArray(), "test", Token);
-        Assert.Equal(1, exported.FormatVersion);
+        Assert.Equal(2, exported.FormatVersion);
         Assert.False(Assert.Single(exported.Groups).IsTemporary);
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
         Assert.Null(verify.Model.FindEntityType(typeof(Group))!.FindProperty("IsTemporary"));

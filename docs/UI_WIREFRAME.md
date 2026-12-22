@@ -55,7 +55,12 @@ Titel, Zurück und rechts verankerte Aktionsicons stehen in jeder jeweiligen Var
 
 Reine Auswahlseiten verwenden den gemeinsamen Zurück-/Exit-IconButton ohne unteren Schließen-Textbutton; Auswahl- und Dialogverhalten folgt dem `UI_DESIGN_GUIDE.md`.
 
-Laufende Spielseiten zeigen die Dauer kompakt im gemeinsamen Spielkontext-Header. Ihre Abschlussaktionen stehen **nebeneinander**: links **Partie verwerfen** als destruktive Nebenaktion, rechts **Partie beenden** als Primary. Verwerfen verlangt eine Sicherheitsabfrage.
+Laufende Spielseiten zeigen die Netto-Spielzeit kompakt im gemeinsamen
+Spielkontext-Header. Rechts im Header befindet sich die gemeinsame
+**Partie pausieren**-Aktion. Bei aktiver Pause erscheint dort
+**Partie fortsetzen**. Die Abschlussaktionen stehen nebeneinander, mit
+**Partie verwerfen** links und **Partie beenden** rechts. Verwerfen verlangt
+eine Sicherheitsabfrage.
 
 ## 3. Spielen: Spiele und Gruppen
 

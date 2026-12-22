@@ -1,4 +1,5 @@
 using BoardgameTracker.App.Presentation.PlayerColors;
+using BoardgameTracker.App.Presentation.GameSessions;
 using System.Collections.ObjectModel;
 using BoardgameTracker.App.Diagnostics;
 using BoardgameTracker.App.Games.ArkNova;
@@ -7,6 +8,8 @@ using BoardgameTracker.Application.GameSessions;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using BoardgameTracker.Core.GameSessions;
 using Microsoft.Extensions.Logging;
 using BoardgameTracker.Core.Players;
 
@@ -47,7 +50,13 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    private DateTimeOffset _startedAt;
+    private GameSessionTiming _timing;
+
+    [ObservableProperty]
+    public partial bool ShowPause { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsPaused { get; private set; }
 
     public async Task LoadAsync(
         Guid gameSessionId,
@@ -58,6 +67,7 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
         try {
             IsBusy = true;
             ErrorMessage = null;
+            ShowPause = false;
 
             ArkNovaRunningGameSessionData? data = await _runningGameSessionQuery.GetRunningGameSessionAsync(
                 gameSessionId,
@@ -70,7 +80,9 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
 
             GameSessionId = data.GameSessionId;
             GroupName = data.GroupName;
-            _startedAt = data.StartedAt;
+            _timing = data.Timing;
+            IsPaused = _timing.IsPaused;
+            ShowPause = true;
             Players.Clear();
 
             foreach (ArkNovaRunningGameSessionPlayer player in data.Players) {
@@ -95,21 +107,28 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
     }
 
     public void RefreshDuration(DateTimeOffset now) {
-        if (_startedAt == default) {
-            DurationText = string.Empty;
+        DurationText = GameSessionId != Guid.Empty ? GameSessionDurationText.Format(_timing.GetNetDuration(now)) : string.Empty;
+    }
+
+    [RelayCommand]
+    private async Task TogglePauseAsync() {
+        if (IsBusy || !ShowPause)
             return;
+
+        IsBusy = true;
+        ErrorMessage = null;
+        try {
+            _timing = await _runningGameSessionUseCase.SetPausedAsync(GameSessionId, !IsPaused, DateTimeOffset.UtcNow);
+            IsPaused = _timing.IsPaused;
+            RefreshDuration(DateTimeOffset.UtcNow);
         }
-
-        TimeSpan duration = now - _startedAt;
-
-        if (duration < TimeSpan.Zero) {
-            duration = TimeSpan.Zero;
+        catch (Exception exception) {
+            _logger.LogError(exception, "Could not change the pause state of Ark Nova GameSession {GameSessionId}.", GameSessionId);
+            ErrorMessage = UserErrorMessage.Create(AppResources.ChangePauseFailed, exception);
         }
-
-        int totalHours = (int)duration.TotalHours;
-        DurationText = totalHours > 0
-            ? string.Format(AppResources.DurationHoursFormat, totalHours, duration.Minutes)
-            : string.Format(AppResources.DurationMinutesFormat, duration.Minutes);
+        finally {
+            IsBusy = false;
+        }
     }
 
     /// <returns>True after scoring starts; false when busy, no session is loaded, or the transition fails.</returns>
@@ -120,10 +139,13 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
         try {
             IsBusy = true;
             ErrorMessage = null;
-            await _runningGameSessionUseCase.BeginScoringAsync(
+            _timing = await _runningGameSessionUseCase.BeginScoringAsync(
                 GameSessionId,
                 DateTimeOffset.UtcNow,
                 cancellationToken);
+            ShowPause = false;
+            IsPaused = false;
+            RefreshDuration(DateTimeOffset.UtcNow);
             return true;
         }
         catch (Exception exception) {
@@ -147,6 +169,8 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
             IsBusy = true;
             ErrorMessage = null;
             await _runningGameSessionUseCase.DiscardAsync(GameSessionId, cancellationToken);
+            ShowPause = false;
+            IsPaused = false;
             return true;
         }
         catch (Exception exception) {

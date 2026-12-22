@@ -31,7 +31,7 @@ public sealed class ArkNovaRunningGameSessionQuery(
             {
                 GameSessionId = session.Id,
                 GroupName = boardgameGroup.Name,
-                session.StartedAt
+                Timing = new GameSessionTiming(session.StartedAt, session.EndedAt, session.PausedAt, session.PausedDuration)
             })
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -79,7 +79,7 @@ public sealed class ArkNovaRunningGameSessionQuery(
         return new ArkNovaRunningGameSessionData(
             gameSessionRow.GameSessionId,
             gameSessionRow.GroupName,
-            gameSessionRow.StartedAt,
+            gameSessionRow.Timing,
             players);
     }
 }
@@ -92,7 +92,7 @@ public sealed class ArkNovaRunningGameSessionQuery(
 public sealed record ArkNovaRunningGameSessionData(
     Guid GameSessionId,
     string GroupName,
-    DateTimeOffset StartedAt,
+    GameSessionTiming Timing,
     IReadOnlyList<ArkNovaRunningGameSessionPlayer> Players);
 
 /// <summary>

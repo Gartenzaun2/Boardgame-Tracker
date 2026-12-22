@@ -15,40 +15,44 @@ public sealed class AppPageHeaderLayout : Layout {
     protected override ILayoutManager CreateLayoutManager()
         => new HeaderLayoutManager(this);
 
-    // XAML slots: back, title, actions, context, metadata, divider. All touch
+    // XAML slots: back, title, actions, context, metadata, divider, pause. All touch
     // controls are direct children so their complete bounds participate in hit testing.
     private sealed class HeaderLayoutManager(AppPageHeaderLayout owner) : LayoutManager(owner) {
         private HeaderFrame? _frame;
         private double _measuredWidth;
         /// <summary>MAUI measures the header; cache geometry using visual rows while retaining full touch-target bounds.</summary>
         public override Size Measure(double widthConstraint, double heightConstraint) {
-            if (owner.Children.Count != 6)
+            if (owner.Children.Count != 7)
                 return Size.Zero;
             bool subpage = owner.Variant == AppPageHeaderVariant.Subpage;
+            bool showPause = owner.Children[6].Visibility != Visibility.Collapsed;
+            double pauseWidth = showPause ? AppPageHeaderGeometry.PauseWidth : 0;
             Size actions = owner.Children[2].Measure(widthConstraint, double.PositiveInfinity);
             Size title = owner.Children[1].Measure(
-                AppPageHeaderGeometry.TitleWidth(widthConstraint, actions.Width, subpage), double.PositiveInfinity);
-            Size context = MeasureVisible(owner.Children[3], Math.Max(0, widthConstraint - 32));
-            Size metadata = MeasureVisible(owner.Children[4], Math.Max(0, widthConstraint - 32));
+                AppPageHeaderGeometry.TitleWidth(widthConstraint, actions.Width + pauseWidth, subpage), double.PositiveInfinity);
+            Size context = MeasureVisible(owner.Children[3], Math.Max(0, widthConstraint - 32 - pauseWidth));
+            Size metadata = MeasureVisible(owner.Children[4], Math.Max(0, widthConstraint - 32 - pauseWidth));
             Size divider = owner.Children[5].Measure(
                 Math.Max(0, widthConstraint - 2 * AppPageHeaderGeometry.DividerHorizontalInset), double.PositiveInfinity);
             owner.Children[0].Measure(44, 44);
-            _measuredWidth = double.IsFinite(widthConstraint) ? widthConstraint : Math.Max(
+            _measuredWidth = double.IsFinite(widthConstraint) ? widthConstraint : pauseWidth + Math.Max(
                 AppPageHeaderGeometry.TitleLeft(subpage) + title.Width + actions.Width + 24,
                 Math.Max(context.Width, metadata.Width) + 32);
             _frame = AppPageHeaderGeometry.Create(_measuredWidth, title.Height, actions.Width,
-                actions.Height, context.Height, metadata.Height, divider.Height, subpage);
+                actions.Height, context.Height, metadata.Height, divider.Height, subpage, showPause);
+            if (showPause)
+                owner.Children[6].Measure(_frame.Pause.Width, _frame.Pause.Height);
             return new(_measuredWidth, _frame.Height);
         }
 
         /// <summary>MAUI assigns final bounds; refresh cached geometry if the measured width no longer matches.</summary>
         public override Size ArrangeChildren(Rect bounds) {
-            if (owner.Children.Count != 6)
+            if (owner.Children.Count != 7)
                 return bounds.Size;
             if (_frame is null || Math.Abs(_measuredWidth - bounds.Width) > 0.1)
                 Measure(bounds.Width, double.PositiveInfinity);
             HeaderFrame frame = _frame!;
-            HeaderBox[] boxes = [frame.Back, frame.Title, frame.Actions, frame.Context, frame.Metadata, frame.Divider];
+            HeaderBox[] boxes = [frame.Back, frame.Title, frame.Actions, frame.Context, frame.Metadata, frame.Divider, frame.Pause];
             for (int index = 0; index < boxes.Length; index++) {
                 HeaderBox box = boxes[index];
                 owner.Children[index].Arrange(new Rect(bounds.X + box.X, bounds.Y + box.Y, box.Width, box.Height));

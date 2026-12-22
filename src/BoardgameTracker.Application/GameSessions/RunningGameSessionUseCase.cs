@@ -7,7 +7,19 @@ namespace BoardgameTracker.Application.GameSessions;
 /// <summary>Changes a running session through domain methods within one short-lived context.</summary>
 public sealed class RunningGameSessionUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory)
 {
-    public async Task BeginScoringAsync(Guid gameSessionId, DateTimeOffset endedAt, CancellationToken cancellationToken = default)
+    public async Task<GameSessionTiming> SetPausedAsync(Guid gameSessionId, bool paused, DateTimeOffset modifiedAt,
+        CancellationToken cancellationToken = default)
+    {
+        await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        GameSession gameSession = await GetRunningGameSessionAsync(db, gameSessionId, cancellationToken);
+        gameSession.SetPaused(paused, modifiedAt);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return gameSession.GetTiming();
+    }
+
+    public async Task<GameSessionTiming> BeginScoringAsync(Guid gameSessionId, DateTimeOffset endedAt, CancellationToken cancellationToken = default)
     {
         await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -15,6 +27,7 @@ public sealed class RunningGameSessionUseCase(IDbContextFactory<BoardgameTracker
         gameSession.BeginScoring(endedAt);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        return gameSession.GetTiming();
     }
 
     public async Task DiscardAsync(Guid gameSessionId, CancellationToken cancellationToken = default)

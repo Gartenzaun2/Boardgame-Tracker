@@ -12,6 +12,7 @@ public static class SqliteServiceCollectionExtensions
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
         string connectionString = new SqliteConnectionStringBuilder { DataSource = databasePath }.ConnectionString;
+        services.Insert(0, ServiceDescriptor.Singleton<IDatabaseInitializationStep, GameSessionPauseSchemaUpgrade>());
         return services.AddDbContextFactory<BoardgameTrackerDbContext>(options =>
             Configure(options, connectionString));
     }

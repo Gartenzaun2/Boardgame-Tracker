@@ -41,7 +41,7 @@ public sealed class ManualTransferTests {
         Assert.Equal(data with { Players = exported.Players }, exported);
         Assert.Equal(data.Players.OrderBy(player => player.PlayerId), exported.Players.OrderBy(player => player.PlayerId));
         Assert.All(output.GameSessions[0].Players, player => Assert.Null(player.Placement));
-        Assert.Equal(1, output.FormatVersion);
+        Assert.Equal(2, output.FormatVersion);
         Assert.Equal(1, output.Games[0].SchemaVersion);
         await using SliceDatabase target = await SliceDatabase.CreateAsync();
         await Store(target).CommitAsync(await AnalyzeAsync(target, output), Token);
@@ -129,7 +129,7 @@ public sealed class ManualTransferTests {
         BgtFile output = await new HistoryTransferUseCase(Store(source), Format).ExportAsync([input.GameSessions[0].Id], "test", Token);
         Assert.NotEqual(input.Games[0].Id, output.Games[0].Id);
         Assert.NotEqual(input.Games[0].Key, output.Games[0].Key);
-        Assert.Equal(1, output.FormatVersion);
+        Assert.Equal(2, output.FormatVersion);
         Assert.Equal(1, output.Games[0].SchemaVersion);
         Assert.Equal(kind, ManualTransferSchema.Read<ManualTransferSession>(output.GameSessions[0].Data).ResultMode);
         Assert.Equal(input.GameSessions[0].Players, output.GameSessions[0].Players.OrderBy(player => player.Order ?? (player.PlayerId == input.Players[0].Id ? 1 : 2)));
@@ -248,7 +248,7 @@ public sealed class ManualTransferTests {
             case "extra-game": game["unknown"] = 1; break;
             case "missing-game-field": game.Remove("resultMode"); break;
             case "wrong-version": file["games"]![0]!["schemaVersion"] = 2; break;
-            case "wrong-format": file["formatVersion"] = 2; break;
+            case "wrong-format": file["formatVersion"] = 3; break;
             case "unknown-key": file["games"]![0]!["key"] = "manual:invalid"; break;
             case "mixed-order": general["order"] = null; break;
             case "missing-placement": general.Remove("placement"); break;

@@ -27,6 +27,9 @@ public partial class AppPageHeader : ContentView {
     public static readonly BindableProperty GameNameProperty = BindableProperty.Create(nameof(GameName), typeof(string), typeof(AppPageHeader), string.Empty);
     public static readonly BindableProperty SubtitleProperty = BindableProperty.Create(nameof(Subtitle), typeof(string), typeof(AppPageHeader), string.Empty, propertyChanged: HeaderChanged);
     public static readonly BindableProperty MetadataProperty = BindableProperty.Create(nameof(Metadata), typeof(string), typeof(AppPageHeader), string.Empty, propertyChanged: HeaderChanged);
+    public static readonly BindableProperty ShowPauseProperty = BindableProperty.Create(nameof(ShowPause), typeof(bool), typeof(AppPageHeader));
+    public static readonly BindableProperty IsPausedProperty = BindableProperty.Create(nameof(IsPaused), typeof(bool), typeof(AppPageHeader));
+    public static readonly BindableProperty TogglePauseCommandProperty = BindableProperty.Create(nameof(TogglePauseCommand), typeof(ICommand), typeof(AppPageHeader));
 
     public AppPageHeaderVariant Variant { get => (AppPageHeaderVariant)GetValue(VariantProperty); set => SetValue(VariantProperty, value); }
     public string Title { get => (string)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
@@ -36,6 +39,9 @@ public partial class AppPageHeader : ContentView {
     public string GameName { get => (string)GetValue(GameNameProperty); set => SetValue(GameNameProperty, value); }
     public string Subtitle { get => (string)GetValue(SubtitleProperty); set => SetValue(SubtitleProperty, value); }
     public string Metadata { get => (string)GetValue(MetadataProperty); set => SetValue(MetadataProperty, value); }
+    public bool ShowPause { get => (bool)GetValue(ShowPauseProperty); set => SetValue(ShowPauseProperty, value); }
+    public bool IsPaused { get => (bool)GetValue(IsPausedProperty); set => SetValue(IsPausedProperty, value); }
+    public ICommand? TogglePauseCommand { get => (ICommand?)GetValue(TogglePauseCommandProperty); set => SetValue(TogglePauseCommandProperty, value); }
     public IList<IView> Actions => ActionItems.Children;
     public bool IsBackVisible => Variant == AppPageHeaderVariant.Subpage && ShowBack;
     public bool HasBadge => !string.IsNullOrWhiteSpace(BadgeText);

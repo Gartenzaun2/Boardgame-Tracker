@@ -1,8 +1,11 @@
 using System.Collections.ObjectModel;
+using BoardgameTracker.App.Presentation.GameSessions;
+using BoardgameTracker.Application.GameSessions;
 using BoardgameTracker.Application.Games.ManualGames.GameSessions;
 using BoardgameTracker.App.Resources.Localization;
 using BoardgameTracker.Core.GameSessions;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Running;
@@ -10,11 +13,14 @@ namespace BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Running;
 public partial class ManualRunningViewModel : ObservableObject {
     private readonly ManualRunningGameSessionQuery _query;
     private readonly ManualRunningGameSessionUseCase _useCase;
+    private readonly RunningGameSessionUseCase _runningLifecycle;
     private readonly ILogger<ManualRunningViewModel> _logger;
 
-    public ManualRunningViewModel(ManualRunningGameSessionQuery query, ManualRunningGameSessionUseCase useCase, ILogger<ManualRunningViewModel> logger) {
+    public ManualRunningViewModel(ManualRunningGameSessionQuery query, ManualRunningGameSessionUseCase useCase,
+        RunningGameSessionUseCase runningLifecycle, ILogger<ManualRunningViewModel> logger) {
         _query = query;
         _useCase = useCase;
+        _runningLifecycle = runningLifecycle;
         _logger = logger;
     }
 
@@ -44,6 +50,8 @@ public partial class ManualRunningViewModel : ObservableObject {
     public bool CanInteract => !IsBusy && !IsConfirming;
     public bool CanEnd => CanInteract && _data is not null;
     public bool ShowEnd => _data is not null;
+    public bool ShowPause => _data?.Status == GameSessionStatus.Running;
+    public bool IsPaused => _data?.Timing.IsPaused == true;
     public string EndText => IsScoring ? AppResources.ResumeScoring : AppResources.EndGame;
     public bool IsScoring => _data?.Status == GameSessionStatus.Scoring;
     [ObservableProperty]
@@ -76,6 +84,8 @@ public partial class ManualRunningViewModel : ObservableObject {
         foreach (ManualRunningPlayer player in data.Players)
             Players.Add(new(player.PlayerId, player.Name) { Position = player.Order, Color = player.Color });
         OnPropertyChanged(nameof(ShowEnd));
+        OnPropertyChanged(nameof(ShowPause));
+        OnPropertyChanged(nameof(IsPaused));
         OnPropertyChanged(nameof(IsScoring));
         OnPropertyChanged(nameof(EndText));
         OnPropertyChanged(nameof(CanEnd));
@@ -84,12 +94,28 @@ public partial class ManualRunningViewModel : ObservableObject {
     public void RefreshDuration(DateTimeOffset now) {
         if (_data is null)
             return;
-        TimeSpan duration = (_data.EndedAt ?? now) - _data.StartedAt;
-        if (duration < TimeSpan.Zero)
-            duration = TimeSpan.Zero;
-        int hours = (int)duration.TotalHours;
-        DurationText = hours > 0 ? string.Format(AppResources.DurationHoursFormat, hours, duration.Minutes)
-            : string.Format(AppResources.DurationMinutesFormat, (int)duration.TotalMinutes);
+        DurationText = GameSessionDurationText.Format(_data.Timing.GetNetDuration(now));
+    }
+    [RelayCommand]
+    private async Task TogglePauseAsync() {
+        if (!CanInteract || _data is not { Status: GameSessionStatus.Running } data)
+            return;
+
+        IsBusy = true;
+        ErrorMessage = null;
+        try {
+            GameSessionTiming timing = await _runningLifecycle.SetPausedAsync(data.SessionId, !IsPaused, DateTimeOffset.UtcNow);
+            _data = data with { Timing = timing };
+            OnPropertyChanged(nameof(IsPaused));
+            RefreshDuration(DateTimeOffset.UtcNow);
+        }
+        catch (Exception exception) {
+            _logger.LogError(exception, "Could not change the pause state of manual GameSession {GameSessionId}.", SessionId);
+            ErrorMessage = AppResources.ChangePauseFailed;
+        }
+        finally {
+            IsBusy = false;
+        }
     }
     /// <returns>True when scoring is already active or was started and reloaded; false when blocked or the transition fails.</returns>
     public async Task<bool> BeginScoringAsync(CancellationToken cancellationToken = default) {
@@ -124,6 +150,8 @@ public partial class ManualRunningViewModel : ObservableObject {
             _data = null;
             Players.Clear();
             OnPropertyChanged(nameof(ShowEnd));
+            OnPropertyChanged(nameof(ShowPause));
+            OnPropertyChanged(nameof(IsPaused));
             OnPropertyChanged(nameof(CanEnd));
             return true;
         }

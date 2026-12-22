@@ -69,6 +69,8 @@ public sealed class HistoryTests
         Assert.Equal(GameSessionStatus.Completed, saved.Data.Status);
         Assert.Equal(f.Completed.StartedAt, saved.Data.StartedAt);
         Assert.Equal(f.Completed.EndedAt, saved.Data.EndedAt);
+        Assert.Equal(f.Completed.PausedDuration, saved.Data.PausedDuration);
+        Assert.Null(saved.Data.PausedAt);
         Assert.Contains(saved.Data.SpecialCards, c => c.PlayerId == f.B.Id && c.SpecialCardId == ArkNovaSpecialCardDefaults.SunBear);
         Assert.DoesNotContain(saved.Data.SpecialCards, c => c.SpecialCardId == ArkNovaSpecialCardDefaults.AfricanElephant);
         Assert.Equal(PlayerColor.Blue, saved.Data.Players.Single(p => p.PlayerId == f.A.Id).Color);
@@ -123,7 +125,10 @@ public sealed class HistoryTests
         {
             var start = new DateTimeOffset(2026, 10, day, 12, 0, 0, TimeSpan.Zero);
             GameSession session = new(game.Id, Group.Id, start, [A.Id, B.Id]);
-            if (status != GameSessionStatus.Running) session.BeginScoring(start.AddHours(1));
+            if (status != GameSessionStatus.Running) {
+                session.SetPaused(true, start.AddMinutes(50));
+                session.BeginScoring(start.AddHours(1));
+            }
             if (status == GameSessionStatus.Completed) { session.Players.Single(p => p.PlayerId == A.Id).SetPlacement(2); session.Players.Single(p => p.PlayerId == B.Id).SetPlacement(1); session.Complete(start.AddHours(2)); }
             await using var db = CreateDbContext(); db.Add(session);
             var a = new ArkNovaGameSessionPlayer(session.Id, A.Id, 1);

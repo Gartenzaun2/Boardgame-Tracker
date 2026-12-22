@@ -32,7 +32,8 @@ public sealed class ManualRunningGameSessionQuery(IDbContextFactory<BoardgameTra
                           join game in db.Games.AsNoTracking() on session.GameId equals game.Id
                           join groupRow in db.Groups.AsNoTracking() on session.GroupId equals groupRow.Id
                           where session.Id == sessionId
-                          select new { session.Id, session.Status, session.StartedAt, session.EndedAt, GameKey = game.Key,
+                          select new { session.Id, session.Status, Timing = new GameSessionTiming(session.StartedAt,
+                              session.EndedAt, session.PausedAt, session.PausedDuration), GameKey = game.Key,
                               GameName = game.Name, game.BadgeText, GroupName = groupRow.Name, manual.ScoringRulesSnapshot }).SingleOrDefaultAsync(cancellationToken);
         if (data is null)
             return null;
@@ -44,14 +45,18 @@ public sealed class ManualRunningGameSessionQuery(IDbContextFactory<BoardgameTra
             where participant.GameSessionId == sessionId
             select new ManualRunningPlayer(player.Id, player.Name, participant.Order, color == null ? (PlayerColor?)null : color.Color))
             .ToArrayAsync(cancellationToken);
-        return new(data.Id, data.GameKey, data.GameName, data.BadgeText, data.GroupName, data.Status, data.StartedAt, data.EndedAt,
+        return new(data.Id, data.GameKey, data.GameName, data.BadgeText, data.GroupName, data.Status, data.Timing,
             data.ScoringRulesSnapshot, players.OrderBy(player => player.Order).ThenBy(player => player.Name, StringComparer.CurrentCulture).ToArray());
     }
 }
 
 public sealed record ManualRunningData(Guid SessionId, string GameKey, string GameName, string BadgeText, string GroupName,
-    GameSessionStatus Status, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, ScoringRulesSnapshot ScoringRules,
-    IReadOnlyList<ManualRunningPlayer> Players);
+    GameSessionStatus Status, GameSessionTiming Timing, ScoringRulesSnapshot ScoringRules,
+    IReadOnlyList<ManualRunningPlayer> Players)
+{
+    public DateTimeOffset StartedAt => Timing.StartedAt;
+    public DateTimeOffset? EndedAt => Timing.EndedAt;
+}
 public sealed record ManualRunningPlayer(Guid PlayerId, string Name, int? Order, PlayerColor? Color);
 
 public sealed class ManualRunningGameSessionUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory)
@@ -59,20 +64,24 @@ public sealed class ManualRunningGameSessionUseCase(IDbContextFactory<BoardgameT
     public async Task BeginScoringAsync(Guid sessionId, DateTimeOffset endedAt, CancellationToken cancellationToken = default)
     {
         await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         GameSession session = await GetOpenAsync(db, sessionId, cancellationToken);
         if (session.Status == GameSessionStatus.Running)
         {
             session.BeginScoring(endedAt);
             await db.SaveChangesAsync(cancellationToken);
         }
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task DiscardAsync(Guid sessionId, CancellationToken cancellationToken = default)
     {
         await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         GameSession session = await GetOpenAsync(db, sessionId, cancellationToken);
         db.GameSessions.Remove(session);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private static async Task<GameSession> GetOpenAsync(BoardgameTrackerDbContext db, Guid id, CancellationToken token)

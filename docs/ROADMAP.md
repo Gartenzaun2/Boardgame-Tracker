@@ -24,14 +24,6 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
 
 ### 1. Kleinere Verbesserungen
 
-#### Partien pausieren (S, 0,5–1,5 Tage)
-
-- [ ] Spielübergreifende Pause-/Fortsetzen-Aktion für laufende Partien.
-- Pausen von der tatsächlichen Spielzeit ausschließen; Pause nach App-Neustart
-  erhalten, wiederholte Pausen unterstützen.
-- Vorerst ausschließlich Zeitmessung pausieren, nicht die Spielbedienung sperren.
-- Tatsächliche Spielzeit auch in Historie und Transfer berücksichtigen.
-
 #### Partienotizen (S, 0,5–1 Tag)
 
 - [ ] Optionalen freien Kommentar zu einer Partie erfassen und in deren Ergebnis

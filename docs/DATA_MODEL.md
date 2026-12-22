@@ -111,6 +111,8 @@ GameSession
 - StartedAt
 - EndedAt?
 - ModifiedAt
+- PausedAt?
+- PausedDuration
 - Players
 
 GameSessionPlayer
@@ -136,6 +138,22 @@ Running -> Scoring -> Completed
 
 Andere Übergänge sind ungültig. `BeginScoring` setzt `EndedAt`; Zeitänderungen dürfen
 nicht vor `StartedAt` bzw. `EndedAt` liegen.
+
+`PausedAt` enthält den Beginn einer aktiven Pause und ist nur während `Running`
+gesetzt. `PausedDuration` enthält die Summe abgeschlossener Pausen als
+`TimeSpan` und wird in SQLite als ganzzahlige Tick-Anzahl gespeichert. Eine neue
+Partie beginnt mit `PausedAt = null` und einer Pausendauer von null.
+Pause, Fortsetzen und Übergang zu `Scoring` können zeitlich nicht hinter die
+letzte Änderung der laufenden Partie zurückgehen. Das Setzen des bereits
+aktuellen Pausenzustands lässt die Zeitdaten unverändert. Fortsetzen und
+`BeginScoring` rechnen eine aktive Pause einmalig ab und leeren `PausedAt`.
+Start und Ende bleiben die tatsächlichen Zeitpunkte. Historische Korrekturen
+bewahren diese Zeitdaten.
+
+Die Netto-Spielzeit reicht vom Start bis zum Ende, bei laufender Partie bis zum
+aktuellen Zeitpunkt oder bei aktiver Pause bis zu deren Beginn. Davon wird
+`PausedDuration` abgezogen. Die Netto-Spielzeit und der abgeleitete Pausenzustand
+werden nicht zusätzlich gespeichert.
 
 Die Vorbereitung ist keine persistierte `GameSession`. Spielabhängige Ergebnisfelder
 dürfen während `Scoring` nullable sein; das Spielmodul definiert Abschlussinvarianten.

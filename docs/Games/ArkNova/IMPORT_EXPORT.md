@@ -12,14 +12,13 @@ Atomarität und native Ausgabeziele werden dort definiert.
 Aktueller Exportvertrag:
 
 ```text
-BGT formatVersion = 1
 Arche Nova schemaVersion = 3
 ```
 
 Arche Nova importiert Schema 3 direkt und unterstützt bestehende Exporte mit
 Schema 2 durch eine explizite, verlustfreie Übernahme des tatsächlich gespielten
 Zooplans in das aktuelle Modell (siehe Abschnitt 4). Das frühere Arche-Nova-Schema
-1 bleibt abgelehnt. Die allgemeine BGT-Formatversion bleibt unverändert.
+1 bleibt abgelehnt.
 
 ## 2. `Game.data`
 
@@ -70,7 +69,7 @@ Nullable Werte werden explizit als `null` geschrieben.
 
 Berechnete Punkte werden nicht transportiert.
 
-Gemeinsame Gruppen-/Spiel-Farbdefaults sind **nicht** Teil von Format v1. Beim
+Gemeinsame Gruppen-/Spiel-Farbdefaults sind **nicht** Teil des Transfers. Beim
 Match bleibt der lokale Default erhalten; bei einer neu importierten Gruppe
 entsteht dadurch kein importierter Farbdefault. Das vorhandene
 `players[].color` bleibt in Arche Nova `schemaVersion = 3` unverändert und wird

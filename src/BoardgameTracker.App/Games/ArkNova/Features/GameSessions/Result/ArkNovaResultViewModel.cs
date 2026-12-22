@@ -1,5 +1,6 @@
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using BoardgameTracker.Application.Games.ArkNova.SpecialCards;
+using BoardgameTracker.App.Presentation.GameSessions;
 using BoardgameTracker.App.Presentation.PlayerColors;
 using System.Collections.ObjectModel;
 using BoardgameTracker.App.Games.ArkNova;
@@ -40,7 +41,7 @@ public partial class ArkNovaResultViewModel : ObservableObject {
         ArkNovaScoringDisplayMode mode = _settingsStore.Get().ScoringDisplayMode;
         GroupName = gameSession.GroupName;
         DurationText = gameSession.StartedAt.ToLocalTime().ToString("g") + " · "
-            + FormatDuration(gameSession.StartedAt, gameSession.EndedAt);
+            + GameSessionDurationText.Format(gameSession.Timing.GetNetDuration(DateTimeOffset.UtcNow));
         bool hasStartingOrder = gameSession.Players.All(player => player.Order.HasValue);
         StartingOrderText = hasStartingOrder ? string.Format(AppResources.StartingOrderFormat,
             string.Join(" → ", gameSession.Players.OrderBy(player => player.Order).Select(player => player.Name))) : string.Empty;
@@ -58,14 +59,6 @@ public partial class ArkNovaResultViewModel : ObservableObject {
                 .ToArray();
             Players.Add(new ArkNovaResultPlayerViewModel(player, cards, mode));
         }
-    }
-
-    private static string FormatDuration(DateTimeOffset startedAt, DateTimeOffset? endedAt) {
-        TimeSpan duration = (endedAt ?? DateTimeOffset.UtcNow) - startedAt;
-        int totalMinutes = Math.Max(0, (int)duration.TotalMinutes);
-        return totalMinutes >= 60
-            ? string.Format(AppResources.DurationHoursFormat, totalMinutes / 60, totalMinutes % 60)
-            : string.Format(AppResources.DurationMinutesFormat, totalMinutes);
     }
 
 }

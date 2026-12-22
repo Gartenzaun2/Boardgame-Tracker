@@ -59,9 +59,52 @@ public sealed class GameSession
     public DateTimeOffset StartedAt { get; private set; }
     public DateTimeOffset? EndedAt { get; private set; }
     public DateTimeOffset ModifiedAt { get; private set; }
+    public DateTimeOffset? PausedAt { get; private set; }
+    public TimeSpan PausedDuration { get; private set; }
     public IReadOnlyCollection<GameSessionPlayer> Players => _players;
 
     public bool HasStartingOrder => _players.Count > 0 && _players.All(player => player.Order.HasValue);
+
+    public GameSessionTiming GetTiming() => new(StartedAt, EndedAt, PausedAt, PausedDuration);
+
+    public void SetPaused(bool paused, DateTimeOffset modifiedAt)
+    {
+        if (Status != GameSessionStatus.Running)
+            throw new InvalidOperationException("Only a running GameSession can change its pause state.");
+        if (paused == PausedAt.HasValue)
+            return;
+        if (modifiedAt < ModifiedAt)
+            throw new ArgumentOutOfRangeException(nameof(modifiedAt));
+
+        if (paused)
+            PausedAt = modifiedAt;
+        else
+            FinishPause(modifiedAt);
+        ModifiedAt = modifiedAt;
+    }
+
+    private void FinishPause(DateTimeOffset at)
+    {
+        if (PausedAt is not DateTimeOffset pausedAt)
+            return;
+
+        PausedDuration += at - pausedAt;
+        PausedAt = null;
+    }
+
+    public static GameSession RestoreCompleted(Guid gameId, Guid groupId, DateTimeOffset startedAt,
+        IReadOnlyList<Guid> playerIds, Guid id, bool recordStartingOrder, DateTimeOffset endedAt,
+        DateTimeOffset modifiedAt, TimeSpan pausedDuration)
+    {
+        if (pausedDuration < TimeSpan.Zero || pausedDuration > endedAt - startedAt)
+            throw new ArgumentOutOfRangeException(nameof(pausedDuration));
+
+        GameSession session = new(gameId, groupId, startedAt, playerIds, id, recordStartingOrder);
+        session.BeginScoring(endedAt);
+        session.Complete(modifiedAt);
+        session.PausedDuration = pausedDuration;
+        return session;
+    }
 
     public static void ValidateStartingOrder(IReadOnlyCollection<int?> orders)
     {
@@ -79,11 +122,12 @@ public sealed class GameSession
                 "Only a running GameSession can enter scoring.");
         }
 
-        if (modifiedAt < StartedAt)
+        if (modifiedAt < ModifiedAt)
         {
             throw new ArgumentOutOfRangeException(nameof(modifiedAt));
         }
 
+        FinishPause(modifiedAt);
         Status = GameSessionStatus.Scoring;
         EndedAt = modifiedAt;
         ModifiedAt = modifiedAt;

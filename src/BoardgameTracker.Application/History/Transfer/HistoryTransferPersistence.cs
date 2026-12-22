@@ -59,7 +59,8 @@ public sealed class HistoryTransferPersistence(IDbContextFactory<BoardgameTracke
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         Guid[] ids = gameSessionIds.Distinct().ToArray();
         var gameSessions = await db.GameSessions.AsNoTracking().Where(gameSession => ids.Contains(gameSession.Id) && gameSession.Status == GameSessionStatus.Completed)
-            .Select(gameSession => new { gameSession.Id, gameSession.GameId, gameSession.GroupId, gameSession.StartedAt, gameSession.EndedAt, gameSession.ModifiedAt }).ToArrayAsync(cancellationToken);
+            .Select(gameSession => new { gameSession.Id, gameSession.GameId, gameSession.GroupId, gameSession.StartedAt,
+                gameSession.EndedAt, gameSession.ModifiedAt, gameSession.PausedDuration }).ToArrayAsync(cancellationToken);
         if (gameSessions.Length != ids.Length)
             throw new InvalidOperationException("HistoryChanged");
         Guid[] groupIds = gameSessions.Select(gameSession => gameSession.GroupId).Distinct().ToArray();
@@ -85,10 +86,10 @@ public sealed class HistoryTransferPersistence(IDbContextFactory<BoardgameTracke
             foreach (var gameSession in gameSessions.Where(gameSession => gameSession.GameId == game.Id))
                 output.Add(new(gameSession.Id, gameSession.GameId, gameSession.GroupId, gameSession.StartedAt, gameSession.EndedAt!.Value, gameSession.ModifiedAt,
                     gameSessionPlayers.Where(player => player.GameSessionId == gameSession.Id).Select(player => new BgtGameSessionPlayer(player.PlayerId, player.Order, player.Placement)).ToArray(),
-                    details[gameSession.Id]));
+                    details[gameSession.Id], gameSession.PausedDuration.Ticks));
         }
         await transaction.CommitAsync(cancellationToken);
-        return new(1, appVersion, DateTimeOffset.UtcNow, games.ToArray(), players,
+        return new(BgtFormat.CurrentVersion, appVersion, DateTimeOffset.UtcNow, games.ToArray(), players,
             groups.Select(group => new BgtGroup(group.Id, group.Name, false, group.IsArchived,
                 groupPlayers.Where(player => player.GroupId == group.Id).Select(player => new BgtGroupPlayer(player.PlayerId, player.DefaultOrder)).ToArray())).ToArray(), output.ToArray());
     }
@@ -158,13 +159,12 @@ public sealed class HistoryTransferPersistence(IDbContextFactory<BoardgameTracke
 
             foreach (BgtGameSession input in plan.GameSessions.Where(gameSession => gameSession.GameId == game.Id))
             {
-                GameSession gameSession = new(localId, groupMap[input.GroupId], input.StartedAt,
+                GameSession gameSession = GameSession.RestoreCompleted(localId, groupMap[input.GroupId], input.StartedAt,
                     input.Players.OrderBy(player => player.Order).Select(player => playerMap[player.PlayerId]).ToArray(), input.Id,
-                    recordStartingOrder: input.Players.All(player => player.Order.HasValue));
-                gameSession.BeginScoring(input.EndedAt);
+                    recordStartingOrder: input.Players.All(player => player.Order.HasValue), input.EndedAt, input.ModifiedAt,
+                    TimeSpan.FromTicks(input.PausedDurationTicks));
                 foreach (BgtGameSessionPlayer player in input.Players)
                     gameSession.Players.Single(candidate => candidate.PlayerId == playerMap[player.PlayerId]).SetPlacement(player.Placement);
-                gameSession.Complete(input.ModifiedAt);
                 db.GameSessions.Add(gameSession);
             }
             await modules.Single(module => module.CanHandle(game.Key)).ImportAsync(db, game,

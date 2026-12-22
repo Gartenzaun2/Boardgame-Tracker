@@ -114,6 +114,13 @@ Die Partievorbereitung beginnt mit der globalen Default-Reihenfolge der Gruppe. 
 
 Eine laufende Partie kann fortgesetzt, regulär beendet oder nach Sicherheitsabfrage verworfen werden. Beim Übergang zu `Scoring` wird die Spielendzeit festgehalten.
 
+Laufende Partien aller Spiele können beliebig oft pausiert und fortgesetzt
+werden. Die Pause hält ausschließlich die Spielzeit an. Auch pausierte Partien
+können regulär beendet oder verworfen werden. Der Pausenzustand bleibt beim
+Verlassen der Seite und über App-Neustarts erhalten. Ein Seiten- oder
+Partiewechsel und das Schließen der App lösen keine Pause aus.
+Alle Spieldaueranzeigen zeigen die Netto-Spielzeit.
+
 Während `Scoring` dürfen unvollständige spielabhängige Zwischenstände gespeichert werden; sie zählen noch nicht als abgeschlossene Historie oder Statistik. Erst `Completed` ist das fertige Ergebnis.
 
 Welche Daten beim Start und Abschluss erforderlich sind, bestimmt das Spielmodul.
