@@ -7,6 +7,7 @@ using BoardgameTracker.App.Resources.Localization;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Players;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Preparation;
@@ -24,7 +25,7 @@ public partial class ManualPreparationViewModel : ObservableObject {
 
     private ManualPreparationData? _data;
     private ManualParticipantViewModel? _colorTarget;
-    // Navigation may fail after persistence; reuse the successful start on the next attempt.
+    /// <summary>Keeps the started session ID so retrying navigation cannot create another session.</summary>
     private Guid? _startedSessionId;
     public ObservableCollection<ManualParticipantViewModel> Players { get; } = [];
     public ObservableCollection<ManualColorOption> ColorOptions { get; } = [];
@@ -48,14 +49,12 @@ public partial class ManualPreparationViewModel : ObservableObject {
     public partial bool CapturePlayerOrder { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanInteract))]
-    [NotifyPropertyChangedFor(nameof(CanStart))]
+    [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanStart))]
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanInteract))]
-    [NotifyPropertyChangedFor(nameof(CanStart))]
-    public partial bool IsChoosingColor { get; private set; }
+    [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanStart))]
+    public partial ManualPreparationSubdialog ActiveSubdialog { get; private set; }
 
     [ObservableProperty]
     public partial string ColorPickerTitle { get; private set; } = string.Empty;
@@ -64,7 +63,7 @@ public partial class ManualPreparationViewModel : ObservableObject {
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
-    public bool CanInteract => !IsBusy && !IsChoosingColor;
+    public bool CanInteract => !IsBusy && ActiveSubdialog == ManualPreparationSubdialog.None;
     public bool CanStart {
         get {
             if (_data is null || !CanInteract || Players.Count != _data.Players.Count)
@@ -121,6 +120,22 @@ public partial class ManualPreparationViewModel : ObservableObject {
         }
     }
 
+    [RelayCommand]
+    private void MoveUp(ManualParticipantViewModel player)
+        => Move(player, -1);
+
+    [RelayCommand]
+    private void MoveDown(ManualParticipantViewModel player)
+        => Move(player, 1);
+
+    [RelayCommand]
+    private void RotateOrder()
+        => Rotate();
+
+    [RelayCommand]
+    private void RandomizeOrder()
+        => RotateRandom();
+
     public void Move(ManualParticipantViewModel player, int direction) {
         if (!CanInteract || !CapturePlayerOrder || !Players.Contains(player))
             return;
@@ -156,8 +171,9 @@ public partial class ManualPreparationViewModel : ObservableObject {
         OnPropertyChanged(nameof(CanStart));
     }
 
+    [RelayCommand]
     public void OpenColorPicker(ManualParticipantViewModel player) {
-        if (!CanInteract || !player.CanChooseColor || !Players.Contains(player))
+        if (!CanInteract || !Players.Contains(player) || !player.CanChooseColor)
             return;
         _colorTarget = player;
         ColorPickerTitle = string.Format(AppResources.SetColorForGameFormat, GameName) + " · " + player.Name;
@@ -165,11 +181,17 @@ public partial class ManualPreparationViewModel : ObservableObject {
         foreach (PlayerColor color in Enum.GetValues<PlayerColor>())
             ColorOptions.Add(new(color, PlayerColorPresentation.GetName(color), PlayerColorPresentation.GetBackground(color),
                 PlayerColorPresentation.GetText(color), color == player.Color));
-        IsChoosingColor = true;
+        ActiveSubdialog = ManualPreparationSubdialog.SelectColor;
+    }
+
+    [RelayCommand]
+    private void ChooseColor(ManualColorOption option) {
+        if (option is not null && ColorOptions.Contains(option))
+            SelectColor(option.Color);
     }
 
     public void SelectColor(PlayerColor color) {
-        if (_colorTarget is null || !IsChoosingColor || !Enum.IsDefined(color))
+        if (IsBusy || _colorTarget is null || ActiveSubdialog != ManualPreparationSubdialog.SelectColor || !Enum.IsDefined(color))
             return;
         ManualParticipantViewModel? owner = Players.FirstOrDefault(player => player != _colorTarget && player.Color == color);
         PlayerColor? previous = _colorTarget.Color;
@@ -180,9 +202,10 @@ public partial class ManualPreparationViewModel : ObservableObject {
         OnPropertyChanged(nameof(CanStart));
     }
 
+    [RelayCommand]
     public void CloseColorPicker() {
         _colorTarget = null;
-        IsChoosingColor = false;
+        ActiveSubdialog = ManualPreparationSubdialog.None;
     }
 
     public async Task<Guid?> StartAsync(CancellationToken cancellationToken = default) {
@@ -232,4 +255,9 @@ public partial class ManualPreparationViewModel : ObservableObject {
         && session.Players.Any(player => player.Placement == 1)
         && !(session.Players.All(player => player.Placement.HasValue)
             && (session.ResultMode == ManualResultMode.Placements || session.Players.Any(player => player.Placement > 1)));
+}
+
+public enum ManualPreparationSubdialog {
+    None,
+    SelectColor
 }

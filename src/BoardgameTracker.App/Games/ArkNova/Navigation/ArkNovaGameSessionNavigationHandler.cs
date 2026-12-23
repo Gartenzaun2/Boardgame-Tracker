@@ -38,7 +38,8 @@ public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaScoringUseCase sc
             [NavigationParameters.GroupId] = groupId
         });
     }
-    public bool CanHandle(string gameKey) => gameKey == GameKey;
+    public bool CanHandle(string gameKey)
+        => gameKey == GameKey;
 
     public async Task ResumeAsync(AppShell shell, OpenGameSession gameSession)
     {
@@ -64,7 +65,8 @@ public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaScoringUseCase sc
             : shell.GoToAsync(route, false, parameters);
     }
 
-    private static string GetSessionRoute(GameSessionStatus status) => status switch
+    private static string GetSessionRoute(GameSessionStatus status)
+        => status switch
         {
             GameSessionStatus.Running => nameof(ArkNovaRunningPage),
             GameSessionStatus.Scoring => nameof(ArkNovaScoringPage),

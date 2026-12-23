@@ -29,5 +29,6 @@ public sealed class ArkNovaSpecialCard
         Symbol2 = symbol2;
         Symbol3 = symbol3;
     }
-    public void SetArchived(bool archived) => IsArchived = archived;
+    public void SetArchived(bool archived)
+        => IsArchived = archived;
 }

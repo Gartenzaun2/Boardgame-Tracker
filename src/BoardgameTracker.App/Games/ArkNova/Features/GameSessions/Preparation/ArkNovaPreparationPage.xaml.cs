@@ -3,7 +3,6 @@ using BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Running;
 using BoardgameTracker.App.Resources.Localization;
 using BoardgameTracker.App.Navigation;
 using BoardgameTracker.Core.Games.ArkNova;
-using BoardgameTracker.Core.Players;
 using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Preparation;
@@ -25,6 +24,8 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable {
         _logger = logger;
         BindingContext = _viewModel;
     }
+
+    public ArkNovaPreparationViewModel ViewModel => _viewModel;
 
     public void ApplyQueryAttributes(IDictionary<string, object> query) {
         if (!query.TryGetValue(NavigationParameters.GroupId, out object? value)
@@ -51,19 +52,6 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable {
     private async void OnBackClicked(object? sender, EventArgs e)
         => await Shell.Current.GoToAsync("..", false);
 
-    private void OnMoveUpClicked(object? sender, EventArgs e) {
-        if (sender is ImageButton { CommandParameter: ArkNovaPreparationPlayerViewModel player })
-            _viewModel.MovePlayer(player, -1);
-    }
-
-    private void OnMoveDownClicked(object? sender, EventArgs e) {
-        if (sender is ImageButton { CommandParameter: ArkNovaPreparationPlayerViewModel player })
-            _viewModel.MovePlayer(player, 1);
-    }
-
-    private void OnDrawZooPlansClicked(object? sender, EventArgs e)
-        => _viewModel.DrawZooPlans();
-
     private async void OnRandomStartClicked(object? sender, EventArgs e) {
         RandomStartButton.IsEnabled = false;
 
@@ -84,72 +72,15 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable {
         }
     }
 
-    private void OnRotateOrderClicked(object? sender, EventArgs e)
-        => _viewModel.RotateOrder();
-
-    private void OnColorClicked(object? sender, EventArgs e) {
-        if (sender is ImageButton { BindingContext: ArkNovaPreparationPlayerViewModel player }) {
-            _viewModel.ToggleColorPicker(player);
-        }
-    }
-
-    private void OnBlueColorClicked(object? sender, EventArgs e)
-        => SetColorFromButton(sender, PlayerColor.Blue);
-
-    private void OnYellowColorClicked(object? sender, EventArgs e)
-        => SetColorFromButton(sender, PlayerColor.Yellow);
-
-    private void OnRedColorClicked(object? sender, EventArgs e)
-        => SetColorFromButton(sender, PlayerColor.Red);
-
-    private void OnBlackColorClicked(object? sender, EventArgs e)
-        => SetColorFromButton(sender, PlayerColor.Black);
-
-    private void SetColorFromButton(object? sender, PlayerColor color) {
-        if (sender is Button { BindingContext: ArkNovaPreparationPlayerViewModel player }) {
-            _viewModel.SetColor(player, color);
-        }
-    }
-
-    private void OnChooseZooPlanClicked(object? sender, EventArgs e) {
-        if (sender is Button { BindingContext: ArkNovaPreparationPlayerViewModel player })
-            _viewModel.OpenZooPlanPicker(player);
-    }
-
-    private void OnManualZooPlanTapped(object? sender, TappedEventArgs e) {
-        if (e.Parameter is ArkNovaPreparationPlayerViewModel player)
-            _viewModel.OpenZooPlanPicker(player);
-    }
-
-    private void OnManualZooPlanOptionTapped(object? sender, TappedEventArgs e) {
-        if (e.Parameter is ArkNovaManualZooPlanOptionViewModel option)
-            _viewModel.SelectManualZooPlan(option);
-    }
-
-    private void OnZooPlanPickerBackClicked(object? sender, EventArgs e)
-        => _viewModel.CloseZooPlanPicker();
-
     /// <summary>Handles system back by closing zoo-plan selection before allowing MAUI to leave preparation.</summary>
     protected override bool OnBackButtonPressed() {
         if (_viewModel.IsBusy)
             return true;
-        if (_viewModel.IsZooPlanPickerVisible) {
+        if (_viewModel.ActiveSubdialog == ArkNovaPreparationSubdialog.SelectZooPlan) {
             _viewModel.CloseZooPlanPicker();
             return true;
         }
         return base.OnBackButtonPressed();
-    }
-
-    private void OnZooPlanOption1Tapped(object? sender, TappedEventArgs e) {
-        if (e.Parameter is ArkNovaPreparationPlayerViewModel player) {
-            _viewModel.SelectZooPlan(player, 1);
-        }
-    }
-
-    private void OnZooPlanOption2Tapped(object? sender, TappedEventArgs e) {
-        if (e.Parameter is ArkNovaPreparationPlayerViewModel player) {
-            _viewModel.SelectZooPlan(player, 2);
-        }
     }
 
     private async void OnStartClicked(object? sender, EventArgs e) {

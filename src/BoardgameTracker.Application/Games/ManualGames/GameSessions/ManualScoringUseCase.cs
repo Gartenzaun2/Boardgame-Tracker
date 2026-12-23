@@ -50,7 +50,8 @@ public sealed class ManualScoringUseCase(IDbContextFactory<BoardgameTrackerDbCon
             }
         }
     }
-    internal static ManualScoreInput[] ReadValues(Context context) => context.Session.Players.Select(player =>
+    internal static ManualScoreInput[] ReadValues(Context context)
+        => context.Session.Players.Select(player =>
         new ManualScoreInput(player.PlayerId, context.Points.GetValueOrDefault(player.PlayerId)?.Points, player.Placement)).ToArray();
 }
 

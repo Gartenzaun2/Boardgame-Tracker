@@ -16,6 +16,36 @@ public sealed class ArkNovaPreparationTests
         new(new ArkNovaPreparationQuery(db, TestGameContent.Create()), new StartArkNovaGameSessionUseCase(db), NullLogger<ArkNovaPreparationViewModel>.Instance);
 
     [Fact]
+    public async Task Load_ArchivedGroupCanRetryAfterUnarchiving()
+    {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await using (var db = database.CreateDbContext())
+        {
+            Group group = await db.Groups.SingleAsync(Token);
+            group.SetArchived(true);
+            await db.SaveChangesAsync(Token);
+        }
+
+        ArkNovaPreparationViewModel vm = Create(database);
+        await vm.LoadAsync(database.Group.Id, Token);
+        Assert.True(vm.HasError);
+        Assert.Equal(Guid.Empty, vm.GroupId);
+        Assert.False(vm.CanStart);
+
+        await using (var db = database.CreateDbContext())
+        {
+            Group group = await db.Groups.SingleAsync(Token);
+            group.SetArchived(false);
+            await db.SaveChangesAsync(Token);
+        }
+
+        await vm.LoadAsync(database.Group.Id, Token);
+        Assert.False(vm.HasError);
+        Assert.Equal(database.Group.Id, vm.GroupId);
+        Assert.Equal(2, vm.Players.Count);
+    }
+
+    [Fact]
     public async Task Load_UsesGlobalOrderAndDefaultsDespitePreviousLastPlaceAndSessionColors()
     {
         await using var database = await SliceDatabase.CreateAsync();
@@ -177,7 +207,7 @@ public sealed class ArkNovaPreparationTests
         vm.CloseZooPlanPicker();
         Assert.Null(vm.Players[0].SelectedZooPlanNumber);
         Choose(vm, 0, number);
-        Assert.False(vm.IsZooPlanPickerVisible);
+        Assert.Equal(ArkNovaPreparationSubdialog.None, vm.ActiveSubdialog);
         Assert.False(vm.CanStart);
         Assert.Equal(icon, vm.Players[0].ManualZooPlanIconSource);
         Assert.Equal(label, vm.Players[0].ManualZooPlanLabel);
@@ -240,7 +270,7 @@ public sealed class ArkNovaPreparationTests
         ArkNovaManualZooPlanOptionViewModel stale = vm.ZooPlanOptions[0];
         vm.DrawZooPlans();
         Assert.True(vm.PlansDrawn);
-        Assert.False(vm.IsZooPlanPickerVisible);
+        Assert.Equal(ArkNovaPreparationSubdialog.None, vm.ActiveSubdialog);
         Assert.False(vm.CanStart);
         Assert.All(vm.Players, player =>
         {
@@ -253,7 +283,7 @@ public sealed class ArkNovaPreparationTests
         });
         Assert.Equal(4, vm.Players.SelectMany(player => new[] { player.ZooPlanOption1!.Number, player.ZooPlanOption2!.Number }).Distinct().Count());
         vm.OpenZooPlanPicker(vm.Players[0]);
-        Assert.False(vm.IsZooPlanPickerVisible);
+        Assert.Equal(ArkNovaPreparationSubdialog.None, vm.ActiveSubdialog);
         vm.SelectManualZooPlan(stale);
         Assert.Null(vm.Players[0].SelectedZooPlanNumber);
         vm.SelectZooPlan(vm.Players[0], 3);

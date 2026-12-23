@@ -231,8 +231,8 @@ public sealed class AppPageHeaderTests
         var scoring = ReadPage("ArkNovaScoringPage");
         var review = Assert.Single(scoring.Descendants(), element => (string?)element.Attribute("Title") == "{x:Static res:AppResources.PhotoReviewTitle}");
         Assert.NotNull(review.Attribute("BadgeText"));
-        Assert.Equal("OnCancelPhotoClicked", (string?)review.Attribute("BackClicked"));
-        Assert.Contains(review.Ancestors(), element => (string?)element.Attribute("IsVisible") == "{Binding IsPhotoReviewVisible}");
+        Assert.Equal("{Binding CancelPhotoReviewCommand}", (string?)review.Attribute("BackCommand"));
+        Assert.Contains(review.Ancestors(), element => (string?)element.Attribute("IsVisible") == "{Binding ActiveSubdialog, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static vm:ArkNovaScoringSubdialog.ReviewPhoto}}");
     }
 
     [Fact]

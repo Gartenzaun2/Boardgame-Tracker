@@ -36,7 +36,9 @@ public sealed class Player
         Name = EntityName.Normalize(name);
     }
 
-    public void SetGuestStatus(bool isGuest) => IsGuest = isGuest;
+    public void SetGuestStatus(bool isGuest)
+        => IsGuest = isGuest;
 
-    public void SetArchived(bool isArchived) => IsArchived = isArchived;
+    public void SetArchived(bool isArchived)
+        => IsArchived = isArchived;
 }

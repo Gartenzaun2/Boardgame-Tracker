@@ -525,7 +525,8 @@ public static class AppResources {
 
     public static string SelectExistingPlayerTitle => GetString(nameof(SelectExistingPlayerTitle));
 
-    private static string GetString(string key) =>
+    private static string GetString(string key)
+        =>
         ResourceManager.GetString(key, CultureInfo.CurrentUICulture)
         ?? throw new InvalidOperationException(
             $"Localization resource '{key}' was not found.");

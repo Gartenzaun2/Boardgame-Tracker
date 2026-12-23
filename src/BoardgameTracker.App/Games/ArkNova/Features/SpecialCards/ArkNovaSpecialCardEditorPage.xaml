@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns:gameNav="clr-namespace:BoardgameTracker.App.Games.ArkNova.Navigation" xmlns:header="clr-namespace:BoardgameTracker.App.Presentation.Controls" x:Class="BoardgameTracker.App.Games.ArkNova.Features.SpecialCards.ArkNovaSpecialCardEditorPage"
+<ContentPage x:Name="Page" xmlns:gameNav="clr-namespace:BoardgameTracker.App.Games.ArkNova.Navigation" xmlns:header="clr-namespace:BoardgameTracker.App.Presentation.Controls" x:Class="BoardgameTracker.App.Games.ArkNova.Features.SpecialCards.ArkNovaSpecialCardEditorPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:vm="clr-namespace:BoardgameTracker.App.Games.ArkNova.Features.SpecialCards"
@@ -14,7 +14,7 @@
                 <header:AppPageHeader x:Name="PageHeader"
                     Title="{Binding Title}"
                     Variant="Subpage"
-                    BackClicked="OnBackClicked"
+                    BackCommand="{Binding GoBackCommand}"
                     GameName="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameDisplayName}"
                     BadgeText="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameBadgeText}" />
             </VerticalStackLayout>
@@ -29,35 +29,51 @@
                         </Border>
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                             <Image Source="{Binding Symbol1Image}" IsVisible="{Binding HasSymbol1}" WidthRequest="32" HeightRequest="32" />
-                            <Button Grid.Column="1" Text="{Binding Symbol1Name}" CommandParameter="0" Clicked="OnSymbolClicked" Style="{StaticResource SecondaryActionButton}" MinimumHeightRequest="48" />
+                            <Button Grid.Column="1" Style="{StaticResource SecondaryActionButton}" MinimumHeightRequest="48"
+                                Text="{Binding Symbol1Name}" Command="{Binding OpenSymbolPickerCommand}">
+                                <Button.CommandParameter>
+                                    <x:Int32>0</x:Int32>
+                                </Button.CommandParameter>
+                            </Button>
                         </Grid>
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                             <Image Source="{Binding Symbol2Image}" IsVisible="{Binding HasSymbol2}" WidthRequest="32" HeightRequest="32" />
-                            <Button Grid.Column="1" Text="{Binding Symbol2Name}" CommandParameter="1" Clicked="OnSymbolClicked" Style="{StaticResource SecondaryActionButton}" MinimumHeightRequest="48" IsEnabled="{Binding CanChooseSymbol2}" />
+                            <Button Grid.Column="1" Style="{StaticResource SecondaryActionButton}" MinimumHeightRequest="48" IsEnabled="{Binding CanChooseSymbol2}"
+                                Text="{Binding Symbol2Name}" Command="{Binding OpenSymbolPickerCommand}">
+                                <Button.CommandParameter>
+                                    <x:Int32>1</x:Int32>
+                                </Button.CommandParameter>
+                            </Button>
                         </Grid>
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                             <Image Source="{Binding Symbol3Image}" IsVisible="{Binding HasSymbol3}" WidthRequest="32" HeightRequest="32" />
-                            <Button Grid.Column="1" Text="{Binding Symbol3Name}" CommandParameter="2" Clicked="OnSymbolClicked" Style="{StaticResource SecondaryActionButton}" MinimumHeightRequest="48" IsEnabled="{Binding CanChooseSymbol3}" />
+                            <Button Grid.Column="1" Style="{StaticResource SecondaryActionButton}" MinimumHeightRequest="48" IsEnabled="{Binding CanChooseSymbol3}"
+                                Text="{Binding Symbol3Name}" Command="{Binding OpenSymbolPickerCommand}">
+                                <Button.CommandParameter>
+                                    <x:Int32>2</x:Int32>
+                                </Button.CommandParameter>
+                            </Button>
                         </Grid>
                         <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsEditing}">
                             <Label Text="{x:Static res:AppResources.Archived}" VerticalOptions="Center" />
-                            <Switch Grid.Column="1" IsToggled="{Binding IsArchived}" IsEnabled="{Binding IsIdle}" />
+                            <Switch Grid.Column="1" IsToggled="{Binding IsArchived}" />
                         </Grid>
                     </VerticalStackLayout>
                 </ScrollView>
                 <VerticalStackLayout Grid.Row="1" Spacing="8">
-                    <Label Text="{x:Static res:AppResources.EditorSavedHint}" IsVisible="{Binding IsSaved}" />
+                    <Label Text="{x:Static res:AppResources.EditorSavedHint}" IsVisible="{Binding IsSaveCompleted}" />
                     <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="{DynamicResource Danger}" />
-                    <Button Text="{Binding SaveText}" Style="{StaticResource PrimaryCompactButton}" Clicked="OnSaveClicked" IsEnabled="{Binding CanSave}" />
+                    <Button Text="{Binding SaveText}" Style="{StaticResource PrimaryCompactButton}" Command="{Binding SaveCommand}" />
                 </VerticalStackLayout>
             </Grid>
         </Grid>
         <!-- Symbol picker: change or clear the selected slot. -->
-        <Grid IsVisible="{Binding IsSymbolPickerVisible}" IsEnabled="{Binding IsIdle}" BackgroundColor="{DynamicResource ModalOverlay}" Padding="12">
+        <Grid IsVisible="{Binding ActiveSubdialog, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static vm:ArkNovaSpecialCardEditorSubdialog.SelectSymbol}}"
+            IsEnabled="{Binding IsBusy, Converter={StaticResource NegateBool}}" BackgroundColor="{DynamicResource ModalOverlay}" Padding="12">
             <Border Style="{StaticResource SelectionDialog}">
                 <Grid RowDefinitions="Auto,*" RowSpacing="12" MaximumHeightRequest="480">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                        <ImageButton Source="icon_back.png" Clicked="OnCloseSymbolPickerClicked" Style="{StaticResource IconButton}"
+                        <ImageButton Source="icon_back.png" Command="{Binding CloseSymbolPickerCommand}" Style="{StaticResource IconButton}"
                             SemanticProperties.Description="{x:Static res:AppResources.Back}"
                             ToolTipProperties.Text="{x:Static res:AppResources.Back}" />
                         <Label Grid.Column="1" Text="{x:Static res:AppResources.SelectCardSymbol}" FontAttributes="Bold" FontSize="20" VerticalOptions="Center" />
@@ -76,7 +92,7 @@
                                         </DataTrigger>
                                     </Border.Triggers>
                                     <Border.GestureRecognizers>
-                                        <TapGestureRecognizer Tapped="OnSymbolOptionTapped" CommandParameter="{Binding .}" />
+                                        <TapGestureRecognizer Command="{Binding Source={x:Reference Page}, Path=ViewModel.SelectSymbolCommand, x:DataType=vm:ArkNovaSpecialCardEditorPage}" CommandParameter="{Binding .}" />
                                     </Border.GestureRecognizers>
                                     <Grid ColumnDefinitions="32,*,24" ColumnSpacing="12">
                                         <Image Source="{Binding Image}" IsVisible="{Binding HasImage}" WidthRequest="32" HeightRequest="32" />

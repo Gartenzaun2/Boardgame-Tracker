@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+<ContentPage x:Name="Page" xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:controls="clr-namespace:BoardgameTracker.App.Presentation.Controls"
     xmlns:presentation="clr-namespace:BoardgameTracker.App.Presentation"
     xmlns:rows="clr-namespace:BoardgameTracker.App.Games.ManualGames.Features.GameSessions"
@@ -13,7 +13,7 @@
                 BadgeText="{Binding BadgeText}" Subtitle="{Binding GroupName}" BackClicked="OnBackClicked">
                 <controls:AppPageHeader.Actions>
                     <ImageButton Source="icon_dice.png" Style="{StaticResource HeaderIconButton}"
-                        IsVisible="{Binding CapturePlayerOrder}" Clicked="OnRandomClicked" SemanticProperties.Description="{x:Static res:AppResources.RotateOrder}" />
+                        IsVisible="{Binding CapturePlayerOrder}" Command="{Binding RandomizeOrderCommand}" SemanticProperties.Description="{x:Static res:AppResources.RotateOrder}" />
                 </controls:AppPageHeader.Actions>
             </controls:AppPageHeader>
             <!-- Session setup: review participants, starting order and player colors. -->
@@ -24,7 +24,7 @@
                         <Image Source="icon_trophy.png" Style="{StaticResource NavigationChevron}" IsVisible="{Binding LastSessionHasWinners}" />
                         <Label Grid.Column="1" Text="{Binding LastSessionText}" LineBreakMode="WordWrap" />
                     </Grid>
-                    <Button Text="{x:Static res:AppResources.RotateOrder}" Clicked="OnRotateClicked" IsVisible="{Binding CapturePlayerOrder}" Style="{StaticResource SecondaryActionButton}" />
+                    <Button Text="{x:Static res:AppResources.RotateOrder}" Command="{Binding RotateOrderCommand}" IsVisible="{Binding CapturePlayerOrder}" Style="{StaticResource SecondaryActionButton}" />
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Players}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="rows:ManualParticipantViewModel">
@@ -66,21 +66,27 @@
                                                 </Label.Triggers>
                                             </Label>
                                         </VerticalStackLayout>
-                                        <ImageButton Source="icon_palette.png" Clicked="OnPaletteClicked" Style="{StaticResource IconButton}" SemanticProperties.Description="{x:Static res:AppResources.ChooseColor}" Grid.Column="2" IsVisible="{Binding CanChooseColor}">
+                                        <ImageButton Grid.Column="2" IsVisible="{Binding CanChooseColor}" Style="{StaticResource IconButton}" Source="icon_palette.png"
+                                            Command="{Binding Source={x:Reference Page}, Path=ViewModel.OpenColorPickerCommand, x:DataType=local:ManualPreparationPage}" CommandParameter="{Binding .}"
+                                            SemanticProperties.Description="{x:Static res:AppResources.ChooseColor}">
                                             <ImageButton.Triggers>
                                                 <DataTrigger TargetType="ImageButton" Binding="{Binding HasColor}" Value="True">
                                                     <Setter Property="presentation:IconTint.Color" Value="{Binding PlayerTextColor}" />
                                                 </DataTrigger>
                                             </ImageButton.Triggers>
                                         </ImageButton>
-                                        <ImageButton Source="icon_up.png" Clicked="OnUpClicked" Style="{StaticResource IconButton}" SemanticProperties.Description="{x:Static res:AppResources.MoveUp}" Grid.Column="3" IsVisible="{Binding HasOrder}" IsEnabled="{Binding CanMoveUp}">
+                                        <ImageButton Grid.Column="3" IsVisible="{Binding HasOrder}" IsEnabled="{Binding CanMoveUp}" Style="{StaticResource IconButton}" Source="icon_up.png"
+                                            Command="{Binding Source={x:Reference Page}, Path=ViewModel.MoveUpCommand, x:DataType=local:ManualPreparationPage}" CommandParameter="{Binding .}"
+                                            SemanticProperties.Description="{x:Static res:AppResources.MoveUp}">
                                             <ImageButton.Triggers>
                                                 <DataTrigger TargetType="ImageButton" Binding="{Binding HasColor}" Value="True">
                                                     <Setter Property="presentation:IconTint.Color" Value="{Binding PlayerTextColor}" />
                                                 </DataTrigger>
                                             </ImageButton.Triggers>
                                         </ImageButton>
-                                        <ImageButton Source="icon_down.png" Clicked="OnDownClicked" Style="{StaticResource IconButton}" SemanticProperties.Description="{x:Static res:AppResources.MoveDown}" Grid.Column="4" IsVisible="{Binding HasOrder}" IsEnabled="{Binding CanMoveDown}">
+                                        <ImageButton Grid.Column="4" IsVisible="{Binding HasOrder}" IsEnabled="{Binding CanMoveDown}" Style="{StaticResource IconButton}" Source="icon_down.png"
+                                            Command="{Binding Source={x:Reference Page}, Path=ViewModel.MoveDownCommand, x:DataType=local:ManualPreparationPage}" CommandParameter="{Binding .}"
+                                            SemanticProperties.Description="{x:Static res:AppResources.MoveDown}">
                                             <ImageButton.Triggers>
                                                 <DataTrigger TargetType="ImageButton" Binding="{Binding HasColor}" Value="True">
                                                     <Setter Property="presentation:IconTint.Color" Value="{Binding PlayerTextColor}" />
@@ -100,11 +106,11 @@
             </VerticalStackLayout>
         </Grid>
         <!-- Color selection overlay: choose a color for the selected player. -->
-        <Grid IsVisible="{Binding IsChoosingColor}" BackgroundColor="{DynamicResource ModalOverlay}" Padding="18">
+        <Grid IsVisible="{Binding ActiveSubdialog, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static local:ManualPreparationSubdialog.SelectColor}}" BackgroundColor="{DynamicResource ModalOverlay}" Padding="18">
             <Border Style="{StaticResource SelectionDialog}">
                 <Grid RowDefinitions="Auto,*" RowSpacing="12" MaximumHeightRequest="520">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                        <ImageButton Source="icon_back.png" Style="{StaticResource IconButton}" Clicked="OnClosePaletteClicked" SemanticProperties.Description="{x:Static res:AppResources.Back}" />
+                        <ImageButton Source="icon_back.png" Style="{StaticResource IconButton}" Command="{Binding CloseColorPickerCommand}" SemanticProperties.Description="{x:Static res:AppResources.Back}" />
                         <Label Grid.Column="1" Text="{Binding ColorPickerTitle}" FontAttributes="Bold" FontSize="20" VerticalOptions="Center" LineBreakMode="WordWrap" />
                     </Grid>
                     <CollectionView Grid.Row="1" ItemsSource="{Binding ColorOptions}" SelectionMode="None">
@@ -119,7 +125,7 @@
                                         </DataTrigger>
                                     </Border.Triggers>
                                     <Border.GestureRecognizers>
-                                        <TapGestureRecognizer Tapped="OnColorTapped" CommandParameter="{Binding .}" />
+                                        <TapGestureRecognizer Command="{Binding Source={x:Reference Page}, Path=ViewModel.ChooseColorCommand, x:DataType=local:ManualPreparationPage}" CommandParameter="{Binding .}" />
                                     </Border.GestureRecognizers>
                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                                         <Border BackgroundColor="{Binding Background}" Stroke="{DynamicResource Outline}" WidthRequest="28" HeightRequest="28" StrokeShape="Ellipse" />

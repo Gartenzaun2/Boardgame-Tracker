@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<ContentPage xmlns:header="clr-namespace:BoardgameTracker.App.Presentation.Controls"
+<ContentPage x:Name="Page" xmlns:header="clr-namespace:BoardgameTracker.App.Presentation.Controls"
     x:Class="BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring.ArkNovaScoringPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:gameNav="clr-namespace:BoardgameTracker.App.Games.ArkNova.Navigation"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:photo="clr-namespace:BoardgameTracker.App.Games.ArkNova.PhotoRecognition"
     xmlns:vm="clr-namespace:BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring"
     xmlns:presentation="clr-namespace:BoardgameTracker.App.Presentation"
     xmlns:ark="clr-namespace:BoardgameTracker.App.Games.ArkNova"
@@ -23,16 +24,16 @@
                     Subtitle="{Binding GroupName}"
                     Metadata="{Binding DateText}">
                     <header:AppPageHeader.Actions>
-                        <ImageButton WidthRequest="48" HeightRequest="48" IsVisible="{Binding IsLiveScoring}" Clicked="OnCameraClicked" Source="icon_camera.png" Style="{StaticResource HeaderIconButton}" />
-                        <ImageButton WidthRequest="48" HeightRequest="48" IsVisible="{Binding IsLiveScoring}" Clicked="OnPhotoInfoClicked" Source="icon_info.png" Style="{StaticResource HeaderIconButton}"
+                        <ImageButton WidthRequest="48" HeightRequest="48" IsVisible="{Binding IsLiveScoring}" Command="{Binding OpenPhotoSourceCommand}" IsEnabled="{Binding CanEditScoring}" Source="icon_camera.png" Style="{StaticResource HeaderIconButton}" />
+                        <ImageButton WidthRequest="48" HeightRequest="48" IsVisible="{Binding IsLiveScoring}" IsEnabled="{Binding CanEditScoring}" Clicked="OnPhotoInfoClicked" Source="icon_info.png" Style="{StaticResource HeaderIconButton}"
                             SemanticProperties.Description="{x:Static res:AppResources.PhotoHelpTitle}" />
-                        <ImageButton WidthRequest="48" HeightRequest="48" Clicked="OnSettingsClicked" Source="icon_settings.png" Style="{StaticResource HeaderIconButton}" />
+                        <ImageButton WidthRequest="48" HeightRequest="48" Clicked="OnSettingsClicked" IsEnabled="{Binding CanEditScoring}" Source="icon_settings.png" Style="{StaticResource HeaderIconButton}" />
                     </header:AppPageHeader.Actions>
                 </header:AppPageHeader>
             </VerticalStackLayout>
             <Grid Grid.Row="1" Padding="14,0,14,14" RowDefinitions="*,Auto" RowSpacing="10">
                 <!-- Player scores: open individual scoring and manage assigned special cards. -->
-                <CollectionView Grid.Row="0" ItemsSource="{Binding Players}" SelectionMode="None" VerticalScrollBarVisibility="Never">
+                <CollectionView Grid.Row="0" ItemsSource="{Binding Players}" IsEnabled="{Binding CanEditScoring}" SelectionMode="None" VerticalScrollBarVisibility="Never">
                     <CollectionView.ItemsLayout>
                         <LinearItemsLayout Orientation="Vertical" ItemSpacing="7" />
                     </CollectionView.ItemsLayout>
@@ -55,7 +56,7 @@
                                         BackgroundColor="Transparent" Stroke="{DynamicResource Outline}" StrokeShape="RoundRectangle 9"
                                         SemanticProperties.Description="{x:Static res:AppResources.SpecialCards}">
                                         <Border.GestureRecognizers>
-                                            <TapGestureRecognizer Tapped="OnAddSpecialCardTapped" CommandParameter="{Binding PlayerId}" />
+                                            <TapGestureRecognizer Command="{Binding Source={x:Reference Page}, Path=ViewModel.OpenSpecialCardPickerCommand, x:DataType=vm:ArkNovaScoringPage}" CommandParameter="{Binding .}" />
                                         </Border.GestureRecognizers>
                                         <Image Source="icon_special_card.png" Aspect="AspectFit" HorizontalOptions="Center" VerticalOptions="Center"
                                             WidthRequest="40" HeightRequest="52" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
@@ -70,20 +71,19 @@
                 <VerticalStackLayout Grid.Row="1" Spacing="6">
                     <Label IsVisible="{Binding HasError}" Text="{Binding ErrorMessage}" TextColor="{DynamicResource Danger}" />
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                        <Button Style="{StaticResource DangerButton}" Text="{Binding DeleteText}"
-                            MinimumHeightRequest="44"
-                            Clicked="OnDiscardClicked" />
+                        <Button Style="{StaticResource DangerButton}" MinimumHeightRequest="44" IsEnabled="{Binding CanEditScoring}" Text="{Binding DeleteText}" Clicked="OnDiscardClicked" />
                         <Button Grid.Column="1" Text="{Binding CompleteText}" Style="{StaticResource PrimaryCompactButton}" Clicked="OnCompleteClicked" IsEnabled="{Binding CanComplete}" />
                     </Grid>
                 </VerticalStackLayout>
             </Grid>
         </Grid>
         <!-- Special card picker: assign or remove a card for the selected player. -->
-        <Grid IsVisible="{Binding IsSpecialCardPickerVisible}" IsEnabled="{Binding IsIdle}" BackgroundColor="{DynamicResource ModalOverlay}" Padding="18">
+        <Grid IsVisible="{Binding ActiveSubdialog, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static vm:ArkNovaScoringSubdialog.SelectSpecialCard}}"
+            IsEnabled="{Binding IsIdle}" BackgroundColor="{DynamicResource ModalOverlay}" Padding="18">
             <Border Style="{StaticResource SelectionDialog}">
                 <Grid RowDefinitions="Auto,Auto" RowSpacing="12">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                        <ImageButton Source="icon_back.png" Clicked="OnSpecialCardPickerBackClicked" Style="{StaticResource IconButton}"
+                        <ImageButton Source="icon_back.png" Command="{Binding CloseSpecialCardPickerCommand}" Style="{StaticResource IconButton}"
                             SemanticProperties.Description="{x:Static res:AppResources.Back}"
                             ToolTipProperties.Text="{x:Static res:AppResources.Back}" />
                         <Label Grid.Column="1" Text="{Binding SpecialCardPickerTitle}" FontAttributes="Bold" FontSize="20" VerticalOptions="Center" />
@@ -118,24 +118,26 @@
             </Border>
         </Grid>
         <!-- Photo source: take a board photo or choose one from the library. -->
-        <Grid IsVisible="{Binding IsPhotoSourceVisible}" BackgroundColor="{DynamicResource ModalOverlay}" Padding="18">
+        <Grid IsVisible="{Binding ActiveSubdialog, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static vm:ArkNovaScoringSubdialog.SelectPhotoSource}}"
+            BackgroundColor="{DynamicResource ModalOverlay}" Padding="18">
             <Border Style="{StaticResource SelectionDialog}" IsEnabled="{Binding IsIdle}">
                 <VerticalStackLayout Spacing="12">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                        <ImageButton Source="icon_back.png" Style="{StaticResource IconButton}" Clicked="OnPhotoSourceBackClicked"
+                        <ImageButton Source="icon_back.png" Style="{StaticResource IconButton}" Command="{Binding ClosePhotoSourceCommand}"
                             SemanticProperties.Description="{x:Static res:AppResources.Back}" />
                         <Label Grid.Column="1" Text="{x:Static res:AppResources.PhotoRecognition}" FontAttributes="Bold" FontSize="20" VerticalOptions="Center" />
                     </Grid>
-                    <Button Text="{x:Static res:AppResources.PhotoTake}" Clicked="OnTakePhotoClicked" Style="{StaticResource PrimaryCompactButton}" />
-                    <Button Text="{x:Static res:AppResources.PhotoChoose}" Clicked="OnChoosePhotoClicked" Style="{StaticResource SecondaryActionButton}" />
+                    <Button Text="{x:Static res:AppResources.PhotoTake}" Command="{Binding AnalyzePhotoCommand}" CommandParameter="{x:Static photo:ArkNovaPhotoSource.Camera}" Style="{StaticResource PrimaryCompactButton}" />
+                    <Button Text="{x:Static res:AppResources.PhotoChoose}" Command="{Binding AnalyzePhotoCommand}" CommandParameter="{x:Static photo:ArkNovaPhotoSource.Library}" Style="{StaticResource SecondaryActionButton}" />
                 </VerticalStackLayout>
             </Border>
         </Grid>
         <!-- Photo review: check the proposed values before applying them to scoring. -->
-        <Grid IsVisible="{Binding IsPhotoReviewVisible}" BackgroundColor="{DynamicResource ModalOverlay}" Padding="18">
+        <Grid IsVisible="{Binding ActiveSubdialog, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static vm:ArkNovaScoringSubdialog.ReviewPhoto}}"
+            BackgroundColor="{DynamicResource ModalOverlay}" Padding="18">
             <Border Style="{StaticResource SelectionDialog}" IsEnabled="{Binding IsIdle}">
                 <VerticalStackLayout Spacing="10">
-                    <header:AppPageHeader Title="{x:Static res:AppResources.PhotoReviewTitle}" BackClicked="OnCancelPhotoClicked"
+                    <header:AppPageHeader Title="{x:Static res:AppResources.PhotoReviewTitle}" BackCommand="{Binding CancelPhotoReviewCommand}"
                         GameName="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameDisplayName}"
                         BadgeText="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameBadgeText}">
                         <header:AppPageHeader.Actions>
@@ -190,7 +192,7 @@
                         </CollectionView.ItemTemplate>
                     </CollectionView>
                     <Label Text="{Binding PhotoReviewErrorMessage}" TextColor="{DynamicResource Danger}" FontSize="12" />
-                    <Button Text="{x:Static res:AppResources.PhotoConfirm}" Clicked="OnConfirmPhotoClicked" Style="{StaticResource PrimaryCompactButton}" />
+                    <Button Text="{x:Static res:AppResources.PhotoConfirm}" Command="{Binding ConfirmPhotoReviewCommand}" Style="{StaticResource PrimaryCompactButton}" />
                 </VerticalStackLayout>
             </Border>
         </Grid>

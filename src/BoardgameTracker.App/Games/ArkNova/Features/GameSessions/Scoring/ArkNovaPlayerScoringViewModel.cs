@@ -38,9 +38,7 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
     private bool _isLoading;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsIdle))]
     public partial bool IsBusy { get; private set; }
-    public bool IsIdle => !IsBusy;
 
     [ObservableProperty]
     public partial Guid GameSessionId { get; private set; }

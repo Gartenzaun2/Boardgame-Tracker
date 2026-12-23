@@ -1,23 +1,15 @@
-using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using BoardgameTracker.App.Presentation.Controls;
 using Microsoft.Extensions.Logging;
 using BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Result;
-using BoardgameTracker.App.Games.ArkNova;
 using BoardgameTracker.App.Games.ArkNova.Features.Settings;
-using BoardgameTracker.App.Features.Groups.ListGroups;
 using BoardgameTracker.App.Navigation;
 using BoardgameTracker.App.Resources.Localization;
-using BoardgameTracker.Application.Games.ArkNova.GameSessions.Scoring;
-using BoardgameTracker.Core.Players;
-using BoardgameTracker.App.Games.ArkNova.PhotoRecognition;
 
 namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring;
 
 public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
     private readonly ArkNovaScoringViewModel _viewModel;
     private readonly ILogger<ArkNovaScoringPage> _logger;
-
-    private bool _isHandlingScoringAction;
 
     public ArkNovaScoringPage(ArkNovaScoringViewModel viewModel, ILogger<ArkNovaScoringPage> logger) {
         InitializeComponent();
@@ -26,18 +18,20 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
         BindingContext = viewModel;
     }
 
+    public ArkNovaScoringViewModel ViewModel => _viewModel;
+
     /// <summary>MAUI shows or resumes the page; ignore its own modal dismissal so loading cannot replace in-progress form state.</summary>
     protected override async void OnAppearing() {
         base.OnAppearing();
         if (AppDialogPage.IsOpen(this))
             return;
-        if (_gameSessionId != Guid.Empty) {
+        if (_gameSessionId != Guid.Empty && _viewModel.IsIdle) {
             await _viewModel.LoadAsync(_gameSessionId);
         }
     }
 
     private async void OnPlayerTapped(object? sender, TappedEventArgs e) {
-        if (_isHandlingScoringAction || e.Parameter is not ArkNovaScoringPlayerViewModel player || !_viewModel.TryBeginNavigation())
+        if (e.Parameter is not ArkNovaScoringPlayerViewModel player || !_viewModel.Players.Contains(player) || !_viewModel.TryBeginNavigation())
             return;
 
         try {
@@ -51,22 +45,13 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
         }
     }
 
-    private void OnAddSpecialCardTapped(object? sender, TappedEventArgs e) {
-        if (_isHandlingScoringAction)
-            return;
-        if (e.Parameter is Guid playerId) {
-            _viewModel.OpenSpecialCardPicker(playerId);
-        }
-    }
-
     private async void OnSpecialCardOptionTapped(object? sender, TappedEventArgs e) {
-        if (_isHandlingScoringAction || !_viewModel.IsIdle)
+        if (!_viewModel.IsIdle || _viewModel.ActiveSubdialog != ArkNovaScoringSubdialog.SelectSpecialCard)
             return;
-        _isHandlingScoringAction = true;
         _viewModel.IsSaving = true;
         try {
-            if (e.Parameter is not ArkNovaSpecialCardOptionViewModel option
-            || _viewModel.SpecialCardTargetPlayerId is not Guid playerId) {
+            if (e.Parameter is not ArkNovaSpecialCardOptionViewModel option || !_viewModel.SpecialCardOptions.Contains(option)
+                || _viewModel.SpecialCardTargetPlayerId is not Guid playerId) {
                 return;
             }
 
@@ -94,56 +79,26 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
             await AppDialogPage.ShowAsync(this, AppResources.Scoring, AppResources.CorrectionFailed, AppResources.Ok);
         } finally {
             _viewModel.IsSaving = false;
-            _isHandlingScoringAction = false;
         }
     }
 
-    private void OnSpecialCardPickerBackClicked(object? sender, EventArgs e)
-        => _viewModel.CloseSpecialCardPicker();
+    private async void OnCompleteClicked(object? sender, EventArgs e)
+        => await _viewModel.CompleteAsync(NavigateAfterCompletionAsync);
 
-    private async void OnCompleteClicked(object? sender, EventArgs e) {
-        if (_isHandlingScoringAction || !_viewModel.CanComplete)
-            return;
-        _isHandlingScoringAction = true;
-        _viewModel.IsSaving = true;
-        bool persisted = false;
-        try {
-            ArkNovaGameSessionCompletionPlan? plan = await _viewModel.PrepareCompletionAsync();
-            if (plan is null)
-                return;
+    private Task NavigateAfterCompletionAsync(bool hasTies) {
+        if (_viewModel.IsHistorical && !hasTies)
+            return Shell.Current.GoToAsync("..", false);
 
-            if (_viewModel.IsHistorical && !plan.HasTies) {
-                await _viewModel.CompleteWithoutTieAsync(plan.DefaultPlacements);
-                persisted = true;
-                await Shell.Current.GoToAsync("..", false);
-                return;
-            }
-            string route = plan.HasTies ? nameof(ArkNovaTieResolutionPage) : nameof(ArkNovaResultPage);
-            if (!plan.HasTies) {
-                await _viewModel.CompleteWithoutTieAsync(plan.DefaultPlacements);
-                persisted = true;
-            }
-
-            ShellNavigationQueryParameters parameters = new() { [NavigationParameters.GameSessionId] = _gameSessionId };
-            if (_viewModel.Draft is not null)
-                parameters[NavigationParameters.CorrectionDraft] = _viewModel.Draft;
-            await Shell.Current.GoToAsync(route, false, parameters);
-        }
-
-        catch (Exception exception) {
-            _logger.LogError(exception, "Ark Nova scoring completion failed. Persistence completed: {Persisted}.", persisted);
-            await AppDialogPage.ShowAsync(this, AppResources.Scoring,
-                persisted ? AppResources.NavigationAfterSaveFailed : AppResources.CorrectionFailed, AppResources.Ok);
-        } finally {
-            _viewModel.IsSaving = false;
-            _isHandlingScoringAction = false;
-        }
+        string route = hasTies ? nameof(ArkNovaTieResolutionPage) : nameof(ArkNovaResultPage);
+        ShellNavigationQueryParameters parameters = new() { [NavigationParameters.GameSessionId] = _gameSessionId };
+        if (hasTies && _viewModel.Draft is not null)
+            parameters[NavigationParameters.CorrectionDraft] = _viewModel.Draft;
+        return Shell.Current.GoToAsync(route, false, parameters);
     }
 
     private async void OnDiscardClicked(object? sender, EventArgs e) {
-        if (_isHandlingScoringAction || !_viewModel.IsScoringContentEnabled)
+        if (!_viewModel.CanEditScoring)
             return;
-        _isHandlingScoringAction = true;
         _viewModel.IsSaving = true;
         try {
             bool confirmed = await AppDialogPage.ShowAsync(this,
@@ -155,43 +110,23 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
             if (confirmed && await _viewModel.DiscardAsync()) {
                 await AppShell.CurrentInstance.ReturnToGameSessionCallerAsync();
             }
-
         } finally {
             _viewModel.IsSaving = false;
-            _isHandlingScoringAction = false;
         }
     }
 
-    private void OnPhotoSourceBackClicked(object? sender, EventArgs e)
-        => _viewModel.ClosePhotoSource();
-
-    private void OnCameraClicked(object? sender, EventArgs e)
-        => _viewModel.OpenPhotoSource();
-
-    private async void OnTakePhotoClicked(object? sender, EventArgs e)
-        => await _viewModel.AnalyzePhotoAsync(ArkNovaPhotoSource.Camera);
-
-    private async void OnChoosePhotoClicked(object? sender, EventArgs e)
-        => await _viewModel.AnalyzePhotoAsync(ArkNovaPhotoSource.Library);
-
-    private async void OnConfirmPhotoClicked(object? sender, EventArgs e)
-        => await _viewModel.ConfirmPhotoReviewAsync();
-
-    private async void OnCancelPhotoClicked(object? sender, EventArgs e)
-        => await _viewModel.CancelPhotoReviewAsync();
-
     private async void OnPhotoReviewInfoClicked(object? sender, EventArgs e) {
-        if (_viewModel.IsIdle && _viewModel.IsPhotoReviewVisible)
+        if (_viewModel.IsIdle && _viewModel.ActiveSubdialog == ArkNovaScoringSubdialog.ReviewPhoto)
             await AppDialogPage.ShowAsync(this, AppResources.PhotoReviewTitle, AppResources.PhotoReviewHint, AppResources.Ok);
     }
 
     private async void OnPhotoInfoClicked(object? sender, EventArgs e) {
-        if (_viewModel.IsScoringContentEnabled)
+        if (_viewModel.CanEditScoring)
             await AppDialogPage.ShowAsync(this, AppResources.PhotoHelpTitle, AppResources.PhotoHelpMessage, AppResources.Ok);
     }
 
     private async void OnSettingsClicked(object? sender, EventArgs e) {
-        if (_viewModel.IsScoringContentEnabled)
+        if (_viewModel.CanEditScoring)
             await Shell.Current.GoToAsync(nameof(ArkNovaSettingsPage), false);
     }
 
@@ -201,7 +136,11 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
     }
 
     private async Task ReturnAsync() {
-        if (_isHandlingScoringAction || !_viewModel.TryBeginNavigation())
+        if (_viewModel.IsSaveCompleted) {
+            await _viewModel.CompleteAsync(NavigateAfterCompletionAsync);
+            return;
+        }
+        if (!_viewModel.TryBeginNavigation())
             return;
         try {
             if (_viewModel.IsHistorical) {
@@ -224,17 +163,17 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
 
     /// <summary>Handles system back by closing the active picker or review before leaving the scoring flow.</summary>
     protected override bool OnBackButtonPressed() {
-        if (_isHandlingScoringAction || !_viewModel.IsIdle)
+        if (!_viewModel.IsIdle)
             return true;
-        if (_viewModel.IsSpecialCardPickerVisible) {
+        if (_viewModel.ActiveSubdialog == ArkNovaScoringSubdialog.SelectSpecialCard) {
             _viewModel.CloseSpecialCardPicker();
             return true;
         }
-        if (_viewModel.IsPhotoSourceVisible) {
+        if (_viewModel.ActiveSubdialog == ArkNovaScoringSubdialog.SelectPhotoSource) {
             _viewModel.ClosePhotoSource();
             return true;
         }
-        if (_viewModel.IsPhotoReviewVisible) {
+        if (_viewModel.ActiveSubdialog == ArkNovaScoringSubdialog.ReviewPhoto) {
             // The synchronous back callback cannot await the asynchronous review cancellation.
             Dispatcher.Dispatch(async () => await _viewModel.CancelPhotoReviewAsync());
             return true;

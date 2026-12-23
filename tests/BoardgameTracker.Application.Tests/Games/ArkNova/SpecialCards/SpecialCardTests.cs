@@ -1,4 +1,5 @@
 using BoardgameTracker.App.Persistence.SQLite;
+using BoardgameTracker.Application.Tests.Presentation;
 using BoardgameTracker.Application.Tests.Persistence;
 
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
@@ -27,30 +28,31 @@ public sealed class SpecialCardTests
     public async Task NewCard_NavigationRetryKeepsSavedIdentityAndLocksInput()
     {
         await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
-        ArkNovaSpecialCardEditorViewModel editor = new(database.Cards, NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        EditorNavigationFake navigation = new() { NavigationGate = gate.Task, FailNavigation = true };
+        ArkNovaSpecialCardEditorViewModel editor = new(database.Cards, navigation, NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
         await editor.LoadAsync(null);
         editor.NameText = "Einmalige Karte";
-        int attempts = 0;
-        TaskCompletionSource navigation = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        TaskCompletionSource entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        editor.SavedAsync = () => { attempts++; entered.SetResult(); return navigation.Task; };
+
         Task<bool> pending = editor.SaveAsync();
-        await entered.Task.WaitAsync(Token);
+        await navigation.NavigationStarted.Task.WaitAsync(Token);
         Assert.True(editor.IsBusy);
-        Assert.True(editor.IsSaved);
+        Assert.True(editor.IsSaveCompleted);
         Assert.False(editor.CanEdit);
         Assert.False(await editor.SaveAsync());
         Guid savedId = editor.CardId!.Value;
-        navigation.SetException(new InvalidOperationException("Navigation failed."));
+        gate.SetResult();
         Assert.False(await pending);
         Assert.Equal(AppResources.NavigationAfterSaveFailed, editor.ErrorMessage);
         Assert.True(editor.CanSave);
         editor.OpenSymbolPicker(0);
-        Assert.False(editor.IsSymbolPickerVisible);
-        editor.SavedAsync = () => { attempts++; return Task.CompletedTask; };
-        Assert.True(await editor.SaveAsync());
+        Assert.Equal(ArkNovaSpecialCardEditorSubdialog.None, editor.ActiveSubdialog);
+        navigation.FailNavigation = false;
+        Assert.True(editor.GoBackCommand.CanExecute(null));
+        await editor.GoBackCommand.ExecuteAsync(null);
         Assert.Equal(savedId, editor.CardId);
-        Assert.Equal(2, attempts);
+        Assert.Null(editor.ErrorMessage);
+        Assert.Equal(2, navigation.Calls.Count);
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
         Assert.Equal(6, await verify.ArkNovaSpecialCards.CountAsync(Token));
         Assert.Equal(savedId.ToString(), (await verify.ArkNovaUserContent.SingleAsync(Token)).ObjectId);
@@ -70,14 +72,14 @@ public sealed class SpecialCardTests
             await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectCardArchive BEFORE UPDATE OF IsArchived ON ArkNovaSpecialCards WHEN NEW.IsArchived = 1 BEGIN SELECT RAISE(ABORT, 'test'); END;", Token);
         }
         var before = (await database.Cards.ListAsync(true, Token)).Single(card => card.Id == id);
-        ArkNovaSpecialCardEditorViewModel editor = new(database.Cards, NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
+        ArkNovaSpecialCardEditorViewModel editor = new(database.Cards, new EditorNavigationFake(), NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
         await editor.LoadAsync(id);
         editor.NameText = "Atomare Änderung";
         editor.OpenSymbolPicker(0);
-        editor.SelectSymbol(ArkNovaCardSymbol.Science);
+        editor.SelectSymbol(editor.SymbolOptions.Single(option => option.Symbol == ArkNovaCardSymbol.Science));
         editor.IsArchived = true;
         Assert.False(await editor.SaveAsync());
-        Assert.False(editor.IsSaved);
+        Assert.False(editor.IsSaveCompleted);
         Assert.True(editor.CanEdit);
         var failed = (await database.Cards.ListAsync(true, Token)).Single(card => card.Id == id);
         Assert.Equal(before.Name, failed.Name);
@@ -105,7 +107,7 @@ public sealed class SpecialCardTests
     public async Task Editor_SymbolPickerDisablesContentAndSave_ThenRestoresBoth()
     {
         await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
-        ArkNovaSpecialCardEditorViewModel editor = new(database.Cards, NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
+        ArkNovaSpecialCardEditorViewModel editor = new(database.Cards, new EditorNavigationFake(), NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
         await editor.LoadAsync(null);
         editor.NameText = "Modaler Entwurf";
         List<string?> notifications = [];
@@ -114,8 +116,7 @@ public sealed class SpecialCardTests
         Assert.True(editor.CanSave);
 
         editor.OpenSymbolPicker(0);
-        Assert.True(editor.IsSymbolPickerVisible);
-        Assert.True(editor.IsIdle);
+        Assert.Equal(ArkNovaSpecialCardEditorSubdialog.SelectSymbol, editor.ActiveSubdialog);
         Assert.False(editor.IsBusy);
         Assert.False(editor.IsEditorContentEnabled);
         Assert.False(editor.CanSave);
@@ -133,8 +134,8 @@ public sealed class SpecialCardTests
 
         editor.OpenSymbolPicker(0);
         editor.OpenSymbolPicker(1); // Background actions must not retarget an open picker.
-        editor.SelectSymbol(ArkNovaCardSymbol.Science);
-        Assert.False(editor.IsSymbolPickerVisible);
+        editor.SelectSymbol(editor.SymbolOptions.Single(option => option.Symbol == ArkNovaCardSymbol.Science));
+        Assert.Equal(ArkNovaSpecialCardEditorSubdialog.None, editor.ActiveSubdialog);
         Assert.True(editor.IsEditorContentEnabled);
         Assert.Equal(ArkNovaCardSymbol.Science, editor.Preview.Symbol1);
         Assert.Null(editor.Preview.Symbol2);
@@ -144,7 +145,7 @@ public sealed class SpecialCardTests
     public async Task Editor_SaveDisablesContentWithoutOpeningModalPicker()
     {
         await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
-        ArkNovaSpecialCardEditorViewModel editor = new(database.Cards, NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
+        ArkNovaSpecialCardEditorViewModel editor = new(database.Cards, new EditorNavigationFake(), NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
         await editor.LoadAsync(null);
         editor.NameText = "Speichernder Entwurf";
         SaveProbe probe = new() { BlockFirstSave = true };
@@ -154,11 +155,10 @@ public sealed class SpecialCardTests
         {
             await probe.FirstSaveStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), Token);
             Assert.True(editor.IsBusy);
-            Assert.False(editor.IsIdle);
             Assert.False(editor.IsEditorContentEnabled);
             Assert.False(editor.CanSave);
             editor.OpenSymbolPicker(0);
-            Assert.False(editor.IsSymbolPickerVisible);
+            Assert.Equal(ArkNovaSpecialCardEditorSubdialog.None, editor.ActiveSubdialog);
         }
         finally
         {
@@ -174,7 +174,7 @@ public sealed class SpecialCardTests
     public async Task Editor_AllowsRepeatedSymbolsAndCompactsClearedPositions()
     {
         await using SpecialCardDatabase f = await SpecialCardDatabase.CreateAsync();
-        ArkNovaSpecialCardEditorViewModel editor = new(f.Cards, NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
+        ArkNovaSpecialCardEditorViewModel editor = new(f.Cards, new EditorNavigationFake(), NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
         await editor.LoadAsync(null);
         Assert.False(editor.CanSave);
         Assert.False(editor.CanChooseSymbol2);
@@ -182,11 +182,11 @@ public sealed class SpecialCardTests
         for (int index = 0; index < 3; index++)
         {
             editor.OpenSymbolPicker(index);
-            editor.SelectSymbol(ArkNovaCardSymbol.Africa);
+            editor.SelectSymbol(editor.SymbolOptions.Single(option => option.Symbol == ArkNovaCardSymbol.Africa));
         }
         Assert.Equal(new[] { ArkNovaCardSymbol.Africa, ArkNovaCardSymbol.Africa, ArkNovaCardSymbol.Africa }, editor.Preview.Symbols);
         editor.OpenSymbolPicker(0);
-        editor.SelectSymbol(null);
+        editor.SelectSymbol(editor.SymbolOptions.Single(option => option.Symbol == null));
         Assert.Equal(2, editor.Preview.Symbols.Count);
         Assert.Equal(ArkNovaCardSymbol.Africa, editor.Preview.Symbol1);
         Assert.Equal(ArkNovaCardSymbol.Africa, editor.Preview.Symbol2);
@@ -200,7 +200,7 @@ public sealed class SpecialCardTests
     {
         await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
         Guid id = ArkNovaSpecialCardDefaults.SunBear;
-        ArkNovaSpecialCardEditorViewModel editor = new(database.Cards, NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
+        ArkNovaSpecialCardEditorViewModel editor = new(database.Cards, new EditorNavigationFake(), NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
         await editor.LoadAsync(null);
         Assert.False(editor.IsEditing);
         await editor.LoadAsync(id);
@@ -228,7 +228,7 @@ public sealed class SpecialCardTests
         await using SpecialCardDatabase f = await SpecialCardDatabase.CreateAsync();
         Guid id = ArkNovaSpecialCardDefaults.SunBear;
         await f.Cards.SetArchivedAsync(id, true, Token);
-        ArkNovaSpecialCardEditorViewModel editor = new(f.Cards, NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
+        ArkNovaSpecialCardEditorViewModel editor = new(f.Cards, new EditorNavigationFake(), NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
         await editor.LoadAsync(id);
         editor.NameText = "Mein Bär";
         Assert.True(await editor.SaveAsync());
@@ -389,6 +389,7 @@ public sealed class SpecialCardTests
 internal sealed class SpecialCardDatabase : IDbContextFactory<BoardgameTrackerDbContext>, IAsyncDisposable
 {
     public SaveProbe? SaveInterceptor { get; set; }
+    public Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor? ReadInterceptor { get; set; }
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
     public Player A { get; } = new("Anna");
     public Player B { get; } = new("Ben");
@@ -403,6 +404,8 @@ internal sealed class SpecialCardDatabase : IDbContextFactory<BoardgameTrackerDb
         options.UseTestSqlite(_connection);
         if (SaveInterceptor is not null)
             options.AddInterceptors(SaveInterceptor);
+        if (ReadInterceptor is not null)
+            options.AddInterceptors(ReadInterceptor);
         return new(options.Options);
     }
     public static async Task<SpecialCardDatabase> CreateAsync()

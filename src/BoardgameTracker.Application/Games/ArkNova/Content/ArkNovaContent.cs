@@ -14,7 +14,8 @@ public sealed class ArkNovaContent(GameContentLanguagePreference preference, Ark
 {
     public GameContentLanguages Languages => catalog.Languages;
 
-    public string ResolveName(string resourceType, string objectId, string? userName = null) =>
+    public string ResolveName(string resourceType, string objectId, string? userName = null)
+        =>
         catalog.ResolveName(resourceType, objectId, userName, preference.Get(Languages),
             CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
 
@@ -41,8 +42,8 @@ public sealed class ArkNovaContent(GameContentLanguagePreference preference, Ark
     }
 
     private static Task<Dictionary<string, string>> ReadUserNamesAsync(
-        BoardgameTrackerDbContext db, string resourceType, CancellationToken cancellationToken) =>
-        db.ArkNovaUserContent.AsNoTracking().Where(content => content.ResourceType == resourceType)
+        BoardgameTrackerDbContext db, string resourceType, CancellationToken cancellationToken)
+        => db.ArkNovaUserContent.AsNoTracking().Where(content => content.ResourceType == resourceType)
             .ToDictionaryAsync(content => content.ObjectId, content => content.Name, cancellationToken);
 }
 

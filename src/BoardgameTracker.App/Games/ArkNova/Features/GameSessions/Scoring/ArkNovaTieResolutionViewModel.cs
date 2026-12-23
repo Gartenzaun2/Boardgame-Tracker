@@ -42,8 +42,7 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanFinish))]
-    [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
+    [NotifyPropertyChangedFor(nameof(CanFinish), nameof(HasValidationMessage))]
     public partial string? ValidationMessage { get; private set; }
     public bool HasValidationMessage => ValidationMessage is not null;
     public bool CanFinish => !IsBusy && !_isCompleted && Players.Count > 0 && !HasValidationMessage;

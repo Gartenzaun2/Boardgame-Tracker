@@ -20,13 +20,11 @@ public partial class ArkNovaSpecialCardsViewModel : ObservableObject {
     public partial bool ShowArchived { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsIdle))]
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
-    public bool IsIdle => !IsBusy;
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
     partial void OnShowArchivedChanged(bool value)
         => _ = LoadAsync();
@@ -37,10 +35,24 @@ public partial class ArkNovaSpecialCardsViewModel : ObservableObject {
         try {
             IsBusy = true;
             ErrorMessage = null;
-            IReadOnlyList<ArkNovaSpecialCardData> cards = await _specialCardUseCase.ListAsync(ShowArchived);
-            Cards.Clear();
-            foreach (ArkNovaSpecialCardData card in cards)
-                Cards.Add(new(card));
+            bool showArchived;
+            do {
+                showArchived = ShowArchived;
+                IReadOnlyList<ArkNovaSpecialCardData> cards;
+                try {
+                    cards = await _specialCardUseCase.ListAsync(showArchived);
+                } catch (Exception) when (showArchived != ShowArchived) {
+                    // A read for an obsolete filter cannot supply the currently requested list.
+                    continue;
+                }
+
+                if (showArchived != ShowArchived)
+                    continue;
+
+                Cards.Clear();
+                foreach (ArkNovaSpecialCardData card in cards)
+                    Cards.Add(new(card));
+            } while (showArchived != ShowArchived);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load special cards.");
             ErrorMessage = AppResources.SpecialCardOperationFailed;

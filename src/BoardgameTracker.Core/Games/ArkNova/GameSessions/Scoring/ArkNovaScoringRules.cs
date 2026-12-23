@@ -32,7 +32,8 @@ public static class ArkNovaScoringRules
         return attractiveness + GetConservationAddend(conservation);
     }
 
-    public static int CalculateOldScore(int attractiveness, int conservation) =>
+    public static int CalculateOldScore(int attractiveness, int conservation)
+        =>
         CalculateNewScore(attractiveness, conservation) - 100;
 
     public static void ValidateScoreValues(int? attractiveness, int? conservation, int? reputation)

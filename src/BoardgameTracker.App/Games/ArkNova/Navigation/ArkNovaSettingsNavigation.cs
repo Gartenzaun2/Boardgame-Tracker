@@ -6,6 +6,8 @@ namespace BoardgameTracker.App.Games.ArkNova.Navigation;
 
 public sealed class ArkNovaSettingsNavigation : IGameSettingsNavigation
 {
-    public bool CanHandle(string gameKey) => gameKey == ArkNovaGame.Key;
-    public Task OpenAsync(string gameKey) => Shell.Current.GoToAsync(nameof(ArkNovaSettingsPage), false);
+    public bool CanHandle(string gameKey)
+        => gameKey == ArkNovaGame.Key;
+    public Task OpenAsync(string gameKey)
+        => Shell.Current.GoToAsync(nameof(ArkNovaSettingsPage), false);
 }

@@ -4,53 +4,53 @@ using BoardgameTracker.Application.Games.ArkNova.GameSessions.Scoring.PhotoRecog
 using BoardgameTracker.App.Games.ArkNova.PhotoRecognition;
 using BoardgameTracker.App.Resources.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring;
 
 public partial class ArkNovaScoringViewModel {
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsScoringContentEnabled))]
-    [NotifyPropertyChangedFor(nameof(CanComplete))]
-    public partial bool IsPhotoSourceVisible { get; private set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsScoringContentEnabled))]
-    [NotifyPropertyChangedFor(nameof(CanComplete))]
-    public partial bool IsPhotoReviewVisible { get; private set; }
     public ObservableCollection<ArkNovaPhotoReviewPlayer> PhotoPlayers { get; } = [];
 
     [ObservableProperty]
     public partial string? PhotoReviewErrorMessage { get; private set; }
 
-    public void OpenPhotoSource() {
-        if (IsScoringContentEnabled && IsLiveScoring)
-            IsPhotoSourceVisible = true;
+    [RelayCommand]
+    private void OpenPhotoSource() {
+        if (CanEditScoring && IsLiveScoring)
+            ActiveSubdialog = ArkNovaScoringSubdialog.SelectPhotoSource;
     }
 
+    [RelayCommand]
     public void ClosePhotoSource() {
-        if (IsIdle)
-            IsPhotoSourceVisible = false;
+        if (IsIdle && ActiveSubdialog == ArkNovaScoringSubdialog.SelectPhotoSource)
+            ActiveSubdialog = ArkNovaScoringSubdialog.None;
     }
 
+    [RelayCommand]
     public async Task CancelPhotoReviewAsync() {
-        if (!IsIdle)
+        if (!IsIdle || ActiveSubdialog != ArkNovaScoringSubdialog.ReviewPhoto)
             return;
 
-        IsPhotoSourceVisible = false;
-        IsPhotoReviewVisible = false;
-        PhotoPlayers.Clear();
-        PhotoReviewErrorMessage = null;
+        IsSaving = true;
+        try {
+            ActiveSubdialog = ArkNovaScoringSubdialog.None;
+            PhotoPlayers.Clear();
+            PhotoReviewErrorMessage = null;
 
-        await _photoReviewFlow.SetReviewStatusAsync("cancelled");
+            await _photoReviewFlow.SetReviewStatusAsync("cancelled");
+        } finally {
+            IsSaving = false;
+        }
     }
 
-    public async Task AnalyzePhotoAsync(ArkNovaPhotoSource source, CancellationToken cancellationToken = default) {
-        if (!IsIdle || !IsLiveScoring || !IsPhotoSourceVisible)
+    [RelayCommand]
+    private async Task AnalyzePhotoAsync(ArkNovaPhotoSource source, CancellationToken cancellationToken = default) {
+        if (!IsIdle || !IsLiveScoring || ActiveSubdialog != ArkNovaScoringSubdialog.SelectPhotoSource)
             return;
 
-        IsPhotoSourceVisible = false;
         IsBusy = true;
+        ActiveSubdialog = ArkNovaScoringSubdialog.None;
         ErrorMessage = null;
         PhotoReviewErrorMessage = null;
 
@@ -71,7 +71,7 @@ public partial class ArkNovaScoringViewModel {
                     player.ShowReputation, scores));
             }
 
-            IsPhotoReviewVisible = true;
+            ActiveSubdialog = ArkNovaScoringSubdialog.ReviewPhoto;
         } catch (OperationCanceledException) {
             // Cancelling camera/library acquisition closes the attempt without proposing score changes.
         } catch (Exception exception) {
@@ -82,8 +82,9 @@ public partial class ArkNovaScoringViewModel {
         }
     }
 
-    public async Task ConfirmPhotoReviewAsync(CancellationToken cancellationToken = default) {
-        if (!IsIdle || !IsLiveScoring || !IsPhotoReviewVisible)
+    [RelayCommand]
+    private async Task ConfirmPhotoReviewAsync(CancellationToken cancellationToken = default) {
+        if (!IsIdle || !IsLiveScoring || ActiveSubdialog != ArkNovaScoringSubdialog.ReviewPhoto)
             return;
 
         List<ArkNovaConfirmedPhotoScore> confirmedScores = [];
@@ -101,9 +102,9 @@ public partial class ArkNovaScoringViewModel {
         try {
             await _scoringUseCase.SaveConfirmedPhotoScoresAsync(GameSessionId, confirmedScores, cancellationToken);
             await _photoReviewFlow.SetReviewStatusAsync("confirmed");
-            IsPhotoReviewVisible = false;
+            ActiveSubdialog = ArkNovaScoringSubdialog.None;
             PhotoPlayers.Clear();
-            await LoadAsync(GameSessionId, cancellationToken);
+            await ReloadScoringAsync(GameSessionId, cancellationToken);
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
             // Leave the review available when the caller cancels saving so the input can be retried.
         } catch (Exception exception) {

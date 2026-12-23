@@ -37,8 +37,10 @@ public sealed class ManualGame {
         SetConfiguration(options);
     }
 
-    public static string CreateKey() => "manual:" + Guid.NewGuid().ToString("D");
-    public static bool MatchesKey(string key) => key.StartsWith("manual:", StringComparison.Ordinal)
+    public static string CreateKey()
+        => "manual:" + Guid.NewGuid().ToString("D");
+    public static bool MatchesKey(string key)
+        => key.StartsWith("manual:", StringComparison.Ordinal)
         && Guid.TryParseExact(key[7..], "D", out Guid id) && id != Guid.Empty;
 
     public Guid GameId { get; private set; }

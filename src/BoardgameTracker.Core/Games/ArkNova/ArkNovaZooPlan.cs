@@ -17,7 +17,8 @@ public sealed class ArkNovaZooPlan
 
     public int Number { get; private set; }
 
-    public static bool IsValidNumber(int number) => number is >= 1 and <= 17;
+    public static bool IsValidNumber(int number)
+        => number is >= 1 and <= 17;
 
     public static void ValidateNumber(int number)
     {

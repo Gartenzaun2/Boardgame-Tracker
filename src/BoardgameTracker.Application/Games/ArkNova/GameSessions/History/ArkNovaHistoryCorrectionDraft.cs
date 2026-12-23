@@ -16,7 +16,8 @@ public sealed class ArkNovaHistoryCorrectionDraft
     public ArkNovaGameSessionResultData Original { get; }
     public bool Saved { get; internal set; }
     public ArkNovaGameSessionResultData Data { get; private set; }
-    public void RefreshCardCatalog(IReadOnlyList<ArkNovaSpecialCardData> catalog) => Data = Data with { CardCatalog = catalog };
+    public void RefreshCardCatalog(IReadOnlyList<ArkNovaSpecialCardData> catalog)
+        => Data = Data with { CardCatalog = catalog };
 
     public void SetScore(Guid playerId, int? attractiveness, int? conservation, int? reputation)
     {

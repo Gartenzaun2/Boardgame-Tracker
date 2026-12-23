@@ -16,7 +16,9 @@ public sealed class UxConsolidationTests
     {
         var page = AppPageHeaderTests.ReadPage("ArkNovaScoringPage");
         var playerTap = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Tapped") == "OnPlayerTapped");
-        var cardTap = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Tapped") == "OnAddSpecialCardTapped");
+        var cardTap = Assert.Single(page.Descendants(), element =>
+            (string?)element.Attribute("Command") == "{Binding Source={x:Reference Page}, Path=ViewModel.OpenSpecialCardPickerCommand, x:DataType=vm:ArkNovaScoringPage}");
+        Assert.Equal("{Binding .}", (string?)cardTap.Attribute("CommandParameter"));
         var playerSurface = playerTap.Parent!.Parent!;
         var cardSurface = cardTap.Parent!.Parent!;
         Assert.Same(playerSurface.Parent, cardSurface.Parent);

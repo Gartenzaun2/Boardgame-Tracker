@@ -11,5 +11,6 @@ public static class EntityName
             throw new ArgumentException("The name is too long.", nameof(name));
         return result;
     }
-    public static bool Equals(string left, string right) => Comparer.Equals(left.Trim(), right.Trim());
+    public static bool Equals(string left, string right)
+        => Comparer.Equals(left.Trim(), right.Trim());
 }

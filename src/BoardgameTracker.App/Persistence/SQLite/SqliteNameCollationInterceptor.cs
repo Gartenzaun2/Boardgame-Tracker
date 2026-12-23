@@ -14,7 +14,8 @@ public sealed class SqliteNameCollationInterceptor : DbConnectionInterceptor
         return result;
     }
 
-    public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData) => Register(connection);
+    public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
+        => Register(connection);
 
     public override Task ConnectionOpenedAsync(DbConnection connection, ConnectionEndEventData eventData,
         CancellationToken cancellationToken = default)

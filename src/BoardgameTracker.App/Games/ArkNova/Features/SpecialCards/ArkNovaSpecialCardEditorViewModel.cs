@@ -1,63 +1,66 @@
-using BoardgameTracker.Application.Games.ArkNova.Content;
 using System.Collections.ObjectModel;
-using BoardgameTracker.Application.Games.ArkNova.SpecialCards;
+using BoardgameTracker.App.Navigation;
 using BoardgameTracker.App.Resources.Localization;
+using BoardgameTracker.Application.Games.ArkNova.Content;
+using BoardgameTracker.Application.Games.ArkNova.SpecialCards;
 using BoardgameTracker.Core.Games.ArkNova;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Games.ArkNova.Features.SpecialCards;
 
 public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
     private readonly ArkNovaSpecialCardUseCase _specialCardUseCase;
+    private readonly INavigationService _navigationService;
     private readonly ILogger<ArkNovaSpecialCardEditorViewModel> _logger;
 
-    public ArkNovaSpecialCardEditorViewModel(ArkNovaSpecialCardUseCase specialCardUseCase, ILogger<ArkNovaSpecialCardEditorViewModel> logger) {
+    public ArkNovaSpecialCardEditorViewModel(ArkNovaSpecialCardUseCase specialCardUseCase, INavigationService navigationService, ILogger<ArkNovaSpecialCardEditorViewModel> logger) {
         _specialCardUseCase = specialCardUseCase;
+        _navigationService = navigationService;
         _logger = logger;
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanSave))]
-    [NotifyPropertyChangedFor(nameof(IsIdle))]
-    [NotifyPropertyChangedFor(nameof(IsEditorContentEnabled))]
-    [NotifyPropertyChangedFor(nameof(CanEdit))]
+    [NotifyPropertyChangedFor(nameof(CanSave), nameof(IsEditorContentEnabled), nameof(CanEdit))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(GoBackCommand))]
     public partial bool IsBusy { get; private set; }
-    public bool IsIdle => !IsBusy;
+    private bool IsNotBusy => !IsBusy;
 
-    /// <summary>Allows the navigation callback to be retried after a successful write without saving the card again.</summary>
+    /// <summary>Keeps the saved card frozen if navigation fails so the user can retry leaving without another write.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanEdit))]
-    [NotifyPropertyChangedFor(nameof(CanSave))]
-    [NotifyPropertyChangedFor(nameof(SaveText))]
-    public partial bool IsSaved { get; private set; }
-    public string SaveText => IsSaved ? AppResources.Done : AppResources.Save;
-    public Func<Task>? SavedAsync { get; set; }
+    [NotifyPropertyChangedFor(nameof(CanEdit), nameof(CanSave), nameof(SaveText))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial bool IsSaveCompleted { get; private set; }
+    public string SaveText => IsSaveCompleted ? AppResources.Done : AppResources.Save;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
-    public bool IsEditorContentEnabled => IsIdle && !IsSymbolPickerVisible;
-    public bool CanEdit => IsEditorContentEnabled && !IsSaved;
-    public bool CanSave => IsEditorContentEnabled && (IsSaved || !string.IsNullOrWhiteSpace(NameText) && NameText.Trim().Length <= ArkNovaUserContent.MaximumNameLength);
-
-    private Guid? _specialCardId;
-    public Guid? CardId => _specialCardId;
-    public bool IsEditing => _specialCardId.HasValue;
-    public string Title => _specialCardId.HasValue ? AppResources.EditSpecialCard : AppResources.NewSpecialCard;
+    public bool IsEditorContentEnabled => IsNotBusy && ActiveSubdialog == ArkNovaSpecialCardEditorSubdialog.None;
+    public bool CanEdit => IsEditorContentEnabled && !IsSaveCompleted;
+    public bool CanSave => IsEditorContentEnabled && (IsSaveCompleted || !string.IsNullOrWhiteSpace(NameText) && NameText.Trim().Length <= ArkNovaUserContent.MaximumNameLength);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanSave))]
-    [NotifyPropertyChangedFor(nameof(Preview))]
+    [NotifyPropertyChangedFor(nameof(IsEditing), nameof(Title), nameof(Preview))]
+    public partial Guid? CardId { get; private set; }
+    public bool IsEditing => CardId.HasValue;
+    public string Title => IsEditing ? AppResources.EditSpecialCard : AppResources.NewSpecialCard;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSave), nameof(Preview))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial string NameText { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial bool IsArchived { get; set; }
 
     private readonly List<ArkNovaCardSymbol> _symbols = [];
-    public ArkNovaSpecialCardData Preview => new(_specialCardId ?? Guid.Empty, string.IsNullOrWhiteSpace(NameText) ? AppResources.NewSpecialCard : NameText,
+    private int _selectedSymbolIndex;
+
+    public ArkNovaSpecialCardData Preview => new(CardId ?? Guid.Empty, string.IsNullOrWhiteSpace(NameText) ? AppResources.NewSpecialCard : NameText,
         _symbols.Count > 0 ? _symbols[0] : null, _symbols.Count > 1 ? _symbols[1] : null, _symbols.Count > 2 ? _symbols[2] : null, false);
     public string Symbol1Name => SlotName(0);
     public string Symbol2Name => SlotName(1);
@@ -71,22 +74,22 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
     public bool CanChooseSymbol2 => _symbols.Count >= 1;
     public bool CanChooseSymbol3 => _symbols.Count >= 2;
 
-    private int _selectedSymbolIndex;
-
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEditorContentEnabled))]
-    [NotifyPropertyChangedFor(nameof(CanSave))]
-    [NotifyPropertyChangedFor(nameof(CanEdit))]
-    public partial bool IsSymbolPickerVisible { get; private set; }
+    [NotifyPropertyChangedFor(nameof(IsEditorContentEnabled), nameof(CanSave), nameof(CanEdit))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial ArkNovaSpecialCardEditorSubdialog ActiveSubdialog { get; private set; }
     public ObservableCollection<ArkNovaSymbolOption> SymbolOptions { get; } = [];
 
     public async Task LoadAsync(Guid? id) {
+        if (!IsNotBusy || ActiveSubdialog != ArkNovaSpecialCardEditorSubdialog.None)
+            return;
+
         try {
             IsBusy = true;
             ErrorMessage = null;
 
-            _specialCardId = id;
-            IsSaved = false;
+            CardId = id;
+            IsSaveCompleted = false;
             _symbols.Clear();
 
             ArkNovaSpecialCardData? card = null;
@@ -98,8 +101,6 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
                 _symbols.AddRange(card.Symbols);
 
             RefreshSymbols();
-            OnPropertyChanged(nameof(Title));
-            OnPropertyChanged(nameof(IsEditing));
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load special card {SpecialCardId}.", id);
             ErrorMessage = AppResources.SpecialCardOperationFailed;
@@ -108,6 +109,7 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
         }
     }
 
+    [RelayCommand]
     public void OpenSymbolPicker(int position) {
         if (position < 0 || position > _symbols.Count || position > 2 || !CanEdit)
             return;
@@ -118,15 +120,20 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
         SymbolOptions.Add(new(null, selected is null));
         foreach (ArkNovaCardSymbol symbol in Enum.GetValues<ArkNovaCardSymbol>())
             SymbolOptions.Add(new(symbol, selected == symbol));
-        IsSymbolPickerVisible = true;
+        ActiveSubdialog = ArkNovaSpecialCardEditorSubdialog.SelectSymbol;
     }
 
+    [RelayCommand]
     public void CloseSymbolPicker()
-        => IsSymbolPickerVisible = false;
+        => ActiveSubdialog = ArkNovaSpecialCardEditorSubdialog.None;
 
-    public void SelectSymbol(ArkNovaCardSymbol? symbol) {
-        if (!IsSymbolPickerVisible || !IsIdle || IsSaved)
+    [RelayCommand]
+    public void SelectSymbol(ArkNovaSymbolOption option) {
+        if (ActiveSubdialog != ArkNovaSpecialCardEditorSubdialog.SelectSymbol || IsBusy || IsSaveCompleted
+            || option is null || !SymbolOptions.Contains(option))
             return;
+
+        ArkNovaCardSymbol? symbol = option.Symbol;
 
         if (symbol.HasValue) {
             if (_selectedSymbolIndex == _symbols.Count)
@@ -140,12 +147,12 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
         RefreshSymbols();
     }
 
-    /// <returns>True when persistence and any completion callback succeed; false when input is invalid, interaction is blocked, or saving/navigation fails.</returns>
+    /// <returns>True after saving and leaving, or after a successful retry of departure.</returns>
+    [RelayCommand(CanExecute = nameof(CanSave))]
     public async Task<bool> SaveAsync() {
-        if (!IsEditorContentEnabled)
-            return false;
         if (!CanSave) {
-            ErrorMessage = AppResources.SpecialCardNameValidation;
+            if (IsEditorContentEnabled)
+                ErrorMessage = AppResources.SpecialCardNameValidation;
             return false;
         }
 
@@ -153,27 +160,52 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
             IsBusy = true;
             ErrorMessage = null;
 
-            if (!IsSaved) {
+            if (!IsSaveCompleted) {
                 ArkNovaSpecialCardData values = Preview;
-                if (_specialCardId is Guid id)
+                if (CardId is Guid id)
                     await _specialCardUseCase.UpdateAsync(id, NameText, values.Symbol1, values.Symbol2, values.Symbol3, IsArchived);
                 else
-                    _specialCardId = await _specialCardUseCase.CreateAsync(NameText, values.Symbol1, values.Symbol2, values.Symbol3);
-                IsSaved = true;
-                OnPropertyChanged(nameof(CardId));
-                OnPropertyChanged(nameof(IsEditing));
-                OnPropertyChanged(nameof(Title));
+                    CardId = await _specialCardUseCase.CreateAsync(NameText, values.Symbol1, values.Symbol2, values.Symbol3);
+                IsSaveCompleted = true;
             }
 
-            if (SavedAsync is not null)
-                await SavedAsync();
-            return true;
+            return await NavigateFromEditorAsync();
         } catch (Exception exception) {
-            _logger.LogError(exception, "Could not complete special card editor {SpecialCardId}. Persistence completed: {Persisted}.", _specialCardId, IsSaved);
-            ErrorMessage = IsSaved ? AppResources.NavigationAfterSaveFailed : AppResources.SpecialCardOperationFailed;
+            _logger.LogError(exception, "Could not save special card {SpecialCardId}.", CardId);
+            ErrorMessage = AppResources.SpecialCardOperationFailed;
             return false;
         } finally {
             IsBusy = false;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(IsNotBusy))]
+    private async Task GoBackAsync() {
+        if (!IsNotBusy)
+            return;
+        if (ActiveSubdialog != ArkNovaSpecialCardEditorSubdialog.None) {
+            CloseSymbolPicker();
+            return;
+        }
+
+        try {
+            IsBusy = true;
+            ErrorMessage = null;
+
+            await NavigateFromEditorAsync();
+        } finally {
+            IsBusy = false;
+        }
+    }
+
+    private async Task<bool> NavigateFromEditorAsync() {
+        try {
+            await _navigationService.GoBackAsync();
+            return true;
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Could not leave special card editor {SpecialCardId}.", CardId);
+            ErrorMessage = IsSaveCompleted ? AppResources.NavigationAfterSaveFailed : AppResources.NavigationFailed;
+            return false;
         }
     }
 
@@ -190,6 +222,11 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
             nameof(CanChooseSymbol2), nameof(CanChooseSymbol3) })
             OnPropertyChanged(property);
     }
+}
+
+public enum ArkNovaSpecialCardEditorSubdialog {
+    None,
+    SelectSymbol
 }
 
 public sealed record ArkNovaSymbolOption(ArkNovaCardSymbol? Symbol, bool IsSelected = false) {

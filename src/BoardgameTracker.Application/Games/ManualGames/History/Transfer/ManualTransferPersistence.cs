@@ -10,10 +10,12 @@ namespace BoardgameTracker.Application.Games.ManualGames.History.Transfer;
 
 public sealed class ManualTransferPersistence : IGameTransferPersistence {
     public string GameKey => ManualTransferSchema.ModuleKey;
-    public bool CanHandle(string key) => ManualGame.MatchesKey(key);
+    public bool CanHandle(string key)
+        => ManualGame.MatchesKey(key);
     public int SchemaVersion => 1;
     private sealed record LocalManualGame(Guid Id, string Key, ManualTransferGame Data);
-    private static Task<LocalManualGame[]> ReadGamesAsync(BoardgameTrackerDbContext db, CancellationToken token) =>
+    private static Task<LocalManualGame[]> ReadGamesAsync(BoardgameTrackerDbContext db, CancellationToken token)
+        =>
         (from game in db.Games.AsNoTracking()
          join manual in db.ManualGames.AsNoTracking() on game.Id equals manual.GameId
          orderby game.Id
@@ -21,7 +23,8 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
              ManualTransferSchema.Wire(manual.ResultMode), ManualTransferSchema.Wire(manual.PointsMode), manual.AllowNegativePoints, manual.AllowTies,
              ManualTransferSchema.Wire(manual.PointsResultMode), manual.CapturePlayerOrder, manual.CapturePlayerColors))).ToArrayAsync(token);
 
-    public async Task<JsonElement> ReadSnapshotAsync(BoardgameTrackerDbContext db, CancellationToken cancellationToken) =>
+    public async Task<JsonElement> ReadSnapshotAsync(BoardgameTrackerDbContext db, CancellationToken cancellationToken)
+        =>
         JsonSerializer.SerializeToElement(await ReadGamesAsync(db, cancellationToken), BgtFormat.JsonOptions);
 
     public (PlannedGame[] Games, GameConflict[] Conflicts) PlanGames(BgtGame[] games, TransferSnapshot snapshot, GameResolution[] resolutions) {
@@ -91,7 +94,8 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
         });
     }
 
-    public Task<(int Existing, int New)> PreviewAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, CancellationToken cancellationToken) => Task.FromResult((0, 0));
+    public Task<(int Existing, int New)> PreviewAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, CancellationToken cancellationToken)
+        => Task.FromResult((0, 0));
 
     public Task ImportAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, IReadOnlyDictionary<Guid, Guid> players, CancellationToken cancellationToken) {
         foreach (BgtGameSession session in gameSessions) {

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<ContentPage xmlns:header="clr-namespace:BoardgameTracker.App.Presentation.Controls"
+<ContentPage x:Name="Page" xmlns:header="clr-namespace:BoardgameTracker.App.Presentation.Controls"
     x:Class="BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Preparation.ArkNovaPreparationPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:colors="clr-namespace:BoardgameTracker.App.Presentation.PlayerColors"
@@ -34,11 +34,7 @@
             </VerticalStackLayout>
             <!-- Session setup: choose player order, colors and zoo plans. -->
             <Grid Grid.Row="1" Padding="18,0,18,14" RowDefinitions="Auto,*,Auto" RowSpacing="12">
-                <Label
-                    Grid.Row="0"
-                    IsVisible="{Binding HasError}"
-                    Text="{Binding ErrorMessage}"
-                    TextColor="{DynamicResource Danger}" />
+                <Label Grid.Row="0" IsVisible="{Binding HasError}" Text="{Binding ErrorMessage}" TextColor="{DynamicResource Danger}" />
                 <ScrollView Grid.Row="1" Margin="0,-6,0,0">
                     <VerticalStackLayout Spacing="12">
                         <VerticalStackLayout Spacing="4">
@@ -46,15 +42,8 @@
                             <Label Text="{Binding LastGameSessionText}" FontSize="13" />
                         </VerticalStackLayout>
                         <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10">
-                            <Button
-                                Clicked="OnDrawZooPlansClicked"
-                                Style="{StaticResource SecondaryActionButton}"
-                                Text="{x:Static res:AppResources.DrawZooPlans}" />
-                            <Button
-                                Grid.Column="1"
-                                Clicked="OnRotateOrderClicked"
-                                Style="{StaticResource SecondaryActionButton}"
-                                Text="{x:Static res:AppResources.RotateOrder}" />
+                            <Button Style="{StaticResource SecondaryActionButton}" Text="{x:Static res:AppResources.DrawZooPlans}" Command="{Binding DrawZooPlansCommand}" />
+                            <Button Grid.Column="1" Style="{StaticResource SecondaryActionButton}" Text="{x:Static res:AppResources.RotateOrder}" Command="{Binding RotateOrderCommand}" />
                         </Grid>
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Players}" Spacing="0">
                             <BindableLayout.ItemTemplate>
@@ -83,21 +72,21 @@
                                                 </VerticalStackLayout>
                                                 <ImageButton
                                                     Grid.Column="2"
-                                                    Clicked="OnMoveUpClicked" CommandParameter="{Binding .}"
+                                                    Command="{Binding Source={x:Reference Page}, Path=ViewModel.MovePlayerUpCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}"
                                                     Source="icon_up.png" IsEnabled="{Binding CanMoveUp}"
                                                     presentation:IconTint.Color="{Binding PlayerTextColor}"
                                                     Style="{StaticResource IconButton}"
                                                     SemanticProperties.Description="{x:Static res:AppResources.MoveUp}" />
                                                 <ImageButton
                                                     Grid.Column="3"
-                                                    Clicked="OnMoveDownClicked" CommandParameter="{Binding .}"
+                                                    Command="{Binding Source={x:Reference Page}, Path=ViewModel.MovePlayerDownCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}"
                                                     Source="icon_down.png" IsEnabled="{Binding CanMoveDown}"
                                                     presentation:IconTint.Color="{Binding PlayerTextColor}"
                                                     Style="{StaticResource IconButton}"
                                                     SemanticProperties.Description="{x:Static res:AppResources.MoveDown}" />
                                                 <ImageButton
                                                     Grid.Column="4"
-                                                    Clicked="OnColorClicked"
+                                                    Command="{Binding Source={x:Reference Page}, Path=ViewModel.ToggleColorPickerCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}"
                                                     Source="icon_palette.png"
                                                     presentation:IconTint.Color="{Binding PlayerTextColor}"
                                                     Style="{StaticResource IconButton}"
@@ -109,52 +98,39 @@
                                                 IsVisible="{Binding IsColorPickerOpen}"
                                                 Spacing="8">
                                                 <Button
-                                                    BackgroundColor="{x:Static colors:PlayerColorPresentation.BlueBackground}"
+                                                    IsVisible="{Binding CanChooseBlue}" HeightRequest="44" Padding="0" BackgroundColor="{x:Static colors:PlayerColorPresentation.BlueBackground}"
+                                                    Command="{Binding Source={x:Reference Page}, Path=ViewModel.SetBlueColorCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}"
                                                     SemanticProperties.Description="{x:Static res:AppResources.Blue}"
-                                                    Clicked="OnBlueColorClicked"
-                                                    IsVisible="{Binding CanChooseBlue}"
-                                                    HeightRequest="44"
-                                                    Padding="0"
                                                     Text=""
                                                     WidthRequest="44" />
                                                 <Button
-                                                    BackgroundColor="{x:Static colors:PlayerColorPresentation.YellowBackground}"
+                                                    IsVisible="{Binding CanChooseYellow}" HeightRequest="44" Padding="0" BackgroundColor="{x:Static colors:PlayerColorPresentation.YellowBackground}"
+                                                    Command="{Binding Source={x:Reference Page}, Path=ViewModel.SetYellowColorCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}"
                                                     SemanticProperties.Description="{x:Static res:AppResources.Yellow}"
-                                                    Clicked="OnYellowColorClicked"
-                                                    IsVisible="{Binding CanChooseYellow}"
-                                                    HeightRequest="44"
-                                                    Padding="0"
                                                     Text=""
                                                     WidthRequest="44" />
                                                 <Button
-                                                    BackgroundColor="{x:Static colors:PlayerColorPresentation.RedBackground}"
+                                                    IsVisible="{Binding CanChooseRed}" HeightRequest="44" Padding="0" BackgroundColor="{x:Static colors:PlayerColorPresentation.RedBackground}"
+                                                    Command="{Binding Source={x:Reference Page}, Path=ViewModel.SetRedColorCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}"
                                                     SemanticProperties.Description="{x:Static res:AppResources.Red}"
-                                                    Clicked="OnRedColorClicked"
-                                                    IsVisible="{Binding CanChooseRed}"
-                                                    HeightRequest="44"
-                                                    Padding="0"
                                                     Text=""
                                                     WidthRequest="44" />
                                                 <Button
-                                                    BackgroundColor="{x:Static colors:PlayerColorPresentation.BlackBackground}"
+                                                    IsVisible="{Binding CanChooseBlack}" HeightRequest="44" Padding="0" BackgroundColor="{x:Static colors:PlayerColorPresentation.BlackBackground}"
+                                                    Command="{Binding Source={x:Reference Page}, Path=ViewModel.SetBlackColorCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}"
                                                     SemanticProperties.Description="{x:Static res:AppResources.Black}"
-                                                    Clicked="OnBlackColorClicked"
-                                                    IsVisible="{Binding CanChooseBlack}"
-                                                    HeightRequest="44"
-                                                    Padding="0"
                                                     Text=""
                                                     WidthRequest="44" />
                                             </HorizontalStackLayout>
-                                            <Button Text="{x:Static res:AppResources.ChooseZooPlan}"
-                                                Style="{StaticResource SecondaryActionButton}"
-                                                Clicked="OnChooseZooPlanClicked" IsVisible="{Binding CanChooseManualZooPlan}" />
+                                            <Button Style="{StaticResource SecondaryActionButton}" IsVisible="{Binding CanChooseManualZooPlan}" Text="{x:Static res:AppResources.ChooseZooPlan}"
+                                                Command="{Binding Source={x:Reference Page}, Path=ViewModel.OpenZooPlanPickerCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}" />
                                             <Grid ColumnDefinitions="*,2*,*" ColumnSpacing="4" IsVisible="{Binding HasManualZooPlan}">
                                                 <Border Grid.Column="1" Padding="4" BackgroundColor="#BFFFFFFF"
                                                     Stroke="{DynamicResource SelectedBorder}" StrokeThickness="3" StrokeShape="RoundRectangle 10"
                                                     SemanticProperties.Description="{Binding ManualZooPlanDescription}"
                                                     SemanticProperties.Hint="{x:Static res:AppResources.ChooseZooPlan}">
                                                     <Border.GestureRecognizers>
-                                                        <TapGestureRecognizer Tapped="OnManualZooPlanTapped" CommandParameter="{Binding .}" />
+                                                        <TapGestureRecognizer Command="{Binding Source={x:Reference Page}, Path=ViewModel.OpenZooPlanPickerCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}" />
                                                     </Border.GestureRecognizers>
                                                     <Grid HeightRequest="88">
                                                         <Image Source="{Binding ManualZooPlanIconSource}" Aspect="Fill" HeightRequest="81" />
@@ -176,9 +152,7 @@
                                                     StrokeThickness="{Binding Option1StrokeThickness}"
                                                     SemanticProperties.Description="{Binding ZooPlanOption1Description}">
                                                     <Border.GestureRecognizers>
-                                                        <TapGestureRecognizer
-                                                            CommandParameter="{Binding .}"
-                                                            Tapped="OnZooPlanOption1Tapped" />
+                                                        <TapGestureRecognizer Command="{Binding Source={x:Reference Page}, Path=ViewModel.SelectZooPlanOption1Command, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}" />
                                                     </Border.GestureRecognizers>
                                                     <Grid HeightRequest="88">
                                                         <Image
@@ -210,9 +184,7 @@
                                                     StrokeThickness="{Binding Option2StrokeThickness}"
                                                     SemanticProperties.Description="{Binding ZooPlanOption2Description}">
                                                     <Border.GestureRecognizers>
-                                                        <TapGestureRecognizer
-                                                            CommandParameter="{Binding .}"
-                                                            Tapped="OnZooPlanOption2Tapped" />
+                                                        <TapGestureRecognizer Command="{Binding Source={x:Reference Page}, Path=ViewModel.SelectZooPlanOption2Command, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}" />
                                                     </Border.GestureRecognizers>
                                                     <Grid HeightRequest="88">
                                                         <Image
@@ -252,11 +224,11 @@
             </Grid>
         </Grid>
         <!-- Zoo plan picker: set a plan manually before drawing plans. -->
-        <Grid IsVisible="{Binding IsZooPlanPickerVisible}" BackgroundColor="{DynamicResource ModalOverlay}" Padding="18">
+        <Grid IsVisible="{Binding ActiveSubdialog, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static local:ArkNovaPreparationSubdialog.SelectZooPlan}}" BackgroundColor="{DynamicResource ModalOverlay}" Padding="18">
             <Border Style="{StaticResource SelectionDialog}">
                 <Grid RowDefinitions="Auto,*" RowSpacing="12" MaximumHeightRequest="440">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                        <ImageButton Source="icon_back.png" Clicked="OnZooPlanPickerBackClicked" Style="{StaticResource IconButton}"
+                        <ImageButton Source="icon_back.png" Command="{Binding CloseZooPlanPickerCommand}" Style="{StaticResource IconButton}"
                             SemanticProperties.Description="{x:Static res:AppResources.Back}" />
                         <Label Grid.Column="1" Text="{x:Static res:AppResources.ChooseZooPlan}" FontSize="20" FontAttributes="Bold" VerticalOptions="Center" />
                     </Grid>
@@ -276,7 +248,7 @@
                                         </DataTrigger>
                                     </Border.Triggers>
                                     <Border.GestureRecognizers>
-                                        <TapGestureRecognizer Tapped="OnManualZooPlanOptionTapped" CommandParameter="{Binding .}" />
+                                        <TapGestureRecognizer Command="{Binding Source={x:Reference Page}, Path=ViewModel.SelectManualZooPlanCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}" />
                                     </Border.GestureRecognizers>
                                     <Border Padding="9,6" StrokeThickness="0" StrokeShape="RoundRectangle 7" MinimumHeightRequest="44">
                                         <Border.Triggers>

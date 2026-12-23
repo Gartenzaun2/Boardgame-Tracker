@@ -10,6 +10,7 @@ public enum AppTheme
 
 public static class AppThemeSelection
 {
-    public static AppTheme FromStoredValue(int? value) => value is int stored && Enum.IsDefined(typeof(AppTheme), stored)
+    public static AppTheme FromStoredValue(int? value)
+        => value is int stored && Enum.IsDefined(typeof(AppTheme), stored)
         ? (AppTheme)stored : AppTheme.Dark;
 }

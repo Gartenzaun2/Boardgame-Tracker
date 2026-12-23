@@ -1,0 +1,117 @@
+using System.Data.Common;
+using BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring;
+using BoardgameTracker.App.Games.ArkNova.Features.SpecialCards;
+using BoardgameTracker.App.Resources.Localization;
+using BoardgameTracker.Application.Games.ArkNova.Persistence.Seeding;
+using BoardgameTracker.Application.Games.ArkNova.Settings;
+using BoardgameTracker.Application.Tests.Persistence;
+using BoardgameTracker.Core.GameSessions;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace BoardgameTracker.Application.Tests.Games.ArkNova.SpecialCards;
+
+public sealed class ArkNovaScoringAndFilterTests {
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task SpecialCards_FilterChangeDuringReadPublishesLatestSelection() {
+        await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
+        await database.Cards.SetArchivedAsync(ArkNovaSpecialCardDefaults.SunBear, true, Token);
+        CardReadProbe read = new();
+        database.ReadInterceptor = read;
+        ArkNovaSpecialCardsViewModel vm = new(database.Cards, NullLogger<ArkNovaSpecialCardsViewModel>.Instance);
+
+        Task load = vm.LoadAsync();
+        await read.Started.Task.WaitAsync(Token);
+        try {
+            Assert.True(vm.IsBusy);
+            vm.ShowArchived = true;
+        } finally {
+            read.Release.TrySetResult();
+        }
+        await load;
+
+        Assert.False(vm.IsBusy);
+        Assert.Null(vm.ErrorMessage);
+        Assert.Contains(vm.Cards, item => item.Card.Id == ArkNovaSpecialCardDefaults.SunBear && item.IsArchived);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Scoring_DepartureRetryDoesNotRepeatCompletionWrite(bool historical) {
+        await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
+        GameSession session = await database.AddSessionAsync(historical);
+        ArkNovaScoringViewModel vm = new(new(database, database.Scoring), new(database, database.Scoring),
+            new ScoringSettings(), new(null!, null!), NullLogger<ArkNovaScoringViewModel>.Instance);
+        await vm.LoadAsync(session.Id, Token);
+        Assert.True(vm.CanComplete);
+        Assert.Equal(historical, vm.IsHistorical);
+
+        SaveProbe writes = new();
+        database.SaveInterceptor = writes;
+        TaskCompletionSource<bool> navigationStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource navigation = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        int attempts = 0;
+        Task complete = vm.CompleteAsync(hasTies => {
+            attempts++;
+            navigationStarted.SetResult(hasTies);
+            return navigation.Task;
+        }, Token);
+
+        try {
+            Assert.False(await navigationStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), Token));
+            Assert.True(vm.IsSaveCompleted);
+            Assert.False(vm.CanComplete);
+            await vm.CompleteAsync(_ => {
+                attempts++;
+                return Task.CompletedTask;
+            }, Token);
+            Assert.Equal(1, attempts);
+        } finally {
+            navigation.TrySetException(new InvalidOperationException("Navigation failed."));
+        }
+        await complete;
+        Assert.Equal(AppResources.NavigationAfterSaveFailed, vm.ErrorMessage);
+        Assert.False(vm.CanEditScoring);
+        int writesAfterCompletion = writes.SaveCount;
+        Assert.True(writesAfterCompletion > 0);
+
+        await vm.LoadAsync(session.Id, Token);
+        Assert.True(vm.CanComplete);
+        Assert.Equal(historical, vm.IsHistorical);
+        bool? retryHasTies = null;
+        await vm.CompleteAsync(hasTies => {
+            retryHasTies = hasTies;
+            attempts++;
+            return Task.CompletedTask;
+        }, Token);
+
+        Assert.False(retryHasTies);
+        Assert.Equal(2, attempts);
+        Assert.Equal(writesAfterCompletion, writes.SaveCount);
+        Assert.Null(vm.ErrorMessage);
+        Assert.Equal(GameSessionStatus.Completed, (await database.Scoring.LoadGameSessionResultAsync(session.Id, Token))!.Status);
+    }
+
+    private sealed class ScoringSettings : IArkNovaSettingsStore {
+        public ArkNovaSettings Get()
+            => ArkNovaSettings.Default;
+
+        public void Save(ArkNovaSettings settings)
+            => throw new NotSupportedException();
+    }
+
+    private sealed class CardReadProbe : DbCommandInterceptor {
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default) {
+            if (Started.TrySetResult())
+                await Release.Task.WaitAsync(Token);
+            return result;
+        }
+    }
+}

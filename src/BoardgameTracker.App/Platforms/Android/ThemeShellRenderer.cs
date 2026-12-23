@@ -48,7 +48,8 @@ public sealed class ThemeShellRenderer(Context context) : ShellRenderer(context)
         public override void SetAppearance(BottomNavigationView bottomView, IShellAppearanceElement appearance) {
             base.SetAppearance(bottomView, appearance);
             var resources = Microsoft.Maui.Controls.Application.Current!.Resources;
-            Color Token(string key) => (Color)resources[key];
+            Color Token(string key)
+                => (Color)resources[key];
             using var background = new GradientDrawable();
             background.SetColor(Token("NavigationBackground").ToPlatform());
             background.SetStroke((int)Math.Ceiling(bottomView.Resources!.DisplayMetrics!.Density), Token("Outline").ToPlatform());

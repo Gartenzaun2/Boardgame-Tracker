@@ -21,10 +21,13 @@ public sealed record BgtGameSessionPlayer(Guid PlayerId, int? Order, int? Placem
 public interface IGameTransferSchema
 {
     string GameKey { get; }
-    bool CanHandle(string gameKey) => gameKey == GameKey;
+    bool CanHandle(string gameKey)
+        => gameKey == GameKey;
     int SchemaVersion { get; }
-    bool SupportsVersion(int version) => version == SchemaVersion;
-    JsonElement NormalizeGameSessionData(int version, JsonElement data) => data;
+    bool SupportsVersion(int version)
+        => version == SchemaVersion;
+    JsonElement NormalizeGameSessionData(int version, JsonElement data)
+        => data;
     void Validate(BgtGame game, IReadOnlyList<BgtGameSession> gameSessions);
 }
 
@@ -64,7 +67,8 @@ public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
         BgtFile file = JsonSerializer.Deserialize<BgtFile>(json, JsonOptions) ?? throw new InvalidDataException("InvalidFile");
         Validate(file);
         Dictionary<Guid, BgtGame> games = file.Games.ToDictionary(game => game.Id);
-        IGameTransferSchema Resolve(string key) => schemas.Single(schema => schema.CanHandle(key));
+        IGameTransferSchema Resolve(string key)
+            => schemas.Single(schema => schema.CanHandle(key));
         return file with
         {
             FormatVersion = CurrentVersion,

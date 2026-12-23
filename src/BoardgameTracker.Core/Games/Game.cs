@@ -34,7 +34,8 @@ public sealed class Game
         MaxPlayers = maxPlayers;
     }
 
-    public bool SupportsPlayerCount(int playerCount) => playerCount >= MinPlayers && playerCount <= MaxPlayers;
+    public bool SupportsPlayerCount(int playerCount)
+        => playerCount >= MinPlayers && playerCount <= MaxPlayers;
 
     public Guid Id { get; private set; }
 

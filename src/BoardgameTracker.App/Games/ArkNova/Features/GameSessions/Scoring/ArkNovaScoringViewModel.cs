@@ -11,6 +11,7 @@ using BoardgameTracker.Application.Games.ArkNova.GameSessions.Scoring;
 using BoardgameTracker.Application.Games.ArkNova.Settings;
 using BoardgameTracker.Core.Games.ArkNova;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using BoardgameTracker.Core.Games.ArkNova.GameSessions.Scoring;
 using BoardgameTracker.Core.Players;
@@ -33,25 +34,24 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsIdle))]
-    [NotifyPropertyChangedFor(nameof(IsScoringContentEnabled))]
-    [NotifyPropertyChangedFor(nameof(CanComplete))]
+    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(IsScoringContentEnabled), nameof(CanEditScoring), nameof(CanComplete))]
     public partial bool IsBusy { get; private set; }
 
+    /// <summary>Keeps scoring actions blocked across a write, any reload it requests, and subsequent navigation.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsIdle))]
-    [NotifyPropertyChangedFor(nameof(IsScoringContentEnabled))]
-    [NotifyPropertyChangedFor(nameof(CanComplete))]
+    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(IsScoringContentEnabled), nameof(CanEditScoring), nameof(CanComplete))]
     public partial bool IsSaving { get; set; }
 
     public bool IsIdle => !IsBusy && !IsSaving;
-    public bool IsScoringContentEnabled => IsIdle && !IsSpecialCardPickerVisible && !IsPhotoSourceVisible && !IsPhotoReviewVisible;
+    public bool IsScoringContentEnabled => IsIdle && ActiveSubdialog == ArkNovaScoringSubdialog.None;
 
-    /// <summary>Keeps completion disabled after saving live scoring so a failed result navigation cannot trigger another write.</summary>
+    /// <summary>Keeps scoring read-only after a write so a failed departure can retry navigation without saving again.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanComplete))]
-    public partial bool IsCompletionSaved { get; private set; }
-    public bool CanComplete => IsScoringContentEnabled && !IsCompletionSaved && Players.Count > 0 && Players.All(x => x.HasRequiredValues);
+    [NotifyPropertyChangedFor(nameof(CanComplete), nameof(CanEditScoring), nameof(CompleteText))]
+    public partial bool IsSaveCompleted { get; private set; }
+
+    public bool CanEditScoring => IsScoringContentEnabled && !IsSaveCompleted;
+    public bool CanComplete => IsScoringContentEnabled && (IsSaveCompleted || Players.Count > 0 && Players.All(player => player.HasRequiredValues));
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
@@ -68,14 +68,11 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
     public partial string DateText { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsHistorical))]
-    [NotifyPropertyChangedFor(nameof(IsLiveScoring))]
-    [NotifyPropertyChangedFor(nameof(CompleteText))]
-    [NotifyPropertyChangedFor(nameof(DeleteText))]
+    [NotifyPropertyChangedFor(nameof(IsHistorical), nameof(IsLiveScoring), nameof(CompleteText), nameof(DeleteText))]
     public partial ArkNovaScoringMode Mode { get; private set; }
     public bool IsHistorical => Mode == ArkNovaScoringMode.HistoryCorrection;
     public bool IsLiveScoring => !IsHistorical;
-    public string CompleteText => IsHistorical ? AppResources.SaveCorrection : AppResources.CompleteScoring;
+    public string CompleteText => IsSaveCompleted ? AppResources.Done : IsHistorical ? AppResources.SaveCorrection : AppResources.CompleteScoring;
     public string DeleteText => IsHistorical ? AppResources.DeleteGameSession : AppResources.Discard;
 
     public ArkNovaHistoryCorrectionDraft? Draft { get; private set; }
@@ -85,9 +82,8 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
     public ObservableCollection<ArkNovaSpecialCardOptionViewModel> SpecialCardOptions { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsScoringContentEnabled))]
-    [NotifyPropertyChangedFor(nameof(CanComplete))]
-    public partial bool IsSpecialCardPickerVisible { get; private set; }
+    [NotifyPropertyChangedFor(nameof(IsScoringContentEnabled), nameof(CanEditScoring), nameof(CanComplete))]
+    public partial ArkNovaScoringSubdialog ActiveSubdialog { get; private set; }
 
     [ObservableProperty]
     public partial Guid? SpecialCardTargetPlayerId { get; private set; }
@@ -104,9 +100,10 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
         }
     }
 
-    public async Task LoadAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
-        if (IsBusy)
-            return;
+    public Task LoadAsync(Guid gameSessionId, CancellationToken cancellationToken = default)
+        => IsIdle && !IsSaveCompleted ? ReloadScoringAsync(gameSessionId, cancellationToken) : Task.CompletedTask;
+
+    private async Task ReloadScoringAsync(Guid gameSessionId, CancellationToken cancellationToken) {
         try {
             IsBusy = true;
             ErrorMessage = null;
@@ -132,7 +129,6 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
             Mode = data.Status == GameSessionStatus.Completed ? ArkNovaScoringMode.HistoryCorrection : ArkNovaScoringMode.Live;
             ArkNovaSettings settings = _settingsStore.Get();
             GameSessionId = data.GameSessionId;
-            IsCompletionSaved = false;
             GroupName = data.GroupName;
             DateText = data.StartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
             _cardCatalog = data.CardCatalog;
@@ -160,18 +156,23 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
         }
     }
 
-    public void OpenSpecialCardPicker(Guid playerId) {
-        if (!IsScoringContentEnabled || Players.All(x => x.PlayerId != playerId))
+    [RelayCommand]
+    private void OpenSpecialCardPicker(ArkNovaScoringPlayerViewModel player) {
+        if (!CanEditScoring || player is null || !Players.Contains(player))
             return;
 
-        SpecialCardTargetPlayerId = playerId;
-        IsSpecialCardPickerVisible = true;
+        SpecialCardTargetPlayerId = player.PlayerId;
+        ActiveSubdialog = ArkNovaScoringSubdialog.SelectSpecialCard;
         OnPropertyChanged(nameof(SpecialCardPickerTitle));
         RefreshSpecialCardOptions();
     }
 
+    [RelayCommand]
     public void CloseSpecialCardPicker() {
-        IsSpecialCardPickerVisible = false;
+        if (ActiveSubdialog != ArkNovaScoringSubdialog.SelectSpecialCard)
+            return;
+
+        ActiveSubdialog = ArkNovaScoringSubdialog.None;
         SpecialCardTargetPlayerId = null;
         SpecialCardOptions.Clear();
         OnPropertyChanged(nameof(SpecialCardPickerTitle));
@@ -185,7 +186,7 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
             await _scoringUseCase.AssignSpecialCardAsync(GameSessionId, playerId, specialCardId, cancellationToken);
         }
 
-        await LoadAsync(GameSessionId, cancellationToken);
+        await ReloadScoringAsync(GameSessionId, cancellationToken);
     }
 
     public async Task RemoveSpecialCardAsync(Guid playerId, Guid specialCardId, CancellationToken cancellationToken = default) {
@@ -196,14 +197,14 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
             await _scoringUseCase.RemoveSpecialCardAsync(GameSessionId, playerId, specialCardId, cancellationToken);
         }
 
-        await LoadAsync(GameSessionId, cancellationToken);
+        await ReloadScoringAsync(GameSessionId, cancellationToken);
     }
 
     public bool IsSpecialCardAssignedToOtherPlayer(Guid playerId, Guid specialCardId)
         => Players.Any(x => x.PlayerId != playerId && x.HasSpecialCard(specialCardId));
 
     private void RefreshSpecialCardOptions() {
-        if (!IsSpecialCardPickerVisible || SpecialCardTargetPlayerId is not Guid targetPlayerId) {
+        if (ActiveSubdialog != ArkNovaScoringSubdialog.SelectSpecialCard || SpecialCardTargetPlayerId is not Guid targetPlayerId) {
             SpecialCardOptions.Clear();
             return;
         }
@@ -220,7 +221,7 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
 
     /// <returns>True when scoring content can start navigation and acquires the busy guard; false while another operation or overlay blocks it.</returns>
     public bool TryBeginNavigation() {
-        if (!IsScoringContentEnabled)
+        if (!CanEditScoring)
             return false;
 
         IsBusy = true;
@@ -230,33 +231,45 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
     public void EndNavigation()
         => IsBusy = false;
 
-    public async Task<ArkNovaGameSessionCompletionPlan?> PrepareCompletionAsync(CancellationToken cancellationToken = default) {
-        if (Players.Count == 0 || Players.Any(x => !x.HasRequiredValues))
-            return null;
+    /// <param name="navigateAsync">Opens tie resolution when passed true, or leaves completed scoring when passed false.</param>
+    /// <param name="cancellationToken">Cancels preparation or persistence.</param>
+    public async Task CompleteAsync(Func<bool, Task> navigateAsync, CancellationToken cancellationToken = default) {
+        if (!CanComplete)
+            return;
 
-        if (IsHistorical)
-            return _historyCorrectionUseCase.CreateCorrectionCompletionPlan(Draft!);
+        IsSaving = true;
+        ErrorMessage = null;
 
-        return await _scoringUseCase.PrepareCompletionAsync(GameSessionId, cancellationToken);
-    }
+        try {
+            bool hasTies = false;
+            if (!IsSaveCompleted) {
+                ArkNovaGameSessionCompletionPlan plan = IsHistorical
+                    ? _historyCorrectionUseCase.CreateCorrectionCompletionPlan(Draft!)
+                    : await _scoringUseCase.PrepareCompletionAsync(GameSessionId, cancellationToken);
+                hasTies = plan.HasTies;
 
-    public async Task CompleteWithoutTieAsync(IReadOnlyDictionary<Guid, int> placements, CancellationToken cancellationToken = default)
-        => await SaveCompletionAsync(placements, cancellationToken);
+                if (!hasTies) {
+                    if (IsHistorical)
+                        await _historyCorrectionUseCase.SaveCorrectionAsync(Draft!, plan.DefaultPlacements, cancellationToken);
+                    else
+                        await _scoringUseCase.CompleteAsync(GameSessionId, plan.DefaultPlacements, DateTimeOffset.UtcNow, cancellationToken);
 
-    private async Task SaveCompletionAsync(IReadOnlyDictionary<Guid, int> placements, CancellationToken cancellationToken) {
-        if (IsHistorical) {
-            await _historyCorrectionUseCase.SaveCorrectionAsync(Draft!, placements, cancellationToken);
-            Draft = null;
-            await LoadAsync(GameSessionId, cancellationToken);
-        } else {
-            await _scoringUseCase.CompleteAsync(GameSessionId, placements, DateTimeOffset.UtcNow, cancellationToken);
-            IsCompletionSaved = true;
+                    IsSaveCompleted = true;
+                }
+            }
+
+            await navigateAsync(hasTies);
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Ark Nova scoring completion failed. Persistence completed: {Persisted}.", IsSaveCompleted);
+            ErrorMessage = IsSaveCompleted ? AppResources.NavigationAfterSaveFailed : AppResources.CorrectionFailed;
+        } finally {
+            IsSaving = false;
         }
     }
 
     /// <returns>True after deleting a historical session or discarding live scoring; false when busy or persistence fails.</returns>
     public async Task<bool> DiscardAsync(CancellationToken cancellationToken = default) {
-        if (IsBusy)
+        if (IsBusy || IsSaveCompleted)
             return false;
 
         try {
@@ -279,6 +292,13 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
         }
     }
 
+}
+
+public enum ArkNovaScoringSubdialog {
+    None,
+    SelectSpecialCard,
+    SelectPhotoSource,
+    ReviewPhoto
 }
 
 public sealed class ArkNovaScoringPlayerViewModel {

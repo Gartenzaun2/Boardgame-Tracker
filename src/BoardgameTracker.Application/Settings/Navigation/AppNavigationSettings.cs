@@ -10,7 +10,8 @@ public enum AppMainSection
 
 public static class AppMainSections
 {
-    public static AppMainSection? FromStoredValue(int? value) => value switch
+    public static AppMainSection? FromStoredValue(int? value)
+        => value switch
     {
         1 => AppMainSection.Play,
         3 => AppMainSection.History,

@@ -38,7 +38,8 @@ public sealed class ArkNovaPhotoDataset(string directory, IArkNovaDatasetImageNo
     }
 
     // The explicit pre-1.0 default is deliberately independent of the app version.
-    private async Task<bool> IsEnabledAsync() => !File.Exists(Path.Combine(directory, "settings.json"))
+    private async Task<bool> IsEnabledAsync()
+        => !File.Exists(Path.Combine(directory, "settings.json"))
         || JsonSerializer.Deserialize<bool>(await File.ReadAllTextAsync(Path.Combine(directory, "settings.json")), Json);
 
     public async Task<Guid?> CaptureAsync(Guid gameSessionId, string source, byte[] image,
@@ -91,7 +92,8 @@ public sealed class ArkNovaPhotoDataset(string directory, IArkNovaDatasetImageNo
         });
     }
 
-    public Task FreezeGroundTruthAsync(Guid gameSessionId, IReadOnlyList<ArkNovaDatasetScore> scores) =>
+    public Task FreezeGroundTruthAsync(Guid gameSessionId, IReadOnlyList<ArkNovaDatasetScore> scores)
+        =>
         TryUpdateAsync(async samples =>
         {
             foreach (LocalSample local in samples.Where(sample => sample.GameSessionId == gameSessionId && sample.Sample.GroundTruth is null))

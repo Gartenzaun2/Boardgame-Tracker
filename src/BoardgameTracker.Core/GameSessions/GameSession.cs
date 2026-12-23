@@ -65,7 +65,8 @@ public sealed class GameSession
 
     public bool HasStartingOrder => _players.Count > 0 && _players.All(player => player.Order.HasValue);
 
-    public GameSessionTiming GetTiming() => new(StartedAt, EndedAt, PausedAt, PausedDuration);
+    public GameSessionTiming GetTiming()
+        => new(StartedAt, EndedAt, PausedAt, PausedDuration);
 
     public void SetPaused(bool paused, DateTimeOffset modifiedAt)
     {

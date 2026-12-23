@@ -34,7 +34,7 @@
             <Grid Grid.Row="1" Padding="18,0,18,18" RowDefinitions="Auto,*,Auto" RowSpacing="12">
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
                     <Label Text="{x:Static res:AppResources.Archived}" VerticalOptions="Center" />
-                    <Switch Grid.Column="1" IsToggled="{Binding ShowArchived}" IsEnabled="{Binding IsIdle}" />
+                    <Switch Grid.Column="1" IsToggled="{Binding ShowArchived}" IsEnabled="{Binding IsBusy, Converter={StaticResource NegateBool}}" />
                 </Grid>
                 <CollectionView Grid.Row="1" ItemsSource="{Binding Cards}" SelectionMode="None">
                     <CollectionView.EmptyView>
@@ -60,7 +60,7 @@
                 </CollectionView>
                 <VerticalStackLayout Grid.Row="2" Spacing="8">
                     <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="{DynamicResource Danger}" />
-                    <Button Text="{x:Static res:AppResources.NewSpecialCard}" Clicked="OnNewClicked" Style="{StaticResource PrimaryCompactButton}" IsEnabled="{Binding IsIdle}" />
+                    <Button Text="{x:Static res:AppResources.NewSpecialCard}" Clicked="OnNewClicked" Style="{StaticResource PrimaryCompactButton}" IsEnabled="{Binding IsBusy, Converter={StaticResource NegateBool}}" />
                 </VerticalStackLayout>
             </Grid>
         </Grid>

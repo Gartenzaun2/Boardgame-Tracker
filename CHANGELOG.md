@@ -39,6 +39,12 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.25.4.0 – 2026-12-23
+
+- Ark Nova kann nach einem Navigationsfehler den bereits gespeicherten Scoring-Abschluss oder die Sonderkartenbearbeitung ohne erneutes Speichern verlassen.
+- Die Ark-Nova-Vorbereitung kann unvollständiges Laden wiederholen. Die Sonderkartenliste übernimmt auch Filterwechsel während des Ladens.
+- Eigene Auswahl- und Foto-Overlays in Ark Nova sowie die Farbauswahl bei manuellen Spielen verwenden einen eindeutigen Unterdialogzustand.
+
 ## 0.25.3.2 – 2026-12-23
 
 - Die optionalen Arche-Nova-Benchmark-Datensätze liegen im Materialarchiv. Historische Benchmark- und Paritätsläufe setzen die getrennte Bereitstellung dieser Datensätze voraus.

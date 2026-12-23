@@ -30,7 +30,7 @@ public sealed class GroupManagementViewModelTests
         Assert.Contains(page.Descendants(), element => element.Name.LocalName == "Button"
             && (string?)element.Attribute("Text") == "{Binding SaveText}");
         Assert.Contains(page.Descendants(), element => element.Name.LocalName == "Label"
-            && (string?)element.Attribute("IsVisible") == (pageName == "CreateGroupPage" ? "{Binding IsSaveCompleted}" : "{Binding IsSaved}")
+            && (string?)element.Attribute("IsVisible") == "{Binding IsSaveCompleted}"
             && (string?)element.Attribute("Text") == "{x:Static res:AppResources.EditorSavedHint}");
     }
 

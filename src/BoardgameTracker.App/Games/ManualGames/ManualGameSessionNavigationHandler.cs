@@ -16,7 +16,8 @@ public sealed class ManualGameSessionNavigationHandler(ManualRunningGameSessionQ
     public const string PointsRoute = "ManualPointsPage";
     public const string DecisionRoute = "ManualDecisionPage";
     public const string PointsStepParameter = "ManualPointsStep";
-    public bool CanHandle(string gameKey) => ManualGame.MatchesKey(gameKey);
+    public bool CanHandle(string gameKey)
+        => ManualGame.MatchesKey(gameKey);
 
     private async Task<string> ResolveRouteAsync(Guid id) {
         ManualScoringData data = await scoring.GetAsync(id) ?? throw new InvalidOperationException("The manual session does not exist.");
@@ -33,7 +34,8 @@ public sealed class ManualGameSessionNavigationHandler(ManualRunningGameSessionQ
         return rules.ResultMode == ManualResultMode.Cooperative || rules.PointsMode == ManualPointsMode.PerPlayer && (data.Values.Any(player => player.Points is null) || decision.Kind == ManualDecisionKind.None)
             ? PointsRoute : DecisionRoute;
     }
-    private static ShellNavigationQueryParameters Parameters(Guid id, string route) => new() {
+    private static ShellNavigationQueryParameters Parameters(Guid id, string route)
+        => new() {
         [NavigationParameters.GameSessionId] = id,
         [PointsStepParameter] = route == PointsRoute
     };
@@ -58,7 +60,8 @@ public sealed class ManualGameSessionNavigationHandler(ManualRunningGameSessionQ
     }
 
     // Both cancel and save pop the single correction page; the retained result reloads on appearing.
-    public Task ReturnFromCorrectionAsync() => Shell.Current.GoToAsync("..", false);
+    public Task ReturnFromCorrectionAsync()
+        => Shell.Current.GoToAsync("..", false);
 
     // Internal flow transitions retain the caller captured at entry, including a history caller.
     public async Task ContinueAsync(Guid id) {

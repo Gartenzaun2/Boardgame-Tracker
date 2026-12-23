@@ -98,7 +98,8 @@ public static class ArkNovaRankingRules
         return colors;
     }
 
-    private static bool Saturated(RankedField field) => field.FullColor >= 0.18 && field.CoreColor >= 0.16;
+    private static bool Saturated(RankedField field)
+        => field.FullColor >= 0.18 && field.CoreColor >= 0.16;
 }
 
 public sealed record RankingObservation(string Color, string Track, int Value, double FullColor, double CoreColor,

@@ -9,6 +9,7 @@ using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova;
 using BoardgameTracker.Core.Games.ArkNova.GameSessions.Setup;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using BoardgameTracker.Core.Players;
 
@@ -37,14 +38,14 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     public ObservableCollection<ArkNovaManualZooPlanOptionViewModel> ZooPlanOptions { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanInteract))]
-    public partial bool IsZooPlanPickerVisible { get; private set; }
+    [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanStart))]
+    public partial ArkNovaPreparationSubdialog ActiveSubdialog { get; private set; }
 
-    public bool CanInteract => !IsBusy && !IsZooPlanPickerVisible;
-
+    public bool CanInteract => !IsBusy && ActiveSubdialog == ArkNovaPreparationSubdialog.None;
 
     public ObservableCollection<ArkNovaPreparationPlayerViewModel> Players { get; } = [];
 
+    /// <summary>Marks a fully loaded group so reappearing preserves the draft and incomplete loads can retry.</summary>
     [ObservableProperty]
     public partial Guid GroupId { get; private set; }
 
@@ -55,8 +56,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     public partial string LastGameSessionText { get; private set; } = AppResources.NoPreviousGameSession;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanStart))]
-    [NotifyPropertyChangedFor(nameof(CanInteract))]
+    [NotifyPropertyChangedFor(nameof(CanStart), nameof(CanInteract))]
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
@@ -69,7 +69,8 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     public bool CanStart =>
-        !IsBusy
+        CanInteract
+        && GroupId != Guid.Empty
         && Players.Count >= ArkNovaGameSessionSetup.MinimumPlayerCount
         && Players.Count <= ArkNovaGame.MaxPlayers
         && Players.All(player => player.SelectedZooPlanNumber is int number && ArkNovaZooPlan.IsValidNumber(number)
@@ -83,6 +84,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
         try {
             IsBusy = true;
             ErrorMessage = null;
+            GroupId = Guid.Empty;
 
             ArkNovaPreparationData? data = await _preparationQuery.GetPreparationAsync(
                 groupId,
@@ -93,7 +95,6 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
                 return;
             }
 
-            GroupId = data.GroupId;
             GroupName = data.GroupName;
             LastGameSessionText = FormatLastGameSession(data.LastGameSession);
             Players.Clear();
@@ -123,6 +124,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
             }
 
             RefreshPositionsAndMoveAvailability();
+            GroupId = data.GroupId;
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load Ark Nova preparation for group {GroupId}.", groupId);
             ErrorMessage = UserErrorMessage.Create(
@@ -134,6 +136,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
         }
     }
 
+    [RelayCommand]
     public void DrawZooPlans() {
         if (IsBusy || Players.Count == 0)
             return;
@@ -155,14 +158,15 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
 
     public void SelectZooPlan(ArkNovaPreparationPlayerViewModel player, int optionNumber) {
         ArgumentNullException.ThrowIfNull(player);
-        if (IsBusy || !PlansDrawn || !Players.Contains(player))
+        if (!CanInteract || !PlansDrawn || !Players.Contains(player))
             return;
         player.SelectZooPlan(optionNumber);
         OnPropertyChanged(nameof(CanStart));
     }
 
+    [RelayCommand]
     public void OpenZooPlanPicker(ArkNovaPreparationPlayerViewModel player) {
-        if (IsBusy || PlansDrawn || !Players.Contains(player))
+        if (!CanInteract || PlansDrawn || !Players.Contains(player))
             return;
         _zooPlanTargetPlayer = player;
         ZooPlanOptions.Clear();
@@ -172,11 +176,12 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
                 player.SelectedZooPlanNumber == plan.Number,
                 Players.Any(other => other.PlayerId != player.PlayerId && other.SelectedZooPlanNumber == plan.Number)));
         }
-        IsZooPlanPickerVisible = true;
+        ActiveSubdialog = ArkNovaPreparationSubdialog.SelectZooPlan;
     }
 
+    [RelayCommand]
     public void SelectManualZooPlan(ArkNovaManualZooPlanOptionViewModel option) {
-        if (IsBusy || PlansDrawn || !IsZooPlanPickerVisible || _zooPlanTargetPlayer is null
+        if (IsBusy || PlansDrawn || ActiveSubdialog != ArkNovaPreparationSubdialog.SelectZooPlan || _zooPlanTargetPlayer is null
             || !ZooPlanOptions.Contains(option))
             return;
         _zooPlanTargetPlayer.SetManualZooPlan(option.Number, option.Title);
@@ -184,14 +189,15 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
         OnPropertyChanged(nameof(CanStart));
     }
 
+    [RelayCommand]
     public void CloseZooPlanPicker() {
-        IsZooPlanPickerVisible = false;
+        ActiveSubdialog = ArkNovaPreparationSubdialog.None;
         _zooPlanTargetPlayer = null;
         ZooPlanOptions.Clear();
     }
 
     public void RotateToRandomStartingPlayer() {
-        if (Players.Count < 2)
+        if (!CanInteract || Players.Count < 2)
             return;
 
         int startIndex = Random.Shared.Next(Players.Count);
@@ -202,6 +208,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
         ReplacePlayers(rotated);
     }
 
+    [RelayCommand]
     public void RotateOrder() {
         if (Players.Count < 2)
             return;
@@ -213,8 +220,12 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
         ReplacePlayers(rotated);
     }
 
+    [RelayCommand]
     public void ToggleColorPicker(ArkNovaPreparationPlayerViewModel player) {
         ArgumentNullException.ThrowIfNull(player);
+
+        if (!CanInteract || !Players.Contains(player))
+            return;
 
         foreach (ArkNovaPreparationPlayerViewModel candidate in Players) {
             candidate.IsColorPickerOpen =
@@ -224,13 +235,16 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
 
     public void SetColor(ArkNovaPreparationPlayerViewModel player, PlayerColor color) {
         ArgumentNullException.ThrowIfNull(player);
+        if (!CanInteract || !Players.Contains(player))
+            return;
+
         player.Color = color;
         player.IsColorPickerOpen = false;
         OnPropertyChanged(nameof(CanStart));
     }
 
     public async Task<Guid?> StartAsync(CancellationToken cancellationToken = default) {
-        if (!CanStart || IsBusy)
+        if (!CanStart)
             return null;
 
         try {
@@ -312,10 +326,42 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
         RefreshPositionsAndMoveAvailability();
     }
 
+    [RelayCommand]
+    private void MovePlayerUp(ArkNovaPreparationPlayerViewModel player)
+        => MovePlayer(player, -1);
+
+    [RelayCommand]
+    private void MovePlayerDown(ArkNovaPreparationPlayerViewModel player)
+        => MovePlayer(player, 1);
+
+    [RelayCommand]
+    private void SelectZooPlanOption1(ArkNovaPreparationPlayerViewModel player)
+        => SelectZooPlan(player, 1);
+
+    [RelayCommand]
+    private void SelectZooPlanOption2(ArkNovaPreparationPlayerViewModel player)
+        => SelectZooPlan(player, 2);
+
+    [RelayCommand]
+    private void SetBlueColor(ArkNovaPreparationPlayerViewModel player)
+        => SetColor(player, PlayerColor.Blue);
+
+    [RelayCommand]
+    private void SetYellowColor(ArkNovaPreparationPlayerViewModel player)
+        => SetColor(player, PlayerColor.Yellow);
+
+    [RelayCommand]
+    private void SetRedColor(ArkNovaPreparationPlayerViewModel player)
+        => SetColor(player, PlayerColor.Red);
+
+    [RelayCommand]
+    private void SetBlackColor(ArkNovaPreparationPlayerViewModel player)
+        => SetColor(player, PlayerColor.Black);
+
     public void MovePlayer(ArkNovaPreparationPlayerViewModel player, int offset) {
         int sourceIndex = Players.IndexOf(player);
         int targetIndex = sourceIndex + offset;
-        if (IsBusy || sourceIndex < 0 || offset is not (-1 or 1) || targetIndex < 0 || targetIndex >= Players.Count)
+        if (!CanInteract || sourceIndex < 0 || offset is not (-1 or 1) || targetIndex < 0 || targetIndex >= Players.Count)
             return;
 
         ReplacePlayers(StartingPlayerRotation.MovePlayer([.. Players], sourceIndex, targetIndex));
@@ -334,6 +380,11 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
 /// Presentation model for one player tile during Ark Nova preparation. It contains
 /// temporary choices that are persisted only after the GameSession starts.
 /// </summary>
+public enum ArkNovaPreparationSubdialog {
+    None,
+    SelectZooPlan
+}
+
 public partial class ArkNovaPreparationPlayerViewModel(Guid playerId, string name, int position, PlayerColor color) : ObservableObject {
     public Guid PlayerId { get; } = playerId;
     public string Name { get; } = name;
@@ -348,45 +399,22 @@ public partial class ArkNovaPreparationPlayerViewModel(Guid playerId, string nam
     public partial bool CanMoveDown { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ColorName))]
-    [NotifyPropertyChangedFor(nameof(ColorBrush))]
-    [NotifyPropertyChangedFor(nameof(PlayerTextColor))]
-    [NotifyPropertyChangedFor(nameof(CanChooseBlue))]
-    [NotifyPropertyChangedFor(nameof(CanChooseYellow))]
-    [NotifyPropertyChangedFor(nameof(CanChooseRed))]
-    [NotifyPropertyChangedFor(nameof(CanChooseBlack))]
+    [NotifyPropertyChangedFor(nameof(ColorName), nameof(ColorBrush), nameof(PlayerTextColor), nameof(CanChooseBlue), nameof(CanChooseYellow), nameof(CanChooseRed), nameof(CanChooseBlack))]
     public partial PlayerColor Color { get; set; } = color;
 
     [ObservableProperty]
     public partial bool IsColorPickerOpen { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasZooPlans))]
-    [NotifyPropertyChangedFor(nameof(CanChooseManualZooPlan))]
-    [NotifyPropertyChangedFor(nameof(HasManualZooPlan))]
-    [NotifyPropertyChangedFor(nameof(ZooPlanOption1IconSource))]
-    [NotifyPropertyChangedFor(nameof(ZooPlanOption1Description))]
+    [NotifyPropertyChangedFor(nameof(HasZooPlans), nameof(CanChooseManualZooPlan), nameof(HasManualZooPlan), nameof(ZooPlanOption1IconSource), nameof(ZooPlanOption1Description))]
     public partial ArkNovaZooPlanOption? ZooPlanOption1 { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasZooPlans))]
-    [NotifyPropertyChangedFor(nameof(CanChooseManualZooPlan))]
-    [NotifyPropertyChangedFor(nameof(HasManualZooPlan))]
-    [NotifyPropertyChangedFor(nameof(ZooPlanOption2IconSource))]
-    [NotifyPropertyChangedFor(nameof(ZooPlanOption2Description))]
+    [NotifyPropertyChangedFor(nameof(HasZooPlans), nameof(CanChooseManualZooPlan), nameof(HasManualZooPlan), nameof(ZooPlanOption2IconSource), nameof(ZooPlanOption2Description))]
     public partial ArkNovaZooPlanOption? ZooPlanOption2 { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ZooPlanOption1Description))]
-    [NotifyPropertyChangedFor(nameof(ZooPlanOption2Description))]
-    [NotifyPropertyChangedFor(nameof(IsZooPlanOption1Selected))]
-    [NotifyPropertyChangedFor(nameof(IsZooPlanOption2Selected))]
-    [NotifyPropertyChangedFor(nameof(Option1StrokeThickness))]
-    [NotifyPropertyChangedFor(nameof(Option2StrokeThickness))]
-    [NotifyPropertyChangedFor(nameof(CanChooseManualZooPlan))]
-    [NotifyPropertyChangedFor(nameof(HasManualZooPlan))]
-    [NotifyPropertyChangedFor(nameof(ManualZooPlanIconSource))]
-    [NotifyPropertyChangedFor(nameof(ManualZooPlanLabel))]
+    [NotifyPropertyChangedFor(nameof(ZooPlanOption1Description), nameof(ZooPlanOption2Description), nameof(IsZooPlanOption1Selected), nameof(IsZooPlanOption2Selected), nameof(Option1StrokeThickness), nameof(Option2StrokeThickness), nameof(CanChooseManualZooPlan), nameof(HasManualZooPlan), nameof(ManualZooPlanIconSource), nameof(ManualZooPlanLabel))]
     public partial int? SelectedZooPlanNumber { get; private set; }
 
     public Microsoft.Maui.Graphics.Color PlayerTextColor => PlayerColorPresentation.GetText(Color);

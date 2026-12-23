@@ -9,16 +9,12 @@ public partial class ManualParticipantViewModel(Guid playerId, string name) : Ob
     public Guid PlayerId { get; } = playerId;
     public string Name { get; } = name;
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PositionText))]
-    [NotifyPropertyChangedFor(nameof(HasOrder))]
+    [NotifyPropertyChangedFor(nameof(PositionText), nameof(HasOrder))]
     public partial int? Position { get; set; }
     public string PositionText => Position?.ToString() ?? string.Empty;
     public bool HasOrder => Position.HasValue;
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasColor))]
-    [NotifyPropertyChangedFor(nameof(ColorBrush))]
-    [NotifyPropertyChangedFor(nameof(PlayerTextColor))]
-    [NotifyPropertyChangedFor(nameof(ColorName))]
+    [NotifyPropertyChangedFor(nameof(HasColor), nameof(ColorBrush), nameof(PlayerTextColor), nameof(ColorName))]
     public partial PlayerColor? Color { get; set; }
     public bool HasColor => Color.HasValue;
     public MauiColor ColorBrush => Color is PlayerColor color ? PlayerColorPresentation.GetBackground(color) : MauiColor.FromArgb("#00000000");

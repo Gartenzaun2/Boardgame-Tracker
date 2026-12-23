@@ -19,6 +19,8 @@ public partial class ManualPreparationPage : ContentPage, IQueryAttributable {
         BindingContext = viewModel;
     }
 
+    public ManualPreparationViewModel ViewModel => _viewModel;
+
     public void ApplyQueryAttributes(IDictionary<string, object> query) {
         if (query.TryGetValue(NavigationParameters.GameKey, out object? key) && key is string gameKey)
             _gameKey = gameKey;
@@ -33,37 +35,8 @@ public partial class ManualPreparationPage : ContentPage, IQueryAttributable {
             await _viewModel.LoadAsync(_gameKey, _groupId);
     }
 
-    private void OnUpClicked(object? sender, EventArgs e) {
-        if (sender is BindableObject { BindingContext: ManualParticipantViewModel player })
-            _viewModel.Move(player, -1);
-    }
-
-    private void OnDownClicked(object? sender, EventArgs e) {
-        if (sender is BindableObject { BindingContext: ManualParticipantViewModel player })
-            _viewModel.Move(player, 1);
-    }
-
-    private void OnRotateClicked(object? sender, EventArgs e)
-        => _viewModel.Rotate();
-
-    private void OnRandomClicked(object? sender, EventArgs e)
-        => _viewModel.RotateRandom();
-
-    private void OnPaletteClicked(object? sender, EventArgs e) {
-        if (sender is BindableObject { BindingContext: ManualParticipantViewModel player })
-            _viewModel.OpenColorPicker(player);
-    }
-
-    private void OnColorTapped(object? sender, TappedEventArgs e) {
-        if (e.Parameter is ManualColorOption option)
-            _viewModel.SelectColor(option.Color);
-    }
-
-    private void OnClosePaletteClicked(object? sender, EventArgs e)
-        => _viewModel.CloseColorPicker();
-
     private async void OnBackClicked(object? sender, EventArgs e) {
-        if (_viewModel.IsChoosingColor)
+        if (_viewModel.ActiveSubdialog == ManualPreparationSubdialog.SelectColor)
             _viewModel.CloseColorPicker();
         else if (_viewModel.CanInteract && !_isNavigating)
             await Shell.Current.GoToAsync("..", false);
@@ -71,7 +44,7 @@ public partial class ManualPreparationPage : ContentPage, IQueryAttributable {
 
     /// <summary>Closes color selection on system back and protects loading or navigation before allowing departure.</summary>
     protected override bool OnBackButtonPressed() {
-        if (_viewModel.IsChoosingColor) {
+        if (_viewModel.ActiveSubdialog == ManualPreparationSubdialog.SelectColor) {
             _viewModel.CloseColorPicker();
             return true;
         }

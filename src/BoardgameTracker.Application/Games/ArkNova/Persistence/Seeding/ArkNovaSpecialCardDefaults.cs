@@ -10,7 +10,8 @@ public static class ArkNovaSpecialCardDefaults
     public static readonly Guid GoldenEagle = new("a11c0001-0000-4000-8000-000000000004");
     public static readonly Guid SunBear = new("a11c0001-0000-4000-8000-000000000005");
 
-    public static IReadOnlyList<ArkNovaSpecialCard> Create() =>
+    public static IReadOnlyList<ArkNovaSpecialCard> Create()
+        =>
     [
         new(AfricanElephant, ArkNovaCardSymbol.Africa, ArkNovaCardSymbol.Africa, ArkNovaCardSymbol.Herbivore),
         new(AsianElephant, ArkNovaCardSymbol.Asia, ArkNovaCardSymbol.Asia, ArkNovaCardSymbol.Herbivore),

@@ -19,9 +19,11 @@ public sealed class ArkNovaTransferSchema : IGameTransferSchema
 {
     public string GameKey => ArkNovaGame.Key;
     public int SchemaVersion => 3;
-    public bool SupportsVersion(int version) => version is 2 or 3;
+    public bool SupportsVersion(int version)
+        => version is 2 or 3;
 
-    public JsonElement NormalizeGameSessionData(int version, JsonElement data) =>
+    public JsonElement NormalizeGameSessionData(int version, JsonElement data)
+        =>
         JsonSerializer.SerializeToElement(ReadGameSession(version, data), BgtFormat.JsonOptions);
 
     public static ArkNovaTransferGameSession ReadGameSession(int version, JsonElement data)
@@ -56,7 +58,8 @@ public sealed class ArkNovaTransferSchema : IGameTransferSchema
     private sealed record LegacyPlayer(Guid PlayerId, PlayerColor Color,
         int ZooPlanOption1Number, int ZooPlanOption2Number, int SelectedZooPlanNumber,
         int Attractiveness, int Conservation, int? Reputation, Guid[] SpecialCardIds);
-    public static T Read<T>(JsonElement data) => data.Deserialize<T>(BgtFormat.JsonOptions) ?? throw new InvalidDataException("InvalidGameData");
+    public static T Read<T>(JsonElement data)
+        => data.Deserialize<T>(BgtFormat.JsonOptions) ?? throw new InvalidDataException("InvalidGameData");
     public void Validate(BgtGame game, IReadOnlyList<BgtGameSession> gameSessions)
     {
         ArkNovaTransferReferences references = Read<ArkNovaTransferReferences>(game.Data);

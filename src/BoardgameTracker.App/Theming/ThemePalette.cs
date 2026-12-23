@@ -5,7 +5,8 @@ namespace BoardgameTracker.App.Theming;
 // Pure palette data; no MAUI types so contrast and completeness can be tested.
 public static class ThemePalette
 {
-    public static IReadOnlyDictionary<string, string> Get(AppTheme theme) => theme switch
+    public static IReadOnlyDictionary<string, string> Get(AppTheme theme)
+        => theme switch
     {
         AppTheme.RoyalBlue => RoyalBlue,
         AppTheme.Dark => Dark,

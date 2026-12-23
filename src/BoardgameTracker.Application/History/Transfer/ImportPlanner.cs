@@ -88,7 +88,8 @@ public static class ImportPlanner
             file.GameSessions.Length - gameSessions.Length, conflicts.ToArray());
     }
 
-    private static LocalGroup? Candidate(BgtGroup group, TransferSnapshot local) =>
+    private static LocalGroup? Candidate(BgtGroup group, TransferSnapshot local)
+        =>
         local.Groups.SingleOrDefault(candidate => candidate.Id == group.Id)
         ?? local.Groups.SingleOrDefault(candidate => EntityName.Equals(candidate.Name, group.Name) && candidate.PlayerIds.Length == group.GroupPlayers.Length);
 

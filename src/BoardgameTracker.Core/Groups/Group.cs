@@ -40,7 +40,8 @@ public sealed class Group
         Name = EntityName.Normalize(name);
     }
 
-    public void SetArchived(bool isArchived) => IsArchived = isArchived;
+    public void SetArchived(bool isArchived)
+        => IsArchived = isArchived;
 
     public void SetDefaultOrder(IReadOnlyList<Guid> orderedPlayerIds)
     {

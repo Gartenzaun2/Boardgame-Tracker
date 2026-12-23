@@ -10,10 +10,7 @@ public partial class GroupPlayerItemViewModel(Guid? playerId, string name, bool 
     public string Name { get; } = name;
     public bool IsGuest { get; } = isGuest;
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ColorName))]
-    [NotifyPropertyChangedFor(nameof(HasColor))]
-    [NotifyPropertyChangedFor(nameof(CardBackground))]
-    [NotifyPropertyChangedFor(nameof(CardTextColor))]
+    [NotifyPropertyChangedFor(nameof(ColorName), nameof(HasColor), nameof(CardBackground), nameof(CardTextColor))]
     public partial PlayerColor? DefaultColor { get; set; } = defaultColor;
 
     public bool HasColor => DefaultColor.HasValue;

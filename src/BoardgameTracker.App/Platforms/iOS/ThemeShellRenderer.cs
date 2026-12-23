@@ -72,7 +72,8 @@ public sealed class ThemeShellRenderer : ShellRenderer {
             bar.Translucent = false;
             bar.ItemPositioning = UITabBarItemPositioning.Fill;
             var resources = Microsoft.Maui.Controls.Application.Current!.Resources;
-            UIColor Token(string key) => ((Color)resources[key]).ToPlatform();
+            UIColor Token(string key)
+                => ((Color)resources[key]).ToPlatform();
             UIColor navigationBackground = Token("NavigationBackground");
             // The floating tab bar exposes the controller background around it and below it.
             controller.View!.BackgroundColor = navigationBackground;

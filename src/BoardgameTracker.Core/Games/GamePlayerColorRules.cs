@@ -7,7 +7,8 @@ public sealed class GamePlayerColorRules(string gameKey, IReadOnlyList<PlayerCol
 {
     public string GameKey { get; } = gameKey;
     public IReadOnlyList<PlayerColor> AllowedColors { get; } = Array.AsReadOnly(allowedColors.ToArray());
-    public bool Allows(PlayerColor color) => AllowedColors.Contains(color);
+    public bool Allows(PlayerColor color)
+        => AllowedColors.Contains(color);
 
     public void Validate(IEnumerable<PlayerColor?> selection)
     {

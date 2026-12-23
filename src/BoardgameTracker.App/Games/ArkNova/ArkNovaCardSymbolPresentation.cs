@@ -5,7 +5,8 @@ namespace BoardgameTracker.App.Games.ArkNova;
 
 internal static class ArkNovaCardSymbolPresentation
 {
-    public static string Image(ArkNovaCardSymbol symbol) => symbol switch
+    public static string Image(ArkNovaCardSymbol symbol)
+        => symbol switch
     {
         ArkNovaCardSymbol.Africa => "ark_symbol_africa.png",
         ArkNovaCardSymbol.America => "ark_symbol_america.png",
@@ -23,7 +24,8 @@ internal static class ArkNovaCardSymbolPresentation
         ArkNovaCardSymbol.Science => "ark_symbol_science.png",
         _ => throw new ArgumentOutOfRangeException(nameof(symbol))
     };
-    public static string Name(ArkNovaCardSymbol symbol) => symbol switch
+    public static string Name(ArkNovaCardSymbol symbol)
+        => symbol switch
     {
         ArkNovaCardSymbol.Africa => AppResources.CardSymbolAfrica,
         ArkNovaCardSymbol.America => AppResources.CardSymbolAmerica,

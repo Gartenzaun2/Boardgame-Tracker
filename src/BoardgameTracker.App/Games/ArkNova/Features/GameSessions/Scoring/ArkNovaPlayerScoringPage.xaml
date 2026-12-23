@@ -19,7 +19,7 @@
             </Style.Triggers>
         </Style>
     </ContentPage.Resources>
-    <Grid x:Name="ScoringInput" RowDefinitions="Auto,*" RowSpacing="18" IsEnabled="{Binding IsIdle}">
+    <Grid x:Name="ScoringInput" RowDefinitions="Auto,*" RowSpacing="18" IsEnabled="{Binding IsBusy, Converter={StaticResource NegateBool}}">
         <!-- Page header: player name and scoring help. -->
         <VerticalStackLayout Spacing="8">
             <header:AppPageHeader x:Name="PageHeader"

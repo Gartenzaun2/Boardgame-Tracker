@@ -108,9 +108,7 @@ public partial class ManualScoringViewModel : ObservableObject {
     public partial bool IsPointsPage { get; private set; }
     public bool IsDecisionPage => !IsPointsPage;
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanInteract))]
-    [NotifyPropertyChangedFor(nameof(CanEdit))]
-    [NotifyPropertyChangedFor(nameof(CanSubmit))]
+    [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanEdit), nameof(CanSubmit))]
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
@@ -118,8 +116,7 @@ public partial class ManualScoringViewModel : ObservableObject {
     public partial bool IsSaving { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanInteract))]
-    [NotifyPropertyChangedFor(nameof(CanEdit))]
+    [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanEdit))]
     public partial bool IsConfirming { get; set; }
 
     [ObservableProperty]

@@ -55,5 +55,6 @@ public sealed class ManualGameSessionPlayer {
     public Guid GameSessionId { get; private set; }
     public Guid PlayerId { get; private set; }
     public int? Points { get; private set; }
-    public void SetPoints(int? points) => Points = points;
+    public void SetPoints(int? points)
+        => Points = points;
 }

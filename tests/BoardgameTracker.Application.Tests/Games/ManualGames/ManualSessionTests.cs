@@ -269,7 +269,7 @@ public sealed class ManualSessionTests {
         draft.Rotate();
         draft.Move(draft.Players[0], 1);
         draft.OpenColorPicker(draft.Players[0]);
-        Assert.False(draft.IsChoosingColor);
+        Assert.Equal(ManualPreparationSubdialog.None, draft.ActiveSubdialog);
         Assert.Equal("Anna", draft.Players[0].Name);
         Guid? first = await draft.StartAsync(Token);
         Assert.NotNull(first);

@@ -265,6 +265,7 @@ public sealed partial class EventBoundaryTests {
             using System.Linq;
             using System.Threading.Tasks;
             using BoardgameTracker.App.Navigation;
+            using BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring;
             using BoardgameTracker.App.Resources.Localization;
             using BoardgameTracker.Core.Games.ArkNova;
             using BoardgameTracker.Core.Games.ManualGames;
@@ -282,6 +283,7 @@ public sealed partial class EventBoundaryTests {
             """ + (file == "EditPlayerPage.xaml.cs" ? "private new BoardgameTracker.App.Features.Players.EditPlayer.EditPlayerViewModel _viewModel => PlayerEditor!;\n" : string.Empty)
             + (file == "EditGroupPage.xaml.cs" ? "private new BoardgameTracker.App.Features.Groups.EditGroup.EditGroupViewModel _viewModel => GroupEditor!;\n" : string.Empty)
             + (file == "ManualGameEditorPage.xaml.cs" ? "private BoardgameTracker.App.Games.ManualGames.Features.Settings.ManualGameEditorViewModel _viewModel => ManualEditor!;\n" : string.Empty)
+            + (file == "ArkNovaScoringPage.xaml.cs" ? "private Task NavigateAfterCompletionAsync(bool hasTies) => Task.CompletedTask;\n" : string.Empty)
             + string.Join("\n", fields.Concat(methods)) + """
             }
             public sealed class ArkNovaRunningPage;
@@ -382,9 +384,9 @@ public sealed class BoundaryViewModel {
     public bool IsHistorical { get; set; }
     public bool IsScoringContentEnabled => !IsBusy;
     public bool IsIdle => !IsBusy;
-    public bool IsSpecialCardPickerVisible => false;
-    public bool IsPhotoSourceVisible => false;
-    public bool IsPhotoReviewVisible => false;
+    public bool IsSaveCompleted => false;
+    public BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring.ArkNovaScoringSubdialog ActiveSubdialog => default;
+    public Task CompleteAsync(Func<bool, Task> navigateAsync) => navigateAsync(false);
     public void CloseSpecialCardPicker() { }
     public void ClosePhotoSource() { }
     public Task CancelPhotoReviewAsync() => Task.CompletedTask;

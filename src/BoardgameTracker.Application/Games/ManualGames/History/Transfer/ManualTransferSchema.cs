@@ -21,9 +21,11 @@ public sealed record ManualTransferPlayer(Guid PlayerId, int? Points, PlayerColo
 public sealed class ManualTransferSchema : IGameTransferSchema {
     public const string ModuleKey = "manual";
     public string GameKey => ModuleKey;
-    public bool CanHandle(string key) => ManualGame.MatchesKey(key);
+    public bool CanHandle(string key)
+        => ManualGame.MatchesKey(key);
     public int SchemaVersion => 1;
-    public static T Read<T>(JsonElement data) => data.Deserialize<T>(BgtFormat.JsonOptions) ?? throw new InvalidDataException("InvalidManualData");
+    public static T Read<T>(JsonElement data)
+        => data.Deserialize<T>(BgtFormat.JsonOptions) ?? throw new InvalidDataException("InvalidManualData");
     public static string Wire<T>(T value) where T : struct, Enum => JsonNamingPolicy.CamelCase.ConvertName(value.ToString());
     public static T Parse<T>(string value) where T : struct, Enum {
         foreach (T mode in Enum.GetValues<T>())

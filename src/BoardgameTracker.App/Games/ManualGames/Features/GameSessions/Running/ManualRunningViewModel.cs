@@ -38,13 +38,11 @@ public partial class ManualRunningViewModel : ObservableObject {
     public GameSessionTiming? Timing => _data?.Timing;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanInteract))]
-    [NotifyPropertyChangedFor(nameof(CanEnd))]
+    [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanEnd))]
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanInteract))]
-    [NotifyPropertyChangedFor(nameof(CanEnd))]
+    [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanEnd))]
     public partial bool IsConfirming { get; set; }
     public bool CanInteract => !IsBusy && !IsConfirming;
     public bool CanEnd => CanInteract && _data is not null;

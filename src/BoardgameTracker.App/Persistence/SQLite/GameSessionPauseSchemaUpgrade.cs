@@ -183,13 +183,16 @@ public sealed class GameSessionPauseSchemaUpgrade(ILogger<GameSessionPauseSchema
         return objects;
     }
 
-    private static SqliteCommand Command(SqliteConnection connection, SqliteTransaction? transaction, string sql) => new(sql, connection, transaction);
+    private static SqliteCommand Command(SqliteConnection connection, SqliteTransaction? transaction, string sql)
+        => new(sql, connection, transaction);
 
     private static async Task ExecuteAsync(SqliteConnection connection, SqliteTransaction transaction, string sql, CancellationToken token) {
         using SqliteCommand command = Command(connection, transaction, sql);
         await command.ExecuteNonQueryAsync(token);
     }
 
-    private static string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"") + "\"";
-    private static InvalidOperationException Refused(string reason) => new("GameSession pause schema upgrade refused: " + reason);
+    private static string Quote(string identifier)
+        => "\"" + identifier.Replace("\"", "\"\"") + "\"";
+    private static InvalidOperationException Refused(string reason)
+        => new("GameSession pause schema upgrade refused: " + reason);
 }

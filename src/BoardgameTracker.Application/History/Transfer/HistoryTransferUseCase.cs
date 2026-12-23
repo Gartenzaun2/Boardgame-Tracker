@@ -23,10 +23,12 @@ public sealed class HistoryTransferUseCase(HistoryTransferPersistence persistenc
         BgtFile file = await format.ReadAsync(stream, cancellationToken);
         return persistence.Analyze(file, await persistence.ReadSnapshotAsync(cancellationToken));
     }
-    public ImportPlan Resolve(ImportPlan plan, IReadOnlyList<GroupResolution>? resolutions = null, IReadOnlyList<GameResolution>? games = null) =>
+    public ImportPlan Resolve(ImportPlan plan, IReadOnlyList<GroupResolution>? resolutions = null, IReadOnlyList<GameResolution>? games = null)
+        =>
         persistence.Analyze(plan.Source, plan.Snapshot, resolutions ?? plan.Resolutions, games ?? plan.GameResolutions);
 
-    public Task<TransferPreview> PreviewAsync(ImportPlan plan, CancellationToken cancellationToken = default) => persistence.PreviewAsync(plan, cancellationToken);
+    public Task<TransferPreview> PreviewAsync(ImportPlan plan, CancellationToken cancellationToken = default)
+        => persistence.PreviewAsync(plan, cancellationToken);
     public Task CommitAsync(ImportPlan plan, CancellationToken cancellationToken = default)
     {
         format.Validate(plan.Source);
