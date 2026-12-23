@@ -11,8 +11,9 @@ public class AppDelegate : MauiUIApplicationDelegate
     protected override MauiApp CreateMauiApp()
     {
         MauiApp app = MauiProgram.CreateMauiApp();
-#if LIVE_ACTIVITY_SPIKE
-        LiveActivitySpikeHost.Register(app.Services);
+#if LIVE_ACTIVITY
+        if (OperatingSystem.IsIOSVersionAtLeast(27))
+            IosLiveGameAdapter.Register(app.Services);
 #endif
         return app;
     }

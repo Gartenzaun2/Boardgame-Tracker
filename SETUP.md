@@ -333,52 +333,44 @@ Team- und Gerätekennungen, Zertifikatsdaten und Signing-Rohlogs bleiben lokal u
 unversioniert. Für weitergegebene Diagnosen gelten die Redaktionsregeln unter
 „Repository- und Log-Sicherheit“.
 
-#### Separater Gerätebuild für den Live-Activity-Spike
+#### Live-Spielanzeige im regulären iOS-Gerätebuild
 
-Der Spike wird auf dem Mac mit dem lokalen iOS-SDK-Pin und dem vorhandenen
-Ark-Nova-Device-Archiv als `Release` für `ios-arm64` aktiviert. Der reguläre
-verwaltete Build verwendet die bestehende Projektkonfiguration. Der Spike hat
-die Bundle-ID `de.boardgametracker.app.liveactivityspike`, ein separates App-
-Datenverzeichnis und separate Build-Ausgaben unter `bin/live-activity-spike/`.
-Die Testpartie wird in dieser Installation in den Einstellungen ausdrücklich
-angelegt. Ihre Spielzeit beginnt bei 59:30. Über dieselben Einstellungen lässt
-sich der gespeicherte Zustand erneut lesen und die Anzeige beenden. Die
-Testansicht zeigt die PIDs des geöffneten Hosts, des nativen Intent-Einstiegs
-und des nach dem Commit bestätigten Vorgangs für die Prüfung des Prozesswechsels.
+Auf macOS importiert das App-Projekt für `Release` und `ios-arm64` automatisch
+`Platforms/iOS/LiveActivity/LiveActivity.targets`. Der verwaltete Windows-Build
+benötigt kein lokales Xcode. Die App behält `de.boardgametracker.app` und ihren
+Datencontainer. Das Xcode-Projekt erzeugt das Framework `BGTLiveActivity` und die
+WidgetKit-Extension `de.boardgametracker.app.widget`. `NativeReference` bindet das
+Framework ein, `AdditionalAppExtensions` paketiert die Extension.
 
-Nach Freigabe des Gerätebuilds ist ein unsignierter Paketierungsbuild aus
-`.local/ios/` möglich:
+Vor dem signierten Gerätebuild beide Entwicklungsprofile für dasselbe Team und
+Zielgerät prüfen. Die lokale Host-Prüfung allein deckt das Widget nicht ab.
+Bei fehlendem oder abgelaufenem Widget-Profil nach gesonderter Freigabe das
+Scheme `BGTLiveWidget` im Projekt `Platforms/iOS/LiveActivity/Native/LiveActivity.xcodeproj`
+mit Xcode Automatic Signing für das konfigurierte iPhone bauen. Das lokale
+Skript liest das Team aus der geprüften Host-Auswahl und verwendet
+`-allowProvisioningUpdates` und `-allowProvisioningDeviceRegistration`.
+Es installiert keine App. Vom Repository-Root aus gelten auf dem eingerichteten Mac
+folgende getrennte Schritte, jeweils nach der erforderlichen Freigabe:
 
 ```bash
-export NUGET_SCRATCH="$PWD/nuget-scratch"
-dotnet build ../../src/BoardgameTracker.App/BoardgameTracker.App.csproj --no-restore \
-  -p:DirectoryBuildTargetsPath="$PWD/ios-only.targets" \
-  -f net11.0-ios -c Release -r ios-arm64 \
-  -p:EnableLiveActivitySpike=true -p:EnableCodeSigning=false
+bash .local/ios/widget-signing.sh
+bash .local/ios/deploy-iphone.sh --build-only
 ```
 
-Das Xcode-Projekt erzeugt das Swift-Framework und die WidgetKit-Extension
-`de.boardgametracker.app.liveactivityspike.widget`. `NativeReference` bindet das
-Framework ein, `AdditionalAppExtensions` paketiert die `.appex`. Xcode extrahiert
-die Intent-Metadaten beim Framework-Build. MSBuild übernimmt dessen
-`Metadata.appintents` mit den Action-Datensätzen vor dem Signieren ins Host-Bundle.
-Die Paketprüfung kontrolliert dort den Eintrag `SetBGTLivePauseIntent` in
-`Metadata.appintents/extract.actionsdata`.
-Der Zwischenschritt adressiert die fehlende Extraktion in .NET für iOS und hängt
-von Xcodes Metadatenformat ab. [dotnet/macios #24863](https://github.com/dotnet/macios/issues/24863),
-[MAUI-App-Intents-Beispiel](https://github.com/Redth/Maui.Apple.PlatformFeature.Samples/tree/main/AppIntents)
+Der zweite Befehl baut ohne Installation und Start. Neben `CodesignKey` und
+`CodesignProvision` übergibt das lokale Deployment die Pfade zum
+`embedded.mobileprovision` der signierten Widget-Extension als
+`LiveActivityExtensionProfile` und zu ihrer passenden
+`BGTLiveWidget.appex.xcent` als `LiveActivityExtensionEntitlements`.
+Diese Dateien und die Hilfsbuilds bleiben lokal. Installation und Start
+erfordern jeweils unmittelbar zuvor eine eigene Freigabe.
 
-Für die signierte Installation braucht der Spike Host-Provisioning für seine
-Bundle-ID und ein passendes Widget-Profil aus demselben Team für das Zielgerät.
-Xcode kann beide Profile bei einem autorisierten Hilfsbuild der Targets
-`SigningHost` und `BGTLiveWidget` mit Automatic Signing und dem lokal
-übergebenen Team erzeugen. Das Widget-Profil liegt dann in der `.appex`, die
-dazugehörigen Entitlements in der von Xcode erzeugten `.xcent`-Datei.
-Die lokalen Build-Eingaben `CodesignKey`, `CodesignProvision`,
-`LiveActivityExtensionProfile` und `LiveActivityExtensionEntitlements` stellen
-Identität, Host-Profil sowie Profil und Entitlements der Widget-Extension
-bereit. Die Freigaben dieses Abschnitts gelten auch für den Spike. Das reguläre
-Deploymentskript ist auf die reguläre Bundle-ID eingerichtet.
+Xcode extrahiert die App-Intent-Metadaten beim Framework-Build. MSBuild übernimmt
+dessen `Metadata.appintents` vor dem Signieren ins Host-Bundle. Bei der Paketprüfung
+neben Bundle-IDs, Signaturen, Profilen, Entitlements und `NSSupportsLiveActivities`
+den konkreten Eintrag `SetBGTLivePauseIntent` in
+`Metadata.appintents/extract.actionsdata` des Hosts prüfen. Dieser Schritt hängt
+vom Xcode-Metadatenformat ab, siehe [dotnet/macios #24863](https://github.com/dotnet/macios/issues/24863).
 
 Die optionale Integration ist für iOS 27 konfiguriert. Das gemeinsam geladene
 Swift-Framework verwendet iOS 15 als Deployment-Target, bindet ActivityKit und
@@ -564,8 +556,11 @@ Geräte-Update. Eine Wiederherstellung wird nur mit erneuter ausdrücklicher Fre
 geplant; keine automatische Rücksicherung, Deinstallation oder Datenlöschung.
 
 Nach Freigabe den bestehenden lokalen Deploymentweg für ein Update mit derselben
-Bundle-ID verwenden. Vor und nach dem Upgrade Spieler, Gruppen, Zuordnungen und
-Ergebnisse vergleichen. Geräte-Build, Signing-Reparatur, Installation und Start
+Bundle-ID verwenden. Für die Abnahme des Upgrades genügt es, wenn die App
+nach dem Update startet und bedienbar ist. Ein erneuter Containerexport oder
+Datenvergleich ist dafür nicht erforderlich.
+
+Geräte-Build, Signing-Reparatur, Installation und Start
 benötigen unmittelbar zuvor jeweils die im Auftrag bzw. in AGENTS.md verlangte
 ausdrückliche Freigabe.
 

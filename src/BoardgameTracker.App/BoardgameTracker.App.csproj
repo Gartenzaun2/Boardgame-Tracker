@@ -17,8 +17,8 @@
     <ApplicationTitle>Boardgame Tracker</ApplicationTitle>
     <ApplicationId>de.boardgametracker.app</ApplicationId>
 
-    <ApplicationDisplayVersion>0.25.5.2</ApplicationDisplayVersion>
-    <ApplicationVersion>161</ApplicationVersion>
+    <ApplicationDisplayVersion>0.26.0.0</ApplicationDisplayVersion>
+    <ApplicationVersion>162</ApplicationVersion>
 
     <NeutralLanguage>de</NeutralLanguage>
 
@@ -26,8 +26,8 @@
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
   </PropertyGroup>
 
-  <Import Project="Platforms/iOS/LiveActivitySpike/LiveActivitySpike.targets"
-          Condition="'$(EnableLiveActivitySpike)' == 'true' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' and $([MSBuild]::IsOSPlatform('OSX'))" />
+  <Import Project="Platforms/iOS/LiveActivity/LiveActivity.targets"
+          Condition="'$(RuntimeIdentifier)' == 'ios-arm64' and '$(Configuration)' == 'Release' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' and $([MSBuild]::IsOSPlatform('OSX'))" />
 
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'android'">
     <Compile Remove="Games/ManualGames/Features/GameSessions/Scoring/ManualScoringPage.Android.cs" />

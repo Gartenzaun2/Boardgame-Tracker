@@ -29,6 +29,7 @@
                             </Grid>
                             <Label Text="{x:Static res:AppResources.GameDisableBlocked}" IsVisible="{Binding IsEnablementLocked}" Style="{StaticResource SettingsHintLabel}" />
 
+                            <controls:LiveGameSwitch x:Name="LiveSwitch" />
                             <!-- Game metadata: name, badge and player limits. -->
                             <Label Text="{x:Static res:AppResources.SettingsGeneral}" Style="{StaticResource SettingsSectionTitle}" />
                             <Label Text="{x:Static res:AppResources.ManualGameName}" Style="{StaticResource SettingsItemLabel}" />

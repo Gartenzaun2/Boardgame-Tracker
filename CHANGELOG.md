@@ -39,6 +39,11 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.26.0.0 – 2026-12-23
+
+- iOS 27 zeigt laufende Partien aller Spiele auf dem Sperrbildschirm und in der Dynamic Island an. Die Anzeige bietet Pause, Fortsetzen und den direkten Einstieg in die Partie und lässt sich global, pro Spiel und pro Partie schalten.
+- Die reguläre iOS-App bindet das Swift-Framework und die Widget-Extension ein. Die separate Test-App entfällt.
+
 ## 0.25.5.2 – 2026-12-23
 
 - Gemeinsame Host-Infrastruktur für Auswahl, Freigaben und Darstellung laufender Partien ergänzt. App und native Aktionsaufrufe prüfen den erwarteten Zeitstand innerhalb der Schreibtransaktion.

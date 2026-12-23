@@ -11,6 +11,17 @@ Diese Datei wird nicht bei normalen Aufgaben vorsorglich gelesen. Neue Einträge
 nur aufnehmen, wenn ein konkreter technischer Punkt bewusst offen bleibt.
 Erledigte Einträge entfernen; relevante Historie gehört in Git/CHANGELOG.
 
+## Live-Spielanzeige – ausstehende Plattformnachweise
+
+- Mit neuen Testpartien in Arche Nova und ManualGames auf dem iPhone die
+  Sperrbildschirmanzeige, Nettozeit, Pause und Fortsetzen in beiden Richtungen,
+  den Intent nach bestätigtem Prozessende, Direkteinstieg bei warmem und kaltem
+  Start, Partiewechsel, Freigaben, Entfernen und Reaktivieren, Theme-Wechsel
+  sowie das Ende bei Scoring und Verwerfen abnehmen.
+- Die drei Dynamic-Island-Varianten auf geeigneter Hardware oder im Simulator
+  prüfen. Das iPhone 12 Pro besitzt keine Dynamic Island.
+- In AP 4 unter Windows den verwalteten iOS-Build ohne lokales Xcode prüfen.
+
 ## .NET 11 / MAUI 11: ausstehende Plattformabnahme
 
 **Status:** Mac-Toolchain und iOS-Builds geprüft; Runtime-/iPhone-Abnahme offen.

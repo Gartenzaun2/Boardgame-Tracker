@@ -930,6 +930,10 @@ Lokale Stammdaten bleiben bei Zuordnungen erhalten.</value>
   <data name="StartingOrderFormat" xml:space="preserve"><value>Start: {0}</value></data>
   <data name="SettingsGeneral" xml:space="preserve"><value>Allgemein</value></data>
   <data name="AppLanguage" xml:space="preserve"><value>Sprache</value></data>
+  <data name="LiveGameTitle" xml:space="preserve"><value>Live-Spielanzeige</value></data>
+  <data name="LiveGameGlobalOff" xml:space="preserve"><value>In den allgemeinen Einstellungen deaktiviert.</value></data>
+  <data name="LiveGameUnavailable" xml:space="preserve"><value>Live-Aktivitäten sind derzeit nicht verfügbar. Prüfe die Systemeinstellungen.</value></data>
+  <data name="LiveGamePending" xml:space="preserve"><value>Die Anzeige konnte noch nicht gestartet werden.</value></data>
   <data name="ShowGame" xml:space="preserve"><value>Spiel anzeigen</value></data>
   <data name="GameSettingsUnavailable" xml:space="preserve"><value>Für dieses Spiel sind keine Einstellungen registriert.</value></data>
   <data name="ExportHiddenGamesHint" xml:space="preserve"><value>Der Export enthält auch ausgeblendete Spiele.</value></data>

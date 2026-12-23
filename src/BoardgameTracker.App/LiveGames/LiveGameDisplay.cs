@@ -20,7 +20,7 @@ public sealed record LiveGameDisplay(LiveGameReference Reference, string GameKey
     string BadgeText, string GroupName, Theme Theme, DateTimeOffset? NetStart, TimeSpan? FrozenDuration,
     string DurationText, LiveGameAction Action, IReadOnlyList<LiveGameItem> Items);
 
-public readonly record struct LiveGameStatus(bool Available, Guid? DisplayId);
+public readonly record struct LiveGameStatus(bool Available, Guid? DisplayId, Guid? SessionId);
 
 /// <summary>
 /// Inspect only production displays. Start replaces any previous display. Update must never

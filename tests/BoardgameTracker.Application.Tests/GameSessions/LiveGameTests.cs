@@ -22,6 +22,51 @@ public sealed class LiveGameTests {
     private LiveGameCoordinator Create(SliceDatabase db) => new(new(_store), _adapter, new(db), new(db),
         new(db, []), _navigation, [], NullLogger<LiveGameCoordinator>.Instance);
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    public async Task FailedDeactivationCannotReviveActions(int level, bool inspection) {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        GameSession session = await db.AddSessionAsync();
+        LiveGameCoordinator host = Create(db);
+        Task Toggle(bool enabled) => level switch {
+            0 => host.SetGlobalAsync(enabled),
+            1 => host.SetGameAsync(ArkNovaGame.Key, enabled),
+            _ => host.SetSessionAsync(session.Id, enabled)
+        };
+        await host.SelectAsync(session.Id);
+        LiveGameReference old = _adapter.Current!.Reference;
+        _adapter.FailInspection = inspection;
+        _adapter.FailEnd = !inspection;
+        await Toggle(false);
+        Assert.Equal(old, _adapter.Current!.Reference);
+        host = Create(db);
+        _adapter.FailInspection = _adapter.FailEnd = false;
+        await Toggle(true);
+        Assert.NotEqual(old.DisplayId, _adapter.Current!.Reference.DisplayId);
+        Assert.False(await host.HandleAsync(old, LiveGameAction.Pause));
+    }
+
+    [Fact]
+    public async Task NativeReferenceRoundTripsEveryTick() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        GameSession session = await db.AddSessionAsync();
+        await Create(db).SelectAsync(session.Id);
+        LiveGameDisplay display = _adapter.Current!;
+        DateTimeOffset instant = new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.FromHours(1)).AddTicks(1234567);
+        LiveGameReference expected = display.Reference with {
+            ModifiedAt = instant, Timing = new(instant.AddHours(-2), null, instant.AddTicks(-1), TimeSpan.FromTicks(123456789))
+        };
+        using var json = System.Text.Json.JsonDocument.Parse(LiveGamePayload.Encode(display with { Reference = expected }));
+        LiveGameReference actual = LiveGamePayload.Decode(json.RootElement.GetProperty("Reference").GetString()!);
+        Assert.Equal(expected, actual);
+        Assert.True(expected.ModifiedAt.EqualsExact(actual.ModifiedAt));
+    }
+
     [Fact]
     public async Task SettingsSurviveRestartAndDoNotFollowNavigation() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
@@ -221,6 +266,8 @@ public sealed class LiveGameTests {
         private TaskCompletionSource? _block;
         public LiveGameDisplay? Current { get; private set; }
         public bool Available { get; set; } = true;
+        public bool FailInspection { get; set; }
+        public bool FailEnd { get; set; }
         public bool FailUpdates { get; set; }
 
         public void BlockNextInspection() => _block = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -229,7 +276,9 @@ public sealed class LiveGameTests {
         public async Task<LiveGameStatus> InspectAsync() {
             if (_block is not null)
                 await _block.Task;
-            return new(Available, Current?.Reference.DisplayId);
+            if (FailInspection)
+                throw new IOException();
+            return new(Available, Current?.Reference.DisplayId, Current?.Reference.SessionId);
         }
 
         public Task StartAsync(LiveGameDisplay display) {
@@ -244,6 +293,8 @@ public sealed class LiveGameTests {
         }
 
         public Task EndAsync() {
+            if (FailEnd)
+                throw new IOException();
             Current = null;
             return Task.CompletedTask;
         }

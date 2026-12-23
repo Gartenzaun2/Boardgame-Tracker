@@ -42,6 +42,7 @@
                         </Grid>
                     </Grid>
 
+                    <header:LiveGameSwitch x:Name="LiveSwitch" Global="True" />
                     <!-- Game management entry. -->
                     <Label Text="{x:Static res:AppResources.GamesSection}" Style="{StaticResource SettingsSectionTitle}" />
                     <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}">

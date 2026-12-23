@@ -3,6 +3,13 @@
   "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLSchemes</key>
+      <array><string>boardgametracker</string></array>
+    </dict>
+  </array>
   <key>NSCameraUsageDescription</key>
   <string>Fotografiere die Arche-Nova-Wertungstafel, um überprüfbare Wertungsvorschläge zu erhalten.</string>
   <key>XSAppIconAssets</key>

@@ -9,9 +9,12 @@
     x:DataType="local:ManualRunningViewModel" Shell.NavBarIsVisible="False">
     <Grid>
         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12" IsEnabled="{Binding CanInteract}">
-            <controls:AppPageHeader x:Name="PageHeader" Title="{x:Static res:AppResources.RunningGame}" Variant="Subpage" GameName="{Binding GameName}"
+            <VerticalStackLayout>
+                <controls:AppPageHeader x:Name="PageHeader" Title="{x:Static res:AppResources.RunningGame}" Variant="Subpage" GameName="{Binding GameName}"
                 BadgeText="{Binding BadgeText}" Subtitle="{Binding GroupName}" BackClicked="OnBackClicked"
                 Timing="{Binding Timing}" TogglePauseCommand="{Binding TogglePauseCommand}" />
+                <controls:LiveGameSwitch x:Name="LiveSwitch" Margin="18,0" />
+            </VerticalStackLayout>
             <!-- Active session: show participants and their starting order. -->
             <ScrollView Grid.Row="1">
                 <VerticalStackLayout Padding="20,0" Spacing="12">

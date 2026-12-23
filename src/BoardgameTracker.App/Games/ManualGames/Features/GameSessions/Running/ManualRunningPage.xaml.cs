@@ -32,6 +32,7 @@ public partial class ManualRunningPage : ContentPage, IQueryAttributable {
         PageHeader.SetTimingPageVisible(true);
         if (!AppDialogPage.IsOpen(this))
             await _viewModel.LoadAsync(_sessionId);
+        LiveSwitch.Configure(_viewModel.GameKey, _sessionId);
     }
 
     private void OnTimingChanged(Guid id) {

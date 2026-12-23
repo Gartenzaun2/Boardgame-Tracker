@@ -34,6 +34,7 @@ public partial class ArkNovaRunningPage : ContentPage, IQueryAttributable {
         if (_gameSessionId != Guid.Empty) {
             await _viewModel.LoadAsync(_gameSessionId);
         }
+        LiveSwitch.Configure(BoardgameTracker.Core.Games.ArkNova.ArkNovaGame.Key, _gameSessionId);
     }
 
     private void OnTimingChanged(Guid id) {

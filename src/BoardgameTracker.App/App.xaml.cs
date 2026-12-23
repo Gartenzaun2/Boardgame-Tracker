@@ -50,14 +50,52 @@ public partial class App : Microsoft.Maui.Controls.Application {
         }
 
         window.Activated += OnActivated;
+        window.Resumed += (_, _) => _ = _services.GetRequiredService<LiveGames.LiveGameCoordinator>().RefreshAsync();
         return window;
+    }
+
+    private Guid? _pendingLiveGame;
+    private AppShell? _readyShell;
+    private bool _openingLiveGame;
+
+    internal void OpenLiveGame(Guid id) {
+        _pendingLiveGame = id;
+        if (_readyShell is not null)
+            _ = OpenPendingAsync(_readyShell);
+    }
+
+    private async Task<bool> OpenPendingAsync(AppShell shell) {
+        if (_openingLiveGame)
+            return false;
+        _openingLiveGame = true;
+        bool opened = false;
+        try {
+            while (_pendingLiveGame is Guid id) {
+                _pendingLiveGame = null;
+                try {
+                    opened |= await _services.GetRequiredService<LiveGames.LiveGameNavigation>().OpenAsync(shell, id);
+                } catch (Exception exception) {
+                    _logger.LogWarning(exception, "Could not open the requested live game.");
+                }
+            }
+        } finally {
+            _openingLiveGame = false;
+        }
+        return opened;
+    }
+
+    private void NavigationReady(AppShell shell) {
+        shell.EnableNavigationMemory();
+        _readyShell = shell;
+        if (_pendingLiveGame.HasValue)
+            _ = OpenPendingAsync(shell);
     }
 
     private async Task InitializeApplicationAsync(Window window) {
         string stage = "database initialization";
         try {
             await _databaseInitializer.InitializeAsync();
-            await _services.GetRequiredService<LiveGames.LiveGameCoordinator>().RestoreAsync();
+            _ = _services.GetRequiredService<LiveGames.LiveGameCoordinator>().RestoreAsync();
             stage = "Shell creation";
             AppShell shell = _services.GetRequiredService<AppShell>();
 
@@ -66,12 +104,18 @@ public partial class App : Microsoft.Maui.Controls.Application {
             stage = "startup navigation resolution";
             StartupNavigation startup = await _startupNavigation.ResolveAsync(state);
             window.Page = shell;
+            if (_pendingLiveGame.HasValue) {
+                if (!await OpenPendingAsync(shell))
+                    await shell.NavigateToMainSectionAsync(AppMainSection.Play, remember: false);
+                NavigationReady(shell);
+                return;
+            }
             if (startup.Resume is OpenGameSession rememberedGameSession) {
                 IGameSessionResumeHandler? handler = _resumeHandlers.FirstOrDefault(candidate => candidate.CanHandle(rememberedGameSession.GameKey));
                 if (handler is not null) {
                     stage = "session restoration";
                     await handler.ResumeAsync(shell, rememberedGameSession);
-                    shell.EnableNavigationMemory();
+                    NavigationReady(shell);
                     return;
                 }
 
@@ -81,7 +125,7 @@ public partial class App : Microsoft.Maui.Controls.Application {
 
             stage = "main section navigation";
             await shell.NavigateToMainSectionAsync(startup.Section, remember: false);
-            shell.EnableNavigationMemory();
+            NavigationReady(shell);
         } catch (Exception exception) {
             _logger.LogCritical(exception, "Application startup failed during {StartupStage}.", stage);
             window.Page = CreateStartupErrorPage(window, exception);

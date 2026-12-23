@@ -18,6 +18,9 @@ public sealed class LiveGameCoordinator(LiveGamePreferences preferences, ILiveGa
     private readonly SemaphoreSlim _gate = new(1);
 
     public event Action<Guid>? TimingChanged;
+    public event Action? DisplayChanged;
+    public bool Supported => adapter is not UnavailableLiveGameAdapter;
+    public bool Available { get; private set; }
 
     public Task SelectAsync(Guid id) => ExecuteAsync(async () => {
         if (await query.GetAsync(id) is not null)
@@ -90,7 +93,7 @@ public sealed class LiveGameCoordinator(LiveGamePreferences preferences, ILiveGa
             if (preferences.Selection != new LiveSelection(reference.SessionId, reference.DisplayId, true))
                 return;
             LiveGameStatus status = await adapter.InspectAsync();
-            if (!status.Available || status.DisplayId != reference.DisplayId
+            if (!status.Available || status.DisplayId != reference.DisplayId || status.SessionId != reference.SessionId
                 || await query.GetAsync(reference.SessionId) is not { } session
                 || !preferences.Get(session.GameKey, session.Id).Enabled)
                 return;
@@ -115,6 +118,11 @@ public sealed class LiveGameCoordinator(LiveGamePreferences preferences, ILiveGa
             logger.LogWarning(exception, "Could not synchronize the live game display.");
         } finally {
             _gate.Release();
+            try {
+                DisplayChanged?.Invoke();
+            } catch (Exception exception) {
+                logger.LogWarning(exception, "Could not refresh the live game switch.");
+            }
         }
     }
 
@@ -124,18 +132,23 @@ public sealed class LiveGameCoordinator(LiveGamePreferences preferences, ILiveGa
         if (selection is { } previous && session is null)
             Forget(previous.SessionId);
 
+        bool enabled = session is not null && preferences.Get(session.GameKey, session.Id).Enabled;
+        // A failed inspection or end must never make the old action valid on reactivation.
+        if (!enabled && session is not null && selection is { Started: true } active)
+            preferences.Selection = new(active.SessionId, Guid.NewGuid(), false);
+
         LiveGameStatus status = await adapter.InspectAsync();
-        if (selection is not { } current || session is null || !status.Available
-            || !preferences.Get(session.GameKey, session.Id).Enabled) {
-            // Invalidate old callbacks before asking the platform to end the display.
-            if (session is not null && selection is { Started: true } active)
-                preferences.Selection = new(active.SessionId, Guid.NewGuid(), false);
+        Available = status.Available;
+        if (!enabled || selection is not { } current || session is null || !status.Available) {
+            if (enabled && selection is { Started: true } unavailable)
+                preferences.Selection = new(unavailable.SessionId, Guid.NewGuid(), false);
             if (status.DisplayId.HasValue)
                 await adapter.EndAsync();
             return;
         }
 
-        if (current.Started && status.DisplayId != current.DisplayId) {
+        bool matches = status.DisplayId == current.DisplayId && status.SessionId == session.Id;
+        if (current.Started && !matches) {
             Dismiss(current);
             if (status.DisplayId.HasValue)
                 await adapter.EndAsync();
@@ -152,7 +165,7 @@ public sealed class LiveGameCoordinator(LiveGamePreferences preferences, ILiveGa
             paused ? LiveGameAction.Resume : LiveGameAction.Pause,
             extension is null ? [] : await extension.GetItemsAsync(session));
 
-        if (status.DisplayId == current.DisplayId)
+        if (matches)
             await adapter.UpdateAsync(display);
         else
             await adapter.StartAsync(display);

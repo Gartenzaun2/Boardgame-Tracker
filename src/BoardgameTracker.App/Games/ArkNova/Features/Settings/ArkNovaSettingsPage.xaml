@@ -27,6 +27,7 @@
                         <Switch Grid.Column="1" IsToggled="{Binding IsEnabled, Mode=OneWay}" IsEnabled="{Binding CanToggle}" Toggled="OnGameEnabledToggled" SemanticProperties.Description="{x:Static res:AppResources.ShowGame}" />
                         <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{x:Static res:AppResources.GameDisableBlocked}" IsVisible="{Binding IsLocked}" Style="{StaticResource SettingsHintLabel}" />
                     </Grid>
+                    <header:LiveGameSwitch x:Name="LiveSwitch" />
                     <Label x:Name="EnablementError" IsVisible="False" TextColor="{DynamicResource Danger}" />
                     <Label Text="{x:Static res:AppResources.Scoring}" Style="{StaticResource SettingsSectionTitle}" />
                     <Grid ColumnDefinitions="*,Auto,Auto" Style="{StaticResource SettingsRow}">

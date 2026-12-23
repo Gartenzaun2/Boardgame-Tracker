@@ -8,7 +8,6 @@
 /* Begin PBXBuildFile section */
         A00000000000000000000101 /* LiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000201; };
         A00000000000000000000102 /* Widget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000202; };
-        A00000000000000000000103 /* SigningHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000203; };
         A00000000000000000000104 /* Logo in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000205; };
         A00000000000000000000105 /* BGTLiveActivity.framework in Widget Frameworks */ = {isa = PBXBuildFile; fileRef = A00000000000000000000206; };
 /* End PBXBuildFile section */
@@ -16,23 +15,21 @@
 /* Begin PBXFileReference section */
         A00000000000000000000201 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivity.swift; sourceTree = "<group>"; };
         A00000000000000000000202 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Widget.swift; sourceTree = "<group>"; };
-        A00000000000000000000203 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SigningHost.swift; sourceTree = "<group>"; };
         A00000000000000000000204 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = WidgetInfo.plist; sourceTree = "<group>"; };
         A00000000000000000000205 = {isa = PBXFileReference; lastKnownFileType = image.png; name = appiconfg.png; path = ../../../../Resources/AppIcon/appiconfg.png; sourceTree = "<group>"; };
         A00000000000000000000206 = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = BGTLiveActivity.framework; sourceTree = BUILT_PRODUCTS_DIR; };
         A00000000000000000000207 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = BGTLiveWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-        A00000000000000000000208 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = SigningHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
         A00000000000000000000301 = {
             isa = PBXGroup;
-            children = (A00000000000000000000201, A00000000000000000000202, A00000000000000000000203, A00000000000000000000204, A00000000000000000000205, A00000000000000000000302);
+            children = (A00000000000000000000201, A00000000000000000000202, A00000000000000000000204, A00000000000000000000205, A00000000000000000000302);
             sourceTree = "<group>";
         };
         A00000000000000000000302 /* Products */ = {
             isa = PBXGroup;
-            children = (A00000000000000000000206, A00000000000000000000207, A00000000000000000000208);
+            children = (A00000000000000000000206, A00000000000000000000207);
             name = Products;
             sourceTree = "<group>";
         };
@@ -41,7 +38,6 @@
 /* Begin Build phase sections */
         A00000000000000000000401 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000101); runOnlyForDeploymentPostprocessing = 0; };
         A00000000000000000000402 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000102); runOnlyForDeploymentPostprocessing = 0; };
-        A00000000000000000000403 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000103); runOnlyForDeploymentPostprocessing = 0; };
         A00000000000000000000404 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000105); runOnlyForDeploymentPostprocessing = 0; };
         A00000000000000000000406 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000104); runOnlyForDeploymentPostprocessing = 0; };
 /* End Build phase sections */
@@ -68,17 +64,6 @@
             productName = BGTLiveWidget;
             productReference = A00000000000000000000207;
             productType = "com.apple.product-type.app-extension";
-        };
-        A00000000000000000000503 /* SigningHost */ = {
-            isa = PBXNativeTarget;
-            buildConfigurationList = A00000000000000000000803;
-            buildPhases = (A00000000000000000000403);
-            buildRules = ();
-            dependencies = ();
-            name = SigningHost;
-            productName = SigningHost;
-            productReference = A00000000000000000000208;
-            productType = "com.apple.product-type.application";
         };
 /* End PBXNativeTarget section */
 
@@ -117,7 +102,7 @@
                 DYLIB_INSTALL_NAME_BASE = "@rpath";
                 IPHONEOS_DEPLOYMENT_TARGET = 15.0;
                 OTHER_LDFLAGS = ("$(inherited)", "-weak_framework", ActivityKit, "-weak_framework", AppIntents);
-                PRODUCT_BUNDLE_IDENTIFIER = de.boardgametracker.app.liveactivityspike.framework;
+                PRODUCT_BUNDLE_IDENTIFIER = de.boardgametracker.app.liveactivity.framework;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 SKIP_INSTALL = YES;
             };
@@ -129,19 +114,9 @@
                 APPLICATION_EXTENSION_API_ONLY = YES;
                 INFOPLIST_FILE = WidgetInfo.plist;
                 LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../../Frameworks");
-                PRODUCT_BUNDLE_IDENTIFIER = de.boardgametracker.app.liveactivityspike.widget;
+                PRODUCT_BUNDLE_IDENTIFIER = de.boardgametracker.app.widget;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 SKIP_INSTALL = YES;
-            };
-            name = Release;
-        };
-        A00000000000000000000703 /* Signing Host Release */ = {
-            isa = XCBuildConfiguration;
-            buildSettings = {
-                INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-                INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-                PRODUCT_BUNDLE_IDENTIFIER = de.boardgametracker.app.liveactivityspike;
-                PRODUCT_NAME = "$(TARGET_NAME)";
             };
             name = Release;
         };
@@ -150,7 +125,6 @@
         A00000000000000000000800 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000700); defaultConfigurationName = Release; };
         A00000000000000000000801 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000701); defaultConfigurationName = Release; };
         A00000000000000000000802 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000702); defaultConfigurationName = Release; };
-        A00000000000000000000803 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000703); defaultConfigurationName = Release; };
 
         A00000000000000000000901 /* Project object */ = {
             isa = PBXProject;
@@ -163,7 +137,7 @@
             productRefGroup = A00000000000000000000302;
             projectDirPath = "";
             projectRoot = "";
-            targets = (A00000000000000000000501, A00000000000000000000502, A00000000000000000000503);
+            targets = (A00000000000000000000501, A00000000000000000000502);
         };
     };
     rootObject = A00000000000000000000901;

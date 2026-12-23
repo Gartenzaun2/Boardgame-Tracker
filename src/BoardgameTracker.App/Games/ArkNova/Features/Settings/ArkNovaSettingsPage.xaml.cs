@@ -31,6 +31,7 @@ public partial class ArkNovaSettingsPage : ContentPage {
         EnablementPanel.IsEnabled = !_gamesSettingsViewModel.HasError && EnablementPanel.BindingContext is not null;
         EnablementError.Text = _gamesSettingsViewModel.ErrorMessage;
         EnablementError.IsVisible = _gamesSettingsViewModel.HasError;
+        LiveSwitch.Configure(ArkNovaGame.Key);
     }
 
     private async void OnGameEnabledToggled(object? sender, ToggledEventArgs e) {

@@ -33,23 +33,19 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
 
 ### 2. Live-Spielanzeige / Sperrbildschirm (M–L, 2–5 Tage)
 
-- [ ] Gemeinsame Live-Spielanzeige für laufende Partien aller Spiele: iOS
-  Live Activity einschließlich Dynamic Island und natives Android-Pendant.
-- [ ] Standarddarstellung mit Pause/Fortsetzen, Einstieg in die Partie und
-  den vereinbarten Aktivierungseinstellungen umsetzen.
-- [ ] Erweiterungsmöglichkeiten für Hauptstatus, Zusatzinformationen und
-  Aktionen vorsehen; weitere Bausteine und individuelle Renderer bei
-  konkretem Spielbedarf ergänzen, insbesondere im folgenden TFM-Arbeitspaket.
+- [x] Gemeinsame Auswahl, Freigaben, Präsentation und Erweiterungspunkte für alle Spiele.
+- [x] iOS-Standardanzeige für Sperrbildschirm und Dynamic Island mit Pause,
+  Fortsetzen, Direkteinstieg und den drei Aktivierungsebenen implementiert.
+  Offene technische Nachweise stehen in [TODO.md](TODO.md).
+- [ ] Natives Android-Pendant an dieselben Verträge und Bedienelemente anbinden.
+- [ ] Weitere Bausteine und individuelle Renderer bei konkretem Spielbedarf
+  ergänzen, insbesondere im folgenden TFM-Arbeitspaket.
 - Beschlossenes Soll: [Produktverhalten](PRODUCT_SPEC.md#live-spielanzeige),
   [Architektur](ARCHITECTURE.md#live-spielanzeige),
   [Gestaltung](UI_DESIGN_GUIDE.md#live-spielanzeige) und
   [Wireframes](UI_WIREFRAME.md#8-live-spielanzeige).
-- Bei Umsetzung native Machbarkeit (minutenbasierte Zeitanzeige, Aktionen,
-  Theme-Übernahme, lange Partien und manuelles Entfernen) für die bestehenden
-  Mindestplattformen klären. Plattformspezifische Fallbacks ohne Einfluss auf
-  das eigentliche Spiel; konkrete Darstellung später auf Geräten abstimmen.
-- Abhängigkeit: Pause-Funktion. Die bisherige Aufwandsschätzung wird bei
-  technischer Planung des konkretisierten Umfangs überprüft.
+- Unter Android insbesondere Minutenanzeige, Aktionen, Theme-Übernahme,
+  lange Partien und manuelles Entfernen prüfen.
 
 ### 3. Terraforming Mars (M–L, 3–5 Tage)
 

@@ -82,6 +82,10 @@ public static class AppResources {
     public static string GroupPlayerLimitExceeded => GetString(nameof(GroupPlayerLimitExceeded));
     public static string SettingsGeneral => GetString(nameof(SettingsGeneral));
     public static string AppLanguage => GetString(nameof(AppLanguage));
+    public static string LiveGameTitle => GetString(nameof(LiveGameTitle));
+    public static string LiveGameGlobalOff => GetString(nameof(LiveGameGlobalOff));
+    public static string LiveGameUnavailable => GetString(nameof(LiveGameUnavailable));
+    public static string LiveGamePending => GetString(nameof(LiveGamePending));
     public static string ShowGame => GetString(nameof(ShowGame));
     public static string GameSettingsUnavailable => GetString(nameof(GameSettingsUnavailable));
     public static string ExportHiddenGamesHint => GetString(nameof(ExportHiddenGamesHint));

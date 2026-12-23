@@ -79,7 +79,12 @@ public static class MauiProgram
         builder.Services.AddSingleton<DatabaseInitializer>();
         builder.Services.AddTransient<RunningSessionQuery>();
         builder.Services.AddSingleton(_ => new LiveGamePreferences(Preferences.Default));
-        builder.Services.AddSingleton<ILiveGameAdapter, UnavailableLiveGameAdapter>();
+#if LIVE_ACTIVITY
+        if (OperatingSystem.IsIOSVersionAtLeast(27))
+            builder.Services.AddSingleton<ILiveGameAdapter, IosLiveGameAdapter>();
+        else
+#endif
+            builder.Services.AddSingleton<ILiveGameAdapter, UnavailableLiveGameAdapter>();
         builder.Services.AddSingleton<LiveGameCoordinator>();
         builder.Services.AddTransient<LiveGameNavigation>();
 

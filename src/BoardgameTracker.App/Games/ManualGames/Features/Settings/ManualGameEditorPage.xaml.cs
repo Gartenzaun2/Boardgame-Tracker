@@ -25,6 +25,7 @@ public partial class ManualGameEditorPage : ContentPage, IQueryAttributable {
         base.OnAppearing();
         if (!AppDialogPage.IsOpen(this))
             await _viewModel.LoadAsync(_gameKey);
+        LiveSwitch.Configure(_gameKey);
     }
 
     private async void OnEnabledToggled(object? sender, ToggledEventArgs e)

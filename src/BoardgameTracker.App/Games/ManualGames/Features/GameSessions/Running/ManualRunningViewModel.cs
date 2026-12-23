@@ -30,6 +30,7 @@ public partial class ManualRunningViewModel : ObservableObject {
     }
 
     private ManualRunningData? _data;
+    internal string? GameKey => _data?.GameKey;
     public Guid SessionId => _data?.SessionId ?? Guid.Empty;
     public ObservableCollection<ManualParticipantViewModel> Players { get; } = [];
     [ObservableProperty]
