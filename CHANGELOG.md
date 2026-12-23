@@ -39,6 +39,11 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.26.2.0 – 2026-12-23
+
+- Die Kopfzeile der iOS-Live-Spielanzeige auf dem Sperrbildschirm zeigt das BGT-Logo größer und hebt Spielname, Gruppenname und Spielzeit deutlicher hervor.
+- Die Theme-Flächen des Widgets und des Aktionsbuttons verwenden 60 % beziehungsweise 80 % Deckkraft. Bei erhöhter Kontrastanforderung oder reduzierter Transparenz bleiben die Flächen deckend.
+
 ## 0.26.1.0 – 2026-12-23
 
 - Die iOS-Live-Spielanzeige zeigt die Zeit laufend und pausiert ohne Präfix oder Einheit in einer festen Spalte an. So bleiben Spiel- und Gruppenname sichtbar. Das Widget verwendet das BGT-Logo in passender Auflösung.

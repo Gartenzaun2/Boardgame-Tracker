@@ -38,14 +38,16 @@ private extension GameState {
         }
     }
 
-    var action: some View {
+    func action(backgroundOpacity: Double) -> some View {
         Button(intent: SetBGTLivePauseIntent(reference: reference, paused: frozen == nil)) {
             Label(frozen == nil ? "Pause" : "Fortsetzen", systemImage: frozen == nil ? "pause.fill" : "play.fill")
                 .frame(maxWidth: .infinity, minHeight: 32)
                 .foregroundStyle(color("PrimaryForeground"))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 4)
+                .background(color("Primary").opacity(backgroundOpacity), in: Capsule())
         }
-        .buttonStyle(.borderedProminent)
-        .tint(color("Primary"))
+        .buttonStyle(.plain)
     }
 
     var capsule: some View {
@@ -77,24 +79,32 @@ private struct Logo: View {
 
 @main
 struct BGTLiveActivityWidget: Widget {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var needsOpaqueBackground: Bool { reduceTransparency || contrast == .increased }
+    private var surfaceOpacity: Double { needsOpaqueBackground ? 1 : 0.6 }
+    private var actionOpacity: Double { needsOpaqueBackground ? 1 : 0.8 }
+
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: BGTLiveAttributes.self) { context in
             let state = context.state
-            VStack(spacing: 8) {
-                HStack(spacing: 10) {
-                    Logo(size: 56)
-                    VStack(alignment: .leading) {
-                        Text(state.game).bold().lineLimit(2)
-                        Text(state.group).foregroundStyle(state.color("TextSecondary")).lineLimit(1)
+            VStack(spacing: 0) {
+                HStack(spacing: 2) {
+                    Logo(size: 76)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(state.game).font(.title3.bold()).lineLimit(2)
+                        Text(state.group).font(.subheadline).lineLimit(2)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    state.clock(width: 76, font: .headline)
+                    state.clock(width: 72, font: .title3.weight(.semibold))
                 }
                 .foregroundStyle(state.color("TextPrimary"))
-                state.action
+                state.action(backgroundOpacity: actionOpacity)
             }
-            .padding()
-            .activityBackgroundTint(state.color("Surface"))
+            .padding([.horizontal, .bottom])
+            .padding(.top, 4)
+            .activityBackgroundTint(state.color("Surface").opacity(surfaceOpacity))
             .widgetURL(URL(string: "boardgametracker://live/\(context.attributes.session)"))
         } dynamicIsland: { context in
             let state = context.state
@@ -108,10 +118,10 @@ struct BGTLiveActivityWidget: Widget {
                             Text(state.game).bold().lineLimit(1)
                         }
                         Text(state.group).font(.subheadline).lineLimit(1)
-                        state.action
+                        state.action(backgroundOpacity: actionOpacity)
                     }
                     .foregroundStyle(state.color("TextPrimary"))
-                    .padding(8).background(state.color("Surface"), in: RoundedRectangle(cornerRadius: 16))
+                    .padding(8).background(state.color("Surface").opacity(surfaceOpacity), in: RoundedRectangle(cornerRadius: 16))
                 }
             } compactLeading: {
                 Logo(size: 20)

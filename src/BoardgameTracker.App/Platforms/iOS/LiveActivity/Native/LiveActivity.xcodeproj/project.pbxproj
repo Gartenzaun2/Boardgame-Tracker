@@ -50,7 +50,7 @@
             );
             runOnlyForDeploymentPostprocessing = 0;
             shellPath = /bin/sh;
-            shellScript = "set -eu\n# Largest logo is 56 points. Keep the 1024px app artwork out of the extension.\n/usr/bin/sips --resampleWidth 112 \"$SCRIPT_INPUT_FILE_0\" --out \"$SCRIPT_OUTPUT_FILE_0\"\n/usr/bin/sips --resampleWidth 168 \"$SCRIPT_INPUT_FILE_0\" --out \"$SCRIPT_OUTPUT_FILE_1\"\n";
+            shellScript = "set -eu\n# Largest logo is 76 points. Keep the 1024px app artwork out of the extension.\n/usr/bin/sips --resampleWidth 152 \"$SCRIPT_INPUT_FILE_0\" --out \"$SCRIPT_OUTPUT_FILE_0\"\n/usr/bin/sips --resampleWidth 228 \"$SCRIPT_INPUT_FILE_0\" --out \"$SCRIPT_OUTPUT_FILE_1\"\n";
         };
 /* End Build phase sections */
 
