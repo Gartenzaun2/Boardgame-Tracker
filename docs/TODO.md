@@ -22,6 +22,13 @@ Erledigte Einträge entfernen; relevante Historie gehört in Git/CHANGELOG.
   prüfen. Das iPhone 12 Pro besitzt keine Dynamic Island.
 - In AP 4 unter Windows den verwalteten iOS-Build ohne lokales Xcode prüfen.
 
+## Laufende Partie – Flackern bei Pause/Fortsetzen
+
+Beim Betätigen von Pause oder Fortsetzen innerhalb der App flackert der gesamte
+Bildschirm. Ursache untersuchen und unnötige vollständige Aktualisierungen oder
+Neuaufbauten der Oberfläche vermeiden. Nur betroffene Anzeigeelemente aktualisieren;
+die Synchronisation mit der Live-Spielanzeige weiterhin sicherstellen.
+
 ## .NET 11 / MAUI 11: ausstehende Plattformabnahme
 
 **Status:** Mac-Toolchain und iOS-Builds geprüft; Runtime-/iPhone-Abnahme offen.
