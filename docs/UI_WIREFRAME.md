@@ -277,6 +277,9 @@ Detail: Zurück/Divider, Version, Lizenzname, optional SPDX, Attribution/Copyrig
 Der Kopfbereich zeigt das BGT-Logo, Spielname, Gruppenname und Netto-Spielzeit.
 Der Kopfbereich öffnet die zugehörige laufende Partie. Bei aktiver Zeitpause
 steht die Dauer fest und **Fortsetzen** ersetzt **Pause**.
+Ohne Zusatzinformationen werden Spiel- und Gruppenname vertikal zum Logo
+zentriert, sofern die native Darstellung dies erlaubt. Nicht benötigte
+Informationszeilen beanspruchen keinen Platz.
 
 ### Erweiterte Standarddarstellung
 
@@ -302,11 +305,19 @@ Der zentrale Hauptstatus zwischen Spiel-/Gruppenname und Zeit ist optional
 und auf einen kurzen Wert bzw. Status mit optionaler Beschriftung, Symbol
 und kompakter Kurzform beschränkt. Pro Spiel höchstens ein Hauptstatus.
 
-Unter dem Kopfbereich folgen höchstens zwei kompakte zusätzliche
+Die Standarddarstellung enthält höchstens zwei kompakte zusätzliche
 Informationszeilen (bei einem Fortschrittsbaustein einschließlich zugehöriger
-Visualisierung), optional der Spielerbereich und zuletzt die Funktionsleiste.
+Visualisierung). Die erste Zusatzinformation kann platzsparend neben dem Logo
+unterhalb des Gruppennamens stehen. Spiel- und Gruppenname rücken dabei nach
+oben, die Spielzeit wird rechts oben ausgerichtet. Weitere Zusatzinhalte können
+unterhalb des Kopfbereichs über die verfügbare Breite folgen. Die Logogröße
+bleibt möglichst unverändert. Lesbarkeit und Aktionsflächen haben Vorrang.
+Danach folgen optional der Spielerbereich und zuletzt die Funktionsleiste.
 Nicht benötigte Bereiche entfallen ohne reservierten Leerraum. Das Spiel
 wählt die tatsächlich relevanten Inhalte, ihre Reihenfolge und Priorität.
+Die flexible Anordnung wird erst bei tatsächlichem Bedarf an spielspezifischen
+Zusatzinformationen umgesetzt und anhand realer Inhalte optimiert.
+
 Vorgesehene wiederverwendbare Darstellungsbausteine:
 
 - Status: kurzer Text, optional Symbol;
