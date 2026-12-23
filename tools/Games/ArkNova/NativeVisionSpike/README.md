@@ -109,6 +109,8 @@ ausschließlich in
 
 ## 5. Native Parity reproduzieren
 
+Für diesen optionalen Paritätslauf zuerst die archivierten Foto-Datensätze wie in der [Fotoanalyse-Dokumentation](../PhotoRecognition/README.md#ausführen) beschrieben bereitstellen.
+
 Golden-Eingaben erzeugen:
 
 ```powershell

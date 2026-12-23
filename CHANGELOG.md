@@ -39,6 +39,10 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.25.3.2 – 2026-12-23
+
+- Die optionalen Arche-Nova-Benchmark-Datensätze liegen im Materialarchiv. Historische Benchmark- und Paritätsläufe setzen die getrennte Bereitstellung dieser Datensätze voraus.
+
 ## 0.25.3.1 – 2026-12-23
 
 - Abgeschlossene Arche-Nova-Forschungsberichte und Spezialwerkzeuge liegen im separaten Materialarchiv. Produktive Ressourcen und Build- und Testwerkzeuge bleiben im Repository.

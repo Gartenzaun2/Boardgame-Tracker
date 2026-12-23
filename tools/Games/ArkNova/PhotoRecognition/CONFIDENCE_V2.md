@@ -9,7 +9,7 @@ Keine Object Detection, kein ML, keine OCR und keine App-/Mobile-Anbindung.
 
 Die 25 verkleinerten Bilder aus dem bereitgestellten ZIP wurden unverändert
 übernommen; alle SHA-256-Werte des Manifests wurden geprüft. Originalbilder wurden
-nicht gesucht oder verwendet. `Assets/ConfidenceV2/split.json` wurde vor der ersten
+nicht gesucht oder verwendet. Die Datensatzdateien sind heute im Materialarchiv abgelegt. Hinweise zur Reproduktion stehen in [README.md](README.md#ausführen). `Assets/ConfidenceV2/split.json` wurde vor der ersten
 Schwellenänderung angelegt und nicht geändert:
 
 - Calibration: 4265–4267, 4269–4271, 4273–4274, 4276, 4278–4285.

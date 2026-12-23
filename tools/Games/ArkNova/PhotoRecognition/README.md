@@ -103,6 +103,12 @@ bleiben gleich; alte Reports und Quell-Freeze-Dateien werden nicht umgeschrieben
 
 ## Ausführen
 
+Die Testfotos, Manifeste und Sollwerte liegen im Materialarchiv unter
+`ArkNova/PhotoRecognition/tools/Games/ArkNova/PhotoRecognition/Assets/`.
+Für die historischen Benchmarks und Paritätsprüfungen die benötigten Datensatzdateien
+in einem separaten Checkout unter demselben relativen Pfad bereitstellen. Die
+Befehle unten gehen von diesem vorbereiteten Checkout aus. Produktive Referenz
+und Geometrie kommen weiterhin aus Git.
 Vom Solution-Root in PowerShell:
 
 ```powershell
