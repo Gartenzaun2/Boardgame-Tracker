@@ -274,6 +274,16 @@ allein „zur Sicherheit“ ausführen.
 
 ### iOS-Geräte-Deployment und Signing unter macOS
 
+Bei gewöhnlichen Updates ohne konkretes Persistenzrisiko sind vor und nach der
+Installation weder Containersicherungen noch Containerexporte oder Datenvergleiche
+erforderlich. Für die Abnahme genügen der erfolgreiche Start der bedienbaren App
+und die für die Änderung erforderliche Funktionsprüfung.
+
+Bei konkretem Datenverlustrisiko, insbesondere bei Datenbankmigrationen, einer
+Änderung der App-Identität oder Eingriffen in bestehende Daten, vorab eine
+angemessene Sicherung und Wiederherstellungsmöglichkeit sicherstellen. Die
+Freigabepflichten für Geräteoperationen und destruktive Eingriffe bleiben bestehen.
+
 Für ein angeschlossenes iPhone kann die lokale Deployment-Konfiguration unter
 `.local/ios/` verwendet werden. `deploy-iphone.sh`, `signing.py`, `config.sh` und
 das bei Bedarf erzeugte Xcode-Hilfsprojekt sind **nicht versioniert** und auf
@@ -314,10 +324,12 @@ bleiben erhalten; bei uneindeutiger Team-Zuordnung wird abgebrochen. Ein separat
 Signing-Testprojekt muss nicht manuell geöffnet werden. Nach der Erneuerung wird
 das Profil erneut geprüft, bevor das eigentliche iOS-Deployment fortgesetzt wird.
 
-Auch `--repair-signing` kann einen Geräte-Build des Hilfsprojekts auslösen.
-Agenten holen deshalb unmittelbar vor dessen Ausführung beziehungsweise vor dem
-Geräte-Build mit Installation/Start die ausdrückliche Freigabe gemäß `AGENTS.md`
-ein. Bei erforderlicher Apple-ID-Anmeldung oder Schlüsselbundfreigabe anhalten:
+Reine Builds im beauftragten Umfang erfordern keine gesonderte Freigabe.
+Das gilt auch für signierte Gerätebuilds mit vorhandenen Profilen und für
+notwendige Wiederholungen nach Korrekturen. Dafür `--build-only` verwenden.
+Vor einer Signing-Reparatur (einschließlich `--repair-signing`), der Installation
+und dem Start jeweils unmittelbar zuvor die ausdrückliche Freigabe einholen.
+Bei erforderlicher Apple-ID-Anmeldung oder Schlüsselbundfreigabe anhalten:
 den bestehenden Account unter **Xcode → Settings → Accounts** erneut anmelden
 beziehungsweise die angeforderte Schlüsselbundfreigabe manuell erteilen.
 
@@ -350,10 +362,13 @@ mit Xcode Automatic Signing für das konfigurierte iPhone bauen. Das lokale
 Skript liest das Team aus der geprüften Host-Auswahl und verwendet
 `-allowProvisioningUpdates` und `-allowProvisioningDeviceRegistration`.
 Es installiert keine App. Vom Repository-Root aus gelten auf dem eingerichteten Mac
-folgende getrennte Schritte, jeweils nach der erforderlichen Freigabe:
+folgende getrennte Schritte:
 
 ```bash
+# Nur bei notwendiger Profilreparatur und nach Freigabe:
 bash .local/ios/widget-signing.sh
+
+# Regulärer Gerätebuild mit vorhandenen Profilen ohne Rückfrage:
 bash .local/ios/deploy-iphone.sh --build-only
 ```
 
@@ -546,23 +561,22 @@ festgelegte Release-Migrationsstrategie hat Vorrang.
   bisherigen Daten und übrigen Schemaobjekte. Bei einem Fehler greift der
   Rollback. Das aktuelle Schema benötigt weder DDL noch weitere Sicherung.
 
-Vor dem tatsächlichen iPhone-Eingriff muss zusätzlich die vollständige bestehende
-App-Datenablage über den lokalen Mac-/Xcode-Deploymentweg extern gesichert werden.
+Nur wenn das iPhone-Update die oben beschriebene Pausenmigration ausführt,
+muss zusätzlich die vollständige bestehende App-Datenablage über den lokalen
+Mac-/Xcode-Deploymentweg extern gesichert werden.
 Die Nutzbarkeit ist an einer separaten Kopie mit SQLite-Integritäts-/Fremdschlüsselprüfung
 und Datensatz-/Beziehungsabgleich zu prüfen. Bei einer Rohkopie muss die App beendet sein;
 WAL und SHM gehören gegebenenfalls zur konsistenten Sicherung. Ein `.bgt`-Export allein
-reicht nicht als Container-/Datenbanksicherung. Ohne verifizierte externe Sicherung kein
-Geräte-Update. Eine Wiederherstellung wird nur mit erneuter ausdrücklicher Freigabe
-geplant; keine automatische Rücksicherung, Deinstallation oder Datenlöschung.
+reicht nicht als Container-/Datenbanksicherung. Ohne verifizierte externe Sicherung darf
+diese Migration auf dem iPhone nicht ausgeführt werden. Eine Wiederherstellung
+wird nur mit erneuter ausdrücklicher Freigabe geplant; keine automatische Rücksicherung, Deinstallation oder Datenlöschung.
 
 Nach Freigabe den bestehenden lokalen Deploymentweg für ein Update mit derselben
 Bundle-ID verwenden. Für die Abnahme des Upgrades genügt es, wenn die App
 nach dem Update startet und bedienbar ist. Ein erneuter Containerexport oder
 Datenvergleich ist dafür nicht erforderlich.
 
-Geräte-Build, Signing-Reparatur, Installation und Start
-benötigen unmittelbar zuvor jeweils die im Auftrag bzw. in AGENTS.md verlangte
-ausdrückliche Freigabe.
+Für die Freigaben gilt der Abschnitt [iOS-Geräte-Deployment und Signing unter macOS](#ios-geräte-deployment-und-signing-unter-macos).
 
 Historische einzelne Schemaumbrüche gehören in `CHANGELOG.md`.
 

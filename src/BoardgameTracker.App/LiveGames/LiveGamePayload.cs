@@ -14,7 +14,10 @@ internal sealed record LiveGamePayload(string Session, string Display, string Re
         LiveGamePayload payload = new(display.Reference.SessionId.ToString(), display.Reference.DisplayId.ToString(),
             JsonSerializer.Serialize(display.Reference, LiveJson.Default.LiveGameReference),
             display.GameName, display.GroupName, display.BadgeText, display.NetStart?.ToUnixTimeMilliseconds(),
-            display.FrozenDuration.HasValue ? display.DurationText : null, tokens.ToDictionary(key => key, key => palette[key]));
+            display.FrozenDuration is { } duration
+                ? FormattableString.Invariant($"{duration.Ticks / TimeSpan.TicksPerHour}:{duration.Minutes:00}")
+                : null,
+            tokens.ToDictionary(key => key, key => palette[key]));
         return JsonSerializer.Serialize(payload, LiveJson.Default.LiveGamePayload);
     }
 

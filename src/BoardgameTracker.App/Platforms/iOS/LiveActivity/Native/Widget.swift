@@ -2,6 +2,7 @@ import ActivityKit
 import AppIntents
 import BGTLiveActivity
 import SwiftUI
+import UIKit
 import WidgetKit
 
 struct BGTWidgetIntents: AppIntentsPackage {
@@ -17,13 +18,23 @@ private extension GameState {
                      blue: Double(rgb & 255) / 255)
     }
 
-    @ViewBuilder var clock: some View {
+    // Give the dynamic time source the same bounded slot as the frozen text.
+    func clock(width: CGFloat, font: Font) -> some View {
+        clockText
+            .font(font)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .multilineTextAlignment(.trailing)
+            .frame(width: width, alignment: .trailing)
+    }
+
+    @ViewBuilder private var clockText: some View {
         if let frozen {
-            Text(frozen).monospacedDigit()
+            Text(frozen)
         } else if let start {
             Text(.durationOffset(to: Date(timeIntervalSince1970: Double(start) / 1000)),
                  format: .time(pattern: .hourMinute(padHourToLength: 1, roundSeconds: .down)))
-                .monospacedDigit()
         }
     }
 
@@ -45,9 +56,23 @@ private extension GameState {
     }
 }
 
-private func logo(_ size: CGFloat) -> some View {
-    Image("appiconfg").resizable().scaledToFit().frame(width: size, height: size)
-        .accessibilityLabel("Boardgame Tracker")
+private struct Logo: View {
+    @Environment(\.displayScale) private var scale
+    let size: CGFloat
+
+    var body: some View {
+        // Embed the decoded pixels in the widget snapshot instead of a named image reference.
+        if let url = Bundle.main.url(forResource: scale > 2 ? "BGTLogo@3x" : "BGTLogo@2x", withExtension: "png"),
+           let data = try? Data(contentsOf: url),
+           let image = UIImage(data: data, scale: scale > 2 ? 3 : 2) {
+            Image(uiImage: image)
+                .renderingMode(.original)
+                .resizable()
+                .scaledToFit()
+                .frame(width: size, height: size)
+                .accessibilityLabel("Boardgame Tracker")
+        }
+    }
 }
 
 @main
@@ -57,13 +82,13 @@ struct BGTLiveActivityWidget: Widget {
             let state = context.state
             VStack(spacing: 8) {
                 HStack(spacing: 10) {
-                    logo(42)
+                    Logo(size: 56)
                     VStack(alignment: .leading) {
                         Text(state.game).bold().lineLimit(2)
                         Text(state.group).foregroundStyle(state.color("TextSecondary")).lineLimit(1)
                     }
-                    Spacer(minLength: 0)
-                    state.clock.font(.headline).layoutPriority(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    state.clock(width: 76, font: .headline)
                 }
                 .foregroundStyle(state.color("TextPrimary"))
                 state.action
@@ -74,8 +99,8 @@ struct BGTLiveActivityWidget: Widget {
         } dynamicIsland: { context in
             let state = context.state
             return DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) { logo(30) }
-                DynamicIslandExpandedRegion(.trailing) { state.clock.font(.headline) }
+                DynamicIslandExpandedRegion(.leading) { Logo(size: 30) }
+                DynamicIslandExpandedRegion(.trailing) { state.clock(width: 66, font: .subheadline) }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 6) {
                         HStack(spacing: 6) {
@@ -89,11 +114,11 @@ struct BGTLiveActivityWidget: Widget {
                     .padding(8).background(state.color("Surface"), in: RoundedRectangle(cornerRadius: 16))
                 }
             } compactLeading: {
-                logo(20)
+                Logo(size: 20)
             } compactTrailing: {
-                state.clock.font(.caption).lineLimit(1).minimumScaleFactor(0.75)
+                state.clock(width: 58, font: .caption)
             } minimal: {
-                logo(20)
+                Logo(size: 20)
             }
             .widgetURL(URL(string: "boardgametracker://live/\(context.attributes.session)"))
         }

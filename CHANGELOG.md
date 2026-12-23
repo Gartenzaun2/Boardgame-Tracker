@@ -39,6 +39,10 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.26.1.0 – 2026-12-23
+
+- Die iOS-Live-Spielanzeige zeigt die Zeit laufend und pausiert ohne Präfix oder Einheit in einer festen Spalte an. So bleiben Spiel- und Gruppenname sichtbar. Das Widget verwendet das BGT-Logo in passender Auflösung.
+
 ## 0.26.0.0 – 2026-12-23
 
 - iOS 27 zeigt laufende Partien aller Spiele auf dem Sperrbildschirm und in der Dynamic Island an. Die Anzeige bietet Pause, Fortsetzen und den direkten Einstieg in die Partie und lässt sich global, pro Spiel und pro Partie schalten.
