@@ -34,7 +34,7 @@ erheblicher UX-Auswirkung wird der Entwickler gefragt.
 | `ARCHITECTURE.md` | Schichten, Modulgrenzen, Abhängigkeiten, Extension Points | Produktabläufe, UI-Layout, Historie |
 | `DATA_MODEL.md` | Domain-/Persistenzmodell und Invarianten | UI, Workflows, Setup |
 | `CODE_GUIDELINES.md` | Code/XAML/Async/Naming/Kommentare/Fehlerbehandlung | Produkt, Facharchitektur, Screenlayout |
-| `UI_DESIGN_GUIDE.md` | Designsystem, Themes, Tokens, Interaction, Accessibility | konkrete Screens, Produktlogik |
+| `UI_DESIGN_GUIDE.md` | Designsystem, Themes, Tokens, Interaction, Accessibility, visuelle Asset-Aufbereitung | konkrete Screens, Produktlogik |
 | `UI_WIREFRAME.md` | Screens, Controls, Maße, Navigation, Screen-/Modalzustände | Fachvalidierung, Speicherlogik, Styles |
 | `IMPORT_EXPORT.md` | Format, Versionierung, Validierung, Matching, Commit/Transfer | Screenlayout, allgemeine UI-Regeln |
 | `THIRD_PARTY_LICENSE_POLICY.md` | Dependency- und Lizenz-/NOTICE-Regeln | Inventar, allgemeine Release-Anleitung |

@@ -35,16 +35,23 @@ die Entscheidung durch unnötige Varianten oder Rückfragen an den Entwickler zu
 
 ## Repository access boundary
 
-Work only inside the current Boardgame-Tracker repository.
+Work only inside the current Boardgame-Tracker repository, subject to the
+exceptions below.
 
 Do not inspect, read, search, modify, execute, or enumerate files or directories
 outside the repository root unless the user explicitly requests access to a
 specific external path.
 
+Task-related read access to the external material archive documented in
+[SETUP.md](SETUP.md#entwicklungs--und-arbeitsmaterial) is an exception to this
+boundary. Follow the archive access rules defined there. Modifying, moving,
+deleting or executing archive files requires explicit authorization.
+
 Do not use broad filesystem searches that escape the repository root.
 
-If a required dependency or file appears to exist outside the repository, stop
-and report the missing external dependency instead of searching the system for it.
+Outside the permitted exceptions, if a required dependency or file appears to
+exist outside the repository, stop and report the missing external dependency
+instead of searching the system for it.
 
 Normal external tooling required to build and test the repository is still allowed,
 for example:
@@ -184,7 +191,7 @@ technischen Statusnotizen; Details zur Zuständigkeit stehen in `docs/README.md`
 | konkrete Screens und Navigation | `docs/UI_WIREFRAME.md` |
 | Import/Export | `docs/IMPORT_EXPORT.md` |
 | Drittanbieter und Lizenzanforderungen | `docs/THIRD_PARTY_LICENSE_POLICY.md` |
-| Umgebung, Build, Tests, DB, Versionierung, Lieferung | `SETUP.md` |
+| Umgebung, Build, Tests, DB, Versionierung, Lieferung, Arbeitsmaterial | `SETUP.md` |
 | Projektüberblick | `README.md` |
 | historische Änderungen | `CHANGELOG.md` |
 

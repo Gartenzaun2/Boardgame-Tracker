@@ -3,7 +3,7 @@
 ## 1. Zweck
 
 Diese Datei ist die kanonische Quelle für **Entwicklungsumgebung, Build/Test,
-Entwicklungsdatenbank, Versionierung und Lieferung**.
+Entwicklungsdatenbank, Versionierung, Lieferung und Arbeitsmaterial**.
 
 Nicht hierher gehören Produktstatus, Softwarearchitektur, UI-Regeln, Forschungsstände
 oder historische Schemaänderungen. Dafür gelten die jeweils zuständigen Dokumente
@@ -18,6 +18,12 @@ erforderlichen Quellen, Werkzeuge, Daten und Ressourcen sowie die kanonische
 Dokumentation. Originale, Scans, Bearbeitungsprojekte, externe Referenzen und
 abgeschlossene Forschungsarbeiten mit ihren Spezialwerkzeugen liegen im lokalen
 Materialarchiv `../Boardgame-Tracker-Materials/` neben dem Git-Stamm.
+
+Regenerierbare Build-, Test- und Cache-Artefakte sowie entbehrliche temporäre
+Arbeitsdateien werden weder versioniert noch dauerhaft archiviert. Soweit sie
+innerhalb des Repositorys entstehen, sind sie durch gezielte `.gitignore`-Regeln
+auszuschließen. Nicht reproduzierbare Arbeitsergebnisse und Nutzerdaten dürfen
+nicht als regenerierbare Dateien behandelt werden.
 
 Das Archiv ist optional und wird unabhängig von Git gesichert. Reguläre Builds,
 Tests und die App müssen allein mit dem Repository und der dokumentierten

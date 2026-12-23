@@ -153,6 +153,22 @@ Einstellungsübersichten sind flach: deutlich größere, markante Gruppenübersc
 
 Sichtbare echte Zeitpunkte werden lokal im kulturabhängigen kurzen Datum-/Uhrzeitformat dargestellt (bei deutscher Kultur etwa 31.07.2026 13:55). Reine Kalenderdaten und Monatsüberschriften behalten ihr fachlich passendes Format. Persistenz, Offset-/UTC-Behandlung und Serialisierung werden dadurch nicht verändert.
 
+### Asset-Aufbereitung und Dateigröße
+
+Produktive Bildressourcen hinsichtlich Auflösung, Dateigröße und Dateiformat
+auf ihren tatsächlichen Verwendungszweck optimieren.
+
+- Rastergrafiken nur so groß vorhalten, wie es die maximale vorgesehene
+  Darstellung einschließlich relevanter Pixeldichten erfordert. Die erforderliche
+  Darstellungsqualität auf allen unterstützten Plattformen erhalten.
+- Geeignete Vektorformate für skalierbare Grafiken bevorzugen.
+- Unnötige Auflösungsvarianten, Duplikate und ungenutzte Bildressourcen vermeiden.
+- Bei neuen oder geänderten Bildressourcen Dateigröße und Darstellungsqualität
+  prüfen.
+- Hochauflösende Originale und Bearbeitungsdateien gemäß
+  [SETUP.md](../SETUP.md#entwicklungs--und-arbeitsmaterial) extern archivieren,
+  sofern sie nicht unmittelbar für die App benötigt werden.
+
 ## 6. Navigation und Filter
 
 Bottom-Navigation liegt auf `Surface`, hat eine obere `Outline` und markiert den
