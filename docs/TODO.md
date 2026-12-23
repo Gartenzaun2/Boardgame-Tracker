@@ -120,19 +120,41 @@ jeweils anhand ihrer tatsächlichen Verantwortung prüfen; Spielnavigation und
 Sonderaktionen dabei erhalten. Die abgeschlossene Pilotumstellung ist keine
 Freigabe für ein projektweites Refactoring.
 
-### CreateGroup: gegenseitig ausschließende Unterdialoge
-
-Die vorhandenen Unterdialogzustände in einem separaten Dialog-Refactoring auf
-einen Enum-Zustand mit `None` umstellen und den gemeinsamen `EnumEqualsConverter`
-für die XAML-Vergleiche verwenden. Die Games-Konsolidierung nimmt diese Umstellung
-nicht vorweg.
-
 ### ViewModel- und Dialogkonsolidierung
 
 Verbleibende mechanische Stilabweichungen innerhalb des beauftragten Scopes
 gegen die aktuellen Code Guidelines prüfen und beheben, insbesondere wiederholte
 Benachrichtigungsattribute, Property-Gruppierung, redundante berechnete Zustände,
 XAML-Attributgliederung und Abschnittskommentare.
+
+- Wiederholte `NotifyPropertyChangedFor`-Attribute: 25 Deklarationen in zehn
+  Dateien (57 zusätzliche Attributinstanzen): `ArkNovaPreparationViewModel`
+  einschließlich Spielermodell, `ArkNovaScoringViewModel` einschließlich
+  `.PhotoRecognition.cs`, `ArkNovaSpecialCardEditorViewModel`,
+  `ArkNovaTieResolutionViewModel`, `ManualParticipantViewModel`,
+  `ManualPreparationViewModel`, `ManualRunningViewModel`,
+  `ManualScoringViewModel` und `GroupPlayerItemViewModel`. Vor der Korrektur
+  den aktuellen Bestand abgleichen; Benachrichtigungsziele und Semantik erhalten.
+- Einzeilige expression-bodied Methodendeklarationen: statische Suche ergab
+  61 Prüfkandidaten in App, Application und Core. Methoden von Konstruktoren
+  und anderen Deklarationen unterscheiden; nur wirkliche Formatabweichungen
+  beheben.
+- Reine öffentliche Busy-Negationen `IsIdle` in
+  `ArkNovaSpecialCardEditorViewModel`, `ArkNovaSpecialCardsViewModel` und
+  `ArkNovaPlayerScoringViewModel` abbauen. Die zusammengesetzte Sperre
+  in `ArkNovaScoringViewModel` nicht mechanisch gleich behandeln.
+- Eigene Overlays zur Zooplan-, Sonderkarten-, Symbol- und Fotoauswahl/-prüfung
+  sowie zur Farbauswahl in `ManualPreparationViewModel` nach der Enum-Regel
+  konsolidieren. Lokale Item-Aufklappzustände und technische Modalflags
+  getrennt halten.
+- Reine Weiterleitungs-Handler in `ManualPreparationPage` (Drehen,
+  Zufallsreihenfolge, Farbauswahl) und `ArkNovaPreparationPage` (u. a.
+  Zoopläne ziehen) durch direkte Commands ersetzen; Animationen und echte
+  Framework-Mechanik bleiben in der Page.
+- Nicht offensichtliche gespeicherte Ablaufzustände mit erklärender XML-Summary
+  dokumentieren, z. B. `_startedSessionId` in `ManualPreparationViewModel`.
+  Bei XAML-Abschnitten und Member-Reihenfolge nur konkreten Lesbarkeitsbedarf
+  korrigieren, keine starre Sortierung.
 
 Konkrete Befunde aus der statischen Codeanalyse:
 
@@ -146,10 +168,13 @@ Konkrete Befunde aus der statischen Codeanalyse:
   direkte Command-Bindings ersetzen; tatsächliche View-Mechanik erhalten.
 - `ArkNovaSpecialCardEditorViewModel` / zugehörige Page: Im Rahmen der oben
   vorgesehenen Navigationskonsolidierung Callback-Navigation, konkurrierende
-  Sperrzustände und indirekte Command-Ausführung bereinigen.
+  Sperrzustände und indirekte Command-Ausführung bereinigen. Den technischen
+  Speicherzustand `IsSaved` einheitlich als `IsSaveCompleted` benennen.
 - `ArkNovaSpecialCardsViewModel`: Während einer laufenden Ladeoperation
   eintreffende Filteränderungen berücksichtigen, damit Filterzustand und
-  angezeigte Liste nicht auseinanderlaufen.
+  angezeigte Liste nicht auseinanderlaufen. Die vorhandene Reload-Logik des
+  `PlayerListViewModel` als Orientierung prüfen; keine neue Infrastruktur
+  allein für diesen Fall einführen.
 
 Die funktionalen Befunde vor Umsetzung gezielt gegen den aktuellen Code bestätigen.
 Autosave-, Flush-, Korrektur- und Spielabschlusssemantik erhalten.

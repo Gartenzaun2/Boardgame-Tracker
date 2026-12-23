@@ -29,9 +29,8 @@ Regel mit begründbaren Ausnahmen, „darf“ eine erlaubte Möglichkeit ohne
 Rechtfertigungspflicht. Bevorzugte Regeln sind der anzuwendende Standard,
 keine frei wählbare Alternative. Abweichungen benötigen einen konkreten
 technischen, semantischen oder nachvollziehbaren Lesbarkeitsgrund.
-Fachliches
-Verhalten und Architekturverträge werden nicht durch Stilbeispiele festgelegt,
-sondern durch ihre jeweils zuständigen kanonischen Dokumente.
+Fachliches Verhalten und Architekturverträge werden nicht durch Stilbeispiele
+festgelegt, sondern durch ihre jeweils zuständigen kanonischen Dokumente.
 
 **Beispiele (nicht als Implementierungsauftrag verstehen):** C#- und XAML-
 Codeblöcke in diesem Dokument veranschaulichen die unmittelbar erläuterten
@@ -245,7 +244,6 @@ gruppieren. Eine rein berechnete, unmittelbar zugehörige Negation
 `IsNotBusy => !IsBusy` steht **direkt unter `IsBusy`, ohne Leerzeile**.
 `CanEdit` oder ein fachlich eigenständiges `CanSave` stehen bei verwandtem
 Prozesszustand; keine starre Sortierung nach Sichtbarkeit, Typ oder Alphabet.
-Zusammengehörige Hilfsmethoden nahe beim zugehörigen Ablauf lassen.
 
 Bei größeren Dialogen die Properties **nach zusammengehörigen Teilabläufen**
 ordnen, nicht alle Collections, alle Booleans oder alle Observable-Properties
@@ -297,9 +295,8 @@ Die maschinenprüfbaren Formatierungs- und Naming-Optionen stehen in
 derselben Zeile (**K&R**). Schließende Klammern stehen normalerweise allein;
 direkt zusammengehörige Fortsetzungen stehen jedoch **auf derselben Zeile**:
 `} else`, `} catch` und `} finally`. Kompakte Property-Accessors sind eine
-weitere Ausnahme. Die folgenden Beispiele legen zudem
-fest, wie wir die Regeln anwenden, wenn technische Editoroptionen nicht alle
-Lesbarkeitsfälle ausdrücken können.
+weitere Ausnahme. Die folgenden Beispiele veranschaulichen die Regeln auch dort,
+wo technische Editoroptionen nicht alle Lesbarkeitsfälle ausdrücken können.
 
 - Typen überwiegend **explizit** schreiben (`string`, `bool`, `Guid`, Enums,
   übersichtliche Modelltypen); `var` nur, wenn es für komplexe Typen lesbarer oder
@@ -410,7 +407,8 @@ Zwischen eigenständigen Properties und Methoden eine Leerzeile lassen;
 zusammengehörige kompakte, nicht annotierte Hilfsproperties dürfen direkt
 beieinander stehen. Triviale Getter und Methoden, deren Implementierung aus
 einem übersichtlichen Ausdruck besteht, bevorzugt expression-bodied schreiben.
-Komplexe Ausdrücke nicht künstlich verdichten. Berechnete Properties können einzeilig sein;
+Komplexe Ausdrücke nicht künstlich verdichten. Berechnete Properties können
+einzeilig sein;
 **expression-bodied Methoden** setzen `=>` eingerückt an den Anfang der
 nächsten Zeile. Blockmethoden folgen dem Klammerstil.
 
@@ -575,7 +573,7 @@ public partial EditGroupSubdialog ActiveSubdialog { get; private set; }
 
 Die Beispiele zeigen die Zustandsmodellierung, nicht verpflichtende neue Typen
 oder Membernamen für jeden Dialog. `GroupCreationSubdialog` ist ein bestehendes
-Projektbeispiel; `EditGroupSubdialog` veranschaulicht die bevorzugte Form für
+Projektbeispiel; `EditGroupSubdialog` veranschaulicht die vorgeschriebene Form für
 einen einzelnen Unterdialog und behauptet keine bereits erfolgte Umstellung.
 
 Beim Öffnen den passenden Enum-Wert setzen, beim Schließen auf `None`
@@ -665,8 +663,8 @@ Vollständig aus vorhandenem Zustand berechenbare Properties bevorzugt als
 Zustand nur bei eigenständiger Semantik oder konkretem technischem Bedarf
 vorhalten; seine Konsistenz dann ausdrücklich sicherstellen. Dies gilt auch
 für Collection-basierte UI-Zustände (`HasNoPlayers`, `HasAvailablePlayers`).
-Bei tatsächlich möglichen Änderungen an der
-Collection die betroffenen berechneten Properties gezielt per
+Bei tatsächlich möglichen Änderungen an der Collection die betroffenen
+berechneten Properties gezielt per
 `OnPropertyChanged(nameof(...))` benachrichtigen. `CollectionChanged`
 nicht für unbeeinflusste Werte auswerten: Ein `Move` ändert z. B. keine
 Anzahl; ein `Reset` dagegen kann sie ändern. Relevante `CanExecute`-
