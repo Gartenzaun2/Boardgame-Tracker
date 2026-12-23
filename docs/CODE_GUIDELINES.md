@@ -591,6 +591,11 @@ markiert, benötigt keinen Enum, wenn die konkrete Dialogidentität für die
 Zustandssteuerung unerheblich ist. Dafür genügt ein klar benanntes Boolean wie
 `IsModalDialogOpen`. Nicht jeden Modalaufruf zu einem eigenen Unterdialog machen.
 
+Lokale aufklappbare Bereiche einzelner Controls oder Collection-Items sowie
+unabhängige Präsentationszustände gehören nicht in den gemeinsamen
+Unterdialog-Enum. Der Enum bildet die eigenen Unterdialoge einer Ansicht ab,
+nicht sämtliche Sichtbarkeitszustände ihrer Steuerelemente.
+
 **XAML-Beispiel (Bindung an den vorhandenen `EnumEquals`-Ressourcenschlüssel):**
 
 ```xml
@@ -619,10 +624,17 @@ Hilfsmethoden zu erzeugen. Ein Save-Retry darf weiterhin keinen weiteren Write
 verursachen.
 
 MAUI-Lifecycle, systemseitiges Zurück sowie konkrete Dialog- und View-Mechanik
-bleiben in `.xaml.cs`. Framework-Ereignisse dürfen einen ViewModel-Command
-auslösen; gewöhnliche UI-Aktionen sollen dagegen möglichst **direkt aus XAML**
-gebunden werden. Keine Page-Handler nur als unnötige Weiterleitung zu einem
-bereits vorhandenen Command. Für `OnBackButtonPressed()` die synchrone Rückgabe und den sicheren
+bleiben in `.xaml.cs`. Benutzeraktionen, deren Ausführung ausschließlich
+ViewModel-Zustand oder Anwendungslogik betrifft, direkt aus XAML an
+ViewModel-Commands binden.
+
+Code-behind-Handler sind gerechtfertigt, wenn sie tatsächliche View- oder
+Framework-Verantwortung übernehmen, beispielsweise Animationen,
+Fokussteuerung oder Lifecycle-Ereignisse. Dabei dürfen sie ViewModel-Commands
+auslösen. Keine Handler anlegen, die lediglich einen vorhandenen Command
+oder eine ViewModel-Methode weiterleiten.
+
+Für `OnBackButtonPressed()` die synchrone Rückgabe und den sicheren
 asynchronen Folgeablauf beachten.
 
 ### Collection-Änderungen und abgeleitete Ansichten
@@ -824,6 +836,15 @@ definierte Lebensdauer und Fehlerbehandlung. Sequenzielle Abläufe nicht künstl
 parallelisieren; einen EF-`DbContext` niemals parallel verwenden. Vorhandene
 `CancellationToken` bis zu EF-/I/O-Aufrufen durchreichen, nicht grundlos durch
 `CancellationToken.None` ersetzen.
+
+Beim Schutz vor mehrfachen Ladeaufrufen zwischen einmaliger Initialisierung,
+bewusstem Aktualisieren und filterabhängigem Laden unterscheiden.
+
+Ein Lade-Guard darf eine relevante neuere Ladeanforderung nicht stillschweigend
+verwerfen. Bei veränderlichen Eingaben muss nach erfolgreichem Abschluss der
+Ladeoperationen der zuletzt angeforderte Zustand angezeigt werden. Je nach
+tatsächlichem Ablauf genügt eine vorgemerkte Wiederholung oder eine gezielte
+Ablösung der vorherigen Anfrage. Keine allgemeine Lade-Infrastruktur ohne konkreten Bedarf.
 
 Exceptions nur an einer Stelle abfangen, die sie **sinnvoll behandeln, loggen
 oder in eine verständliche UI-Meldung übersetzen** kann. Keine leeren `catch`-

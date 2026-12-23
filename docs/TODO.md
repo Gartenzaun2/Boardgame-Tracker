@@ -127,6 +127,33 @@ einen Enum-Zustand mit `None` umstellen und den gemeinsamen `EnumEqualsConverter
 für die XAML-Vergleiche verwenden. Die Games-Konsolidierung nimmt diese Umstellung
 nicht vorweg.
 
+### ViewModel- und Dialogkonsolidierung
+
+Verbleibende mechanische Stilabweichungen innerhalb des beauftragten Scopes
+gegen die aktuellen Code Guidelines prüfen und beheben, insbesondere wiederholte
+Benachrichtigungsattribute, Property-Gruppierung, redundante berechnete Zustände,
+XAML-Attributgliederung und Abschnittskommentare.
+
+Konkrete Befunde aus der statischen Codeanalyse:
+
+- `ArkNovaScoringViewModel` / `ArkNovaScoringPage`: Abschlusszustand und
+  Navigation-Retry nach erfolgreicher Speicherung absichern. Gegenseitig
+  ausschließende Unterdialoge über einen gemeinsamen Enum modellieren und
+  konkurrierende Sperrzustände prüfen.
+- `ArkNovaPreparationViewModel` / `ArkNovaPreparationPage`: Ladekennung erst
+  nach vollständig erfolgreichem Laden setzen, damit fehlgeschlagene
+  Ladeversuche wiederholt werden können. Reine Weiterleitungs-Handler durch
+  direkte Command-Bindings ersetzen; tatsächliche View-Mechanik erhalten.
+- `ArkNovaSpecialCardEditorViewModel` / zugehörige Page: Im Rahmen der oben
+  vorgesehenen Navigationskonsolidierung Callback-Navigation, konkurrierende
+  Sperrzustände und indirekte Command-Ausführung bereinigen.
+- `ArkNovaSpecialCardsViewModel`: Während einer laufenden Ladeoperation
+  eintreffende Filteränderungen berücksichtigen, damit Filterzustand und
+  angezeigte Liste nicht auseinanderlaufen.
+
+Die funktionalen Befunde vor Umsetzung gezielt gegen den aktuellen Code bestätigen.
+Autosave-, Flush-, Korrektur- und Spielabschlusssemantik erhalten.
+
 ### Weitere bereits angesprochene Aufräumarbeiten
 
 - `GamesPage`: `_creation` in einen sprechenden fachlichen Navigationsnamen ändern (Arbeitsvorschlag `_gameCreationNavigation`, `OpenCreateAsync()` → `NavigateToCreationAsync()`), sofern dies nach der Entscheidung zum zentralen Navigationsservice noch fachlich passt. Kein paralleles zweites Navigationsmuster etablieren.
