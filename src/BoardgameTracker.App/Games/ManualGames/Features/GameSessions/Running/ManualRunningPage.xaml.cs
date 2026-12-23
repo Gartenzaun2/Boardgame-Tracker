@@ -27,12 +27,23 @@ public partial class ManualRunningPage : ContentPage, IQueryAttributable {
 
     protected override async void OnAppearing() {
         base.OnAppearing();
+        if (_viewModel.LiveGames is { } liveGames)
+            liveGames.TimingChanged += OnTimingChanged;
         PageHeader.SetTimingPageVisible(true);
         if (!AppDialogPage.IsOpen(this))
             await _viewModel.LoadAsync(_sessionId);
     }
 
+    private void OnTimingChanged(Guid id) {
+        Dispatcher.Dispatch(() => {
+            if (id == _sessionId)
+                _ = _viewModel.RefreshTimingAsync(id);
+        });
+    }
+
     protected override void OnDisappearing() {
+        if (_viewModel.LiveGames is { } liveGames)
+            liveGames.TimingChanged -= OnTimingChanged;
         PageHeader.SetTimingPageVisible(false);
         base.OnDisappearing();
     }

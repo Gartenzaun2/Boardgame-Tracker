@@ -18,7 +18,11 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable {
     private Guid? _startedGameSessionId;
     private bool _isStartingOrNavigating;
 
-    public ArkNovaPreparationPage(ArkNovaPreparationViewModel viewModel, ILogger<ArkNovaPreparationPage> logger) {
+    private readonly BoardgameTracker.App.LiveGames.LiveGameCoordinator _liveGames;
+
+    public ArkNovaPreparationPage(ArkNovaPreparationViewModel viewModel, ILogger<ArkNovaPreparationPage> logger,
+        BoardgameTracker.App.LiveGames.LiveGameCoordinator liveGames) {
+        _liveGames = liveGames;
         InitializeComponent();
         _viewModel = viewModel;
         _logger = logger;
@@ -114,6 +118,7 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable {
 
             if (gameSessionId is null)
                 return;
+            await _liveGames.SelectAsync(gameSessionId.Value);
 
             if (Shell.Current is AppShell shell) {
                 shell.CaptureGameSessionCaller(useRoot: true);

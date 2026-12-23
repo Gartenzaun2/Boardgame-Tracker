@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <Compile Include="../../src/BoardgameTracker.App/LiveGames/*.cs" Link="LiveGames/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <EmbeddedResource Include="../../src/BoardgameTracker.App/Presentation/Controls/AppDialogPage.cs" LogicalName="DialogContract.AppDialogPage.cs" />
     <EmbeddedResource Include="../../src/BoardgameTracker.App/Platforms/Android/ThemeShellRenderer.cs" LogicalName="EventBoundary.AndroidThemeShellRenderer.cs" />
     <EmbeddedResource Include="../../src/BoardgameTracker.App/Platforms/iOS/ThemeShellRenderer.cs" LogicalName="EventBoundary.iOSThemeShellRenderer.cs" />

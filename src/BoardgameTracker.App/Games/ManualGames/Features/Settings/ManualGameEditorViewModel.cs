@@ -22,7 +22,11 @@ public partial class ManualGameEditorViewModel : ObservableObject {
     private readonly INavigationService _navigationService;
     private readonly ILogger<ManualGameEditorViewModel> _logger;
 
-    public ManualGameEditorViewModel(ManualGameUseCase manualGameUseCase, GamesQuery gamesQuery, SetGameEnabledUseCase setGameEnabledUseCase, INavigationService navigationService, ILogger<ManualGameEditorViewModel> logger) {
+    private readonly BoardgameTracker.App.LiveGames.LiveGameCoordinator? _liveGames;
+
+    public ManualGameEditorViewModel(ManualGameUseCase manualGameUseCase, GamesQuery gamesQuery, SetGameEnabledUseCase setGameEnabledUseCase, INavigationService navigationService, ILogger<ManualGameEditorViewModel> logger,
+        BoardgameTracker.App.LiveGames.LiveGameCoordinator? liveGames = null) {
+        _liveGames = liveGames;
         _manualGameUseCase = manualGameUseCase;
         _gamesQuery = gamesQuery;
         _setGameEnabledUseCase = setGameEnabledUseCase;
@@ -214,6 +218,8 @@ public partial class ManualGameEditorViewModel : ObservableObject {
                 ManualGameOptions options = new(ResultMode, PointsMode, AllowNegativePoints, AllowTies,
                     PointsResultMode, CapturePlayerOrder, CapturePlayerColors);
                 _gameId = await _manualGameUseCase.SaveAsync(new(_gameId, GameName, BadgeText, min, max, options), cancellationToken);
+                if (_liveGames is not null)
+                    await _liveGames.RefreshAsync();
                 IsSaveCompleted = true;
             }
 

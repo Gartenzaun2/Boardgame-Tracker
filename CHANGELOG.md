@@ -39,6 +39,10 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.25.5.2 – 2026-12-23
+
+- Gemeinsame Host-Infrastruktur für Auswahl, Freigaben und Darstellung laufender Partien ergänzt. App und native Aktionsaufrufe prüfen den erwarteten Zeitstand innerhalb der Schreibtransaktion.
+
 ## 0.25.5.1 – 2026-12-23
 
 - Ein separat aktivierbarer iOS-Spike verbindet ActivityKit und WidgetKit über einen nativen Intent mit dem bestehenden Pause-/Fortsetzen-Use-Case. Sperrbildschirm, Minutenwechsel und Fortsetzen nach Prozessende wurden auf dem iPhone nachgewiesen.

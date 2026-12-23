@@ -27,14 +27,25 @@ public partial class ArkNovaRunningPage : ContentPage, IQueryAttributable {
 
     protected override async void OnAppearing() {
         base.OnAppearing();
+        if (_viewModel.LiveGames is { } liveGames)
+            liveGames.TimingChanged += OnTimingChanged;
         PageHeader.SetTimingPageVisible(true);
 
-        if (_gameSessionId != Guid.Empty && _viewModel.GameSessionId != _gameSessionId) {
+        if (_gameSessionId != Guid.Empty) {
             await _viewModel.LoadAsync(_gameSessionId);
         }
     }
 
+    private void OnTimingChanged(Guid id) {
+        Dispatcher.Dispatch(() => {
+            if (id == _gameSessionId)
+                _ = _viewModel.RefreshTimingAsync(id);
+        });
+    }
+
     protected override void OnDisappearing() {
+        if (_viewModel.LiveGames is { } liveGames)
+            liveGames.TimingChanged -= OnTimingChanged;
         PageHeader.SetTimingPageVisible(false);
         base.OnDisappearing();
     }

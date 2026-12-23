@@ -12,7 +12,8 @@ using BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Result;
 
 namespace BoardgameTracker.App.Games.ArkNova.Navigation;
 
-public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaScoringUseCase scoring) : IGameSessionNavigationHandler, IGameSessionResumeHandler
+public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaScoringUseCase scoring,
+    BoardgameTracker.App.LiveGames.LiveGameCoordinator? liveGames = null) : IGameSessionNavigationHandler, IGameSessionResumeHandler
 {
     public string GameKey => ArkNovaGame.Key;
     public static string GameDisplayName => AppResources.ArkNova;
@@ -51,7 +52,7 @@ public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaScoringUseCase sc
             resumeGameSessionId: gameSession.GameSessionId);
     }
 
-    private static Task NavigateToGameSessionAsync(Shell shell, Guid gameSessionId, GameSessionStatus status)
+    private async Task NavigateToGameSessionAsync(Shell shell, Guid gameSessionId, GameSessionStatus status)
     {
         string route = GetSessionRoute(status);
         ShellNavigationQueryParameters parameters = new()
@@ -59,10 +60,12 @@ public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaScoringUseCase sc
             [NavigationParameters.GameSessionId] = gameSessionId,
             [NavigationParameters.ResultIsHistorical] = status == GameSessionStatus.Completed
         };
-        return shell is AppShell appShell
+        if (status == GameSessionStatus.Running && liveGames is not null)
+            await liveGames.SelectAsync(gameSessionId);
+        await (shell is AppShell appShell
             ? appShell.OpenGameSessionPageAsync(route, parameters, ArkNovaGame.Key,
                 status is GameSessionStatus.Running or GameSessionStatus.Scoring ? gameSessionId : null)
-            : shell.GoToAsync(route, false, parameters);
+            : shell.GoToAsync(route, false, parameters));
     }
 
     private static string GetSessionRoute(GameSessionStatus status)

@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using BoardgameTracker.App.Diagnostics;
 using BoardgameTracker.App.Games.ArkNova;
 using BoardgameTracker.App.Resources.Localization;
+using BoardgameTracker.App.LiveGames;
 using BoardgameTracker.Application.GameSessions;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova;
@@ -23,7 +24,12 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
     private readonly RunningGameSessionUseCase _runningGameSessionUseCase;
     private readonly ILogger<ArkNovaRunningViewModel> _logger;
 
-    public ArkNovaRunningViewModel(ArkNovaRunningGameSessionQuery runningGameSessionQuery, RunningGameSessionUseCase runningGameSessionUseCase, ILogger<ArkNovaRunningViewModel> logger) {
+    internal LiveGameCoordinator? LiveGames { get; }
+    private Guid? _pendingRefresh;
+
+    public ArkNovaRunningViewModel(ArkNovaRunningGameSessionQuery runningGameSessionQuery, RunningGameSessionUseCase runningGameSessionUseCase, ILogger<ArkNovaRunningViewModel> logger,
+        LiveGameCoordinator? liveGames = null) {
+        LiveGames = liveGames;
         _runningGameSessionQuery = runningGameSessionQuery;
         _runningGameSessionUseCase = runningGameSessionUseCase;
         _logger = logger;
@@ -48,6 +54,22 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
     public partial string? ErrorMessage { get; private set; }
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
+
+    internal Task RefreshTimingAsync(Guid id) {
+        if (!IsBusy)
+            return LoadAsync(id);
+        _pendingRefresh = id;
+        return Task.CompletedTask;
+    }
+
+    private async Task FinishAsync() {
+        IsBusy = false;
+        if (_pendingRefresh is Guid id) {
+            _pendingRefresh = null;
+            if (Timing is { EndedAt: null })
+                await LoadAsync(id);
+        }
+    }
 
     public async Task LoadAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
         if (IsBusy)
@@ -85,7 +107,7 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
                 AppResources.LoadRunningGameSessionFailed,
                 exception);
         } finally {
-            IsBusy = false;
+            await FinishAsync();
         }
     }
 
@@ -97,12 +119,19 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
         IsBusy = true;
         ErrorMessage = null;
         try {
-            Timing = await _runningGameSessionUseCase.SetPausedAsync(GameSessionId, !timing.IsPaused, DateTimeOffset.UtcNow);
+            PauseResult result = await _runningGameSessionUseCase.TrySetPausedAsync(GameSessionId, !timing.IsPaused, timing);
+            Timing = result.Timing;
+            if (LiveGames is not null && result.Changed) {
+                if (result.Timing.IsPaused)
+                    await LiveGames.RefreshAsync();
+                else
+                    await LiveGames.SelectAsync(GameSessionId);
+            }
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not change the pause state of Ark Nova GameSession {GameSessionId}.", GameSessionId);
             ErrorMessage = UserErrorMessage.Create(AppResources.ChangePauseFailed, exception);
         } finally {
-            IsBusy = false;
+            await FinishAsync();
         }
     }
 
@@ -118,6 +147,8 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
                 GameSessionId,
                 DateTimeOffset.UtcNow,
                 cancellationToken);
+            if (LiveGames is not null)
+                await LiveGames.EndedAsync(GameSessionId);
             return true;
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not end Ark Nova GameSession {GameSessionId}.", GameSessionId);
@@ -126,7 +157,7 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
                 exception);
             return false;
         } finally {
-            IsBusy = false;
+            await FinishAsync();
         }
     }
 
@@ -139,6 +170,8 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
             IsBusy = true;
             ErrorMessage = null;
             await _runningGameSessionUseCase.DiscardAsync(GameSessionId, cancellationToken);
+            if (LiveGames is not null)
+                await LiveGames.EndedAsync(GameSessionId);
             Timing = null;
             return true;
         } catch (Exception exception) {
@@ -148,7 +181,7 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
                 exception);
             return false;
         } finally {
-            IsBusy = false;
+            await FinishAsync();
         }
     }
 }

@@ -10,7 +10,8 @@ using BoardgameTracker.Core.Games.ManualGames;
 namespace BoardgameTracker.App.Games.ManualGames;
 
 public sealed class ManualGameSessionNavigationHandler(ManualRunningGameSessionQuery query, ManualScoringQuery scoring,
-    CompleteManualGameSessionUseCase complete) : IGameSessionNavigationHandler, IGameSessionResumeHandler {
+    CompleteManualGameSessionUseCase complete,
+    BoardgameTracker.App.LiveGames.LiveGameCoordinator? liveGames = null) : IGameSessionNavigationHandler, IGameSessionResumeHandler {
     public const string CorrectionParameter = "ManualCorrection";
     public const string CorrectionRoute = "ManualCorrectionPage";
     public const string PointsRoute = "ManualPointsPage";
@@ -42,6 +43,8 @@ public sealed class ManualGameSessionNavigationHandler(ManualRunningGameSessionQ
     public async Task OpenGameSessionAsync(Guid gameSessionId) {
         string route = await ResolveRouteAsync(gameSessionId);
         ManualRunningData data = await query.GetAsync(gameSessionId) ?? throw new InvalidOperationException("Manual session not found.");
+        if (data.Status == GameSessionStatus.Running && liveGames is not null)
+            await liveGames.SelectAsync(gameSessionId);
         if (Shell.Current is AppShell shell) {
             await shell.OpenGameSessionPageAsync(route, Parameters(gameSessionId, route), data.GameKey,
                 data.Status != GameSessionStatus.Completed ? gameSessionId : null);

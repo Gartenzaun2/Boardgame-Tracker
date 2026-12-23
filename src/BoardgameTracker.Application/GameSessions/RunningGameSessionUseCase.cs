@@ -4,19 +4,37 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.GameSessions;
 
+public readonly record struct PauseResult(bool Changed, GameSessionTiming Timing);
+
 /// <summary>Changes a running session through domain methods within one short-lived context.</summary>
 public sealed class RunningGameSessionUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory)
 {
     public async Task<GameSessionTiming> SetPausedAsync(Guid gameSessionId, bool paused, DateTimeOffset modifiedAt,
         CancellationToken cancellationToken = default)
+        => (await ChangePauseAsync(gameSessionId, paused, modifiedAt, null, null, cancellationToken)).Timing;
+
+    public Task<PauseResult> TrySetPausedAsync(Guid gameSessionId, bool paused, GameSessionTiming expectedTiming,
+        DateTimeOffset? expectedModifiedAt = null, CancellationToken cancellationToken = default)
+        => ChangePauseAsync(gameSessionId, paused, DateTimeOffset.UtcNow, expectedTiming, expectedModifiedAt, cancellationToken);
+
+    private async Task<PauseResult> ChangePauseAsync(Guid gameSessionId, bool paused, DateTimeOffset modifiedAt,
+        GameSessionTiming? expectedTiming, DateTimeOffset? expectedModifiedAt, CancellationToken cancellationToken)
     {
         await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         GameSession gameSession = await GetRunningGameSessionAsync(db, gameSessionId, cancellationToken);
+        // SQLite takes the write lock before reading. Recheck the rendered state here so
+        // another writer cannot slip between comparison and commit. Require progress even
+        // on coarse clocks: a zero-length pause could otherwise restore the same snapshot.
+        if (expectedTiming is { } expected && (expected != gameSession.GetTiming()
+            || expected.IsPaused == paused || modifiedAt <= gameSession.ModifiedAt
+            || expectedModifiedAt.HasValue && expectedModifiedAt != gameSession.ModifiedAt))
+            return new(false, gameSession.GetTiming());
+
         gameSession.SetPaused(paused, modifiedAt);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return gameSession.GetTiming();
+        return new(true, gameSession.GetTiming());
     }
 
     public async Task<GameSessionTiming> BeginScoringAsync(Guid gameSessionId, DateTimeOffset endedAt, CancellationToken cancellationToken = default)

@@ -21,6 +21,7 @@ using BoardgameTracker.Application.Groups;
 using BoardgameTracker.Application.Games;
 using BoardgameTracker.Application.Groups.Colors;
 using BoardgameTracker.App.Features.Groups.Colors;
+using BoardgameTracker.App.LiveGames;
 using BoardgameTracker.Application.GameSessions;
 using BoardgameTracker.Application.Settings.Navigation;
 using BoardgameTracker.Application.Persistence;
@@ -76,6 +77,11 @@ public static class MauiProgram
         builder.Services.AddTransient<HistoryExportFlow>();
         builder.Services.AddSingleton<HistoryTransferPersistence>();
         builder.Services.AddSingleton<DatabaseInitializer>();
+        builder.Services.AddTransient<RunningSessionQuery>();
+        builder.Services.AddSingleton(_ => new LiveGamePreferences(Preferences.Default));
+        builder.Services.AddSingleton<ILiveGameAdapter, UnavailableLiveGameAdapter>();
+        builder.Services.AddSingleton<LiveGameCoordinator>();
+        builder.Services.AddTransient<LiveGameNavigation>();
 
         builder.Services.AddSingleton<ListGroupsQuery>();
         builder.Services.AddSingleton<PlayOverviewQuery>();

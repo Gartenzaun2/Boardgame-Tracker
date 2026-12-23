@@ -57,6 +57,7 @@ public partial class App : Microsoft.Maui.Controls.Application {
         string stage = "database initialization";
         try {
             await _databaseInitializer.InitializeAsync();
+            await _services.GetRequiredService<LiveGames.LiveGameCoordinator>().RestoreAsync();
             stage = "Shell creation";
             AppShell shell = _services.GetRequiredService<AppShell>();
 

@@ -48,11 +48,6 @@ richten sich nach `AGENTS.md`/`SETUP.md`; erfolgreicher iPhone-App-Start steht n
 
 ## Plattformnachweise
 
-### Verwalteten Windows-iOS-Build nach dem Live-Activity-Spike prüfen
-
-Den regulären iOS-Build unter Windows mit deaktiviertem Spike ausführen und
-prüfen, dass der verwaltete Buildweg ohne Xcode-Eingaben weiter funktioniert.
-
 ### iOS M-04: Native Haupttabzuordnung zur Laufzeit verifizieren
 
 **Status:** Runtime-Verifikation offen

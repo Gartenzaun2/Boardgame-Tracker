@@ -12,7 +12,11 @@ public partial class ManualPreparationPage : ContentPage, IQueryAttributable {
     private string _gameKey = string.Empty;
     private Guid _groupId;
     private bool _isNavigating;
-    public ManualPreparationPage(ManualPreparationViewModel viewModel, ILogger<ManualPreparationPage> logger) {
+    private readonly BoardgameTracker.App.LiveGames.LiveGameCoordinator _liveGames;
+
+    public ManualPreparationPage(ManualPreparationViewModel viewModel, ILogger<ManualPreparationPage> logger,
+        BoardgameTracker.App.LiveGames.LiveGameCoordinator liveGames) {
+        _liveGames = liveGames;
         InitializeComponent();
         _viewModel = viewModel;
         _logger = logger;
@@ -59,6 +63,7 @@ public partial class ManualPreparationPage : ContentPage, IQueryAttributable {
             return;
         _isNavigating = true;
         try {
+            await _liveGames.SelectAsync(id.Value);
             if (Shell.Current is AppShell shell) {
                 shell.CaptureGameSessionCaller(useRoot: true);
                 shell.RememberGameSession(id.Value, _viewModel.GameKey);

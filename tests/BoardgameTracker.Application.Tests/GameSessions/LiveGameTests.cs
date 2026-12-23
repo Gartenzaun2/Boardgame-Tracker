@@ -1,0 +1,251 @@
+using BoardgameTracker.App;
+using BoardgameTracker.App.LiveGames;
+using BoardgameTracker.App.Navigation;
+using BoardgameTracker.Application.Persistence;
+using BoardgameTracker.App.Presentation.GameSessions;
+using BoardgameTracker.Application.GameSessions;
+using BoardgameTracker.Application.Settings.Navigation;
+using BoardgameTracker.Application.Tests.Presentation;
+using BoardgameTracker.Core.GameSessions;
+using BoardgameTracker.Core.Games.ArkNova;
+using BoardgameTracker.Core.Groups;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace BoardgameTracker.Application.Tests.GameSessions;
+
+public sealed class LiveGameTests {
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private readonly TestPreferences _store = new();
+    private readonly Adapter _adapter = new();
+    private readonly MainSectionNavigationTests.SettingsStore _navigation = new();
+
+    private LiveGameCoordinator Create(SliceDatabase db) => new(new(_store), _adapter, new(db), new(db),
+        new(db, []), _navigation, [], NullLogger<LiveGameCoordinator>.Instance);
+
+    [Fact]
+    public async Task SettingsSurviveRestartAndDoNotFollowNavigation() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        GameSession first = await db.AddSessionAsync();
+        Group other = new("Samstag", [db.First.Id, db.Second.Id]);
+        GameSession second = new(db.GameId, other.Id, first.StartedAt, [db.First.Id, db.Second.Id]);
+        await using (var context = db.CreateDbContext()) {
+            context.AddRange(other, second);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+        LiveGameCoordinator host = Create(db);
+        LiveGamePreferences preferences = new(_store);
+        Assert.True(preferences.Get(ArkNovaGame.Key, first.Id).Enabled);
+        await host.SelectAsync(first.Id);
+        LiveGameReference old = _adapter.Current!.Reference;
+        await host.SetSessionAsync(second.Id, false);
+        await host.SelectAsync(second.Id);
+        Assert.Null(_adapter.Current);
+        await host.SetGameAsync(ArkNovaGame.Key, false);
+        await host.SetGlobalAsync(false);
+        await host.SetGameAsync(ArkNovaGame.Key, true);
+        await host.SetSessionAsync(second.Id, true);
+        Assert.Equal(new LiveGameSettings(false, false, false), preferences.Get(ArkNovaGame.Key, second.Id));
+        _navigation.Value = _navigation.Value with { LastGameSessionId = first.Id, Theme = AppTheme.DeepForest };
+        host = Create(db);
+        await host.RestoreAsync();
+        await host.SetGlobalAsync(true);
+        await host.SetGameAsync(ArkNovaGame.Key, true);
+        Assert.Null(_adapter.Current);
+        await host.SetSessionAsync(second.Id, true);
+        Assert.Equal("Samstag", _adapter.Current!.GroupName);
+        Assert.Equal(AppTheme.DeepForest, _adapter.Current.Theme);
+        Assert.Equal(first.Id, _navigation.Value.LastGameSessionId);
+        await host.SelectAsync(first.Id);
+        Assert.False(await host.HandleAsync(old, LiveGameAction.Pause));
+        await host.SetGlobalAsync(false);
+        Assert.Null(_adapter.Current);
+        await host.SetGlobalAsync(true);
+        Assert.Equal(first.Id, _adapter.Current!.Reference.SessionId);
+        _navigation.Value = _navigation.Value with { Theme = AppTheme.Dark };
+        await host.RefreshAsync();
+        Assert.Equal(AppTheme.Dark, _adapter.Current.Theme);
+        Assert.Equal(second.GetTiming(), (await new RunningSessionQuery(db).GetAsync(second.Id, Token))!.Timing);
+    }
+
+    [Fact]
+    public async Task OnlyOneCommandCommitsAndOldPauseCannotReplayAfterResume() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        GameSession session = await db.AddSessionAsync();
+        LiveGameCoordinator host = Create(db);
+        await host.SelectAsync(session.Id);
+        LiveGameDisplay first = _adapter.Current!;
+        Assert.Equal(session.StartedAt, first.NetStart);
+        Assert.Equal(ArkNovaGame.Key, first.GameKey);
+        Assert.Equal(db.Group.Name, first.GroupName);
+        Assert.False(await host.HandleAsync(first.Reference with { SessionId = Guid.NewGuid() }, first.Action));
+        Assert.False(await host.HandleAsync(first.Reference with { ModifiedAt = DateTimeOffset.MinValue }, first.Action));
+        Assert.False(await host.HandleAsync(first.Reference, LiveGameAction.Resume));
+        int changes = 0;
+        host.TimingChanged += _ => changes++;
+        _adapter.BlockNextInspection();
+        Task<bool> pause = host.HandleAsync(first.Reference, first.Action);
+        Task<bool> duplicate = host.HandleAsync(first.Reference, first.Action);
+        _adapter.Release();
+        Assert.True(await pause);
+        Assert.False(await duplicate);
+        LiveGameDisplay paused = _adapter.Current!;
+        Assert.Null(paused.NetStart);
+        Assert.Equal(LiveGameAction.Resume, paused.Action);
+        Assert.Equal(paused.Reference.Timing.GetNetDuration(DateTimeOffset.MaxValue), paused.FrozenDuration);
+        Assert.Equal(GameSessionDurationText.Format(paused.FrozenDuration!.Value), paused.DurationText);
+        Assert.True(await host.HandleAsync(paused.Reference, paused.Action));
+        Assert.False(await host.HandleAsync(first.Reference, first.Action));
+        Assert.Equal(2, changes);
+        Assert.False((await new RunningSessionQuery(db).GetAsync(session.Id, Token))!.Timing.IsPaused);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EndDuringActionCannotReviveSession(bool scoring) {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        GameSession session = await db.AddSessionAsync();
+        LiveGameCoordinator host = Create(db);
+        await host.SelectAsync(session.Id);
+        LiveGameDisplay display = _adapter.Current!;
+        _adapter.BlockNextInspection();
+        Task<bool> action = host.HandleAsync(display.Reference, display.Action);
+        RunningGameSessionUseCase running = new(db);
+        if (scoring)
+            await running.BeginScoringAsync(session.Id, DateTimeOffset.UtcNow, Token);
+        else
+            await running.DiscardAsync(session.Id, Token);
+        _adapter.Release();
+        Assert.False(await action);
+        Assert.Null(_adapter.Current);
+        Assert.Null(new LiveGamePreferences(_store).Selection);
+    }
+
+    [Fact]
+    public async Task SystemRemovalRequiresExplicitReactivationAndCleanupSurvivesProcessExit() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        GameSession session = await db.AddSessionAsync();
+        LiveGameCoordinator host = Create(db);
+        _adapter.Available = false;
+        await host.SelectAsync(session.Id);
+        Assert.Null(_adapter.Current);
+        _adapter.Available = true;
+        await host.RefreshAsync();
+        LiveGameDisplay previous = _adapter.Current!;
+        await _adapter.EndAsync();
+        await Create(db).RestoreAsync();
+        await host.SelectAsync(session.Id);
+        Assert.Null(_adapter.Current);
+        await host.SetSessionAsync(session.Id, true);
+        await host.RemovedAsync(previous.Reference.DisplayId);
+        Assert.NotNull(_adapter.Current);
+        await host.RemovedAsync(_adapter.Current.Reference.DisplayId);
+        Assert.Null(_adapter.Current);
+        await new RunningGameSessionUseCase(db).DiscardAsync(session.Id, Token);
+        await Create(db).RestoreAsync();
+        Assert.Empty(new LiveGamePreferences(_store).Disabled);
+    }
+
+    [Fact]
+    public async Task CommittedChangeSurvivesAdapterFailureAndRejectsStaleAppClick() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        GameSession session = await db.AddSessionAsync();
+        LiveGameCoordinator host = Create(db);
+        await host.SelectAsync(session.Id);
+        LiveGameDisplay display = _adapter.Current!;
+        _adapter.FailUpdates = true;
+        Assert.True(await host.HandleAsync(display.Reference, display.Action));
+        PauseResult stale = await new RunningGameSessionUseCase(db).TrySetPausedAsync(session.Id, true, session.GetTiming(), cancellationToken: Token);
+        Assert.False(stale.Changed);
+        Assert.True(stale.Timing.IsPaused);
+        _adapter.FailUpdates = false;
+        await host.RefreshAsync();
+        Assert.Equal(stale.Timing, _adapter.Current!.Reference.Timing);
+    }
+
+    [Fact]
+    public async Task NativeEntryRoutesOnlyRunningSessionsAndDoesNotUseRememberedId() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        GameSession session = await db.AddSessionAsync();
+        LiveGameCoordinator host = Create(db);
+        ResumeHandler handler = new();
+        LiveGameNavigation entry = new(new(db), [handler], host);
+        AppShell shell = MainSectionNavigationTests.CreateShell(_navigation, db);
+        await host.RestoreAsync();
+        Assert.Null(_adapter.Current);
+        Assert.False(await entry.OpenAsync(shell, Guid.NewGuid()));
+        Assert.True(await entry.OpenAsync(shell, session.Id));
+        Assert.Equal(session.Id, handler.Opened);
+        Assert.Equal(session.Id, _adapter.Current!.Reference.SessionId);
+        await new RunningGameSessionUseCase(db).BeginScoringAsync(session.Id, DateTimeOffset.UtcNow, Token);
+        await host.EndedAsync(session.Id);
+        Assert.False(await entry.OpenAsync(shell, session.Id));
+        Assert.Null(_adapter.Current);
+    }
+
+    [Fact]
+    public async Task FailureToInitializeAndInterveningAppPauseRejectNativeCommand() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        GameSession session = await db.AddSessionAsync();
+        LiveGameCoordinator host = Create(db);
+        await host.SelectAsync(session.Id);
+        LiveGameDisplay first = _adapter.Current!;
+        LiveGameCoordinator failing = new(new(_store), _adapter, new(db), new(db),
+            new(db, [new FailedInitialization()]), _navigation, [], NullLogger<LiveGameCoordinator>.Instance);
+        Assert.False(await failing.HandleAsync(first.Reference, first.Action));
+        _adapter.BlockNextInspection();
+        Task<bool> pending = host.HandleAsync(first.Reference, first.Action);
+        PauseResult app = await new RunningGameSessionUseCase(db).TrySetPausedAsync(
+            session.Id, true, session.GetTiming(), cancellationToken: Token);
+        _adapter.Release();
+        Assert.True(app.Changed);
+        Assert.False(await pending);
+        Assert.Equal(app.Timing, _adapter.Current!.Reference.Timing);
+    }
+
+    private sealed class FailedInitialization : IDatabaseInitializationStep {
+        public Task ExecuteAsync(BoardgameTrackerDbContext dbContext, CancellationToken cancellationToken = default)
+            => throw new IOException();
+    }
+
+    private sealed class ResumeHandler : IGameSessionResumeHandler {
+        public Guid? Opened { get; private set; }
+        public bool CanHandle(string gameKey) => gameKey == ArkNovaGame.Key;
+        public Task ResumeAsync(AppShell shell, OpenGameSession gameSession) {
+            Opened = gameSession.GameSessionId;
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class Adapter : ILiveGameAdapter {
+        private TaskCompletionSource? _block;
+        public LiveGameDisplay? Current { get; private set; }
+        public bool Available { get; set; } = true;
+        public bool FailUpdates { get; set; }
+
+        public void BlockNextInspection() => _block = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public void Release() => _block!.SetResult();
+
+        public async Task<LiveGameStatus> InspectAsync() {
+            if (_block is not null)
+                await _block.Task;
+            return new(Available, Current?.Reference.DisplayId);
+        }
+
+        public Task StartAsync(LiveGameDisplay display) {
+            Current = display;
+            return Task.CompletedTask;
+        }
+
+        public Task UpdateAsync(LiveGameDisplay display) {
+            if (FailUpdates)
+                throw new IOException();
+            return StartAsync(display);
+        }
+
+        public Task EndAsync() {
+            Current = null;
+            return Task.CompletedTask;
+        }
+    }
+}

@@ -22,7 +22,11 @@ public partial class EditGroupViewModel : ObservableObject {
     private readonly INavigationService _navigationService;
     private readonly ILogger<EditGroupViewModel> _logger;
 
-    public EditGroupViewModel(EditGroupUseCase editGroupUseCase, GamesQuery gamesQuery, INavigationService navigationService, ILogger<EditGroupViewModel> logger) {
+    private readonly BoardgameTracker.App.LiveGames.LiveGameCoordinator? _liveGames;
+
+    public EditGroupViewModel(EditGroupUseCase editGroupUseCase, GamesQuery gamesQuery, INavigationService navigationService, ILogger<EditGroupViewModel> logger,
+        BoardgameTracker.App.LiveGames.LiveGameCoordinator? liveGames = null) {
+        _liveGames = liveGames;
         _editGroupUseCase = editGroupUseCase;
         _gamesQuery = gamesQuery;
         _navigationService = navigationService;
@@ -205,6 +209,8 @@ public partial class EditGroupViewModel : ObservableObject {
                 Guid[] selectedGameIds = GameSelections.Where(game => game.IsSelected).Select(game => game.Id).ToArray();
                 EditGroupCommand command = new(GroupId, GroupName, IsGroupArchived, orderedPlayerIds, selectedGameIds);
                 await _editGroupUseCase.UpdateGroupAsync(command);
+                if (_liveGames is not null)
+                    await _liveGames.RefreshAsync();
                 IsSaveCompleted = true;
             }
 
