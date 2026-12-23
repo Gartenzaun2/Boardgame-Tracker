@@ -5,13 +5,16 @@ Referenzexperimente ebenfalls abgeschlossen: A bleibt mit alter Referenz/V2-Geom
 Produktionsbaseline. B brachte keinen Produktgewinn; C v2 registriert 54/54, bringt
 nach Confidence E aber keinen Vorteil und bleibt dokumentierter Forschungskandidat.
 Die unten aufgeführten Vergleichsbefehle und zugehörigen Eingabeassets bleiben zur
-Reproduktion erhalten. Doppelte lokale Ergebnis-/Checkpointdateien und Scratchdateien
-sind bereinigt; versionierte historische Reports bleiben erhalten. Der native
+Reproduktion erhalten. Die historischen Berichte zu Referenz V3, der 4000×2800-
+Ablation, Schwarz/Artenschutz, Ranking und Forschung V3/V4 liegen mit den
+Forschungswerkzeugen im Materialarchiv unter `ArkNova/PhotoRecognition/`. Die
+[Archivregel in SETUP.md](../../../../SETUP.md#entwicklungs--und-arbeitsmaterial)
+führt zur Inhaltsübersicht und den Hinweisen zur Reproduktion. Der native
 Mobile-CV-Port und App-Review sind fachlich für assistierte Wertung freigegeben;
 keine neue Referenz-/Heuristikoptimierung und keine automatische Übernahme von B/C.
 
 Gehärtetes A bleibt Basis, C1/C2 verworfen, C3 research-only, keine F1/F2-Fusion
-und keine C3-Warnregel. [Kanonischer Status](../../../../docs/ARK_NOVA_CV_STATUS.md),
+und keine C3-Warnregel. [Kanonischer Status](../../../../docs/Games/ArkNova/CV_STATUS.md),
 [Abschlussmetriken und letztes Stressfoto](Reports/FinalAcceptance/README.md).
 Die nachfolgenden Forschungsstände sind historisch; ihre früheren Empfehlungen
 öffnen keine neue Forschungsrunde. Der [native Backendpfad](../NativeVisionSpike/README.md)
@@ -24,11 +27,11 @@ nicht mehr. iOS ist im Code vollständig vorbereitet; echter Android-ARM64-
 Gerätelauf und Apple-Verifikation bleiben manuell offen. OpenCvSharp bleibt
 Windows-Referenz-/Regressionstool. Keine weitere CV-Forschung oder -Optimierung.
 
-Der isolierte [ReferenceV3Validation-Vergleich](Reports/ReferenceV3Validation/README.md)
+Der isolierte archivierte ReferenceV3Validation-Vergleich
 lehnt die neue Single-Shot-/Candidate-5-Referenz wegen Regression ab. Die bisherigen
 Standardassets bleiben aktiv; die Vergleichsbefehle und Reproduktion stehen im Report.
 
-Die nachfolgenden [4000×2800-Ablationen A/B](Reports/Reference4000Ablation/Reference4000Ablation.md)
+Die nachfolgenden archivierten 4000×2800-Ablationen A/B
 behalten ebenfalls den alten Stand. `prepare-reference-4000 <root> <handoff> <neuer-output>`
 erstellt einmalig die geometrisch abgebildete Referenz und beide Geometrien;
 `ablate-reference-4000 <root> <prepared> <neue-report.json>` misst ausschließlich
@@ -57,30 +60,30 @@ Aktueller Confidence-V2-Stand: **38,3 % Coverage bei 23/23 richtigen akzeptierte
 Holdout-Werten**. Das 75-%-Coverage-Ziel wird nicht erreicht. Alle Ergebnisse,
 Ablationen, Fehlertypen und Perspektiven stehen in [CONFIDENCE_V2.md](CONFIDENCE_V2.md).
 
-Die reine [Schwarz-/Artenschutz-Diagnose](Reports/BlackConservationDiagnosis/README.md)
+Die reine archivierte Schwarz-/Artenschutz-Diagnose
 für IMG_4265–4268 enthält Masken, Heatmaps, Referenz-/Core-Vergleiche, Pixelstatistiken
 und lokale Feature-Residuen. Ground Truth 20 und Polygon 20 sind bestätigt.
 Die Messung findet Feld 0 als Fehlgewinner; Feld 21 enthält keine strengen Schwarzpixel.
 
-Das nachfolgende [A/B/C-Rankingexperiment](Reports/RankingExperiment/README.md)
+Das nachfolgende archivierte A/B/C-Rankingexperiment
 übernimmt ausschließlich den CV-Ausschluss von 0 mit Mindest-Evidenz und Enthaltung.
 Die Holdout-Rohgenauigkeit steigt von 42/60 auf 45/60, Schwarz-Artenschutz von
 2/5 auf 5/5. Die Confidence-Policy bleibt unverändert. `analyze` verwendet diese
 ausgewählte Rangfolge; historische Vergleichs-/Diagnosebefehle behalten ihre Baseline.
 
-Der [Research Batch V3](Reports/ResearchV3/README.md) vergleicht das unveränderte A
+Der archivierte Research Batch V3 vergleicht das unveränderte A
 mit zwei farbunabhängigen Struktur-/Empty-Referenzvarianten. Ergebnis: A 103/156,
 B1_pool 2/156, Oracle 104/156; kein Ensemble empfohlen. Die Confidence akzeptiert
 auf V3 14 falsche Werte unter 75 akzeptierten. Ein numerischer A-Ausfall zählt als
 Fehler. Original-Freeze, technischer Abbruch und Wiederaufnahme ohne Parameteränderung
 sind offengelegt. DINOv3 war ohne bereitgestellte Gewichte innerhalb der autorisierten
 Datengrenze nicht ausführbar; B3 wurde vor V3 wegen schwacher B1-Calibration ausgelassen.
-Das separate Entwicklungsprojekt `../StructureResearch` enthält Forschungsbefehle
+Das archivierte Entwicklungsprojekt `StructureResearch` enthält Forschungsbefehle
 und Kontakt-Gate-Tests. Die historischen Rankingsiegel bleiben unverändert;
 der neue lesende Frame-Observer verändert den Capture-Dateihash, sodass ihr alter
 Holdout-Befehl unter diesem Arbeitsstand die erneute Auswertung verweigert.
 
-Der nachfolgende [klassische CV-Research-Batch V4](Reports/ClassicCvResearchV4/README.md)
+Der nachfolgende archivierte klassische CV-Research-Batch V4
 vergleicht geometrisches Directional Chamfer, Census ohne/mit lokaler Track-ECC
 und eine approximative Low-Rank/Sparse-Projektion. C3 liefert auf wiederverwendetem
 V3 78,4 % physische Recall bei 64,4 % Precision und zwölf komplementäre farbige
@@ -107,7 +110,7 @@ dotnet run --project tools/Games/ArkNova/PhotoRecognition -c Release -- benchmar
 dotnet run --project tools/Games/ArkNova/PhotoRecognition -c Release -- analyze tools/Games/ArkNova/PhotoRecognition/Assets tools/Games/ArkNova/PhotoRecognition/Assets/IMG_4257.JPG artifacts/ark-nova-photo.json
 dotnet run --project tools/Games/ArkNova/PhotoRecognition -c Release -- confidence tools/Games/ArkNova/PhotoRecognition/Assets tools/Games/ArkNova/PhotoRecognition/Assets/ConfidenceV2 calibration artifacts/confidence-v2-calibration.json
 dotnet run --project tools/Games/ArkNova/PhotoRecognition -c Release -- confidence tools/Games/ArkNova/PhotoRecognition/Assets tools/Games/ArkNova/PhotoRecognition/Assets/ConfidenceV2 holdout artifacts/confidence-v2-holdout.json
-dotnet run --project tools/Games/ArkNova/PhotoRecognition -c Release -- diagnose-black tools/Games/ArkNova/PhotoRecognition/Assets tools/Games/ArkNova/PhotoRecognition/Assets/ConfidenceV2 tools/Games/ArkNova/PhotoRecognition/Reports/BlackConservationDiagnosis
+dotnet run --project tools/Games/ArkNova/PhotoRecognition -c Release -- diagnose-black tools/Games/ArkNova/PhotoRecognition/Assets tools/Games/ArkNova/PhotoRecognition/Assets/ConfidenceV2 artifacts/BlackConservationDiagnosis
 dotnet run --project tools/Games/ArkNova/PhotoRecognition -c Release -- ranking tools/Games/ArkNova/PhotoRecognition/Assets tools/Games/ArkNova/PhotoRecognition/Assets/ConfidenceV2 calibration artifacts/ranking-calibration.json
 dotnet run --project tools/Games/ArkNova/PhotoRecognition -c Release -- ranking tools/Games/ArkNova/PhotoRecognition/Assets tools/Games/ArkNova/PhotoRecognition/Assets/ConfidenceV2 holdout artifacts/ranking-holdout.json
 ```
@@ -240,7 +243,7 @@ Quellen: [OpenCvSharp-Plattformen und Profile](https://github.com/shimat/opencvs
 [OpenCvSharp-Lizenz](https://github.com/shimat/opencvsharp/blob/main/LICENSE),
 [OpenCV-Lizenz](https://opencv.org/license/).
 
-Der weitere Integrationsweg ist im [CV-Status](../../../../docs/ARK_NOVA_CV_STATUS.md)
+Der weitere Integrationsweg ist im [CV-Status](../../../../docs/Games/ArkNova/CV_STATUS.md)
 und im [nativen Build-Spike](../NativeVisionSpike/README.md) festgelegt. Keine
 weitere Forschungs-/Threshold-Runde und kein neues Holdout als Voraussetzung
 für manuell bestätigte Vorschläge. Der native mobile Produktionspfad ist durch

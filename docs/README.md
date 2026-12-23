@@ -61,7 +61,7 @@ z. B. Forschungs- oder Integrationsstatus.
 
 - `../AGENTS.md`: Arbeitsregeln und Routing für Coding Agents.
 - `../README.md`: menschlicher Einstieg und kurze Projektorientierung.
-- `../SETUP.md`: Setup, Build, Tests, Entwicklungsdatenbank, Versionierung, Lieferung.
+- `../SETUP.md`: Setup, Build, Tests, Entwicklungsdatenbank, Versionierung, Lieferung und externes Arbeitsmaterial.
 - `../CHANGELOG.md`: historische Änderungen.
 
 Keine dieser Dateien ersetzt eine fachliche kanonische Spezifikation.

@@ -137,7 +137,8 @@ Mit dem kleinsten Kontext arbeiten, der für die aktuelle Aufgabe erforderlich i
 Zuerst nur direkt betroffene Dateien lesen. Weitere Dateien nur laden, wenn eine
 konkrete Abhängigkeit, Unsicherheit, Fehlermeldung oder Entscheidung dies erfordert.
 Große Dateien, Logs und Dokumente bevorzugt gezielt nach relevantem Abschnitt,
-Symbol oder Zeilenbereich lesen statt vollständig.
+Symbol oder Zeilenbereich lesen statt vollständig. Für externe Arbeitsmaterialien
+gilt [SETUP.md](SETUP.md#entwicklungs--und-arbeitsmaterial).
 
 Keine vorsorgliche Repository-Vollanalyse. Bereits gelesene unveränderte Inhalte
 nicht ohne konkreten Grund erneut vollständig lesen.

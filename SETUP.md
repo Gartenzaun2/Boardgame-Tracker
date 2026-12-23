@@ -11,6 +11,23 @@ unter `docs/`.
 
 Arbeits- und Verifikationspolicy: [`AGENTS.md`](AGENTS.md).
 
+### Entwicklungs- und Arbeitsmaterial
+
+Ins Repository gehören die für Entwicklung, Builds, Tests und Auslieferung
+erforderlichen Quellen, Werkzeuge, Daten und Ressourcen sowie die kanonische
+Dokumentation. Originale, Scans, Bearbeitungsprojekte, externe Referenzen und
+abgeschlossene Forschungsarbeiten mit ihren Spezialwerkzeugen liegen im lokalen
+Materialarchiv `../Boardgame-Tracker-Materials/` neben dem Git-Stamm.
+
+Das Archiv ist optional und wird unabhängig von Git gesichert. Reguläre Builds,
+Tests und die App müssen allein mit dem Repository und der dokumentierten
+Toolchain funktionieren.
+
+Das Archiv nur bei konkretem Aufgabenbezug konsultieren. Zuerst seine
+`README.md` lesen, anschließend nur die benötigten Materialien öffnen. Fehlende
+Materialien gezielt beim Entwickler anfragen. Archivmaterial nur auf
+ausdrücklichen Auftrag zurück ins Repository übernehmen.
+
 ## 2. Voraussetzungen
 
 - .NET SDK `11.0.100` für die `net11.0`-Ziele und passende Plattform-Workloads.
