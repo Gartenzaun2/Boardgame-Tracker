@@ -225,6 +225,16 @@ Fremde oder bereits vorhandene lokale Änderungen des Benutzers niemals zurücks
 
 Nur so viel verifizieren, wie die konkrete Änderung sinnvoll erfordert.
 
+In der Pre-Alpha konzentrieren sich Entwicklung und aktive Verifikation unter
+iOS und Android auf die tatsächlich verwendeten Geräte und Betriebssystemstände
+gemäß [SETUP.md](SETUP.md#plattformkompatibilität). Moderne, offiziell unterstützte
+APIs mit verhältnismäßigen Verfügbarkeitsprüfungen bevorzugen. Keine vorsorgliche
+Legacy-Unterstützung oder zusätzlichen Prüfmatrizen einführen. Optionale Funktionen
+dürfen auf älteren Systemen entfallen. Bestehende Mindestplattformen, fachliche
+Kernfunktionen und vorhandene Kompatibilitätsmaßnahmen nicht eigenständig ändern.
+Konkrete Kompatibilitätsprobleme gezielt dokumentieren und bei notwendiger
+Produktentscheidung dem Entwickler vorlegen.
+
 Bei ausdrücklich beauftragten Konsolidierungen und Regelkonformitätsprüfungen
 den vollständigen beauftragten Scope abschließend gegen die relevanten
 kanonischen Regeln prüfen. Erfolgreiche Builds und Tests ersetzen diese

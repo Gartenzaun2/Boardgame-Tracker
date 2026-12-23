@@ -27,9 +27,10 @@ passendem eingebettetem Profil mit einer Security-/Trust-Meldung.
 Simulator-/iPhone-Runtime ist noch nicht abgenommen.
 
 **Gezielte verbleibende Prüfungen:**
-1. Nach unmittelbar zuvor erteilter Entwicklerfreigabe auf dem iPhone 12 Pro mit
-   iOS 26.2 App-Start, alle vier Haupttabs einschließlich Reselect, Rückkehr aus
-   Unterseiten und Zurücknavigation prüfen; dabei das untenstehende M-04-Gate
+1. Nach unmittelbar zuvor erteilter Entwicklerfreigabe auf dem
+   [iOS-Abnahmegerät](../SETUP.md#plattformkompatibilität) App-Start, alle vier
+   Haupttabs einschließlich Reselect, Rückkehr aus Unterseiten und Zurücknavigation
+   prüfen; dabei das untenstehende M-04-Gate
    einbeziehen. Safe Areas, helles/dunkles Theme und Layout kontrollieren.
 2. ManualGames-Punkteeingabe einschließlich negativer Zahlen sowie NumberWheel,
    Kamera, Fotobibliothek und native Ark-Nova-Fotoerkennung prüfen.
@@ -46,6 +47,11 @@ Das native Android-ARM64-Geräte-Gate bleibt separat bestehen. Umfang/Freigaben
 richten sich nach `AGENTS.md`/`SETUP.md`; erfolgreicher iPhone-App-Start steht noch aus.
 
 ## Plattformnachweise
+
+### Verwalteten Windows-iOS-Build nach dem Live-Activity-Spike prüfen
+
+Den regulären iOS-Build unter Windows mit deaktiviertem Spike ausführen und
+prüfen, dass der verwaltete Buildweg ohne Xcode-Eingaben weiter funktioniert.
 
 ### iOS M-04: Native Haupttabzuordnung zur Laufzeit verifizieren
 

@@ -9,5 +9,11 @@ namespace BoardgameTracker.App;
 public class AppDelegate : MauiUIApplicationDelegate
 {
     protected override MauiApp CreateMauiApp()
-        => MauiProgram.CreateMauiApp();
+    {
+        MauiApp app = MauiProgram.CreateMauiApp();
+#if LIVE_ACTIVITY_SPIKE
+        LiveActivitySpikeHost.Register(app.Services);
+#endif
+        return app;
+    }
 }

@@ -131,8 +131,11 @@ Die Live-Spielanzeige stellt laufende Partien aller integrierten und manuellen
 Spiele außerhalb der App dar: unter iOS auf dem Sperrbildschirm und in der
 Dynamic Island, unter Android in einer geeigneten nativen Benachrichtigung.
 Sie bietet einen direkten Einstieg in die zugehörige Partie sowie die
-allgemeinen Aktionen Pause/Fortsetzen. Die Netto-Spielzeit wird wie in der App
-minutenbasiert mit denselben Formatierungs- und Rundungsregeln dargestellt.
+allgemeinen Aktionen Pause/Fortsetzen. Auf iOS und Android wird die laufende
+Netto-Spielzeit bevorzugt auf volle Minuten abgeschnitten dargestellt. Wenn die
+Plattform oder die Darstellungsvariante keine zuverlässige Minutenanzeige bietet,
+ist ihr natives Sekundenformat zulässig. Im pausierten Zustand gilt das
+Minutenformat der App. Die Daueranzeige innerhalb der App bleibt minutenbasiert.
 
 - Es wird höchstens **eine Partie** gleichzeitig angezeigt. Die zuletzt
   ausdrücklich gestartete oder fortgesetzte laufende Partie übernimmt die

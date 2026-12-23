@@ -19,7 +19,7 @@
         </VerticalStackLayout>
         <Grid Grid.Row="1" Style="{StaticResource SettingsPageBody}" RowDefinitions="*" RowSpacing="14">
             <ScrollView Grid.Row="0">
-                <VerticalStackLayout Style="{StaticResource SettingsContent}">
+                <VerticalStackLayout x:Name="SettingsContentLayout" Style="{StaticResource SettingsContent}">
 
                     <!-- General settings: app language and appearance choices. -->
                     <Label Text="{x:Static res:AppResources.SettingsGeneral}" Style="{StaticResource SettingsSectionTitle}" />

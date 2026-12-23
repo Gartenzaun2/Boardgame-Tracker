@@ -20,6 +20,10 @@ public partial class AppSettingsPage : ContentPage {
         _navigationSettingsStore = navigationSettingsStore;
         _themes = themes;
         _logger = logger;
+#if LIVE_ACTIVITY_SPIKE
+        if (OperatingSystem.IsIOSVersionAtLeast(27))
+            BoardgameTracker.App.LiveActivitySpikeHost.AddControls(SettingsContentLayout);
+#endif
     }
 
     private bool _isHandlingSettingsAction;

@@ -43,12 +43,22 @@ ausdrücklichen Auftrag zurück ins Repository übernehmen.
 - Visual Studio bzw. passende .NET-MAUI-Toolchain
 - Android- und/oder iOS-Toolchain für die jeweilige Zielplattform
 
-Unterstützte Mindestplattformen gemäß App-Projekt:
+### Plattformkompatibilität
+
+Konfigurierte Mindestplattformen des App-Projekts:
 
 ```text
 Android 11 / API 30
 iOS 15
 ```
+
+Die aktive iOS-Entwicklung und Geräteabnahme verwenden ein iPhone 12 Pro mit
+iOS `27.2.1`. Die konfigurierte Mindestplattform beschreibt das Deployment-Target.
+Praktisch nachgewiesene Kompatibilität umfasst die jeweils tatsächlich geprüften
+Geräte, Betriebssystemstände und Funktionen. Optionale Plattformfunktionen
+können eine eigene, höhere Mindestversion haben. Vor der ersten öffentlichen
+Veröffentlichung werden die langfristig unterstützten Betriebssystemversionen
+gezielt festgelegt und verifiziert.
 
 Paketversionen werden zentral über `Directory.Packages.props` verwaltet.
 Der EF-SQLite-Provider löst SQLitePCLRaw `3.0.5` und SQLite `3.53.4` auf.
@@ -103,8 +113,7 @@ Das [iOS-Workload-Set `11.0.100.1`](https://github.com/dotnet/macios/releases/ta
 verwendet iOS `27.2.11039` mit Xcode `27.2` und benötigt gemäß
 [Apple-Systemanforderungen](https://developer.apple.com/xcode/system-requirements)
 macOS Tahoe `26.6` oder neuer.
-Die SDK-Version für den Build setzt nicht die Mindest-iOS-Version der App;
-das Abnahmegerät iPhone 12 Pro mit iOS 26.2 bleibt vorgesehen.
+Die Build-SDK-Version und das Deployment-Target der App sind unabhängig.
 Die MAUI-Paketversion `11.0.10` bleibt unabhängig davon im App-Projekt gepinnt.
 Bei einer Toolchain-Aktualisierung SDK,
 Workload-Set und MAUI-Paket gemeinsam prüfen, aber keinen plattformübergreifenden
@@ -323,6 +332,57 @@ Das bestehende App-Datenverzeichnis soll beim Update erhalten bleiben.
 Team- und Gerätekennungen, Zertifikatsdaten und Signing-Rohlogs bleiben lokal und
 unversioniert. Für weitergegebene Diagnosen gelten die Redaktionsregeln unter
 „Repository- und Log-Sicherheit“.
+
+#### Separater Gerätebuild für den Live-Activity-Spike
+
+Der Spike wird auf dem Mac mit dem lokalen iOS-SDK-Pin und dem vorhandenen
+Ark-Nova-Device-Archiv als `Release` für `ios-arm64` aktiviert. Der reguläre
+verwaltete Build verwendet die bestehende Projektkonfiguration. Der Spike hat
+die Bundle-ID `de.boardgametracker.app.liveactivityspike`, ein separates App-
+Datenverzeichnis und separate Build-Ausgaben unter `bin/live-activity-spike/`.
+Die Testpartie wird in dieser Installation in den Einstellungen ausdrücklich
+angelegt. Ihre Spielzeit beginnt bei 59:30. Über dieselben Einstellungen lässt
+sich der gespeicherte Zustand erneut lesen und die Anzeige beenden. Die
+Testansicht zeigt die PIDs des geöffneten Hosts, des nativen Intent-Einstiegs
+und des nach dem Commit bestätigten Vorgangs für die Prüfung des Prozesswechsels.
+
+Nach Freigabe des Gerätebuilds ist ein unsignierter Paketierungsbuild aus
+`.local/ios/` möglich:
+
+```bash
+export NUGET_SCRATCH="$PWD/nuget-scratch"
+dotnet build ../../src/BoardgameTracker.App/BoardgameTracker.App.csproj --no-restore \
+  -p:DirectoryBuildTargetsPath="$PWD/ios-only.targets" \
+  -f net11.0-ios -c Release -r ios-arm64 \
+  -p:EnableLiveActivitySpike=true -p:EnableCodeSigning=false
+```
+
+Das Xcode-Projekt erzeugt das Swift-Framework und die WidgetKit-Extension
+`de.boardgametracker.app.liveactivityspike.widget`. `NativeReference` bindet das
+Framework ein, `AdditionalAppExtensions` paketiert die `.appex`. Xcode extrahiert
+die Intent-Metadaten beim Framework-Build. MSBuild übernimmt dessen
+`Metadata.appintents` mit den Action-Datensätzen vor dem Signieren ins Host-Bundle.
+Die Paketprüfung kontrolliert dort den Eintrag `SetBGTLivePauseIntent` in
+`Metadata.appintents/extract.actionsdata`.
+Der Zwischenschritt adressiert die fehlende Extraktion in .NET für iOS und hängt
+von Xcodes Metadatenformat ab. [dotnet/macios #24863](https://github.com/dotnet/macios/issues/24863),
+[MAUI-App-Intents-Beispiel](https://github.com/Redth/Maui.Apple.PlatformFeature.Samples/tree/main/AppIntents)
+
+Für die signierte Installation braucht der Spike Host-Provisioning für seine
+Bundle-ID und ein passendes Widget-Profil aus demselben Team für das Zielgerät.
+Xcode kann beide Profile bei einem autorisierten Hilfsbuild der Targets
+`SigningHost` und `BGTLiveWidget` mit Automatic Signing und dem lokal
+übergebenen Team erzeugen. Das Widget-Profil liegt dann in der `.appex`, die
+dazugehörigen Entitlements in der von Xcode erzeugten `.xcent`-Datei.
+Die lokalen Build-Eingaben `CodesignKey`, `CodesignProvision`,
+`LiveActivityExtensionProfile` und `LiveActivityExtensionEntitlements` stellen
+Identität, Host-Profil sowie Profil und Entitlements der Widget-Extension
+bereit. Die Freigaben dieses Abschnitts gelten auch für den Spike. Das reguläre
+Deploymentskript ist auf die reguläre Bundle-ID eingerichtet.
+
+Die optionale Integration ist für iOS 27 konfiguriert. Das gemeinsam geladene
+Swift-Framework verwendet iOS 15 als Deployment-Target, bindet ActivityKit und
+App Intents schwach und schützt die Live-Activity-Aufrufe per API-Verfügbarkeit.
 
 ### iOS-Simulator-Builds
 

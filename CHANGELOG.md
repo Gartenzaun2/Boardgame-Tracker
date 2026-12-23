@@ -39,6 +39,11 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.25.5.1 – 2026-12-23
+
+- Ein separat aktivierbarer iOS-Spike verbindet ActivityKit und WidgetKit über einen nativen Intent mit dem bestehenden Pause-/Fortsetzen-Use-Case. Sperrbildschirm, Minutenwechsel und Fortsetzen nach Prozessende wurden auf dem iPhone nachgewiesen.
+- Die Pre-Alpha-Plattformverifikation konzentriert sich auf die verwendeten Geräte. Für die laufende Live-Spielzeit ist das native Sekundenformat zulässig, wenn eine zuverlässige Minutenanzeige fehlt.
+
 ## 0.25.5.0 – 2026-12-23
 
 - Die Ark-Nova-Vorbereitung sperrt Bearbeitung und Spielstart, bis die Gruppe vollständig geladen ist. Nach einem erfolgreichen Ladeversuch stehen die Aktionen wieder zur Verfügung.

@@ -1,0 +1,49 @@
+<Project>
+  <PropertyGroup>
+    <ApplicationId>de.boardgametracker.app.liveactivityspike</ApplicationId>
+    <ApplicationTitle>BGT Live-Spike</ApplicationTitle>
+    <DefineConstants>$(DefineConstants);LIVE_ACTIVITY_SPIKE</DefineConstants>
+    <OutputPath>bin/live-activity-spike/$(Configuration)/</OutputPath>
+    <IntermediateOutputPath>obj/live-activity-spike/$(Configuration)/</IntermediateOutputPath>
+    <_LiveActivityXcodeProject>$(MSBuildThisFileDirectory)Native/LiveActivitySpike.xcodeproj</_LiveActivityXcodeProject>
+    <_LiveActivityBuildDir>$(MSBuildProjectDirectory)/obj/live-activity-spike/xcode</_LiveActivityBuildDir>
+    <_LiveActivityProducts>$(_LiveActivityBuildDir)/Products</_LiveActivityProducts>
+    <_LiveActivityMetadata>$(_LiveActivityProducts)/BGTLiveActivity.framework/Metadata.appintents</_LiveActivityMetadata>
+    <_LiveActivityWidget>$(_LiveActivityProducts)/BGTLiveWidget.appex</_LiveActivityWidget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AppManifestEntry Include="NSSupportsLiveActivities" Type="Boolean" Value="true" />
+    <NativeReference Include="$(_LiveActivityProducts)/BGTLiveActivity.framework" Kind="Framework" />
+    <AdditionalAppExtensions Include="$(_LiveActivityProducts)"
+                             Name="BGTLiveWidget"
+                             BuildOutput="."
+                             CodesignEntitlements="$(LiveActivityExtensionEntitlements)"
+                             CodesignWarnIfNoEntitlements="false" />
+  </ItemGroup>
+
+  <Target Name="BuildLiveActivitySpike" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Error Condition="'$(ApplicationId)' != 'de.boardgametracker.app.liveactivityspike'"
+           Text="The Live Activity spike requires its own bundle identifier and app container." />
+    <Error Condition="'$(RuntimeIdentifier)' != 'ios-arm64' or '$(Configuration)' != 'Release'"
+           Text="The Live Activity spike supports the Release ios-arm64 device build." />
+    <Error Condition="'$(EnableCodeSigning)' != 'false' and (!Exists('$(LiveActivityExtensionProfile)') or !Exists('$(LiveActivityExtensionEntitlements)'))"
+           Text="For a signed spike build, provide the widget's local profile and matching entitlements via LiveActivityExtensionProfile and LiveActivityExtensionEntitlements." />
+
+    <Exec Command="xcodebuild -quiet -project &quot;$(_LiveActivityXcodeProject)&quot; -target BGTLiveWidget -parallelizeTargets -configuration Release -sdk iphoneos \
+                   CONFIGURATION_BUILD_DIR=&quot;$(_LiveActivityProducts)&quot; OBJROOT=&quot;$(_LiveActivityBuildDir)/Intermediates&quot; \
+                   SYMROOT=&quot;$(_LiveActivityBuildDir)&quot; CLANG_MODULE_CACHE_PATH=&quot;$(_LiveActivityBuildDir)/ModuleCache&quot; \
+                   CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=&quot;$(ApplicationDisplayVersion)&quot; CURRENT_PROJECT_VERSION=&quot;$(ApplicationVersion)&quot;" />
+    <Copy SourceFiles="$(LiveActivityExtensionProfile)" DestinationFiles="$(_LiveActivityWidget)/embedded.mobileprovision"
+          Condition="'$(EnableCodeSigning)' != 'false'" SkipUnchangedFiles="true" />
+    <Delete Files="$(_LiveActivityWidget)/embedded.mobileprovision" Condition="'$(EnableCodeSigning)' == 'false'" />
+    <Error Condition="!Exists('$(_LiveActivityMetadata)/extract.actionsdata')"
+           Text="Xcode did not extract the Swift framework's App Intents metadata." />
+    <!-- The managed executable has no Swift sources for Xcode to scan, so expose the framework's action records at the host bundle root. -->
+    <ItemGroup>
+      <BundleResource Include="$(_LiveActivityMetadata)/extract.actionsdata" LogicalName="Metadata.appintents/extract.actionsdata" />
+      <BundleResource Include="$(_LiveActivityMetadata)/extract.packagedata" LogicalName="Metadata.appintents/extract.packagedata" />
+      <BundleResource Include="$(_LiveActivityMetadata)/version.json" LogicalName="Metadata.appintents/version.json" />
+    </ItemGroup>
+  </Target>
+</Project>
