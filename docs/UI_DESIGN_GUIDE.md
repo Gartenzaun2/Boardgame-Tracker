@@ -65,6 +65,28 @@ Textton auf hellen fachlichen Grafikbadges.
 während der darunterliegende Screen erkennbar bleibt. `BusyOverlay` bleibt
 ausschließlich tatsächlichen blockierenden Busy-/Ladezuständen vorbehalten.
 
+### Live-Spielanzeige
+
+Die Live-Spielanzeige verwendet das aktuell ausgewählte App-Theme und dessen
+semantische Ressourcen, auch bei einem Theme-Wechsel während einer Partie.
+Es gibt kein separates Widget-Theme und keine unabhängig gepflegten nativen
+Farbpaletten. Native Systemdarstellung, Kontrast, Schriftgröße, Touchflächen
+und Always-On-Anzeige haben bei Bedarf Vorrang vor pixelgenauer Gleichheit.
+Fachliche Spielerfarben behalten ihre Semantik und sind nicht das einzige
+Unterscheidungsmerkmal. Die Spielkontext-Capsule folgt den gemeinsamen
+Capsule-Regeln einschließlich `Game.BadgeText` und Theme-abhängiger
+`GameContextText`/`GameContextBorder`; keine individuellen Theme-Farben je
+Spiel. Das Logo ist das BGT-App-Logo, niemals ein Spiellogo; auch individuelle
+Darstellungen bewahren diese Identität.
+
+Kontextbezogene Aktionen werden bevorzugt unmittelbar beim zugehörigen Inhalt
+angeboten, sofern die Plattform das unterstützt. Der entsprechende Touchbereich
+ist eindeutig als Aktion erkennbar und für Accessibility ausreichend beschrieben.
+Reine Statusinformationen bleiben nicht-interaktiv. Dieselbe Aktion wird in
+einer Darstellung nicht doppelt angeboten. Die Anzeige bleibt kompakt, ohne
+scrollbare Bereiche, Untermenüs, Seitenwechsel oder komplexe Eingabeformulare.
+Konkrete Anordnung, Umfang und Varianten: [UI_WIREFRAME.md](UI_WIREFRAME.md).
+
 ## 3. Paletten
 
 | Rolle | Arche Nova (hell) | TFM (hell) | Arche Nova (Dunkel) | TFM (Dunkel) |

@@ -31,15 +31,25 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
 - Auch abgeschlossene Partien sollen Notizen ergänzen oder ändern können.
 - Historientransfer berücksichtigen. Fotos sind ein separates optionales Feature.
 
-### 2. Sperrbildschirm / Live Activities (M–L, 2–5 Tage)
+### 2. Live-Spielanzeige / Sperrbildschirm (M–L, 2–5 Tage)
 
-- [ ] Laufende Partie und Spielzeit außerhalb der App anzeigen.
-- [ ] Pause/Fortsetzen und Einstieg in die zugehörige Partie ermöglichen.
-- Zunächst allgemeine Funktionen; spielabhängige Inhalte und Aktionen bei Bedarf
-  mit dem jeweiligen Spielmodul ergänzen (insbesondere Terraforming Mars).
-- Offen: konkrete iOS-Integration, Android-Pendant und Auswahl bei mehreren
-  gleichzeitig offenen Partien.
-- Abhängigkeit: Pause-Funktion.
+- [ ] Gemeinsame Live-Spielanzeige für laufende Partien aller Spiele: iOS
+  Live Activity einschließlich Dynamic Island und natives Android-Pendant.
+- [ ] Standarddarstellung mit Pause/Fortsetzen, Einstieg in die Partie und
+  den vereinbarten Aktivierungseinstellungen umsetzen.
+- [ ] Erweiterungsmöglichkeiten für Hauptstatus, Zusatzinformationen und
+  Aktionen vorsehen; weitere Bausteine und individuelle Renderer bei
+  konkretem Spielbedarf ergänzen, insbesondere im folgenden TFM-Arbeitspaket.
+- Beschlossenes Soll: [Produktverhalten](PRODUCT_SPEC.md#live-spielanzeige),
+  [Architektur](ARCHITECTURE.md#live-spielanzeige),
+  [Gestaltung](UI_DESIGN_GUIDE.md#live-spielanzeige) und
+  [Wireframes](UI_WIREFRAME.md#8-live-spielanzeige).
+- Bei Umsetzung native Machbarkeit (minutenbasierte Zeitanzeige, Aktionen,
+  Theme-Übernahme, lange Partien und manuelles Entfernen) für die bestehenden
+  Mindestplattformen klären. Plattformspezifische Fallbacks ohne Einfluss auf
+  das eigentliche Spiel; konkrete Darstellung später auf Geräten abstimmen.
+- Abhängigkeit: Pause-Funktion. Die bisherige Aufwandsschätzung wird bei
+  technischer Planung des konkretisierten Umfangs überprüft.
 
 ### 3. Terraforming Mars (M–L, 3–5 Tage)
 
@@ -57,8 +67,9 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
   für fehlerhafte Generationswechsel prüfen.
 - Endwertung: Terraformwert, Meilensteine, Auszeichnungen, Spielplan- und
   Kartenpunkte erfassen; Gesamtpunkte und Platzierungen ermitteln.
-- [ ] Live Activity um Generationsanzeige und Generationswechsel ergänzen;
-  Startspieler und Draft-Reihenfolge bei geeignetem Platz anzeigen.
+- [ ] Live-Spielanzeige um die aktuelle Generation als Hauptstatus und die
+  Aktion zum Generationswechsel ergänzen; Startspieler und Draft-Reihenfolge
+  bei geeignetem Platz anzeigen.
 - Spätere Auswertungen: Anzahl und Dauer der Generationen, Spielpläne,
   Konzerne, Spielerzahl und Ergebnisse.
 - Kein digitaler Spielplan mit einzelnen Plättchen, keine laufende Ressourcen-,

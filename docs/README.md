@@ -35,7 +35,7 @@ erheblicher UX-Auswirkung wird der Entwickler gefragt.
 | `DATA_MODEL.md` | Domain-/Persistenzmodell und Invarianten | UI, Workflows, Setup |
 | `CODE_GUIDELINES.md` | Code/XAML/Async/Naming/Kommentare/Fehlerbehandlung | Produkt, Facharchitektur, Screenlayout |
 | `UI_DESIGN_GUIDE.md` | Designsystem, Themes, Tokens, Interaction, Accessibility, visuelle Asset-Aufbereitung | konkrete Screens, Produktlogik |
-| `UI_WIREFRAME.md` | Screens, Controls, Maße, Navigation, Screen-/Modalzustände | Fachvalidierung, Speicherlogik, Styles |
+| `UI_WIREFRAME.md` | Screens, Controls, Maße, Navigation, Screen-/Modalzustände, Wireframes und Pflege visueller Referenzen | Fachvalidierung, Speicherlogik, Styles |
 | `IMPORT_EXPORT.md` | Format, Versionierung, Validierung, Matching, Commit/Transfer | Screenlayout, allgemeine UI-Regeln |
 | `THIRD_PARTY_LICENSE_POLICY.md` | Dependency- und Lizenz-/NOTICE-Regeln | Inventar, allgemeine Release-Anleitung |
 | `TODO.md` | Soll-/Ist-Abweichungen bestehender Features, Fehler, technische Schulden, technische Nacharbeiten und offene technische Nachweise | neue oder erweiterte Produktfeatures, Wunschliste, Historie |
@@ -56,6 +56,13 @@ Spielausprägung. `Games/ManualGames/` beschreibt als ein Modul die gemeinsamen
 Regeln aller benutzerdefinierten Spiele, nicht ein technisches Modul pro Spiel.
 Spezialdokumente entstehen nur bei einer eigenen dauerhaften Verantwortung,
 z. B. Forschungs- oder Integrationsstatus.
+
+Visuelle Referenzen folgen derselben allgemeinen bzw. spielspezifischen
+Zuständigkeit wie die zugehörigen Wireframes. Textbasierte Wireframes stehen
+direkt in der jeweiligen `UI_WIREFRAME.md`; notwendige ergänzende Mockup-Dateien
+liegen relativ dazu unter `mockups/` und werden dort verlinkt. Die Regeln zu
+Formatwahl und Pflege stehen in [UI_WIREFRAME.md](UI_WIREFRAME.md). Für
+Arbeitsmaterial gelten weiterhin die Archivregeln in [SETUP.md](../SETUP.md).
 
 ## Repository-nahe Dokumente
 

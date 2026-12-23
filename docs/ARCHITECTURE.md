@@ -303,6 +303,51 @@ Der Host löst Spieleinstellungen über den zuständigen Spieladapter auf; feste
 
 Der Capsule-Tag ist `Game.BadgeText` und kein historisches Sessionfeld. Integrierte Werte stammen aus registrierter Modulmetadaten-Initialisierung, manuelle aus ihrer gespeicherten Spielkonfiguration.
 
+### Live-Spielanzeige
+
+Der Host koordiniert den Lebenszyklus und die Auswahl der angezeigten
+GameSession nach [PRODUCT_SPEC.md](PRODUCT_SPEC.md). Globale, spiel- und
+partiebezogene Anzeigefreigaben sowie die Auswahl der Anzeige sind lokale
+Host-Preferences, keine fachlichen Game-/GameSession-Felder oder
+History-Transfer-Daten. Die spielbezogene Einstellung wird über `Game.Key`,
+die partiebezogene Einstellung über die Sessionidentität zugeordnet und nach
+Ende/Verwerfen nicht für andere Partien weiterverwendet.
+
+Die gemeinsame Infrastruktur bereitet aus dem kanonischen Partiezustand eine
+kompakte Präsentation für die nativen Adapter auf. Die Standarddarstellung
+wird für alle Spiele angeboten; kleine optionale Modul-Erweiterungspunkte
+liefern zusätzliche Daten und Aktionen (einschließlich Priorität, Sichtbarkeit
+und Verfügbarkeit). Ein Spielmodul darf bei konkretem Bedarf einen eigenen
+Renderer für eine oder mehrere native Darstellungsvarianten bereitstellen.
+Die gemeinsamen Verträge und das fachliche Verhalten gelten auch dann;
+fehlt eine individuelle Variante, greift die Standarddarstellung. Allgemeiner
+Code kennt dabei keine konkreten Spiele oder spielabhängigen Switches.
+ManualGames leitet seine Erweiterungen innerhalb des gemeinsamen Moduls aus
+der jeweiligen Spielkonfiguration ab.
+
+- Native Adapter für iOS und Android verantworten Darstellung, System-Lifecycle
+  und Aktionsweiterleitung. Der gemeinsame Teil enthält keine nativen
+  UI-Typen; Core und Application kennen keine Widget- oder Plattform-APIs.
+- Die Anzeige besitzt keine eigene fachliche Zeitmessung oder Spielzustandsquelle.
+  Native Zeitdarstellung verwendet die bestehende Zeitsemantik und geeignete
+  Zeitreferenzen anstelle sekündlicher Hintergrundarbeit oder DB-Writes.
+  Die Anzeige wird bei relevanten Zustands- und Einstellungsänderungen aus dem
+  tatsächlichen Partiezustand aktualisiert.
+- Widget-Aktionen werden der betroffenen GameSession und dem registrierten
+  Modul zugeordnet und über dieselben fachlichen Use Cases wie in der App
+  verarbeitet, unabhängig von einer geöffneten MAUI-Seite. Veraltete, ungültige
+  oder doppelt ausgelöste Aktionen dürfen keine unbeabsichtigten Zustandswechsel
+  auslösen; fachliche Voraussetzungen werden bei Ausführung erneut geprüft.
+- Native Zustandskopien sind ausschließlich abgeleitete Präsentationsdaten,
+  keine zweite Persistenzquelle für fachliche Daten. Die eigentliche Partie
+  bleibt bei Ausfall der Anzeige vollständig nutzbar.
+- Erweiterungspunkte und Darstellungsbausteine werden nur für den vereinbarten
+  Umfang bzw. tatsächlichen Spielbedarf implementiert. Keine allgemeine
+  Layout-Engine oder separate fachliche Widget-Logik pro Spiel und Plattform.
+
+Darstellung und Interaktion:
+[UI_DESIGN_GUIDE.md](UI_DESIGN_GUIDE.md) und [UI_WIREFRAME.md](UI_WIREFRAME.md).
+
 ### History-Transfer
 
 Import/Export ist ein allgemeiner Application-Slice. Spielmodule liefern nur ihre

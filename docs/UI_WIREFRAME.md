@@ -15,6 +15,27 @@ Nicht hierher gehören Fach-/Speicherregeln (`PRODUCT_SPEC.md`), allgemeine Dars
 
 Spielspezifische Screens: `docs/Games/<GameName>/UI_WIREFRAME.md`.
 
+### Wireframes und visuelle Referenzen
+
+Immer das einfachste ausreichende Darstellungsformat verwenden: eindeutiger
+Text, bei Bedarf ASCII-Wireframes direkt in dieser Datei bzw. ihrer
+Spielergänzung. SVG-Mockups nur, wenn ASCII relevante visuelle Eigenschaften
+nicht ausreichend vermitteln kann. PNG oder interaktive HTML-Prototypen nur
+in begründeten Sonderfällen. Keine parallelen Darstellungen desselben Layouts
+ohne zusätzlichen Informationsgewinn.
+
+Freigegebene, notwendige Mockup-Dateien werden relativ zur zugehörigen
+Wireframe-Datei unter `mockups/` abgelegt und aus dieser eingebunden oder
+verlinkt; den Ordner nur bei tatsächlichem Bedarf anlegen. Entwürfe und
+Arbeitsmaterial folgen den Archivregeln in [SETUP.md](../SETUP.md).
+
+Die textlichen Anforderungen sind kanonisch. Wireframes und Mockups
+visualisieren Struktur, Hierarchie, Controls und relevante Zustände, führen
+aber keine eigenen Anforderungen ein. ASCII-Raster und Beispielwerte sind
+keine pixelgenauen Layoutmaße oder Design-Tokens. Bei relevanten UI-Änderungen
+die betroffenen Referenzen konsistent mitpflegen. Es ist nicht erforderlich,
+für jede vorhandene Oberfläche oder Zustandskombination ein Mockup zu erstellen.
+
 ## 2. Hauptnavigation und gemeinsamer Spielkontext
 
 **Direkte Zielanzeige:** Jeder Seitenwechsel zeigt unmittelbar die beabsichtigte Zielseite, ohne sichtbare Zwischenstationen. Zusammengehörige Weiterleitungen werden als ein Shell-Ziel geöffnet; technische Stackseiten dürfen nicht zwischenrendern. Auch ein erneuter Haupttab-Tap verwirft den Unterstack und den bisherigen Session-Rückkontext. Die logische Kette Spieleübersicht → Gruppenübersicht → Session sowie tatsächliche Aufrufer (insbesondere Historie) bleiben als Rückziele erhalten.
@@ -61,6 +82,13 @@ Spielkontext-Header. Rechts im Header befindet sich die gemeinsame
 **Partie fortsetzen**. Die Abschlussaktionen stehen nebeneinander, mit
 **Partie verwerfen** links und **Partie beenden** rechts. Verwerfen verlangt
 eine Sicherheitsabfrage.
+
+Bei global und spielbezogen freigegebener Live-Spielanzeige steht auf jeder
+laufenden Spielseite zusätzlich ein gemeinsames, kompaktes Bedienelement
+**Live-Spielanzeige** (Ein/Aus) zur Verfügung. Es liegt bei den allgemeinen
+Partiefunktionen, nicht in der spielspezifischen Spielfläche. Die konkrete
+Control-Anordnung folgt dem gemeinsamen Header-/Funktionsbereich und dem
+verfügbaren Platz.
 
 ## 3. Spielen: Spiele und Gruppen
 
@@ -216,11 +244,17 @@ Ist irgendeine Session dieser Gruppe Running/Scoring, ist **Archivieren** nicht 
 
 Die Root-Seite bleibt flach und scrollt. Reihenfolge der deutlich hervorgehobenen Gruppen:
 
-1. **Allgemein**: **Sprache** (nur Deutsch) und **Darstellung** (bestehende Themes). Beide öffnen denselben App-Auswahldialog über gemeinsame kompakte Lookup-Buttons mit Chevron nach unten.
+1. **Allgemein**: **Sprache** (nur Deutsch) und **Darstellung** (bestehende Themes). Beide öffnen denselben App-Auswahldialog über gemeinsame kompakte Lookup-Buttons mit Chevron nach unten. Danach steht der Switch **Live-Spielanzeige**.
 2. **Spiele**: genau ein navigierbarer Eintrag **Spiele verwalten** mit Chevron.
 3. **Über & Rechtliches**: nicht antippbare Runtime-Anzeige **Version &lt;DisplayVersion&gt; (Build &lt;BuildNumber&gt;)**, danach der Eintrag **Open-Source-Lizenzen** mit Chevron direkt zur bestehenden Lizenzübersicht.
 
 **Spiele verwalten** ist eine eigene scrollbare Liste aller integrierten und manuellen Spiele einschließlich verborgener Spiele. Jede Zeile zeigt Name, bei manuellen Spielen **Manuelles Spiel**, bei verborgenen Spielen **Deaktiviert** und den Chevron. Die Zeile öffnet die jeweiligen Spieleinstellungen, dort steht **Spiel anzeigen** an erster Stelle. Bei offener Partie/Wertung ist Abschalten gesperrt und der Grund sichtbar. Name/Tag, manuelle Wertungsoptionen und Löschaktion sind nur in den ManualGames-Einstellungen bearbeitbar. Reaktivierung erfolgt über denselben administrativen Weg.
+
+Direkt nach **Spiel anzeigen** steht in allen Spieleinstellungen der Switch
+**Live-Spielanzeige**. Bei globaler Deaktivierung ist er gesperrt mit
+verständlicher Erläuterung; seine individuelle Einstellung bleibt erhalten.
+Er ist unabhängig von der Sperre des Switches **Spiel anzeigen** bei
+offenen Partien.
 
 ## 7. Open-Source-Lizenzen
 
@@ -228,6 +262,119 @@ Die Root-Seite bleibt flach und scrollt. Reihenfolge der deutlich hervorgehobene
 
 Detail: Zurück/Divider, Version, Lizenzname, optional SPDX, Attribution/Copyright und scrollbarer lokaler Lizenz-/NOTICE-Text. Kein Browser/WebView und keine Zustimmung/Checkbox. Fehlendes lokales Asset zeigt Fehler + **Wiederholen**.
 
-## 8. Quellen
+## 8. Live-Spielanzeige
+
+### Standarddarstellung (Sperrbildschirm bzw. erweiterte Benachrichtigung)
+
+```text
++------------------------------------------------+
+| [BGT] Spielname                          01:37 |
+|       Gruppenname                              |
+| [                    Pause                   ] |
++------------------------------------------------+
+```
+
+Der Kopfbereich zeigt das BGT-Logo, Spielname, Gruppenname und Netto-Spielzeit.
+Der Kopfbereich öffnet die zugehörige laufende Partie. Bei aktiver Zeitpause
+steht die Dauer fest und **Fortsetzen** ersetzt **Pause**.
+
+### Erweiterte Standarddarstellung
+
+```text
++------------------------------------------------+
+| [BGT] Spielname                4/8       01:37 |
+|       Gruppenname             Runde            |
+|                                                |
+| Aktionsphase                  [Naechste Phase] |
+| Gemeinsames Ziel                           3/5 |
+| [##################------------]               |
+|                                                |
+| Am Zug                  +--------------------+ |
+| o Michael               | Als Naechstes      | |
+|                         | o Thomas         > | |
+|                         +--------------------+ |
+| [       Pause       ] [     Naechste Runde   ] |
++------------------------------------------------+
+```
+
+Schematische Maximalvariante, keine Vorgabe zur tatsächlichen Höhe.
+Der zentrale Hauptstatus zwischen Spiel-/Gruppenname und Zeit ist optional
+und auf einen kurzen Wert bzw. Status mit optionaler Beschriftung, Symbol
+und kompakter Kurzform beschränkt. Pro Spiel höchstens ein Hauptstatus.
+
+Unter dem Kopfbereich folgen höchstens zwei kompakte zusätzliche
+Informationszeilen (bei einem Fortschrittsbaustein einschließlich zugehöriger
+Visualisierung), optional der Spielerbereich und zuletzt die Funktionsleiste.
+Nicht benötigte Bereiche entfallen ohne reservierten Leerraum. Das Spiel
+wählt die tatsächlich relevanten Inhalte, ihre Reihenfolge und Priorität.
+Vorgesehene wiederverwendbare Darstellungsbausteine:
+
+- Status: kurzer Text, optional Symbol;
+- Kennzahl: Wert, optional Beschriftung, Symbol und Einheit;
+- Fortschritt: tatsächlicher aktueller Wert und Zielwert mit Beschriftung;
+- Spielerinformation: Name, optionale Farbe und Rolle;
+- zusätzliche Zeitinformation: Dauer oder Countdown bei entsprechendem
+  Spielbedarf (kein allgemeiner Zugtimer);
+- Aktion: Beschriftung, optional Symbol, Priorität und Verfügbarkeit.
+
+Im Spielerbereich steht der aktuelle Spieler links und (falls eindeutig
+bekannt) der nächste Spieler rechts. Wenn das Spiel den Wechsel als Aktion
+anbietet, ist der gesamte Bereich **Als Nächstes** anklickbar und zeigt einen
+Aktionsindikator. Ohne Aktion bleibt er eine reine Anzeige. Keine Ermittlung
+der Zugreihenfolge aus dem Wireframe oder der Anzeige selbst.
+
+Die Funktionsleiste enthält höchstens zwei Aktionen einschließlich
+Pause/Fortsetzen; zusätzlich höchstens zwei kontextbezogene Aktionen im
+jeweils zugehörigen Darstellungsbaustein. Eine kontextbezogene Aktion
+beansprucht keinen eigenen Platz in der Funktionsleiste. Wenn die native
+Plattform sie dort nicht unterstützt, darf sie stattdessen den optionalen
+Aktionsplatz in der Funktionsleiste nutzen.
+
+Diese Begrenzungen sind der Gestaltungsrahmen der Standarddarstellung, keine
+garantierten nativen Kapazitäten. Bei Platzmangel können Hauptstatus und
+Zusatzinhalte anders angeordnet bzw. nach Priorität reduziert werden.
+Allgemeine Inhalte und Pause/Fortsetzen haben Vorrang. Individuelle Renderer
+dürfen den Rahmen bei begründetem Spielbedarf anders nutzen, bleiben aber
+kompakte Live-Spielanzeigen. Bedienelemente und Größen orientieren sich an
+den nativen Möglichkeiten und den Regeln in [UI_DESIGN_GUIDE.md](UI_DESIGN_GUIDE.md).
+
+### Dynamic Island (iOS)
+
+```text
+Kompakt (links / Sensorbereich / rechts):
++----------------------------------+
+| BGT     [##############]   01:37 |
++----------------------------------+
+oder
++----------------------------------+
+| R 4/8   [##############]   01:37 |
++----------------------------------+
+
+Minimal:
++-----+
+| BGT |
++-----+
+
+Erweitert (schematisch):
++----------------------------------------------+
+|              [##############]                |
+| [BGT]           (Capsule)              01:37 |
+|                Gruppenname                  |
+|          Hauptstatus / Zusatzinhalt         |
+| [      Pause      ] [   weitere Aktion    ] |
++----------------------------------------------+
+```
+
+Kompakt steht links das BGT-Logo oder die Kurzform des priorisierten
+Hauptstatus und rechts die Gesamtspielzeit; minimal das BGT-Logo.
+Die erweiterte Variante nutzt dieselben Bausteine und Aktionen wie die
+Standarddarstellung, platzabhängig reduziert. Die vorhandene
+Spielkontext-Capsule kann dort zentral im freien Anzeigebereich verwendet
+werden, nicht im physischen Sensorbereich. Ein Tap auf die Anzeige öffnet die
+zugehörige Partie. Die native Erweiterung per langem Drücken eröffnet die
+größere Darstellung. Android nutzt seine nativen Anordnungen; eine
+pixelgenaue Nachbildung der Dynamic Island ist nicht gefordert.
+
+## 9. Quellen
 
 Produktverhalten: `docs/PRODUCT_SPEC.md` · UI-Regeln: `docs/UI_DESIGN_GUIDE.md` · Spielscreens: `docs/Games/<GameName>/UI_WIREFRAME.md` · Import/Export: `docs/IMPORT_EXPORT.md`.

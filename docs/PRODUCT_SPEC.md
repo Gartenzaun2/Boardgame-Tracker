@@ -125,6 +125,45 @@ Während `Scoring` dürfen unvollständige spielabhängige Zwischenstände gespe
 
 Welche Daten beim Start und Abschluss erforderlich sind, bestimmt das Spielmodul.
 
+### Live-Spielanzeige
+
+Die Live-Spielanzeige stellt laufende Partien aller integrierten und manuellen
+Spiele außerhalb der App dar: unter iOS auf dem Sperrbildschirm und in der
+Dynamic Island, unter Android in einer geeigneten nativen Benachrichtigung.
+Sie bietet einen direkten Einstieg in die zugehörige Partie sowie die
+allgemeinen Aktionen Pause/Fortsetzen. Die Netto-Spielzeit wird wie in der App
+minutenbasiert mit denselben Formatierungs- und Rundungsregeln dargestellt.
+
+- Es wird höchstens **eine Partie** gleichzeitig angezeigt. Die zuletzt
+  ausdrücklich gestartete oder fortgesetzte laufende Partie übernimmt die
+  Auswahl (einschließlich expliziter Wiederaufnahme über die Spielnavigation
+  und Fortsetzen der Zeitmessung). Eine nicht freigegebene Partie wird nicht
+  angezeigt. Es gibt keine automatische Ersatzanzeige einer anderen offenen
+  Partie und keine Auswirkung auf deren Zeitmessung oder Zustand.
+- Die Anzeige wird bei Partiestart bzw. entsprechender Wiederaufnahme
+  automatisch aktiviert, soweit die Einstellungen und die Plattform es erlauben.
+  Verlassen der App, Sperren des Geräts und eine Zeitpause beenden sie nicht.
+  Beim Übergang zu Scoring oder Verwerfen der angezeigten Partie endet sie.
+- Spielmodule dürfen relevante zusätzliche Informationen und fachliche Aktionen
+  im Standard anbieten oder bei Bedarf eine individuelle Darstellung verwenden.
+  Manuelle Spiele leiten ihre Erweiterungen aus den vorhandenen konfigurierten
+  Spielfunktionen ab, ohne eine separate Widget-Konfiguration.
+- Die Anzeige nutzt nur tatsächlich erfasste Spielinformationen. Andere
+  Spielaktionen bleiben bei einer Zeitpause nach denselben fachlichen Regeln wie
+  in der App verfügbar. Beenden, Verwerfen und Wertung erfolgen ausschließlich
+  in der App, auch bei individuellen Darstellungen.
+- Wegwischen bzw. Entfernen über die Systemoberfläche blendet ausschließlich
+  die Anzeige aus. Es löst weder Pause noch Spielaktionen aus. Soweit erkennbar,
+  wird die Anzeige nicht unmittelbar automatisch wiederhergestellt; die
+  partiebezogene Aktivierung ermöglicht eine bewusste Wiederherstellung.
+- Fehlende Berechtigungen, nicht unterstützte Plattformvarianten und ein
+  plattformbedingtes Auslaufen der Anzeige beeinträchtigen die Partie nicht.
+  Normale Spielzustandsänderungen erfolgen lautlos; geheime Spielinformationen
+  werden nicht auf dem Sperrbildschirm dargestellt.
+
+Aktivierung: siehe Einstellungen in Abschnitt 12. Aufbau und Darstellungsvarianten:
+[UI_WIREFRAME.md](UI_WIREFRAME.md).
+
 ## 10. Historie und Korrektur
 
 Die Historie zeigt ausschließlich `Completed`-Partien, neueste zuerst, mit Filtern
@@ -145,6 +184,17 @@ Statistik ist ein späterer, von der Partienliste unabhängiger Slice. Allgemein
 Allgemeine Einstellungen enthalten die App-Sprache (derzeit nur Deutsch), die Auswahl bestehender Themes, **Spiele verwalten**, die installierte Version/Build und Open-Source-Lizenzen. Spieler und Gruppen werden unter **Mitspieler** verwaltet. Ein Standardspiel gibt es nicht. Die App-Sprache und die Sprache des Spielmaterials sind getrennte Einstellungen.
 
 Unter **Spiele verwalten** sind alle unterstützten integrierten und manuellen Spiele unabhängig von ihrer Sichtbarkeit erreichbar und standardmäßig sichtbar. Die Liste kennzeichnet manuelle und ausgeblendete Spiele. Der Eintrag öffnet die Spieleinstellungen mit **Spiel anzeigen** an erster Stelle. Verbergen ist bei einer offenen Partie/Wertung (Running/Scoring) dieses Spiels gesperrt und wird beim Speichern erneut validiert. Verborgene Spiele verschwinden aus Spielen, den Spiel-Gruppenansichten, regulären Gruppen-Spielauswahlen sowie der Historienliste und ihrem Spiel-Filter. Sessions, Ergebnisse, Zuordnungen und Defaults bleiben unverändert gespeichert; Reaktivierung macht sie wieder sichtbar. Import und Export bleiben unabhängig von dieser UI-Sichtbarkeit vollständig; die administrative Gesamtliste bleibt die Ausnahme der regulären Ausblendung.
+
+Die Live-Spielanzeige ist global und pro Spiel standardmäßig aktiviert; beide
+Einstellungen sind unabhängig speicherbar. Für eine laufende Partie gibt es
+zusätzlich einen eigenen Ein-/Aus-Schalter, standardmäßig aktiv und nur
+verfügbar, wenn die globale und die Spieleinstellung die Anzeige erlauben.
+Die Partieeinstellung bleibt beim Verlassen der Partie und bei App-Neustart
+erhalten. Keine untergeordnete Einstellung kann eine übergeordnete Deaktivierung
+überschreiben. Globales Abschalten bewahrt die Spieleinstellungen; Änderungen
+wirken unmittelbar auf die Anzeige der ausgewählten Partie. Aus- oder Einschalten
+verändert weder die Spielzeit noch den fachlichen Zustand; erneutes Aktivieren
+in der laufenden Partie wählt diese für die Anzeige aus.
 
 Verfügbare Themes, Default, visuelle Tokens und Wechselverhalten stehen ausschließlich in [UI_DESIGN_GUIDE.md](UI_DESIGN_GUIDE.md).
 Drittanbieter-Lizenzanforderungen stehen ausschließlich in [THIRD_PARTY_LICENSE_POLICY.md](THIRD_PARTY_LICENSE_POLICY.md).
