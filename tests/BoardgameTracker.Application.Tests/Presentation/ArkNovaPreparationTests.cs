@@ -46,6 +46,37 @@ public sealed class ArkNovaPreparationTests
     }
 
     [Fact]
+    public async Task Load_FailedReloadLocksStaleDraftUntilSuccessfulRetry()
+    {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        ArkNovaPreparationViewModel vm = Create(database);
+        await vm.LoadAsync(database.Group.Id, Token);
+        Choose(vm, 0, 1);
+        Choose(vm, 1, 2);
+        Assert.True(vm.CanStart);
+        var original = vm.Players.ToArray();
+
+        await vm.LoadAsync(Guid.NewGuid(), Token);
+        Assert.True(vm.HasError);
+        Assert.False(vm.CanInteract);
+        Assert.False(vm.CanStart);
+        vm.RotateOrderCommand.Execute(null);
+        vm.DrawZooPlansCommand.Execute(null);
+        vm.OpenZooPlanPickerCommand.Execute(original[0]);
+        Assert.Equal(original, vm.Players);
+        Assert.False(vm.PlansDrawn);
+        Assert.Equal(1, original[0].SelectedZooPlanNumber);
+        Assert.Equal(ArkNovaPreparationSubdialog.None, vm.ActiveSubdialog);
+        Assert.Null(await vm.StartAsync(Token));
+
+        await vm.LoadAsync(database.Group.Id, Token);
+        Assert.True(vm.CanInteract);
+        Assert.False(vm.HasError);
+        vm.RotateOrderCommand.Execute(null);
+        Assert.Equal(database.Second.Id, vm.Players[0].PlayerId);
+    }
+
+    [Fact]
     public async Task Load_UsesGlobalOrderAndDefaultsDespitePreviousLastPlaceAndSessionColors()
     {
         await using var database = await SliceDatabase.CreateAsync();
@@ -267,6 +298,9 @@ public sealed class ArkNovaPreparationTests
         Choose(vm, 0, 17);
         Choose(vm, 1, 17);
         vm.OpenZooPlanPicker(vm.Players[0]);
+        var order = vm.Players.ToArray();
+        vm.RotateOrderCommand.Execute(null);
+        Assert.Equal(order, vm.Players);
         ArkNovaManualZooPlanOptionViewModel stale = vm.ZooPlanOptions[0];
         vm.DrawZooPlans();
         Assert.True(vm.PlansDrawn);

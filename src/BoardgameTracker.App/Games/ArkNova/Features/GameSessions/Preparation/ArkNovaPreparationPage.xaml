@@ -12,7 +12,7 @@
     Shell.NavBarIsVisible="False">
     <Grid>
         <!-- Keep modal and busy layers outside the content they disable. -->
-        <Grid x:Name="PageContent" RowDefinitions="Auto,*" RowSpacing="12" IsEnabled="{Binding CanInteract}">
+        <Grid x:Name="PageContent" RowDefinitions="Auto,*" RowSpacing="12">
             <VerticalStackLayout Spacing="8">
                 <header:AppPageHeader x:Name="PageHeader"
                     Title="{x:Static res:AppResources.PrepareGame}"
@@ -23,7 +23,7 @@
                     Subtitle="{Binding GroupName}">
                     <header:AppPageHeader.Actions>
                         <ImageButton WidthRequest="48" HeightRequest="48"
-                            x:Name="RandomStartButton"
+                            x:Name="RandomStartButton" IsEnabled="{Binding CanInteract}"
                             Clicked="OnRandomStartClicked"
                             Source="icon_dice.png"
                             Style="{StaticResource HeaderIconButton}"
@@ -33,7 +33,7 @@
                 </header:AppPageHeader>
             </VerticalStackLayout>
             <!-- Session setup: choose player order, colors and zoo plans. -->
-            <Grid Grid.Row="1" Padding="18,0,18,14" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+            <Grid Grid.Row="1" Padding="18,0,18,14" RowDefinitions="Auto,*,Auto" RowSpacing="12" IsEnabled="{Binding CanInteract}">
                 <Label Grid.Row="0" IsVisible="{Binding HasError}" Text="{Binding ErrorMessage}" TextColor="{DynamicResource Danger}" />
                 <ScrollView Grid.Row="1" Margin="0,-6,0,0">
                     <VerticalStackLayout Spacing="12">

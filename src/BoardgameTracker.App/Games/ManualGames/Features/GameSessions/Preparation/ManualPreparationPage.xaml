@@ -13,7 +13,7 @@
                 BadgeText="{Binding BadgeText}" Subtitle="{Binding GroupName}" BackClicked="OnBackClicked">
                 <controls:AppPageHeader.Actions>
                     <ImageButton Source="icon_dice.png" Style="{StaticResource HeaderIconButton}"
-                        IsVisible="{Binding CapturePlayerOrder}" Command="{Binding RandomizeOrderCommand}" SemanticProperties.Description="{x:Static res:AppResources.RotateOrder}" />
+                        IsVisible="{Binding CapturePlayerOrder}" Command="{Binding RotateRandomCommand}" SemanticProperties.Description="{x:Static res:AppResources.RotateOrder}" />
                 </controls:AppPageHeader.Actions>
             </controls:AppPageHeader>
             <!-- Session setup: review participants, starting order and player colors. -->

@@ -233,7 +233,7 @@ public sealed class ManualSessionTests {
         Assert.False(draft.Players[0].CanMoveUp);
         Assert.False(draft.Players[^1].CanMoveDown);
         Guid[] original = draft.Players.Select(player => player.PlayerId).ToArray();
-        draft.Rotate();
+        draft.RotateOrder();
         Assert.Equal(original.Reverse(), draft.Players.Select(player => player.PlayerId));
         draft.Move(draft.Players[0], 1);
         Assert.Equal(original, draft.Players.Select(player => player.PlayerId));
@@ -266,7 +266,7 @@ public sealed class ManualSessionTests {
         await draft.LoadAsync(fixture.Key, fixture.GroupId, Token);
         Assert.Equal(new[] { "Anna", "Ben" }, draft.Players.Select(player => player.Name));
         Assert.All(draft.Players, player => { Assert.Null(player.Color); Assert.Null(player.Position); Assert.False(player.CanChooseColor); });
-        draft.Rotate();
+        draft.RotateOrder();
         draft.Move(draft.Players[0], 1);
         draft.OpenColorPicker(draft.Players[0]);
         Assert.Equal(ManualPreparationSubdialog.None, draft.ActiveSubdialog);

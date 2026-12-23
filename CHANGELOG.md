@@ -39,6 +39,10 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.25.5.0 – 2026-12-23
+
+- Die Ark-Nova-Vorbereitung sperrt Bearbeitung und Spielstart, bis die Gruppe vollständig geladen ist. Nach einem erfolgreichen Ladeversuch stehen die Aktionen wieder zur Verfügung.
+
 ## 0.25.4.0 – 2026-12-23
 
 - Ark Nova kann nach einem Navigationsfehler den bereits gespeicherten Scoring-Abschluss oder die Sonderkartenbearbeitung ohne erneutes Speichern verlassen.

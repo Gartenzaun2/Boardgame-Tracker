@@ -380,6 +380,7 @@ public sealed class BoundaryViewModel {
     public string SelectedGameKey => "game";
     public List<BoundaryGame> Games { get; } = [new()];
     public bool CanStart { get; set; } = true;
+    public bool CanInteract => !IsBusy;
     public bool IsBusy { get; set; }
     public bool IsHistorical { get; set; }
     public bool IsScoringContentEnabled => !IsBusy;

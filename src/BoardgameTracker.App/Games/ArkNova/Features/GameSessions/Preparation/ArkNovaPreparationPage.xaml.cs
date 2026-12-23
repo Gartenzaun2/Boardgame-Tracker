@@ -49,11 +49,16 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable {
         }
     }
 
-    private async void OnBackClicked(object? sender, EventArgs e)
-        => await Shell.Current.GoToAsync("..", false);
+    private async void OnBackClicked(object? sender, EventArgs e) {
+        if (!_viewModel.IsBusy && _viewModel.ActiveSubdialog == ArkNovaPreparationSubdialog.None)
+            await Shell.Current.GoToAsync("..", false);
+    }
 
     private async void OnRandomStartClicked(object? sender, EventArgs e) {
-        RandomStartButton.IsEnabled = false;
+        if (!_viewModel.CanInteract || RandomStartButton.InputTransparent)
+            return;
+
+        RandomStartButton.InputTransparent = true;
 
         try {
             await Task.WhenAll(
@@ -68,7 +73,7 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable {
         } finally {
             RandomStartButton.Rotation = 0;
             RandomStartButton.Scale = 1;
-            RandomStartButton.IsEnabled = true;
+            RandomStartButton.InputTransparent = false;
         }
     }
 
@@ -84,7 +89,7 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable {
     }
 
     private async void OnStartClicked(object? sender, EventArgs e) {
-        if (_isStartingOrNavigating || _viewModel.IsBusy)
+        if (_isStartingOrNavigating || !_viewModel.CanInteract)
             return;
         _isStartingOrNavigating = true;
         try {

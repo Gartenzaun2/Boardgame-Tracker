@@ -128,14 +128,6 @@ public partial class ManualPreparationViewModel : ObservableObject {
     private void MoveDown(ManualParticipantViewModel player)
         => Move(player, 1);
 
-    [RelayCommand]
-    private void RotateOrder()
-        => Rotate();
-
-    [RelayCommand]
-    private void RandomizeOrder()
-        => RotateRandom();
-
     public void Move(ManualParticipantViewModel player, int direction) {
         if (!CanInteract || !CapturePlayerOrder || !Players.Contains(player))
             return;
@@ -145,14 +137,19 @@ public partial class ManualPreparationViewModel : ObservableObject {
             ReplacePlayers(StartingPlayerRotation.MovePlayer(Players.ToArray(), source, target));
     }
 
-    public void Rotate(int startIndex = 1) {
+    [RelayCommand]
+    public void RotateOrder() {
         if (CanInteract && CapturePlayerOrder && Players.Count > 1)
-            ReplacePlayers(StartingPlayerRotation.RotateToStart(Players.ToArray(), startIndex));
+            ReplacePlayers(StartingPlayerRotation.RotateToStart(Players.ToArray(), 1));
     }
 
+    [RelayCommand]
     public void RotateRandom(Random? random = null) {
-        if (Players.Count > 1)
-            Rotate((random ?? Random.Shared).Next(Players.Count));
+        if (!CanInteract || !CapturePlayerOrder || Players.Count < 2)
+            return;
+
+        int startIndex = (random ?? Random.Shared).Next(Players.Count);
+        ReplacePlayers(StartingPlayerRotation.RotateToStart(Players.ToArray(), startIndex));
     }
 
     private void ReplacePlayers(IReadOnlyList<ManualParticipantViewModel> players) {

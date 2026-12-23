@@ -41,12 +41,13 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanStart))]
     public partial ArkNovaPreparationSubdialog ActiveSubdialog { get; private set; }
 
-    public bool CanInteract => !IsBusy && ActiveSubdialog == ArkNovaPreparationSubdialog.None;
+    public bool CanInteract => !IsBusy && GroupId != Guid.Empty && ActiveSubdialog == ArkNovaPreparationSubdialog.None;
 
     public ObservableCollection<ArkNovaPreparationPlayerViewModel> Players { get; } = [];
 
     /// <summary>Marks a fully loaded group so reappearing preserves the draft and incomplete loads can retry.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanStart))]
     public partial Guid GroupId { get; private set; }
 
     [ObservableProperty]
@@ -70,7 +71,6 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
 
     public bool CanStart =>
         CanInteract
-        && GroupId != Guid.Empty
         && Players.Count >= ArkNovaGameSessionSetup.MinimumPlayerCount
         && Players.Count <= ArkNovaGame.MaxPlayers
         && Players.All(player => player.SelectedZooPlanNumber is int number && ArkNovaZooPlan.IsValidNumber(number)
@@ -132,13 +132,13 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
                 exception);
         } finally {
             IsBusy = false;
-            OnPropertyChanged(nameof(CanStart));
         }
     }
 
     [RelayCommand]
     public void DrawZooPlans() {
-        if (IsBusy || Players.Count == 0)
+        // Drawing can replace manual selections while their picker is still open.
+        if (IsBusy || GroupId == Guid.Empty || Players.Count == 0)
             return;
 
         IReadOnlyList<ArkNovaZooPlanDraw> draws = ArkNovaPreparationDraw.Draw(
@@ -181,7 +181,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
 
     [RelayCommand]
     public void SelectManualZooPlan(ArkNovaManualZooPlanOptionViewModel option) {
-        if (IsBusy || PlansDrawn || ActiveSubdialog != ArkNovaPreparationSubdialog.SelectZooPlan || _zooPlanTargetPlayer is null
+        if (IsBusy || GroupId == Guid.Empty || PlansDrawn || ActiveSubdialog != ArkNovaPreparationSubdialog.SelectZooPlan || _zooPlanTargetPlayer is null
             || !ZooPlanOptions.Contains(option))
             return;
         _zooPlanTargetPlayer.SetManualZooPlan(option.Number, option.Title);
@@ -210,7 +210,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
 
     [RelayCommand]
     public void RotateOrder() {
-        if (Players.Count < 2)
+        if (!CanInteract || Players.Count < 2)
             return;
 
         IReadOnlyList<ArkNovaPreparationPlayerViewModel> currentOrder = [.. Players];
@@ -376,15 +376,15 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     }
 }
 
-/// <summary>
-/// Presentation model for one player tile during Ark Nova preparation. It contains
-/// temporary choices that are persisted only after the GameSession starts.
-/// </summary>
 public enum ArkNovaPreparationSubdialog {
     None,
     SelectZooPlan
 }
 
+/// <summary>
+/// Presentation model for one player tile during Ark Nova preparation. It contains
+/// temporary choices that are persisted only after the GameSession starts.
+/// </summary>
 public partial class ArkNovaPreparationPlayerViewModel(Guid playerId, string name, int position, PlayerColor color) : ObservableObject {
     public Guid PlayerId { get; } = playerId;
     public string Name { get; } = name;
