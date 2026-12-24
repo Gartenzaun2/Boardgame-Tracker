@@ -30,6 +30,7 @@ public sealed class ArkNovaGameSessionResultQuery(IDbContextFactory<BoardgameTra
                 x.EndedAt,
                 x.PausedAt,
                 x.PausedDuration,
+                x.AdministrationDuration,
                 GroupName = dbContext.Groups.Where(g => g.Id == x.GroupId).Select(g => g.Name).Single()
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -78,6 +79,7 @@ public sealed class ArkNovaGameSessionResultQuery(IDbContextFactory<BoardgameTra
             specialCards)
         {
             PausedAt = gameSession.PausedAt,
+            AdministrationDuration = gameSession.AdministrationDuration,
             PausedDuration = gameSession.PausedDuration,
             CardCatalog = await content.ReadCardCatalogAsync(dbContext, true, cancellationToken),
             ZooPlanNames = await content.ReadZooPlanNamesAsync(dbContext, cancellationToken)

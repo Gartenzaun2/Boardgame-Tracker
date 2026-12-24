@@ -33,7 +33,7 @@ public sealed class ManualRunningGameSessionQuery(IDbContextFactory<BoardgameTra
                           join groupRow in db.Groups.AsNoTracking() on session.GroupId equals groupRow.Id
                           where session.Id == sessionId
                           select new { session.Id, session.Status, Timing = new GameSessionTiming(session.StartedAt,
-                              session.EndedAt, session.PausedAt, session.PausedDuration), GameKey = game.Key,
+                              session.EndedAt, session.PausedAt, session.PausedDuration), session.AdministrationDuration, GameKey = game.Key,
                               GameName = game.Name, game.BadgeText, GroupName = groupRow.Name, manual.ScoringRulesSnapshot }).SingleOrDefaultAsync(cancellationToken);
         if (data is null)
             return null;
@@ -46,13 +46,13 @@ public sealed class ManualRunningGameSessionQuery(IDbContextFactory<BoardgameTra
             select new ManualRunningPlayer(player.Id, player.Name, participant.Order, color == null ? (PlayerColor?)null : color.Color))
             .ToArrayAsync(cancellationToken);
         return new(data.Id, data.GameKey, data.GameName, data.BadgeText, data.GroupName, data.Status, data.Timing,
-            data.ScoringRulesSnapshot, players.OrderBy(player => player.Order).ThenBy(player => player.Name, StringComparer.CurrentCulture).ToArray());
+            data.ScoringRulesSnapshot, players.OrderBy(player => player.Order).ThenBy(player => player.Name, StringComparer.CurrentCulture).ToArray(), data.AdministrationDuration);
     }
 }
 
 public sealed record ManualRunningData(Guid SessionId, string GameKey, string GameName, string BadgeText, string GroupName,
     GameSessionStatus Status, GameSessionTiming Timing, ScoringRulesSnapshot ScoringRules,
-    IReadOnlyList<ManualRunningPlayer> Players)
+    IReadOnlyList<ManualRunningPlayer> Players, TimeSpan? AdministrationDuration = null)
 {
     public DateTimeOffset StartedAt => Timing.StartedAt;
     public DateTimeOffset? EndedAt => Timing.EndedAt;

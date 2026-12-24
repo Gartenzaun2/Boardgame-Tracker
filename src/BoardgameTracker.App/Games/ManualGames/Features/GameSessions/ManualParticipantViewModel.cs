@@ -1,11 +1,13 @@
 using BoardgameTracker.App.Presentation.PlayerColors;
+using BoardgameTracker.App.Presentation.GameSessions;
 using BoardgameTracker.Core.Players;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MauiColor = Microsoft.Maui.Graphics.Color;
 
 namespace BoardgameTracker.App.Games.ManualGames.Features.GameSessions;
 
-public partial class ManualParticipantViewModel(Guid playerId, string name) : ObservableObject {
+public partial class ManualParticipantViewModel(Guid playerId, string name) : ObservableObject, IPlayerHeader {
+    public PreparationActions? Actions { get; internal set; }
     public Guid PlayerId { get; } = playerId;
     public string Name { get; } = name;
     [ObservableProperty]
@@ -27,5 +29,3 @@ public partial class ManualParticipantViewModel(Guid playerId, string name) : Ob
     public partial bool CanMoveDown { get; set; }
     public bool CanChooseColor { get; init; }
 }
-
-public sealed record ManualColorOption(PlayerColor Color, string Name, MauiColor Background, MauiColor Text, bool IsSelected);

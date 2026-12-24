@@ -33,4 +33,4 @@ public static class ArkNovaStartingPlayerRule
 public sealed record ArkNovaPreviousPlacement(
     Guid PlayerId,
     string Name,
-    int Placement);
+    int Placement, int? Attractiveness = null, int? Conservation = null);

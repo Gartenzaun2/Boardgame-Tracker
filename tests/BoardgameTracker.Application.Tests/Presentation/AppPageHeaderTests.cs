@@ -313,7 +313,8 @@ public sealed class AppPageHeaderTests
     [Fact]
     public void HistoricalOrderUsesCenteredWrappingPairsAndRetainsAccessibleText()
     {
-        var page = ReadPage("ArkNovaResultPage");
+        Assert.Single(ReadPage("ArkNovaResultPage").Descendants(), element => element.Name.LocalName == "StartingOrderView");
+        var page = ReadPage("StartingOrderView");
         var flow = Assert.Single(page.Descendants(), element => element.Name.LocalName == "FlexLayout" && element.Attribute("BindableLayout.ItemsSource") is not null);
         Assert.Equal("{Binding StartingOrderPlayers}", (string?)flow.Attribute("BindableLayout.ItemsSource"));
         var leading = Assert.Single(flow.Descendants(), element => (string?)element.Attribute("Text") == "{Binding LeadingText}");

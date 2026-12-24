@@ -18,29 +18,20 @@
                     <VerticalStackLayout IsVisible="{Binding ShowPlayerPoints}" BindableLayout.ItemsSource="{Binding Players}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="local:ManualScoringPlayerViewModel">
-                                <Border Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,10">
+                                <Border Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,8">
                                     <Border.Triggers>
                                         <DataTrigger TargetType="Border" Binding="{Binding HasColor}" Value="True">
                                             <Setter Property="BackgroundColor" Value="{Binding ColorBrush}" />
                                         </DataTrigger>
                                     </Border.Triggers>
                                     <Grid ColumnDefinitions="*,120" ColumnSpacing="12">
-                                        <VerticalStackLayout VerticalOptions="Center">
-                                            <Label Text="{Binding Name}" TextColor="{DynamicResource TextPrimary}" FontSize="17" FontAttributes="Bold" LineBreakMode="WordWrap">
-                                                <Label.Triggers>
-                                                    <DataTrigger TargetType="Label" Binding="{Binding HasColor}" Value="True">
-                                                        <Setter Property="TextColor" Value="{Binding PlayerTextColor}" />
-                                                    </DataTrigger>
-                                                </Label.Triggers>
-                                            </Label>
-                                            <Label Text="{Binding ColorName}" TextColor="{DynamicResource TextPrimary}" IsVisible="{Binding HasColor}" FontSize="12">
-                                                <Label.Triggers>
-                                                    <DataTrigger TargetType="Label" Binding="{Binding HasColor}" Value="True">
-                                                        <Setter Property="TextColor" Value="{Binding PlayerTextColor}" />
-                                                    </DataTrigger>
-                                                </Label.Triggers>
-                                            </Label>
-                                        </VerticalStackLayout>
+                                        <controls:PlayerName Player="{Binding Name}" ColorName="{Binding ColorName}" TextColor="{DynamicResource TextPrimary}" VerticalOptions="Center">
+                                            <controls:PlayerName.Triggers>
+                                                <DataTrigger TargetType="controls:PlayerName" Binding="{Binding HasColor}" Value="True">
+                                                    <Setter Property="TextColor" Value="{Binding PlayerTextColor}" />
+                                                </DataTrigger>
+                                            </controls:PlayerName.Triggers>
+                                        </controls:PlayerName>
                                         <Entry Grid.Column="1" Text="{Binding PointsText}" Keyboard="Numeric" Loaded="OnPointsEntryReady" HandlerChanged="OnPointsEntryReady" TextChanged="OnPointsTextChanged" SemanticProperties.Description="{x:Static res:AppResources.ManualPointsLabel}" TextColor="{DynamicResource TextPrimary}" BackgroundColor="{DynamicResource Surface}" />
                                     </Grid>
                                 </Border>
@@ -50,7 +41,7 @@
                     <VerticalStackLayout IsVisible="{Binding IsDecisionPage}" BindableLayout.ItemsSource="{Binding DecisionPlayers}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="local:ManualScoringPlayerViewModel">
-                                <Border Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,10">
+                                <Border Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,8">
                                     <Border.Triggers>
                                         <DataTrigger TargetType="Border" Binding="{Binding HasColor}" Value="True">
                                             <Setter Property="BackgroundColor" Value="{Binding ColorBrush}" />
@@ -58,14 +49,14 @@
                                     </Border.Triggers>
                                     <VerticalStackLayout Spacing="8">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                            <Label Text="{Binding Name}" TextColor="{DynamicResource TextPrimary}" FontSize="17" FontAttributes="Bold" LineBreakMode="WordWrap">
-                                                <Label.Triggers>
-                                                    <DataTrigger TargetType="Label" Binding="{Binding HasColor}" Value="True">
+                                            <controls:PlayerName Player="{Binding Name}" ColorName="{Binding ColorName}" TextColor="{DynamicResource TextPrimary}" VerticalOptions="Center">
+                                                <controls:PlayerName.Triggers>
+                                                    <DataTrigger TargetType="controls:PlayerName" Binding="{Binding HasColor}" Value="True">
                                                         <Setter Property="TextColor" Value="{Binding PlayerTextColor}" />
                                                     </DataTrigger>
-                                                </Label.Triggers>
-                                            </Label>
-                                            <Label Text="{Binding PointsText}" TextColor="{DynamicResource TextPrimary}" Grid.Column="1" IsVisible="{Binding HasPoints}">
+                                                </controls:PlayerName.Triggers>
+                                            </controls:PlayerName>
+                                            <Label Text="{Binding PointsText}" FontAttributes="Bold" FontSize="16" TextColor="{DynamicResource TextPrimary}" Grid.Column="1" IsVisible="{Binding HasPoints}">
                                                 <Label.Triggers>
                                                     <DataTrigger TargetType="Label" Binding="{Binding HasColor}" Value="True">
                                                         <Setter Property="TextColor" Value="{Binding PlayerTextColor}" />

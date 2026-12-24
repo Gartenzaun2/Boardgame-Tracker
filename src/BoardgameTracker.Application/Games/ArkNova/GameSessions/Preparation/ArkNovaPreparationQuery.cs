@@ -93,13 +93,16 @@ public sealed class ArkNovaPreparationQuery(
                     from gameSessionPlayer in dbContext.GameSessionPlayers.AsNoTracking()
                     join player in dbContext.Players.AsNoTracking()
                         on gameSessionPlayer.PlayerId equals player.Id
+                    join result in dbContext.ArkNovaGameSessionPlayers.AsNoTracking()
+                        on new { gameSessionPlayer.GameSessionId, gameSessionPlayer.PlayerId }
+                        equals new { result.GameSessionId, result.PlayerId }
                     where gameSessionPlayer.GameSessionId == lastGameSession.Id
                           && gameSessionPlayer.Placement != null
                     orderby gameSessionPlayer.Placement, player.Name
                     select new ArkNovaPreviousPlacement(
                         player.Id,
                         player.Name,
-                        gameSessionPlayer.Placement!.Value))
+                        gameSessionPlayer.Placement!.Value, result.Attractiveness, result.Conservation))
                     .ToArrayAsync(cancellationToken);
 
                 lastGameSessionData = new ArkNovaLastGameSession(

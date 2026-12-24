@@ -20,31 +20,31 @@
                     BackClicked="OnBackClicked"
                     GameName="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameDisplayName}"
                     BadgeText="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameBadgeText}"
-                    Subtitle="{Binding GroupName}">
-                    <header:AppPageHeader.Actions>
-                        <ImageButton WidthRequest="48" HeightRequest="48"
-                            x:Name="RandomStartButton" IsEnabled="{Binding CanInteract}"
-                            Clicked="OnRandomStartClicked"
-                            Source="icon_dice.png"
-                            Style="{StaticResource HeaderIconButton}"
-                            SemanticProperties.Description="{x:Static res:AppResources.DetermineStartingPlayer}"
-                            ToolTipProperties.Text="{x:Static res:AppResources.DetermineStartingPlayer}" />
-                    </header:AppPageHeader.Actions>
-                </header:AppPageHeader>
+                    Subtitle="{Binding GroupName}" Timing="{Binding Clock.Timing}" TogglePauseCommand="{Binding Clock.TogglePauseCommand}" />
             </VerticalStackLayout>
             <!-- Session setup: choose player order, colors and zoo plans. -->
             <Grid Grid.Row="1" Padding="18,0,18,14" RowDefinitions="Auto,*,Auto" RowSpacing="12" IsEnabled="{Binding CanInteract}">
                 <Label Grid.Row="0" IsVisible="{Binding HasError}" Text="{Binding ErrorMessage}" TextColor="{DynamicResource Danger}" />
                 <ScrollView Grid.Row="1" Margin="0,-6,0,0">
                     <VerticalStackLayout Spacing="12">
-                        <VerticalStackLayout Spacing="4">
-                            <Label Text="{x:Static res:AppResources.PreviousGameSection}" FontSize="12" FontAttributes="Bold" />
-                            <Label Text="{Binding LastGameSessionText}" FontSize="13" />
+                        <VerticalStackLayout Spacing="3">
+                            <Label FontSize="13">
+                                <Label.FormattedText>
+                                    <FormattedString>
+                                        <Span Text="{x:Static res:AppResources.PreviousGameSection}" />
+                                        <Span Text=" " />
+                                        <Span Text="{Binding LastDate}" FontAttributes="Bold" />
+                                    </FormattedString>
+                                </Label.FormattedText>
+                            </Label>
+                            <Label Text="{Binding LastGameSessionText}" IsVisible="{Binding HasPreview}" FontSize="13" />
                         </VerticalStackLayout>
-                        <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10">
-                            <Button Style="{StaticResource SecondaryActionButton}" Text="{x:Static res:AppResources.DrawZooPlans}" Command="{Binding DrawZooPlansCommand}" />
-                            <Button Grid.Column="1" Style="{StaticResource SecondaryActionButton}" Text="{x:Static res:AppResources.RotateOrder}" Command="{Binding RotateOrderCommand}" />
-                        </Grid>
+                        <FlexLayout Wrap="Wrap" AlignItems="Center" AlignContent="Start">
+                            <Button Style="{StaticResource SecondaryActionButton}" Margin="0,0,6,4" Text="{x:Static res:AppResources.DrawZooPlans}" Command="{Binding DrawZooPlansCommand}" />
+                            <Button Style="{StaticResource SecondaryActionButton}" Margin="0,0,6,4" Text="{x:Static res:AppResources.RotateOrder}" Command="{Binding RotateOrderCommand}" />
+                            <ImageButton Source="icon_dice.png" Style="{StaticResource IconButton}" FlexLayout.Shrink="0" Clicked="OnRandomStartClicked"
+                                SemanticProperties.Description="{x:Static res:AppResources.DetermineStartingPlayer}" />
+                        </FlexLayout>
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Players}" Spacing="0">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="local:ArkNovaPreparationPlayerViewModel">
@@ -54,74 +54,7 @@
                                         BackgroundColor="{Binding ColorBrush}"
                                         Style="{StaticResource CardBorder}">
                                         <VerticalStackLayout Spacing="9">
-                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
-                                                <Border
-                                                    HeightRequest="32"
-                                                    Stroke="#66FFFFFF"
-                                                    StrokeShape="RoundRectangle 16"
-                                                    WidthRequest="32">
-                                                    <Label TextColor="{Binding PlayerTextColor}"
-                                                        FontAttributes="Bold"
-                                                        HorizontalTextAlignment="Center"
-                                                        Text="{Binding Position}"
-                                                        VerticalTextAlignment="Center" />
-                                                </Border>
-                                                <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center">
-                                                    <Label TextColor="{Binding PlayerTextColor}" FontAttributes="Bold" FontSize="17" Text="{Binding Name}" />
-                                                    <Label TextColor="{Binding PlayerTextColor}" FontSize="12" Text="{Binding ColorName}" />
-                                                </VerticalStackLayout>
-                                                <ImageButton
-                                                    Grid.Column="2"
-                                                    Command="{Binding Source={x:Reference Page}, Path=ViewModel.MovePlayerUpCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}"
-                                                    Source="icon_up.png" IsEnabled="{Binding CanMoveUp}"
-                                                    presentation:IconTint.Color="{Binding PlayerTextColor}"
-                                                    Style="{StaticResource IconButton}"
-                                                    SemanticProperties.Description="{x:Static res:AppResources.MoveUp}" />
-                                                <ImageButton
-                                                    Grid.Column="3"
-                                                    Command="{Binding Source={x:Reference Page}, Path=ViewModel.MovePlayerDownCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}"
-                                                    Source="icon_down.png" IsEnabled="{Binding CanMoveDown}"
-                                                    presentation:IconTint.Color="{Binding PlayerTextColor}"
-                                                    Style="{StaticResource IconButton}"
-                                                    SemanticProperties.Description="{x:Static res:AppResources.MoveDown}" />
-                                                <ImageButton
-                                                    Grid.Column="4"
-                                                    Command="{Binding Source={x:Reference Page}, Path=ViewModel.ToggleColorPickerCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}"
-                                                    Source="icon_palette.png"
-                                                    presentation:IconTint.Color="{Binding PlayerTextColor}"
-                                                    Style="{StaticResource IconButton}"
-                                                    SemanticProperties.Description="{x:Static res:AppResources.ChooseColor}"
-                                                    ToolTipProperties.Text="{x:Static res:AppResources.ChooseColor}" />
-                                            </Grid>
-                                            <HorizontalStackLayout
-                                                HorizontalOptions="End"
-                                                IsVisible="{Binding IsColorPickerOpen}"
-                                                Spacing="8">
-                                                <Button
-                                                    IsVisible="{Binding CanChooseBlue}" HeightRequest="44" Padding="0" BackgroundColor="{x:Static colors:PlayerColorPresentation.BlueBackground}"
-                                                    Command="{Binding Source={x:Reference Page}, Path=ViewModel.SetBlueColorCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}"
-                                                    SemanticProperties.Description="{x:Static res:AppResources.Blue}"
-                                                    Text=""
-                                                    WidthRequest="44" />
-                                                <Button
-                                                    IsVisible="{Binding CanChooseYellow}" HeightRequest="44" Padding="0" BackgroundColor="{x:Static colors:PlayerColorPresentation.YellowBackground}"
-                                                    Command="{Binding Source={x:Reference Page}, Path=ViewModel.SetYellowColorCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}"
-                                                    SemanticProperties.Description="{x:Static res:AppResources.Yellow}"
-                                                    Text=""
-                                                    WidthRequest="44" />
-                                                <Button
-                                                    IsVisible="{Binding CanChooseRed}" HeightRequest="44" Padding="0" BackgroundColor="{x:Static colors:PlayerColorPresentation.RedBackground}"
-                                                    Command="{Binding Source={x:Reference Page}, Path=ViewModel.SetRedColorCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}"
-                                                    SemanticProperties.Description="{x:Static res:AppResources.Red}"
-                                                    Text=""
-                                                    WidthRequest="44" />
-                                                <Button
-                                                    IsVisible="{Binding CanChooseBlack}" HeightRequest="44" Padding="0" BackgroundColor="{x:Static colors:PlayerColorPresentation.BlackBackground}"
-                                                    Command="{Binding Source={x:Reference Page}, Path=ViewModel.SetBlackColorCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}"
-                                                    SemanticProperties.Description="{x:Static res:AppResources.Black}"
-                                                    Text=""
-                                                    WidthRequest="44" />
-                                            </HorizontalStackLayout>
+                                            <header:PlayerHeader />
                                             <Button Style="{StaticResource SecondaryActionButton}" IsVisible="{Binding CanChooseManualZooPlan}" Text="{x:Static res:AppResources.ChooseZooPlan}"
                                                 Command="{Binding Source={x:Reference Page}, Path=ViewModel.OpenZooPlanPickerCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}" />
                                             <Grid ColumnDefinitions="*,2*,*" ColumnSpacing="4" IsVisible="{Binding HasManualZooPlan}">
@@ -215,12 +148,12 @@
                         </VerticalStackLayout>
                     </VerticalStackLayout>
                 </ScrollView>
-                <Button
-                    Grid.Row="2"
-                    Clicked="OnStartClicked"
-                    IsEnabled="{Binding CanStart}"
-                    Style="{StaticResource PrimaryCompactButton}"
-                    Text="{x:Static res:AppResources.StartGame}" />
+                <Grid Grid.Row="2" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <ImageButton Source="{Binding Clock.Icon}" SemanticProperties.Description="{Binding Clock.Description}"
+                        Style="{StaticResource IconButton}" Command="{Binding Clock.StartOrResetCommand}" IsEnabled="{Binding Clock.IsAvailable}" />
+                    <Button Grid.Column="1" Clicked="OnStartClicked" IsEnabled="{Binding CanStart}"
+                        Style="{StaticResource PrimaryCompactButton}" Text="{x:Static res:AppResources.StartGame}" />
+                </Grid>
             </Grid>
         </Grid>
         <!-- Zoo plan picker: set a plan manually before drawing plans. -->

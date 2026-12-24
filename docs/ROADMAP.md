@@ -22,20 +22,7 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
 
 ## Nächste Arbeitspakete (priorisiert)
 
-### 1. Allgemeine Partievorbereitung und Verwaltungszeit (L, 3–6,5 Tage)
-
-- [ ] Über alle Spiele gleiche kompakte Vorbereitung, startbare Zeitmessung vor
-  Partiestart, Verwaltungszeit in Ergebnis und History-Transfer.
-- [ ] Gemeinsame Spielerkopf-/Farbwahl-, Reihenfolge-, Aktions- und
-  Ergebnisdarstellung; konsistentes Dauerformat und Capsule in der Live-Anzeige.
-- Beschlossenes Soll: [Produktverhalten](PRODUCT_SPEC.md),
-  [Datenmodell](DATA_MODEL.md), [Architektur](ARCHITECTURE.md),
-  [Wireframes](UI_WIREFRAME.md), [Gestaltung](UI_DESIGN_GUIDE.md) und
-  [Transfer](IMPORT_EXPORT.md).
-- Zunächst mit beiden vorhandenen Spielmodulen umsetzen und verifizieren;
-  Voraussetzung für das folgende TFM-Arbeitspaket.
-
-### 2. Terraforming Mars (M–L; Aufwand vor Umsetzung neu bewerten)
+### 1. Terraforming Mars (M–L; Aufwand vor Umsetzung neu bewerten)
 
 - [ ] Eigenständiges integriertes Spiel mit Vorbereitung, laufender Partie,
   Wertung, Ergebnis, Historie und Transfer auf Basis der allgemeinen Erweiterungen.
@@ -100,7 +87,7 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
   einschließlich Erweiterungen, konkrete Standardpläne, Solo-Unterstützung
   und endgültige Regelauslegung anhand offizieller Spielregeln.
 
-### 3. Kleinere Verbesserungen
+### 2. Kleinere Verbesserungen
 
 #### Partienotizen (S, 0,5–1 Tag)
 
@@ -109,7 +96,7 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
 - Auch abgeschlossene Partien sollen Notizen ergänzen oder ändern können.
 - Historientransfer berücksichtigen. Fotos sind ein separates optionales Feature.
 
-### 4. Live-Spielanzeige / Sperrbildschirm (M–L, 2–5 Tage)
+### 3. Live-Spielanzeige / Sperrbildschirm (M–L, 2–5 Tage)
 
 - [x] Gemeinsame Auswahl, Freigaben, Präsentation und Erweiterungspunkte für alle Spiele.
 - [x] iOS-Standardanzeige für Sperrbildschirm und Dynamic Island mit Pause,

@@ -4,7 +4,7 @@ namespace BoardgameTracker.Application.Tests.Presentation;
 
 public sealed class StartingOrderLayoutTests
 {
-    private static XElement Flow => Assert.Single(AppPageHeaderTests.ReadPage("ArkNovaResultPage").Descendants(),
+    private static XElement Flow => Assert.Single(AppPageHeaderTests.ReadPage("StartingOrderView").Descendants(),
         element => (string?)element.Attribute("BindableLayout.ItemsSource") == "{Binding StartingOrderPlayers}");
     private static XElement Section => Assert.Single(Flow.Descendants(),
         element => element.Name.LocalName == "Grid");
@@ -66,10 +66,10 @@ public sealed class StartingOrderLayoutTests
     {
         Assert.Single(Flow.Elements());
         Assert.Equal("{Binding StartingOrderText}", (string?)Flow.Attribute("SemanticProperties.Description"));
-        var first = new BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Result.ArkNovaStartingOrderPlayer("Claudi", false);
+        var first = new BoardgameTracker.App.Presentation.GameSessions.StartingOrderPlayer("Claudi", false);
         Assert.Equal("Start:", first.LeadingText);
         Assert.Equal("Claudi", first.Name);
-        Assert.Empty(new BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Result.ArkNovaStartingOrderPlayer("Franz", true).LeadingText);
+        Assert.Empty(new BoardgameTracker.App.Presentation.GameSessions.StartingOrderPlayer("Franz", true).LeadingText);
     }
     [Fact]
     public void ArrowIsASmallCenteredThemedDecorativeImageOnlyAfterTheFirstPlayer()

@@ -397,6 +397,10 @@ public static class AppResources {
     public static string ResumeGame => GetString(nameof(ResumeGame));
     public static string ChangePauseFailed => GetString(nameof(ChangePauseFailed));
 
+    public static string AdministrationFormat => GetString(nameof(AdministrationFormat));
+    public static string StartTimer => GetString(nameof(StartTimer));
+    public static string ResetTimer => GetString(nameof(ResetTimer));
+
     public static string DurationHoursFormat =>
         GetString(nameof(DurationHoursFormat));
 

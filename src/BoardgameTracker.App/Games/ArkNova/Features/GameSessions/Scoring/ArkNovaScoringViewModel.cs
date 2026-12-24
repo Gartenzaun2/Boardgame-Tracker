@@ -306,7 +306,8 @@ public sealed class ArkNovaScoringPlayerViewModel {
 
     public ArkNovaScoringPlayerViewModel(ArkNovaGameSessionResultPlayerData data, IReadOnlyList<ArkNovaSpecialCardData> specialCards, ArkNovaScoringDisplayMode displayMode, bool showReputation, string zooPlanName) {
         PlayerId = data.PlayerId;
-        Name = data.Placement is int placement ? $"{placement}. {data.Name}" : data.Name;
+        Name = data.Name;
+        PlacementText = data.Placement is int placement ? $"{placement}." : string.Empty;
         Color = data.Color;
         ZooPlanNumber = data.ZooPlanNumber;
         ZooPlanText = zooPlanName;
@@ -333,7 +334,8 @@ public sealed class ArkNovaScoringPlayerViewModel {
     public string ColorText => PlayerColorPresentation.GetName(Color);
     public Microsoft.Maui.Graphics.Color Tint => PlayerColorPresentation.GetBackground(Color);
     public string ZooPlanText { get; }
-    public string Subtitle => $"{ColorText} · {ZooPlanText}";
+    public string PlacementText { get; }
+    public bool HasPlacement => PlacementText.Length > 0;
     public string RawValuesText {
         get {
             string values = string.Format(AppResources.RawScoreFormat, Attractiveness?.ToString() ?? "–", Conservation?.ToString() ?? "–");
@@ -352,7 +354,7 @@ public sealed class ArkNovaScoringPlayerViewModel {
             return ArkNovaScoringRules.CalculateNewScore(Attractiveness!.Value, Conservation!.Value);
         }
     }
-    public string NameWithScore => Score is int score ? string.Format(AppResources.ScoreNameFormat, Name, score) : Name;
+    public string ScoreText => Score is int score ? string.Format(AppResources.PointsFormat, score) : string.Empty;
 
     internal bool HasSpecialCard(Guid specialCardId)
         => SpecialCards.Any(card => card.Id == specialCardId);

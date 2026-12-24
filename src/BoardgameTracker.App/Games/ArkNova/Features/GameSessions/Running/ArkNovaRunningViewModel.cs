@@ -1,4 +1,5 @@
 using BoardgameTracker.App.Presentation.PlayerColors;
+using BoardgameTracker.App.Presentation.GameSessions;
 using System.Collections.ObjectModel;
 using BoardgameTracker.App.Diagnostics;
 using BoardgameTracker.App.Games.ArkNova;
@@ -47,6 +48,7 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
     public partial GameSessionTiming? Timing { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowBusyOverlay))]
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
@@ -55,19 +57,44 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    internal Task RefreshTimingAsync(Guid id) {
-        if (!IsBusy)
-            return LoadAsync(id);
+    // Timing operations share the action lock but never cover the page.
+    private bool _timingOnly;
+    public bool ShowBusyOverlay => IsBusy && !_timingOnly;
+
+    internal async Task RefreshTimingAsync(Guid id) {
+        if (LiveGames is null)
+            return;
+        if (IsBusy) {
+            _pendingRefresh = id;
+            return;
+        }
+        if (id != GameSessionId || Timing is not { EndedAt: null })
+            return;
+
+        _timingOnly = true;
+        IsBusy = true;
         _pendingRefresh = id;
-        return Task.CompletedTask;
+        await FinishAsync();
     }
 
     private async Task FinishAsync() {
-        IsBusy = false;
-        if (_pendingRefresh is Guid id) {
-            _pendingRefresh = null;
-            if (Timing is { EndedAt: null })
-                await LoadAsync(id);
+        try {
+            // Coalesce notifications arriving during a write or an older read.
+            while (_pendingRefresh is Guid id) {
+                _pendingRefresh = null;
+                if (id != GameSessionId || Timing is not { EndedAt: null } || LiveGames is null)
+                    continue;
+
+                GameSessionTiming? latest = await LiveGames.ReadTimingAsync(id);
+                if (_pendingRefresh is null && latest is { } timing)
+                    Timing = timing;
+            }
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Could not synchronize session timing.");
+            ErrorMessage = AppResources.ChangePauseFailed;
+        } finally {
+            IsBusy = false;
+            _timingOnly = false;
         }
     }
 
@@ -78,7 +105,6 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
         try {
             IsBusy = true;
             ErrorMessage = null;
-            Timing = null;
 
             ArkNovaRunningGameSessionData? data = await _runningGameSessionQuery.GetRunningGameSessionAsync(
                 gameSessionId,
@@ -116,6 +142,7 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
         if (IsBusy || Timing is not { EndedAt: null } timing)
             return;
 
+        _timingOnly = true;
         IsBusy = true;
         ErrorMessage = null;
         try {
@@ -189,7 +216,11 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
 /// <summary>
 /// Presentation projection for one player on the running GameSession screen.
 /// </summary>
-public sealed class ArkNovaRunningPlayerViewModel {
+public sealed class ArkNovaRunningPlayerViewModel : IPlayerHeader {
+    public PreparationActions? Actions => null;
+    public bool HasColor => true;
+    public bool HasOrder => Position.HasValue;
+    public string PositionText => Position?.ToString() ?? string.Empty;
     private readonly PlayerColor _color;
 
     public ArkNovaRunningPlayerViewModel(string name, int? position, PlayerColor color, int zooPlanNumber, string zooPlanName) {

@@ -11,7 +11,8 @@ namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Preparation;
 /// MAUI view for Ark Nova preparation. It receives the group id through Shell,
 /// binds screen state to the view model and performs concrete Shell navigation.
 /// </summary>
-public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable {
+public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable, IPreparationPage {
+    public bool HasDraft => _viewModel.Clock.IsAvailable;
     private readonly ArkNovaPreparationViewModel _viewModel;
     private Guid _groupId;
     private readonly ILogger<ArkNovaPreparationPage> _logger;
@@ -45,6 +46,7 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable {
     /// <summary>MAUI shows or resumes the page; ignore its own modal dismissal so loading cannot replace in-progress form state.</summary>
     protected override async void OnAppearing() {
         base.OnAppearing();
+        PageHeader.SetTimingPageVisible(true);
         if (AppDialogPage.IsOpen(this))
             return;
 
@@ -53,33 +55,21 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable {
         }
     }
 
+    protected override void OnDisappearing() {
+        PageHeader.SetTimingPageVisible(false);
+        base.OnDisappearing();
+    }
+
+    private async void OnRandomStartClicked(object? sender, EventArgs e) {
+        if (_viewModel.CanInteract && sender is ImageButton button)
+            await StartingPlayerDice.RollAsync(button, () => _viewModel.RotateToRandomStartingPlayer());
+    }
+
     private async void OnBackClicked(object? sender, EventArgs e) {
         if (!_viewModel.IsBusy && _viewModel.ActiveSubdialog == ArkNovaPreparationSubdialog.None)
             await Shell.Current.GoToAsync("..", false);
     }
 
-    private async void OnRandomStartClicked(object? sender, EventArgs e) {
-        if (!_viewModel.CanInteract || RandomStartButton.InputTransparent)
-            return;
-
-        RandomStartButton.InputTransparent = true;
-
-        try {
-            await Task.WhenAll(
-                RandomStartButton.RotateToAsync(180, 180, Easing.CubicOut),
-                RandomStartButton.ScaleToAsync(0.82, 180, Easing.CubicOut));
-
-            _viewModel.RotateToRandomStartingPlayer();
-
-            await Task.WhenAll(
-                RandomStartButton.RotateToAsync(360, 180, Easing.CubicIn),
-                RandomStartButton.ScaleToAsync(1.0, 180, Easing.CubicIn));
-        } finally {
-            RandomStartButton.Rotation = 0;
-            RandomStartButton.Scale = 1;
-            RandomStartButton.InputTransparent = false;
-        }
-    }
 
     /// <summary>Handles system back by closing zoo-plan selection before allowing MAUI to leave preparation.</summary>
     protected override bool OnBackButtonPressed() {

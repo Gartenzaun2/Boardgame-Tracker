@@ -56,13 +56,13 @@
                                                     </DataTrigger>
                                                 </Border.Triggers>
                                                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-                                                    <Label Text="{Binding Name}" FontAttributes="Bold" VerticalOptions="Center" MaxLines="1" LineBreakMode="TailTruncation">
-                                                        <Label.Triggers>
-                                                            <DataTrigger TargetType="Label" Binding="{Binding HasColor}" Value="True">
+                                                    <header:PlayerName Player="{Binding Name}" ColorName="{Binding ColorName}" TextColor="{DynamicResource TextPrimary}" VerticalOptions="Center">
+                                                        <header:PlayerName.Triggers>
+                                                            <DataTrigger TargetType="header:PlayerName" Binding="{Binding HasColor}" Value="True">
                                                                 <Setter Property="TextColor" Value="{Binding ColorStyle.TextHex}" />
                                                             </DataTrigger>
-                                                        </Label.Triggers>
-                                                    </Label>
+                                                        </header:PlayerName.Triggers>
+                                                    </header:PlayerName>
                                                     <HorizontalStackLayout Grid.Column="1" VerticalOptions="Center" BindableLayout.ItemsSource="{Binding PlacementOptions}" IsVisible="{Binding HasPlacementOptions}" Spacing="4">
                                                         <BindableLayout.ItemTemplate>
                                                             <DataTemplate x:DataType="vm:ArkNovaPlacementOptionViewModel">
@@ -79,7 +79,7 @@
                                                             </DataTemplate>
                                                         </BindableLayout.ItemTemplate>
                                                     </HorizontalStackLayout>
-                                                    <Label Grid.Column="2" Text="{Binding ScoreText}" HorizontalTextAlignment="End" VerticalOptions="Center">
+                                                    <Label Grid.Column="2" Text="{Binding ScoreText}" FontSize="16" FontAttributes="Bold" HorizontalTextAlignment="End" VerticalOptions="Center">
                                                         <Label.Triggers>
                                                             <DataTrigger TargetType="Label" Binding="{Binding HasColor}" Value="True">
                                                                 <Setter Property="TextColor" Value="{Binding ColorStyle.TextHex}" />

@@ -6,7 +6,8 @@ using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Preparation;
 
-public partial class ManualPreparationPage : ContentPage, IQueryAttributable {
+public partial class ManualPreparationPage : ContentPage, IQueryAttributable, IPreparationPage {
+    public bool HasDraft => _viewModel.Clock.IsAvailable;
     private readonly ManualPreparationViewModel _viewModel;
     private readonly ILogger<ManualPreparationPage> _logger;
     private string _gameKey = string.Empty;
@@ -35,12 +36,23 @@ public partial class ManualPreparationPage : ContentPage, IQueryAttributable {
     /// <summary>MAUI shows or resumes the page; ignore its own modal dismissal so loading cannot replace in-progress form state.</summary>
     protected override async void OnAppearing() {
         base.OnAppearing();
+        PageHeader.SetTimingPageVisible(true);
         if (!AppDialogPage.IsOpen(this))
             await _viewModel.LoadAsync(_gameKey, _groupId);
     }
 
+    protected override void OnDisappearing() {
+        PageHeader.SetTimingPageVisible(false);
+        base.OnDisappearing();
+    }
+
+    private async void OnRandomStartClicked(object? sender, EventArgs e) {
+        if (_viewModel.CanInteract && sender is ImageButton button)
+            await StartingPlayerDice.RollAsync(button, () => _viewModel.RotateRandom());
+    }
+
     private async void OnBackClicked(object? sender, EventArgs e) {
-        if (_viewModel.ActiveSubdialog == ManualPreparationSubdialog.SelectColor)
+        if (_viewModel.IsChoosingColor)
             _viewModel.CloseColorPicker();
         else if (_viewModel.CanInteract && !_isNavigating)
             await Shell.Current.GoToAsync("..", false);
@@ -48,7 +60,7 @@ public partial class ManualPreparationPage : ContentPage, IQueryAttributable {
 
     /// <summary>Closes color selection on system back and protects loading or navigation before allowing departure.</summary>
     protected override bool OnBackButtonPressed() {
-        if (_viewModel.ActiveSubdialog == ManualPreparationSubdialog.SelectColor) {
+        if (_viewModel.IsChoosingColor) {
             _viewModel.CloseColorPicker();
             return true;
         }

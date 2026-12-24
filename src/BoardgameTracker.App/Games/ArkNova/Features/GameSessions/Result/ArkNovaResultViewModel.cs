@@ -30,10 +30,14 @@ public partial class ArkNovaResultViewModel : ObservableObject {
     [ObservableProperty]
     public partial string DurationText { get; private set; } = string.Empty;
 
-    public ObservableCollection<ArkNovaStartingOrderPlayer> StartingOrderPlayers { get; } = [];
+    [ObservableProperty]
+    public partial StartingOrder Order { get; private set; } = new([]);
 
     [ObservableProperty]
-    public partial string StartingOrderText { get; private set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(HasAdministration))]
+    public partial string AdministrationText { get; private set; } = string.Empty;
+    public bool HasAdministration => AdministrationText.Length > 0;
+
 
     public async Task LoadAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
         ArkNovaGameSessionResultData gameSession = await _scoringUseCase.LoadGameSessionResultAsync(gameSessionId, cancellationToken)
@@ -42,12 +46,8 @@ public partial class ArkNovaResultViewModel : ObservableObject {
         GroupName = gameSession.GroupName;
         DurationText = gameSession.StartedAt.ToLocalTime().ToString("g") + " · "
             + GameSessionDurationText.Format(gameSession.Timing.GetNetDuration(DateTimeOffset.UtcNow));
-        bool hasStartingOrder = gameSession.Players.All(player => player.Order.HasValue);
-        StartingOrderText = hasStartingOrder ? string.Format(AppResources.StartingOrderFormat,
-            string.Join(" → ", gameSession.Players.OrderBy(player => player.Order).Select(player => player.Name))) : string.Empty;
-        StartingOrderPlayers.Clear();
-        foreach (var player in gameSession.Players.Where(player => player.Order.HasValue).OrderBy(player => player.Order))
-            StartingOrderPlayers.Add(new(player.Name, StartingOrderPlayers.Count > 0));
+        Order = new(gameSession.Players.Select(player => (player.Order, player.Name)));
+        AdministrationText = GameSessionDurationText.Administration(gameSession.AdministrationDuration);
         Players.Clear();
 
         foreach (ArkNovaGameSessionResultPlayerData player in gameSession.Players
@@ -92,13 +92,9 @@ public sealed class ArkNovaResultPlayerViewModel {
     public Microsoft.Maui.Graphics.Color Tint { get; }
     public Microsoft.Maui.Graphics.Color PlayerTextColor { get; }
     public string ZooPlanText { get; }
+    public string DetailsText => $"{ZooPlanText} · {RawValuesText}";
     public string RawValuesText { get; }
     public int Score { get; }
     public string ScoreText => string.Format(AppResources.PointsFormat, Score);
     public IReadOnlyList<ArkNovaSpecialCardData> Cards { get; }
-}
-
-/// <summary>One historical name, kept together with its preceding arrow when wrapping.</summary>
-public sealed record ArkNovaStartingOrderPlayer(string Name, bool HasPrevious) {
-    public string LeadingText => HasPrevious ? string.Empty : string.Format(AppResources.StartingOrderFormat, string.Empty).TrimEnd();
 }

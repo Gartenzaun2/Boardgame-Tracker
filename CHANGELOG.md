@@ -39,6 +39,12 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.27.0.0 – 2026-12-24
+
+- Die Zeitmessung kann schon in der Vorbereitung starten. Das Ergebnis weist die Netto-Verwaltungszeit separat aus.
+- Arche Nova und manuelle Spiele teilen sich kompakte Spieler-, Reihenfolge- und Ergebnisanzeigen. Pause und Fortsetzen aktualisieren die Zeit ohne Seitenneuaufbau. Die iOS-Live-Spielanzeige nutzt den Spiel-Tag.
+- SQLite ergänzt die Verwaltungsdauer nach geprüfter Sicherung ab dem Schema mit Pausenfeldern. Historische Werte bleiben unbekannt. History-Export V3 erhält die Dauer, V1 und V2 bleiben importierbar.
+
 ## 0.26.2.0 – 2026-12-23
 
 - Die Kopfzeile der iOS-Live-Spielanzeige auf dem Sperrbildschirm zeigt das BGT-Logo größer und hebt Spielname, Gruppenname und Spielzeit deutlicher hervor.

@@ -141,7 +141,11 @@ public sealed class ArkNovaPreparationTests
         Assert.False(vm.CanStart);
         vm.SelectZooPlan(vm.Players[1], 2);
         Assert.True(vm.CanStart);
+        PlayerColor previous = vm.Players[0].Color;
         vm.SetColor(vm.Players[0], vm.Players[1].Color);
+        Assert.Equal(previous, vm.Players[1].Color);
+        Assert.True(vm.CanStart);
+        vm.Players[0].Color = vm.Players[1].Color;
         Assert.False(vm.CanStart);
         Assert.Null(await vm.StartAsync(Token));
         vm.SetColor(vm.Players[0], PlayerColor.Green);
@@ -149,10 +153,9 @@ public sealed class ArkNovaPreparationTests
         Assert.Null(await vm.StartAsync(Token));
         vm.SetColor(vm.Players[0], PlayerColor.Black);
         Assert.True(vm.CanStart);
-        Assert.False(vm.Players[0].CanChooseBlack);
-        Assert.True(vm.Players[0].CanChooseBlue);
-        Assert.True(vm.Players[0].CanChooseYellow);
-        Assert.True(vm.Players[0].CanChooseRed);
+        vm.ToggleColorPicker(vm.Players[0]);
+        Assert.Equal(new[] { PlayerColor.Blue, PlayerColor.Yellow, PlayerColor.Red }.Order(),
+            vm.Players[0].Actions!.Choices.Select(option => option.Color).Order());
 
         // Leaving the draft and loading a fresh one never calls the start use case.
         var reopened = Create(database);
@@ -197,6 +200,10 @@ public sealed class ArkNovaPreparationTests
         await using var database = await SliceDatabase.CreateAsync();
         var vm = Create(database);
         await vm.LoadAsync(database.Group.Id, Token);
+        vm.Clock.StartOrResetCommand.Execute(null);
+        var started = vm.Clock.Draft!;
+        Assert.Null(await vm.StartAsync(Token));
+        Assert.Same(started, vm.Clock.Draft);
         vm.RotateOrder();
         vm.SetColor(vm.Players[0], PlayerColor.Red);
         vm.SetColor(vm.Players[1], PlayerColor.Black);
@@ -205,6 +212,11 @@ public sealed class ArkNovaPreparationTests
             vm.SelectZooPlan(player, 1);
         Assert.NotNull(await vm.StartAsync(Token));
         Assert.False(vm.HasError);
+        Assert.Null(vm.Clock.Draft);
+        await using var saved = database.CreateDbContext();
+        var session = await saved.GameSessions.SingleAsync(Token);
+        Assert.Equal(started.Timing.StartedAt, session.StartedAt);
+        Assert.Equal(session.ModifiedAt - session.StartedAt, session.AdministrationDuration);
         var next = Create(database);
         await next.LoadAsync(database.Group.Id, Token);
         Assert.Equal(vm.Players.Select(player => player.PlayerId), next.Players.Select(player => player.PlayerId));

@@ -206,8 +206,7 @@ public sealed record HistoryCard(HistoryGameSession Data, string GameName) {
             if (Data.EndedAt is null)
                 return "–";
 
-            int minutes = (int)Data.Timing.GetNetDuration(Data.EndedAt.Value).TotalMinutes;
-            return string.Format(AppResources.HistoryDurationFormat, minutes / 60, minutes % 60);
+            return BoardgameTracker.App.Presentation.GameSessions.GameSessionDurationText.Format(Data.Timing.GetNetDuration(Data.EndedAt.Value));
         }
     }
 

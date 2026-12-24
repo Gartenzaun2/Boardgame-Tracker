@@ -361,10 +361,10 @@ public sealed class TieResolutionTests
         await completion.CompleteAsync(Token);
         var result = new BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Result.ArkNovaResultViewModel(new(database, database.Scoring), new ResultSettings());
         await result.LoadAsync(database.Session.Id, Token);
-        Assert.Equal("Start: Anna → Bernd → Clara → Dirk", result.StartingOrderText);
-        Assert.Equal(new[] { "Anna", "Bernd", "Clara", "Dirk" }, result.StartingOrderPlayers.Select(player => player.Name));
-        Assert.Equal(new[] { false, true, true, true }, result.StartingOrderPlayers.Select(player => player.HasPrevious));
-        Assert.Equal(new[] { "Start:", "", "", "" }, result.StartingOrderPlayers.Select(player => player.LeadingText));
+        Assert.Equal("Start: Anna → Bernd → Clara → Dirk", result.Order.StartingOrderText);
+        Assert.Equal(new[] { "Anna", "Bernd", "Clara", "Dirk" }, result.Order.StartingOrderPlayers.Select(player => player.Name));
+        Assert.Equal(new[] { false, true, true, true }, result.Order.StartingOrderPlayers.Select(player => player.HasPrevious));
+        Assert.Equal(new[] { "Start:", "", "", "" }, result.Order.StartingOrderPlayers.Select(player => player.LeadingText));
         Assert.Equal(new[] { "Dirk", "Clara", "Bernd", "Anna" }, result.Players.Select(player => player.Name));
         await using (var db = database.CreateDbContext())
         {
@@ -377,9 +377,9 @@ public sealed class TieResolutionTests
             }
         }
         await result.LoadAsync(database.Session.Id, Token);
-        Assert.Equal("Start: Anna → Bernd → Clara → Dirk", result.StartingOrderText);
+        Assert.Equal("Start: Anna → Bernd → Clara → Dirk", result.Order.StartingOrderText);
         Assert.Equal(new[] { 1, 2, 3, 4 }, result.Players.Select(player => player.Placement));
-        Assert.Equal(new[] { "Anna", "Bernd", "Clara", "Dirk" }, result.StartingOrderPlayers.Select(player => player.Name));
+        Assert.Equal(new[] { "Anna", "Bernd", "Clara", "Dirk" }, result.Order.StartingOrderPlayers.Select(player => player.Name));
     }
 
     private sealed class ResultSettings : BoardgameTracker.Application.Games.ArkNova.Settings.IArkNovaSettingsStore

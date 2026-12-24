@@ -28,7 +28,7 @@ public sealed class StartManualGameSessionUseCase(IDbContextFactory<BoardgameTra
             throw new InvalidOperationException("Player colors no longer match the saved configuration.");
         Guid[] orderedIds = config.CapturePlayerOrder
             ? command.Players.OrderBy(player => player.Order).Select(player => player.PlayerId).ToArray() : ids;
-        GameSession session = new(context.Game.Id, context.Group.Id, command.StartedAt, orderedIds, recordStartingOrder: config.CapturePlayerOrder);
+        GameSession session = new(context.Game.Id, context.Group.Id, command.StartedAt, orderedIds, recordStartingOrder: config.CapturePlayerOrder, preparation: command.Preparation);
         db.GameSessions.Add(session);
         db.ManualGameSessions.Add(new(session.Id, config));
         if (config.CapturePlayerOrder)
@@ -56,5 +56,5 @@ public sealed class StartManualGameSessionUseCase(IDbContextFactory<BoardgameTra
     }
 }
 
-public sealed record StartManualGameSessionCommand(string GameKey, Guid GroupId, DateTimeOffset StartedAt, IReadOnlyList<ManualStartingPlayer> Players);
+public sealed record StartManualGameSessionCommand(string GameKey, Guid GroupId, DateTimeOffset StartedAt, IReadOnlyList<ManualStartingPlayer> Players, PreparationTiming? Preparation = null);
 public sealed record ManualStartingPlayer(Guid PlayerId, int? Order, PlayerColor? Color);

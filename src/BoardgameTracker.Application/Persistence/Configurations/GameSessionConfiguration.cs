@@ -19,6 +19,7 @@ internal sealed class GameSessionConfiguration : IEntityTypeConfiguration<GameSe
         builder.Property(x => x.Status).HasConversion<int>().IsRequired();
         builder.Property(x => x.StartedAt).IsRequired();
         builder.Property(x => x.ModifiedAt).IsRequired();
+        builder.Property(x => x.AdministrationDuration).HasConversion<long>();
         builder.Property(x => x.PausedDuration).HasConversion<long>().HasDefaultValue(TimeSpan.Zero);
 
         builder.Navigation(x => x.Players)

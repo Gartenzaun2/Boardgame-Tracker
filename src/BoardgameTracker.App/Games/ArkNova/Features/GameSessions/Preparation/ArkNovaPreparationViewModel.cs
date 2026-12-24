@@ -1,4 +1,5 @@
 using BoardgameTracker.App.Presentation.PlayerColors;
+using BoardgameTracker.App.Presentation.GameSessions;
 using System.Collections.ObjectModel;
 using BoardgameTracker.App.Diagnostics;
 using BoardgameTracker.App.Games.ArkNova;
@@ -8,6 +9,8 @@ using BoardgameTracker.Application.Games.ArkNova.GameSessions;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova;
 using BoardgameTracker.Core.Games.ArkNova.GameSessions.Setup;
+using BoardgameTracker.Core.Games.ArkNova.GameSessions.Scoring;
+using BoardgameTracker.Application.Games.ArkNova.Settings;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -22,14 +25,23 @@ namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Preparation;
 public partial class ArkNovaPreparationViewModel : ObservableObject {
     private static readonly PlayerColor[] AllColors = [.. ArkNovaPlayerColors.Rules.AllowedColors];
 
+    public PreparationClock Clock { get; }
+
+    [ObservableProperty]
+    public partial string LastDate { get; private set; } = string.Empty;
+
+    private readonly IArkNovaSettingsStore? _settings;
     private readonly ArkNovaPreparationQuery _preparationQuery;
     private readonly StartArkNovaGameSessionUseCase _startGameSessionUseCase;
     private readonly ILogger<ArkNovaPreparationViewModel> _logger;
 
-    public ArkNovaPreparationViewModel(ArkNovaPreparationQuery preparationQuery, StartArkNovaGameSessionUseCase startGameSessionUseCase, ILogger<ArkNovaPreparationViewModel> logger) {
+    public ArkNovaPreparationViewModel(ArkNovaPreparationQuery preparationQuery, StartArkNovaGameSessionUseCase startGameSessionUseCase, ILogger<ArkNovaPreparationViewModel> logger,
+        IArkNovaSettingsStore? settings = null) {
+        _settings = settings;
         _preparationQuery = preparationQuery;
         _startGameSessionUseCase = startGameSessionUseCase;
         _logger = logger;
+        Clock = new(() => CanInteract);
     }
 
     private IReadOnlyDictionary<int, string> _zooPlanNames = new Dictionary<int, string>();
@@ -54,6 +66,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     public partial string GroupName { get; private set; } = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPreview))]
     public partial string LastGameSessionText { get; private set; } = AppResources.NoPreviousGameSession;
 
     [ObservableProperty]
@@ -67,6 +80,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
 
+    public bool HasPreview => LastGameSessionText.Length > 0;
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     public bool CanStart =>
@@ -96,6 +110,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
             }
 
             GroupName = data.GroupName;
+            LastDate = data.LastGameSession?.StartedAt.ToLocalTime().ToString("d") ?? AppResources.NoPreviousGameSession;
             LastGameSessionText = FormatLastGameSession(data.LastGameSession);
             Players.Clear();
             PlansDrawn = false;
@@ -116,11 +131,16 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
 
             for (int index = 0; index < data.Players.Count; index++) {
                 ArkNovaPreparationPlayer player = data.Players[index];
-                Players.Add(new ArkNovaPreparationPlayerViewModel(
+                ArkNovaPreparationPlayerViewModel row = new(
                     player.PlayerId,
                     player.Name,
                     index + 1,
-                    assignedColors[index]));
+                    assignedColors[index]);
+                row.Actions = new(
+                    new RelayCommand(() => MovePlayer(row, -1), () => row.CanMoveUp),
+                    new RelayCommand(() => MovePlayer(row, 1), () => row.CanMoveDown),
+                    new RelayCommand(() => ToggleColorPicker(row)));
+                Players.Add(row);
             }
 
             RefreshPositionsAndMoveAvailability();
@@ -227,10 +247,11 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
         if (!CanInteract || !Players.Contains(player))
             return;
 
-        foreach (ArkNovaPreparationPlayerViewModel candidate in Players) {
-            candidate.IsColorPickerOpen =
-                ReferenceEquals(candidate, player) && !candidate.IsColorPickerOpen;
-        }
+        bool wasOpen = player.Actions?.IsOpen == true;
+        foreach (var candidate in Players)
+            candidate.Actions?.Close();
+        if (!wasOpen)
+            player.Actions?.Open(AllColors, player.Color, color => SetColor(player, color));
     }
 
     public void SetColor(ArkNovaPreparationPlayerViewModel player, PlayerColor color) {
@@ -238,13 +259,16 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
         if (!CanInteract || !Players.Contains(player))
             return;
 
+        var owner = Players.FirstOrDefault(other => other != player && other.Color == color);
+        if (owner is not null)
+            owner.Color = player.Color;
         player.Color = color;
-        player.IsColorPickerOpen = false;
+        player.Actions?.Close();
         OnPropertyChanged(nameof(CanStart));
     }
 
     public async Task<Guid?> StartAsync(CancellationToken cancellationToken = default) {
-        if (!CanStart)
+        if (!CanStart || !Clock.IsAvailable)
             return null;
 
         try {
@@ -262,9 +286,11 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
             StartArkNovaGameSessionCommand command = new(
                 GroupId,
                 DateTimeOffset.UtcNow,
-                setupPlayers);
+                setupPlayers, Clock.Draft);
 
-            return await _startGameSessionUseCase.StartAsync(command, cancellationToken);
+            Guid id = await _startGameSessionUseCase.StartAsync(command, cancellationToken);
+            Clock.Complete();
+            return id;
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not start Ark Nova GameSession for group {GroupId}.", GroupId);
             ErrorMessage = UserErrorMessage.Create(
@@ -277,23 +303,20 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
         }
     }
 
-    private static string FormatLastGameSession(ArkNovaLastGameSession? lastGameSession) {
+    private string FormatLastGameSession(ArkNovaLastGameSession? lastGameSession) {
         if (lastGameSession is null)
-            return AppResources.NoPreviousGameSession;
+            return string.Empty;
 
-        string header = lastGameSession.StartedAt.ToLocalTime().ToString("g");
+        bool old = _settings?.Get().ScoringDisplayMode == ArkNovaScoringDisplayMode.Old;
+        return string.Join(" · ", lastGameSession.Placements.Select(player => {
+            string label = $"{player.Placement}. {player.Name}";
+            if (player.Attractiveness is not int appeal || player.Conservation is not int conservation)
+                return label;
 
-        if (lastGameSession.Placements.Count == 0)
-            return header;
-
-        string placements = string.Join(
-            " · ",
-            lastGameSession.Placements
-                .OrderBy(player => player.Placement)
-                .ThenBy(player => player.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(player => $"{player.Placement}. {player.Name}"));
-
-        return $"{header}\n{placements}";
+            int points = old ? ArkNovaScoringRules.CalculateOldScore(appeal, conservation)
+                : ArkNovaScoringRules.CalculateNewScore(appeal, conservation);
+            return $"{label} ({points})";
+        }));
     }
 
     private static PlayerColor[] AssignColors(IReadOnlyList<ArkNovaPreparationPlayer> players) {
@@ -327,36 +350,12 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     }
 
     [RelayCommand]
-    private void MovePlayerUp(ArkNovaPreparationPlayerViewModel player)
-        => MovePlayer(player, -1);
-
-    [RelayCommand]
-    private void MovePlayerDown(ArkNovaPreparationPlayerViewModel player)
-        => MovePlayer(player, 1);
-
-    [RelayCommand]
     private void SelectZooPlanOption1(ArkNovaPreparationPlayerViewModel player)
         => SelectZooPlan(player, 1);
 
     [RelayCommand]
     private void SelectZooPlanOption2(ArkNovaPreparationPlayerViewModel player)
         => SelectZooPlan(player, 2);
-
-    [RelayCommand]
-    private void SetBlueColor(ArkNovaPreparationPlayerViewModel player)
-        => SetColor(player, PlayerColor.Blue);
-
-    [RelayCommand]
-    private void SetYellowColor(ArkNovaPreparationPlayerViewModel player)
-        => SetColor(player, PlayerColor.Yellow);
-
-    [RelayCommand]
-    private void SetRedColor(ArkNovaPreparationPlayerViewModel player)
-        => SetColor(player, PlayerColor.Red);
-
-    [RelayCommand]
-    private void SetBlackColor(ArkNovaPreparationPlayerViewModel player)
-        => SetColor(player, PlayerColor.Black);
 
     public void MovePlayer(ArkNovaPreparationPlayerViewModel player, int offset) {
         int sourceIndex = Players.IndexOf(player);
@@ -372,6 +371,8 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
             Players[index].Position = index + 1;
             Players[index].CanMoveUp = index > 0;
             Players[index].CanMoveDown = index < Players.Count - 1;
+            Players[index].Actions?.Up?.NotifyCanExecuteChanged();
+            Players[index].Actions?.Down?.NotifyCanExecuteChanged();
         }
     }
 }
@@ -385,11 +386,16 @@ public enum ArkNovaPreparationSubdialog {
 /// Presentation model for one player tile during Ark Nova preparation. It contains
 /// temporary choices that are persisted only after the GameSession starts.
 /// </summary>
-public partial class ArkNovaPreparationPlayerViewModel(Guid playerId, string name, int position, PlayerColor color) : ObservableObject {
+public partial class ArkNovaPreparationPlayerViewModel(Guid playerId, string name, int position, PlayerColor color) : ObservableObject, IPlayerHeader {
+    public PreparationActions? Actions { get; internal set; }
+    public string PositionText => Position.ToString();
+    public bool HasOrder => true;
+    public bool HasColor => true;
     public Guid PlayerId { get; } = playerId;
     public string Name { get; } = name;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PositionText))]
     public partial int Position { get; set; } = position;
 
     [ObservableProperty]
@@ -399,11 +405,9 @@ public partial class ArkNovaPreparationPlayerViewModel(Guid playerId, string nam
     public partial bool CanMoveDown { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ColorName), nameof(ColorBrush), nameof(PlayerTextColor), nameof(CanChooseBlue), nameof(CanChooseYellow), nameof(CanChooseRed), nameof(CanChooseBlack))]
+    [NotifyPropertyChangedFor(nameof(ColorName), nameof(ColorBrush), nameof(PlayerTextColor))]
     public partial PlayerColor Color { get; set; } = color;
 
-    [ObservableProperty]
-    public partial bool IsColorPickerOpen { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasZooPlans), nameof(CanChooseManualZooPlan), nameof(HasManualZooPlan), nameof(ZooPlanOption1IconSource), nameof(ZooPlanOption1Description))]
@@ -424,10 +428,6 @@ public partial class ArkNovaPreparationPlayerViewModel(Guid playerId, string nam
     public Microsoft.Maui.Graphics.Color ColorBrush =>
         PlayerColorPresentation.GetBackground(Color);
 
-    public bool CanChooseBlue => Color != PlayerColor.Blue;
-    public bool CanChooseYellow => Color != PlayerColor.Yellow;
-    public bool CanChooseRed => Color != PlayerColor.Red;
-    public bool CanChooseBlack => Color != PlayerColor.Black;
 
     public bool CanChooseManualZooPlan => !HasZooPlans && SelectedZooPlanNumber is null;
     public bool HasManualZooPlan => !HasZooPlans && SelectedZooPlanNumber is not null;

@@ -9,13 +9,10 @@ using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Persistence.SQLite;
 
-/// <summary>Adds pause tracking to the supported local schema without rewriting the existing rows.</summary>
-public sealed class GameSessionPauseSchemaUpgrade(ILogger<GameSessionPauseSchemaUpgrade> logger) : IDatabaseInitializationStep {
-    private const string PauseStartColumn = """
-        "PausedAt" TEXT NULL
-        """;
-    private const string PauseDurationColumn = """
-        "PausedDuration" INTEGER NOT NULL DEFAULT 0
+/// <summary>Adds administration duration to the supported local schema without rewriting the existing rows.</summary>
+public sealed class GameSessionAdministrationSchemaUpgrade(ILogger<GameSessionAdministrationSchemaUpgrade> logger) : IDatabaseInitializationStep {
+    private const string AdministrationColumn = """
+        "AdministrationDuration" INTEGER NULL
         """;
 
     public async Task ExecuteAsync(BoardgameTrackerDbContext dbContext, CancellationToken cancellationToken = default) {
@@ -29,8 +26,7 @@ public sealed class GameSessionPauseSchemaUpgrade(ILogger<GameSessionPauseSchema
             string script = dbContext.Database.GenerateCreateScript();
             string current = Shape(GetTableDdl(script, "GameSessions"));
             string legacy = Shape(GetTableDdl(script, "GameSessions")
-                .Replace(PauseStartColumn + ",", "", StringComparison.Ordinal)
-                .Replace(PauseDurationColumn + ",", "", StringComparison.Ordinal));
+                .Replace(AdministrationColumn + ",", "", StringComparison.Ordinal));
 
             string schema = Shape(await ReadTableDdlAsync(connection, null, "GameSessions", cancellationToken));
             if (schema == current)
@@ -56,8 +52,7 @@ public sealed class GameSessionPauseSchemaUpgrade(ILogger<GameSessionPauseSchema
             string completeBefore = await FingerprintAsync(connection, transaction, false, cancellationToken);
             string backupPath = await BackupAsync(connection, completeBefore, cancellationToken);
 
-            await ExecuteAsync(connection, transaction, "ALTER TABLE GameSessions ADD COLUMN " + PauseStartColumn, cancellationToken);
-            await ExecuteAsync(connection, transaction, "ALTER TABLE GameSessions ADD COLUMN " + PauseDurationColumn, cancellationToken);
+            await ExecuteAsync(connection, transaction, "ALTER TABLE GameSessions ADD COLUMN " + AdministrationColumn, cancellationToken);
 
             if (Shape(await ReadTableDdlAsync(connection, transaction, "GameSessions", cancellationToken)) != current)
                 throw Refused("The upgraded table does not match the EF model.");
@@ -66,7 +61,7 @@ public sealed class GameSessionPauseSchemaUpgrade(ILogger<GameSessionPauseSchema
                 throw Refused("An existing row or database object changed; the transaction will roll back.");
 
             await transaction.CommitAsync(cancellationToken);
-            logger.LogInformation("Added GameSession pause tracking. Verified backup: {BackupFile}", Path.GetFileName(backupPath));
+            logger.LogInformation("Added GameSession administration duration. Verified backup: {BackupFile}", Path.GetFileName(backupPath));
         }
         finally {
             if (openedHere)
@@ -112,7 +107,7 @@ public sealed class GameSessionPauseSchemaUpgrade(ILogger<GameSessionPauseSchema
         string sourcePath = connection.DataSource;
         if (!Path.IsPathFullyQualified(sourcePath) || !File.Exists(sourcePath))
             throw Refused("A persistent database file is required for a durable backup.");
-        string backupPath = sourcePath + ".before-pause-0.25.0.0-" + Guid.NewGuid().ToString("N") + ".db";
+        string backupPath = sourcePath + ".before-administration-0.27.0.0-" + Guid.NewGuid().ToString("N") + ".db";
         using (FileStream reserved = new(backupPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
         SqliteConnectionStringBuilder sourceOptions = new(connection.ConnectionString) { Mode = SqliteOpenMode.ReadOnly, Pooling = false };
         SqliteConnectionStringBuilder backupOptions = new() { DataSource = backupPath, Pooling = false, ForeignKeys = true };
@@ -150,15 +145,15 @@ public sealed class GameSessionPauseSchemaUpgrade(ILogger<GameSessionPauseSchema
             throw Refused("SQLite foreign_key_check failed.");
     }
 
-    private static async Task<string> FingerprintAsync(SqliteConnection connection, SqliteTransaction? transaction, bool excludePause, CancellationToken token) {
+    private static async Task<string> FingerprintAsync(SqliteConnection connection, SqliteTransaction? transaction, bool excludeAdministration, CancellationToken token) {
         List<(string Type, string Name, string Table, string? Sql)> objects = await ReadObjectsAsync(connection, transaction, token);
-        var schema = objects.Select(item => excludePause && item.Type == "table" && item.Name == "GameSessions"
+        var schema = objects.Select(item => excludeAdministration && item.Type == "table" && item.Name == "GameSessions"
             ? (item.Type, item.Name, item.Table, Sql: (string?)null)
             : item);
         List<string> state = schema.Select(item => JsonSerializer.Serialize(item, new JsonSerializerOptions { IncludeFields = true })).ToList();
         foreach (var table in objects.Where(item => item.Type == "table" && !item.Name.StartsWith("sqlite_", StringComparison.Ordinal))) {
-            string columns = excludePause && table.Name == "GameSessions"
-                ? "Id, GameId, GroupId, Status, StartedAt, EndedAt, ModifiedAt" : "*";
+            string columns = excludeAdministration && table.Name == "GameSessions"
+                ? "Id, GameId, GroupId, Status, StartedAt, EndedAt, ModifiedAt, PausedAt, PausedDuration" : "*";
             using SqliteCommand command = Command(connection, transaction, "SELECT " + columns + " FROM " + Quote(table.Name));
             using SqliteDataReader reader = await command.ExecuteReaderAsync(token);
             List<string> rows = [];
@@ -194,5 +189,5 @@ public sealed class GameSessionPauseSchemaUpgrade(ILogger<GameSessionPauseSchema
     private static string Quote(string identifier)
         => "\"" + identifier.Replace("\"", "\"\"") + "\"";
     private static InvalidOperationException Refused(string reason)
-        => new("GameSession pause schema upgrade refused: " + reason);
+        => new("GameSession administration schema upgrade refused: " + reason);
 }

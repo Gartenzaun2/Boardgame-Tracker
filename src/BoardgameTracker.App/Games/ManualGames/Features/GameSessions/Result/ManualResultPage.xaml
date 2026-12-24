@@ -9,21 +9,21 @@
             </controls:AppPageHeader>
             <!-- Session result: show the outcome and the recorded scores or placements. -->
             <ScrollView Grid.Row="1">
-                <VerticalStackLayout Padding="20,0" Spacing="12">
+                <VerticalStackLayout Padding="18,0" Spacing="8">
+                    <controls:StartingOrderView BindingContext="{Binding Order}" />
                     <Label Text="{Binding CooperativeResultText}" IsVisible="{Binding HasCooperativeResult}" Style="{StaticResource SettingsItemLabel}" />
                     <Label Text="{Binding SharedPointsText}" IsVisible="{Binding HasSharedPoints}" Style="{StaticResource SettingsItemLabel}" />
-                    <Label Text="{Binding StartingOrderText}" IsVisible="{Binding HasStartingOrder}" LineBreakMode="WordWrap" />
                     <Label Text="{Binding ErrorMessage}" TextColor="{DynamicResource Danger}" />
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Players}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="local:ManualResultPlayerViewModel">
-                                <Border Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,10">
+                                <Border Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,8">
                                     <Border.Triggers>
                                         <DataTrigger TargetType="Border" Binding="{Binding HasColor}" Value="True">
                                             <Setter Property="BackgroundColor" Value="{Binding ColorBrush}" />
                                         </DataTrigger>
                                     </Border.Triggers>
-                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                                         <Image Source="icon_trophy.png" Style="{StaticResource NavigationChevron}" IsVisible="{Binding IsWinner}" SemanticProperties.Description="{x:Static res:AppResources.CaptureWinner}">
                                             <Image.Triggers>
                                                 <DataTrigger TargetType="Image" Binding="{Binding HasColor}" Value="True">
@@ -31,30 +31,21 @@
                                                 </DataTrigger>
                                             </Image.Triggers>
                                         </Image>
-                                        <Label Text="{Binding PlacementText}" TextColor="{DynamicResource TextPrimary}" IsVisible="{Binding HasPlacement}" FontSize="20" FontAttributes="Bold">
+                                        <Label Text="{Binding PlacementText}" TextColor="{DynamicResource TextPrimary}" IsVisible="{Binding HasPlacement}" WidthRequest="44" FontSize="22" VerticalOptions="Center" FontAttributes="Bold">
                                             <Label.Triggers>
                                                 <DataTrigger TargetType="Label" Binding="{Binding HasColor}" Value="True">
                                                     <Setter Property="TextColor" Value="{Binding PlayerTextColor}" />
                                                 </DataTrigger>
                                             </Label.Triggers>
                                         </Label>
-                                        <VerticalStackLayout Grid.Column="1">
-                                            <Label Text="{Binding Name}" TextColor="{DynamicResource TextPrimary}" FontSize="17" FontAttributes="Bold" LineBreakMode="WordWrap">
-                                                <Label.Triggers>
-                                                    <DataTrigger TargetType="Label" Binding="{Binding HasColor}" Value="True">
-                                                        <Setter Property="TextColor" Value="{Binding PlayerTextColor}" />
-                                                    </DataTrigger>
-                                                </Label.Triggers>
-                                            </Label>
-                                            <Label Text="{Binding ColorName}" TextColor="{DynamicResource TextPrimary}" IsVisible="{Binding HasColor}" FontSize="12">
-                                                <Label.Triggers>
-                                                    <DataTrigger TargetType="Label" Binding="{Binding HasColor}" Value="True">
-                                                        <Setter Property="TextColor" Value="{Binding PlayerTextColor}" />
-                                                    </DataTrigger>
-                                                </Label.Triggers>
-                                            </Label>
-                                        </VerticalStackLayout>
-                                        <Label Text="{Binding PointsText}" TextColor="{DynamicResource TextPrimary}" Grid.Column="2" IsVisible="{Binding HasPoints}" FontAttributes="Bold">
+                                        <controls:PlayerName Grid.Column="1" Player="{Binding Name}" ColorName="{Binding ColorName}" TextColor="{DynamicResource TextPrimary}" VerticalOptions="Center">
+                                            <controls:PlayerName.Triggers>
+                                                <DataTrigger TargetType="controls:PlayerName" Binding="{Binding HasColor}" Value="True">
+                                                    <Setter Property="TextColor" Value="{Binding PlayerTextColor}" />
+                                                </DataTrigger>
+                                            </controls:PlayerName.Triggers>
+                                        </controls:PlayerName>
+                                        <Label Text="{Binding PointsText}" FontSize="16" TextColor="{DynamicResource TextPrimary}" Grid.Column="2" IsVisible="{Binding HasPoints}" FontAttributes="Bold">
                                             <Label.Triggers>
                                                 <DataTrigger TargetType="Label" Binding="{Binding HasColor}" Value="True">
                                                     <Setter Property="TextColor" Value="{Binding PlayerTextColor}" />
@@ -66,9 +57,10 @@
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
+                    <Label Text="{Binding AdministrationText}" IsVisible="{Binding HasAdministration}" />
                 </VerticalStackLayout>
             </ScrollView>
-            <Button Grid.Row="2" Margin="20,0,20,20" Text="{x:Static res:AppResources.Done}" Clicked="OnDoneClicked" Style="{StaticResource PrimaryCompactButton}" />
+            <Button Grid.Row="2" Margin="18,0,18,18" Text="{x:Static res:AppResources.Done}" Clicked="OnDoneClicked" Style="{StaticResource PrimaryCompactButton}" />
         </Grid>
         <!-- Busy overlay: block interaction while loading the result. -->
         <Grid IsVisible="{Binding IsBusy}" BackgroundColor="{DynamicResource BusyOverlay}">

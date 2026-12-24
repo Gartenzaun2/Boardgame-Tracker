@@ -15,6 +15,11 @@ using BoardgameTracker.App.Features.Players.EditPlayer;
 
 namespace BoardgameTracker.App;
 
+/// <summary>A transient preparation page can be revisited without rebuilding its Shell stack.</summary>
+public interface IPreparationPage {
+    bool HasDraft { get; }
+}
+
 /// <summary>
 /// Defines the MAUI Shell root, persistent main tabs and feature routes.
 /// </summary>
@@ -75,6 +80,14 @@ public partial class AppShell : Shell {
     public async Task NavigateToMainSectionAsync(AppMainSection section, bool remember = true) {
         section = AppMainSections.FromStoredValue((int)section) ?? AppMainSection.Play;
         string? openGameKey = null;
+        if (section == AppMainSection.Play && CurrentItem.CurrentItem != _gamesTab
+            && _gamesTab.Navigation.NavigationStack.LastOrDefault() is IPreparationPage { HasDraft: true }) {
+            // An absolute route would pop the preparation and discard its in-memory state.
+            CurrentItem.CurrentItem = _gamesTab;
+            if (remember)
+                RememberMainSection(section, true);
+            return;
+        }
         if (section == AppMainSection.Play)
             openGameKey = await _playOverview.GetSingleOpenGameKeyAsync();
         Tab target = section switch {

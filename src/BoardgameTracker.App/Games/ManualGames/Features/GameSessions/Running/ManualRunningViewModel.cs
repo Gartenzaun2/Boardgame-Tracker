@@ -46,6 +46,7 @@ public partial class ManualRunningViewModel : ObservableObject {
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanEnd))]
+    [NotifyPropertyChangedFor(nameof(ShowBusyOverlay))]
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
@@ -61,19 +62,44 @@ public partial class ManualRunningViewModel : ObservableObject {
     public partial string? ErrorMessage { get; private set; }
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    internal Task RefreshTimingAsync(Guid id) {
-        if (!IsBusy)
-            return LoadAsync(id);
+    // Timing operations share the action lock but never cover the page.
+    private bool _timingOnly;
+    public bool ShowBusyOverlay => IsBusy && !_timingOnly;
+
+    internal async Task RefreshTimingAsync(Guid id) {
+        if (LiveGames is null)
+            return;
+        if (IsBusy) {
+            _pendingRefresh = id;
+            return;
+        }
+        if (id != SessionId || Timing is not { EndedAt: null })
+            return;
+
+        _timingOnly = true;
+        IsBusy = true;
         _pendingRefresh = id;
-        return Task.CompletedTask;
+        await FinishAsync();
     }
 
     private async Task FinishAsync() {
-        IsBusy = false;
-        if (_pendingRefresh is Guid id) {
-            _pendingRefresh = null;
-            if (Timing is { EndedAt: null })
-                await LoadAsync(id);
+        try {
+            // Coalesce notifications arriving during a write or an older read.
+            while (_pendingRefresh is Guid id) {
+                _pendingRefresh = null;
+                if (id != SessionId || Timing is not { EndedAt: null } || LiveGames is null)
+                    continue;
+
+                GameSessionTiming? latest = await LiveGames.ReadTimingAsync(id);
+                if (_pendingRefresh is null && latest is { } timing && _data is { } current)
+                    SetProperty(ref _data, current with { Timing = timing }, nameof(Timing));
+            }
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Could not synchronize session timing.");
+            ErrorMessage = AppResources.ChangePauseFailed;
+        } finally {
+            IsBusy = false;
+            _timingOnly = false;
         }
     }
 
@@ -112,6 +138,7 @@ public partial class ManualRunningViewModel : ObservableObject {
         if (!CanInteract || _data is not { Status: GameSessionStatus.Running } data)
             return;
 
+        _timingOnly = true;
         IsBusy = true;
         ErrorMessage = null;
         try {

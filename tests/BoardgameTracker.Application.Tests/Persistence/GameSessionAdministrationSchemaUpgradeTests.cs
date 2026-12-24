@@ -11,14 +11,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace BoardgameTracker.Application.Tests.Persistence;
 
-public sealed class GameSessionPauseSchemaUpgradeTests {
+public sealed class GameSessionAdministrationSchemaUpgradeTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task InitializeAddsPauseFieldsOnceAndKeepsExistingRows(bool upgradeLegacy) {
-        DirectoryInfo directory = Directory.CreateTempSubdirectory("bgt-pause-test-");
+    public async Task InitializeAddsAdministrationDurationOnceAndKeepsExistingRows(bool upgradeLegacy) {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("bgt-administration-test-");
         try {
             string path = Path.Combine(directory.FullName, "test.db");
             string connectionString = new SqliteConnectionStringBuilder {
@@ -35,6 +35,7 @@ public sealed class GameSessionPauseSchemaUpgradeTests {
             Guid gameId = await db.Games.Select(game => game.Id).SingleAsync(Token);
             DateTimeOffset start = new(2026, 12, 21, 14, 0, 0, TimeSpan.FromHours(1));
             GameSession session = new(gameId, group.Id, start, [player.Id]);
+            session.SetPaused(true, start.AddMinutes(50));
             session.BeginScoring(start.AddHours(1));
             session.Players.Single().SetPlacement(1);
             session.Complete(start.AddHours(2));
@@ -45,11 +46,10 @@ public sealed class GameSessionPauseSchemaUpgradeTests {
             db.ChangeTracker.Clear();
 
             if (upgradeLegacy) {
-                await db.Database.ExecuteSqlRawAsync("ALTER TABLE GameSessions DROP COLUMN PausedAt", Token);
-                await db.Database.ExecuteSqlRawAsync("ALTER TABLE GameSessions DROP COLUMN PausedDuration", Token);
+                await db.Database.ExecuteSqlRawAsync("ALTER TABLE GameSessions DROP COLUMN AdministrationDuration", Token);
             }
 
-            GameSessionPauseSchemaUpgrade upgrade = new(NullLogger<GameSessionPauseSchemaUpgrade>.Instance);
+            GameSessionAdministrationSchemaUpgrade upgrade = new(NullLogger<GameSessionAdministrationSchemaUpgrade>.Instance);
             await upgrade.ExecuteAsync(db, Token);
             await upgrade.ExecuteAsync(db, Token);
             GameSession stored = await db.GameSessions.Include(value => value.Players).SingleAsync(Token);
@@ -58,26 +58,30 @@ public sealed class GameSessionPauseSchemaUpgradeTests {
             Assert.Equal(session.EndedAt, stored.EndedAt);
             Assert.Equal(session.ModifiedAt, stored.ModifiedAt);
             Assert.Null(stored.PausedAt);
-            Assert.Equal(TimeSpan.Zero, stored.PausedDuration);
+            Assert.Equal(TimeSpan.FromMinutes(10), stored.PausedDuration);
+            Assert.Equal(upgradeLegacy ? (TimeSpan?)null : TimeSpan.Zero, stored.AdministrationDuration);
             Assert.Equal(1, Assert.Single(stored.Players).Placement);
             Assert.Equal(70, (await db.ArkNovaGameSessionPlayers.SingleAsync(Token)).Attractiveness);
             Assert.Equal(player.Id, (await db.Players.SingleAsync(Token)).Id);
             Assert.Equal(group.Id, (await db.Groups.SingleAsync(Token)).Id);
 
             if (upgradeLegacy) {
-                FileInfo backup = Assert.Single(directory.GetFiles("*.before-pause-*.db"));
+                FileInfo backup = Assert.Single(directory.GetFiles("*.before-administration-*.db"));
                 await using SqliteConnection restore = new(new SqliteConnectionStringBuilder {
                     DataSource = backup.FullName, Pooling = false, Mode = SqliteOpenMode.ReadOnly
                 }.ConnectionString);
                 await restore.OpenAsync(Token);
                 using SqliteCommand command = new("SELECT count(*) FROM GameSessions", restore);
                 Assert.Equal(1L, await command.ExecuteScalarAsync(Token));
-                command.CommandText = "SELECT count(*) FROM pragma_table_info('GameSessions') WHERE name IN ('PausedAt', 'PausedDuration')";
+                command.CommandText = "SELECT count(*) FROM pragma_table_info('GameSessions') WHERE name = 'AdministrationDuration'";
                 Assert.Equal(0L, await command.ExecuteScalarAsync(Token));
             }
             else {
-                Assert.Empty(directory.GetFiles("*.before-pause-*.db"));
+                Assert.Empty(directory.GetFiles("*.before-administration-*.db"));
             }
+
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE GameSessions DROP COLUMN PausedAt", Token);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => upgrade.ExecuteAsync(db, Token));
         }
         finally {
             foreach (FileInfo file in directory.GetFiles())

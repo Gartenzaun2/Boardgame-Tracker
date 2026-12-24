@@ -35,20 +35,23 @@
                 <!-- Player scores: open individual scoring and manage assigned special cards. -->
                 <CollectionView Grid.Row="0" ItemsSource="{Binding Players}" IsEnabled="{Binding CanEditScoring}" SelectionMode="None" VerticalScrollBarVisibility="Never">
                     <CollectionView.ItemsLayout>
-                        <LinearItemsLayout Orientation="Vertical" ItemSpacing="7" />
+                        <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
                     </CollectionView.ItemsLayout>
                     <CollectionView.ItemTemplate>
                         <DataTemplate x:DataType="vm:ArkNovaScoringPlayerViewModel">
-                            <Border Padding="10,8" BackgroundColor="{Binding Tint}" Stroke="{DynamicResource Outline}" StrokeShape="RoundRectangle 10">
+                            <Border Style="{StaticResource CardBorder}" Padding="12" BackgroundColor="{Binding Tint}">
                                 <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,58" ColumnSpacing="8">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" MinimumHeightRequest="44">
                                         <Grid.GestureRecognizers>
                                             <TapGestureRecognizer Tapped="OnPlayerTapped" CommandParameter="{Binding .}" />
                                         </Grid.GestureRecognizers>
-                                        <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="2" VerticalOptions="Center">
-                                            <Label TextColor="{Binding PlayerTextColor}" Text="{Binding NameWithScore}" FontAttributes="Bold" FontSize="16" />
-                                            <Label Grid.Row="1" Text="{Binding Subtitle}" FontSize="12" FontAttributes="Bold" TextColor="{Binding PlayerTextColor}" />
-                                            <Label Grid.Row="2" Text="{Binding RawValuesText}" FontSize="12" TextColor="{Binding PlayerTextColor}" LineBreakMode="WordWrap" />
+                                        <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" RowSpacing="2" VerticalOptions="Center">
+                                            <Label WidthRequest="44" Grid.RowSpan="3" VerticalOptions="Center" IsVisible="{Binding HasPlacement}"
+                                                TextColor="{Binding PlayerTextColor}" Text="{Binding PlacementText}" FontAttributes="Bold" FontSize="22" />
+                                            <header:PlayerName Grid.Column="1" Player="{Binding Name}" ColorName="{Binding ColorText}" TextColor="{Binding PlayerTextColor}" />
+                                            <Label Grid.Column="2" Text="{Binding ScoreText}" TextColor="{Binding PlayerTextColor}" FontSize="16" FontAttributes="Bold" />
+                                            <Label Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding ZooPlanText}" FontSize="12" TextColor="{Binding PlayerTextColor}" />
+                                            <Label Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding RawValuesText}" FontSize="12" TextColor="{Binding PlayerTextColor}" LineBreakMode="WordWrap" />
                                         </Grid>
                                         <Image Grid.Column="1" Source="icon_chevron.png" Style="{StaticResource NavigationChevron}" presentation:IconTint.Color="{Binding PlayerTextColor}" />
                                     </Grid>

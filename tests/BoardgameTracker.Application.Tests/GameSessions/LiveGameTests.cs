@@ -22,6 +22,15 @@ public sealed class LiveGameTests {
     private LiveGameCoordinator Create(SliceDatabase db) => new(new(_store), _adapter, new(db), new(db),
         new(db, []), _navigation, [], NullLogger<LiveGameCoordinator>.Instance);
 
+    [Fact]
+    public void DurationsUseWholeMinutesAndOnlyPositiveAdministrationIsVisible() {
+        Assert.Equal("0:00", GameSessionDurationText.Format(TimeSpan.FromSeconds(59)));
+        Assert.Equal("27:03", GameSessionDurationText.Format(TimeSpan.FromMinutes(1624) - TimeSpan.FromTicks(1)));
+        Assert.Empty(GameSessionDurationText.Administration(null));
+        Assert.Empty(GameSessionDurationText.Administration(TimeSpan.Zero));
+        Assert.EndsWith("0:00", GameSessionDurationText.Administration(TimeSpan.FromTicks(1)));
+    }
+
     [Theory]
     [InlineData(0, true)]
     [InlineData(1, true)]
@@ -262,7 +271,7 @@ public sealed class LiveGameTests {
         }
     }
 
-    private sealed class Adapter : ILiveGameAdapter {
+    internal sealed class Adapter : ILiveGameAdapter {
         private TaskCompletionSource? _block;
         public LiveGameDisplay? Current { get; private set; }
         public bool Available { get; set; } = true;

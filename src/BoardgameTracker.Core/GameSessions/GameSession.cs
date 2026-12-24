@@ -17,7 +17,8 @@ public sealed class GameSession
         Guid gameId,
         Guid groupId,
         DateTimeOffset startedAt,
-        IReadOnlyList<Guid> playerIds, Guid? id = null, bool recordStartingOrder = true)
+        IReadOnlyList<Guid> playerIds, Guid? id = null, bool recordStartingOrder = true,
+        PreparationTiming? preparation = null)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(gameId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(groupId, Guid.Empty);
@@ -43,7 +44,14 @@ public sealed class GameSession
         GameId = gameId;
         GroupId = groupId;
         Status = GameSessionStatus.Running;
-        StartedAt = startedAt;
+        if (preparation?.ModifiedAt > startedAt)
+            throw new ArgumentOutOfRangeException(nameof(startedAt));
+
+        StartedAt = preparation?.Timing.StartedAt ?? startedAt;
+        PausedDuration = preparation?.Timing.PausedDuration ?? TimeSpan.Zero;
+        PausedAt = preparation?.Timing.PausedAt;
+        FinishPause(startedAt);
+        AdministrationDuration = GetTiming().GetNetDuration(startedAt);
         ModifiedAt = startedAt;
 
         for (int index = 0; index < playerIds.Count; index++)
@@ -60,6 +68,7 @@ public sealed class GameSession
     public DateTimeOffset? EndedAt { get; private set; }
     public DateTimeOffset ModifiedAt { get; private set; }
     public DateTimeOffset? PausedAt { get; private set; }
+    public TimeSpan? AdministrationDuration { get; private set; }
     public TimeSpan PausedDuration { get; private set; }
     public IReadOnlyCollection<GameSessionPlayer> Players => _players;
 
@@ -95,15 +104,19 @@ public sealed class GameSession
 
     public static GameSession RestoreCompleted(Guid gameId, Guid groupId, DateTimeOffset startedAt,
         IReadOnlyList<Guid> playerIds, Guid id, bool recordStartingOrder, DateTimeOffset endedAt,
-        DateTimeOffset modifiedAt, TimeSpan pausedDuration)
+        DateTimeOffset modifiedAt, TimeSpan pausedDuration, TimeSpan? administrationDuration = null)
     {
         if (pausedDuration < TimeSpan.Zero || pausedDuration > endedAt - startedAt)
             throw new ArgumentOutOfRangeException(nameof(pausedDuration));
+
+        if (administrationDuration < TimeSpan.Zero || administrationDuration > endedAt - startedAt - pausedDuration)
+            throw new ArgumentOutOfRangeException(nameof(administrationDuration));
 
         GameSession session = new(gameId, groupId, startedAt, playerIds, id, recordStartingOrder);
         session.BeginScoring(endedAt);
         session.Complete(modifiedAt);
         session.PausedDuration = pausedDuration;
+        session.AdministrationDuration = administrationDuration;
         return session;
     }
 

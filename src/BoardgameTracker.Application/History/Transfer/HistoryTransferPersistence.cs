@@ -60,7 +60,7 @@ public sealed class HistoryTransferPersistence(IDbContextFactory<BoardgameTracke
         Guid[] ids = gameSessionIds.Distinct().ToArray();
         var gameSessions = await db.GameSessions.AsNoTracking().Where(gameSession => ids.Contains(gameSession.Id) && gameSession.Status == GameSessionStatus.Completed)
             .Select(gameSession => new { gameSession.Id, gameSession.GameId, gameSession.GroupId, gameSession.StartedAt,
-                gameSession.EndedAt, gameSession.ModifiedAt, gameSession.PausedDuration }).ToArrayAsync(cancellationToken);
+                gameSession.EndedAt, gameSession.ModifiedAt, gameSession.PausedDuration, gameSession.AdministrationDuration }).ToArrayAsync(cancellationToken);
         if (gameSessions.Length != ids.Length)
             throw new InvalidOperationException("HistoryChanged");
         Guid[] groupIds = gameSessions.Select(gameSession => gameSession.GroupId).Distinct().ToArray();
@@ -86,7 +86,7 @@ public sealed class HistoryTransferPersistence(IDbContextFactory<BoardgameTracke
             foreach (var gameSession in gameSessions.Where(gameSession => gameSession.GameId == game.Id))
                 output.Add(new(gameSession.Id, gameSession.GameId, gameSession.GroupId, gameSession.StartedAt, gameSession.EndedAt!.Value, gameSession.ModifiedAt,
                     gameSessionPlayers.Where(player => player.GameSessionId == gameSession.Id).Select(player => new BgtGameSessionPlayer(player.PlayerId, player.Order, player.Placement)).ToArray(),
-                    details[gameSession.Id], gameSession.PausedDuration.Ticks));
+                    details[gameSession.Id], gameSession.PausedDuration.Ticks, gameSession.AdministrationDuration?.Ticks));
         }
         await transaction.CommitAsync(cancellationToken);
         return new(BgtFormat.CurrentVersion, appVersion, DateTimeOffset.UtcNow, games.ToArray(), players,
@@ -162,7 +162,8 @@ public sealed class HistoryTransferPersistence(IDbContextFactory<BoardgameTracke
                 GameSession gameSession = GameSession.RestoreCompleted(localId, groupMap[input.GroupId], input.StartedAt,
                     input.Players.OrderBy(player => player.Order).Select(player => playerMap[player.PlayerId]).ToArray(), input.Id,
                     recordStartingOrder: input.Players.All(player => player.Order.HasValue), input.EndedAt, input.ModifiedAt,
-                    TimeSpan.FromTicks(input.PausedDurationTicks));
+                    TimeSpan.FromTicks(input.PausedDurationTicks),
+                    input.AdministrationDurationTicks is long ticks ? TimeSpan.FromTicks(ticks) : null);
                 foreach (BgtGameSessionPlayer player in input.Players)
                     gameSession.Players.Single(candidate => candidate.PlayerId == playerMap[player.PlayerId]).SetPlacement(player.Placement);
                 db.GameSessions.Add(gameSession);

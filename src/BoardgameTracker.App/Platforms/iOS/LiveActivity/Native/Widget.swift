@@ -93,7 +93,7 @@ struct BGTLiveActivityWidget: Widget {
                 HStack(spacing: 2) {
                     Logo(size: 76)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(state.game).font(.title3.bold()).lineLimit(2)
+                        state.capsule
                         Text(state.group).font(.subheadline).lineLimit(2)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -113,10 +113,7 @@ struct BGTLiveActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.trailing) { state.clock(width: 66, font: .subheadline) }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 6) {
-                        HStack(spacing: 6) {
-                            if !state.badge.isEmpty { state.capsule }
-                            Text(state.game).bold().lineLimit(1)
-                        }
+                        state.capsule
                         Text(state.group).font(.subheadline).lineLimit(1)
                         state.action(backgroundOpacity: actionOpacity)
                     }

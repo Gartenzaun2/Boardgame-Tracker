@@ -181,6 +181,26 @@ public sealed class MainSectionNavigationTests
         Assert.Null(store.Value.LastGameSessionId);
     }
 
+    private sealed class DraftPage : Page, BoardgameTracker.App.IPreparationPage {
+        public bool HasDraft => true;
+    }
+
+    [Fact]
+    public async Task ReturningToPlayKeepsDraftUntilReselection() {
+        SettingsStore store = new();
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        AppShell shell = CreateShell(store, database);
+        Tab play = shell.CurrentItem.Items[0];
+        DraftPage page = new();
+        play.Navigation.NavigationStackPages.Add(page);
+        await shell.NavigateToMainSectionAsync(AppMainSection.Settings);
+        await shell.NavigateFromMainTabTapAsync(play);
+        Assert.Same(page, shell.CurrentItem.CurrentItem.Navigation.NavigationStack[^1]);
+        Assert.Equal(AppMainSection.Play, store.Value.LastMainSection);
+        await shell.NavigateFromMainTabTapAsync(play);
+        Assert.Single(play.Navigation.NavigationStack);
+    }
+
     [Fact]
     public async Task NavigatedOnExistingSubpageRemembersActualTab()
     {

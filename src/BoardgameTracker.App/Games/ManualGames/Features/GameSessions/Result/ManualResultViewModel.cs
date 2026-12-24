@@ -55,9 +55,13 @@ public partial class ManualResultViewModel : ObservableObject {
     public partial string Metadata { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string StartingOrderText { get; private set; } = string.Empty;
+    public partial StartingOrder Order { get; private set; } = new([]);
 
-    public bool HasStartingOrder => !string.IsNullOrEmpty(StartingOrderText);
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAdministration))]
+    public partial string AdministrationText { get; private set; } = string.Empty;
+    public bool HasAdministration => AdministrationText.Length > 0;
+
     [ObservableProperty]
     public partial bool IsBusy { get; private set; }
 
@@ -79,9 +83,8 @@ public partial class ManualResultViewModel : ObservableObject {
             TimeSpan duration = data.Session.Timing.GetNetDuration(DateTimeOffset.UtcNow);
             string elapsed = GameSessionDurationText.Format(duration);
             Metadata = data.Session.StartedAt.ToLocalTime().ToString("g") + " · " + elapsed;
-            StartingOrderText = data.Session.Players.All(player => player.Order.HasValue)
-                ? string.Format(AppResources.StartingOrderFormat, string.Join(" → ", data.Session.Players.OrderBy(player => player.Order).Select(player => player.Name))) : string.Empty;
-            OnPropertyChanged(nameof(HasStartingOrder));
+            Order = new(data.Session.Players.Select(player => (player.Order, player.Name)));
+            AdministrationText = GameSessionDurationText.Administration(data.Session.AdministrationDuration);
             CooperativeResultText = data.CooperativeWon is bool won ? won ? AppResources.ManualTogetherWon : AppResources.ManualTogetherLost : string.Empty;
             SharedPointsText = data.SharedPoints is int points ? AppResources.ManualSharedPointsLabel + ": " + points : string.Empty;
             bool hasFullPlacements = data.Session.ScoringRules.ResultMode == ManualResultMode.Placements;

@@ -108,7 +108,7 @@ public sealed class TransferTests
     {
         foreach ((string json, bool updateRequired) in new[]
         {
-            ("{\"formatVersion\":3}", true),
+            ("{\"formatVersion\":4}", true),
             ("{\"formatVersion\":0}", true),
             ("{\"formatVersion\":1,\"formatVersion\":1}", false)
         })
@@ -130,13 +130,18 @@ public sealed class TransferTests
         using MemoryStream unknown = new(Encoding.UTF8.GetBytes("{\"formatVersion\":1,\"appVersion\":\"x\",\"exportedAtUtc\":\"2026-10-30T12:00:00Z\",\"games\":[],\"players\":[],\"groups\":[],\"gameSessions\":[],\"future\":1}"));
         await Assert.ThrowsAsync<JsonException>(() => Format.ReadAsync(unknown, Token));
     }
-    [Fact]
-    public async Task VersionOneWithoutPauseDurationImportsWithZeroPause() {
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task LegacyWithoutPauseDurationImportsWithZeroPauseAndUnknownAdministration(int version) {
         await using Database source = await Database.CreateAsync();
         Guid id = await source.SeedAsync();
         BgtFile file = await source.Store.ExportAsync([id], "test", Token);
         JsonObject legacy = JsonSerializer.SerializeToNode(file, BgtFormat.JsonOptions)!.AsObject();
-        legacy["formatVersion"] = 1;
+        legacy["gameSessions"]![0]!.AsObject().Remove("administrationDurationTicks");
+        using MemoryStream invalid = new(Encoding.UTF8.GetBytes(legacy.ToJsonString()));
+        await Assert.ThrowsAsync<InvalidDataException>(() => Format.ReadAsync(invalid, Token));
+        legacy["formatVersion"] = version;
         legacy["gameSessions"]![0]!.AsObject().Remove("pausedDurationTicks");
         using MemoryStream stream = new(Encoding.UTF8.GetBytes(legacy.ToJsonString()));
         await using Database target = await Database.CreateAsync();
@@ -145,8 +150,9 @@ public sealed class TransferTests
         Assert.Equal(0, Assert.Single(plan.GameSessions).PausedDurationTicks);
         await transfer.CommitAsync(plan, Token);
         BgtFile exported = await target.Store.ExportAsync([id], "test", Token);
-        Assert.Equal(2, exported.FormatVersion);
+        Assert.Equal(3, exported.FormatVersion);
         Assert.Equal(0, Assert.Single(exported.GameSessions).PausedDurationTicks);
+        Assert.Null(Assert.Single(exported.GameSessions).AdministrationDurationTicks);
     }
 
     [Theory]
@@ -159,6 +165,11 @@ public sealed class TransferTests
         BgtGameSession session = Assert.Single(file.GameSessions);
         Assert.Throws<InvalidDataException>(() =>
             Format.Validate(file with { GameSessions = [session with { PausedDurationTicks = ticks }] }));
+        Assert.Throws<InvalidDataException>(() =>
+            Format.Validate(file with { GameSessions = [session with { AdministrationDurationTicks = ticks }] }));
+        Assert.Throws<InvalidDataException>(() => Format.Validate(file with {
+            GameSessions = [session with { PausedDurationTicks = 1, AdministrationDurationTicks = (session.EndedAt - session.StartedAt).Ticks }]
+        }));
     }
 
     [Fact]
@@ -193,13 +204,16 @@ public sealed class TransferTests
         Assert.Single(exported.GameSessions);
         Assert.Equal(2, exported.Players.Length);
         Assert.Single(exported.Groups);
+        Assert.Equal(0L, exported.GameSessions[0].AdministrationDurationTicks);
+        if (hasOrder)
+            exported = exported with { GameSessions = [exported.GameSessions[0] with { AdministrationDurationTicks = 123456789 }] };
         if (!hasOrder)
             exported = exported with { GameSessions = exported.GameSessions.Select(session => session with
             {
                 Players = session.Players.Select(player => player with { Order = null }).ToArray()
             }).ToArray() };
         Assert.All(exported.Groups, group => Assert.False(group.IsTemporary));
-        Assert.Equal(2, exported.FormatVersion);
+        Assert.Equal(3, exported.FormatVersion);
         await using Database target = await Database.CreateAsync();
         await using (BoardgameTrackerDbContext db = target.CreateDbContext())
         {
@@ -225,7 +239,8 @@ public sealed class TransferTests
         Assert.Equal(1, repeated.Skipped);
         await useCase.CommitAsync(repeated, Token);
         Assert.Equal(1, await target.CountAsync());
-        Assert.Equal(2, again.FormatVersion);
+        Assert.Equal(3, again.FormatVersion);
+        Assert.Equal(exported.GameSessions[0].AdministrationDurationTicks, again.GameSessions[0].AdministrationDurationTicks);
         Assert.Equal(exported.GameSessions[0].PausedDurationTicks, again.GameSessions[0].PausedDurationTicks);
         Assert.Equal(exported.Games.Single().SchemaVersion, again.Games.Single().SchemaVersion);
         await using BoardgameTrackerDbContext verify = target.CreateDbContext();
@@ -414,7 +429,7 @@ public sealed class TransferTests
         BgtFile exported = await source.Store.ExportAsync([sessionId], "test", Token);
         Format.Validate(exported);
         BgtGame game = Assert.Single(exported.Games);
-        Assert.Equal(2, exported.FormatVersion);
+        Assert.Equal(3, exported.FormatVersion);
         Assert.Equal(3, game.SchemaVersion);
         ArkNovaTransferCard[] references = ArkNovaTransferSchema.Read<ArkNovaTransferReferences>(game.Data).SpecialCards;
         Assert.Equal(2, references.Length);
@@ -506,7 +521,7 @@ public sealed class TransferTests
         Assert.Contains("zooPlanOption1Number", legacy.GameSessions[0].Data.GetRawText());
         await useCase.CommitAsync(plan, Token);
         BgtFile exported = await useCase.ExportAsync([id], "test", Token);
-        Assert.Equal(2, exported.FormatVersion);
+        Assert.Equal(3, exported.FormatVersion);
         Assert.Equal(3, exported.Games[0].SchemaVersion);
         Assert.DoesNotContain("zooPlanOption", exported.GameSessions[0].Data.GetRawText());
         Assert.Equal(new[] { 2, 4 }, ArkNovaTransferSchema.Read<ArkNovaTransferGameSession>(exported.GameSessions[0].Data)

@@ -97,6 +97,7 @@ public sealed partial class EventBoundaryTests {
         await page.InvokeAsync("OnStartClicked");
         Assert.Equal(1, page.ViewModel.StartCalls);
         Assert.Equal(2, page.Navigation.Calls.Count);
+        Assert.Equal(new[] { page.ViewModel.GameSessionId, page.ViewModel.GameSessionId }, page.SelectedSessions);
         Assert.All(page.Navigation.Calls, call => {
             Assert.Equal("ArkNovaRunningPage", call.Route);
             Assert.Equal(page.ViewModel.GameSessionId, call.Parameters![NavigationParameters.GameSessionId]);
@@ -237,7 +238,7 @@ public sealed partial class EventBoundaryTests {
             "ArkNovaScoringPage.xaml.cs" => ["OnBackClicked", "OnBackButtonPressed", "ReturnAsync"],
             "GamesPage.xaml.cs" => ["OnGameTapped"],
             "GroupListPage.xaml.cs" => ["OnCreateGroupClicked"],
-            "App.xaml.cs" => ["InitializeApplicationAsync"],
+            "App.xaml.cs" => ["InitializeApplicationAsync", "NavigationReady", "OpenPendingAsync"],
             "EditPlayerPage.xaml.cs" => ["OnBackButtonPressed"],
             "EditGroupPage.xaml.cs" => ["OnBackButtonPressed"],
             "ManualGameEditorPage.xaml.cs" => ["OnResultModeClicked", "OnResultModeInfoClicked"],
@@ -272,6 +273,7 @@ public sealed partial class EventBoundaryTests {
             using BoardgameTracker.Application.GameSessions;
             using BoardgameTracker.Application.Settings.Navigation;
             using BoardgameTracker.Application.Tests.Presentation;
+            using LiveGames = BoardgameTracker.Application.Tests.Presentation.BoundaryLiveGames;
             using Shell = BoardgameTracker.Application.Tests.Presentation.BoundaryShell;
             using AppShell = BoardgameTracker.Application.Tests.Presentation.BoundaryShell;
             using AppDialogPage = BoardgameTracker.Application.Tests.Presentation.BoundaryDialogs;
@@ -339,13 +341,22 @@ public class EventBoundaryTestHost {
     public object StartupErrorPage { get; } = new();
     public AppNavigationSettings StartupSettings { get; set; } = AppNavigationSettings.Default with { LastGameSessionId = Guid.NewGuid() };
     public List<Guid> ResumeAttempts { get; } = [];
+    protected BoundaryShell? _readyShell;
+    protected BoundaryLiveGames.LiveGameCoordinator _liveGames { get; } = new();
+    public IReadOnlyList<Guid> SelectedSessions => _liveGames.Selected;
     protected EventBoundaryTestHost _databaseInitializer => this;
     protected EventBoundaryTestHost _services => this;
     protected EventBoundaryTestHost _navigationSettingsStore => this;
     protected EventBoundaryTestHost _startupNavigation => this;
     protected EventBoundaryTestHost[] _resumeHandlers => [this];
     public Task InitializeAsync() => StartupFailureStage == "database initialization" ? Task.FromException(StartupFailure) : Task.CompletedTask;
-    public T GetRequiredService<T>() => StartupFailureStage == "Shell creation" ? throw StartupFailure : (T)(object)Navigation;
+    public T GetRequiredService<T>() {
+        if (_liveGames is T coordinator)
+            return coordinator;
+        if (typeof(T) == typeof(BoundaryLiveGames.LiveGameNavigation))
+            return (T)(object)new BoundaryLiveGames.LiveGameNavigation();
+        return StartupFailureStage == "Shell creation" ? throw StartupFailure : (T)(object)Navigation;
+    }
     public AppNavigationSettings Get() => StartupSettings;
     public void Save(AppNavigationSettings state) => StartupSettings = state;
     public Task<StartupNavigation> ResolveAsync(AppNavigationSettings state) => StartupFailureStage == "startup navigation resolution"
@@ -408,7 +419,23 @@ public sealed class BoundaryPlayer { public int Color => 0; }
 public sealed class BoundaryGame { public string Key => "game"; public bool CanOpen => true; }
 public sealed class BoundaryTappedEventArgs : EventArgs { public object Parameter => "game"; }
 public sealed class BoundaryWindow { public object? Page { get; set; } }
+public static class BoundaryLiveGames {
+    public sealed class LiveGameCoordinator {
+        public List<Guid> Selected { get; } = [];
+        public Task RestoreAsync() => Task.CompletedTask;
+        public Task SelectAsync(Guid id) {
+            Selected.Add(id);
+            return Task.CompletedTask;
+        }
+    }
+
+    public sealed class LiveGameNavigation {
+        public Task<bool> OpenAsync(BoundaryShell shell, Guid id) => Task.FromResult(false);
+    }
+}
+
 public sealed class BoundaryLogger {
+    public void LogWarning(Exception exception, string message) => Errors.Add(exception);
     public List<Exception> Errors { get; } = [];
     public List<object> StartupStages { get; } = [];
     public void LogError(Exception exception, string message, params object[] args) => Errors.Add(exception);

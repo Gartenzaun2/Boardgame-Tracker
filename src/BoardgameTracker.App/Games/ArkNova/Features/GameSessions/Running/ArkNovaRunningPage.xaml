@@ -45,25 +45,11 @@
                                     Padding="12"
                                     BackgroundColor="{Binding ColorBrush}"
                                     Style="{StaticResource CardBorder}">
-                                    <Grid ColumnDefinitions="Auto,*,96" ColumnSpacing="10">
-                                        <Border
-                                            HeightRequest="32"
-                                            Stroke="#66FFFFFF"
-                                            StrokeShape="RoundRectangle 16"
-                                            WidthRequest="32">
-                                            <Label TextColor="{Binding PlayerTextColor}"
-                                                FontAttributes="Bold"
-                                                HorizontalTextAlignment="Center"
-                                                Text="{Binding Position}"
-                                                VerticalTextAlignment="Center" />
-                                        </Border>
-                                        <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
-                                            <Label TextColor="{Binding PlayerTextColor}" FontAttributes="Bold" FontSize="17" Text="{Binding Name}" />
-                                            <Label TextColor="{Binding PlayerTextColor}" FontSize="12" Text="{Binding ColorName}" />
-                                            <Label TextColor="{Binding PlayerTextColor}" FontSize="12" Text="{Binding ZooPlanText}" />
-                                        </VerticalStackLayout>
-                                        <Border
-                                            Grid.Column="2"
+                                    <VerticalStackLayout Spacing="8">
+                                        <header:PlayerHeader />
+                                        <Grid ColumnDefinitions="*,96" ColumnSpacing="10">
+                                            <Label TextColor="{Binding PlayerTextColor}" FontSize="12" Text="{Binding ZooPlanText}" VerticalOptions="Center" />
+                                            <Border Grid.Column="1"
                                             Padding="4"
                                             BackgroundColor="#BFFFFFFF"
                                             StrokeThickness="0"
@@ -88,31 +74,26 @@
                                                 </Border>
                                             </Grid>
                                         </Border>
-                                    </Grid>
+                                        </Grid>
+                                    </VerticalStackLayout>
                                 </Border>
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
                 </ScrollView>
-                <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                    <Button
-                        Clicked="OnEndClicked"
-                        Style="{StaticResource PrimaryCompactButton}"
-                        Text="{x:Static res:AppResources.EndGame}" />
-                    <Button Style="{StaticResource DangerButton}"
-                        Grid.Column="1"
-                        Clicked="OnDiscardClicked"
-                        Text="{x:Static res:AppResources.Discard}" />
+                <Grid Grid.Row="2" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <Button Style="{StaticResource DangerButton}" Clicked="OnDiscardClicked" Text="{x:Static res:AppResources.Discard}" />
+                    <Button Grid.Column="1" Clicked="OnEndClicked" Style="{StaticResource PrimaryCompactButton}" Text="{x:Static res:AppResources.EndGame}" />
                 </Grid>
             </Grid>
         </Grid>
         <Grid
             BackgroundColor="{DynamicResource BusyOverlay}"
             InputTransparent="False"
-            IsVisible="{Binding IsBusy}">
+            IsVisible="{Binding ShowBusyOverlay}">
             <ActivityIndicator Color="{DynamicResource BusyIndicator}"
                 HorizontalOptions="Center"
-                IsRunning="{Binding IsBusy}"
+                IsRunning="{Binding ShowBusyOverlay}"
                 VerticalOptions="Center" />
         </Grid>
     </Grid>

@@ -149,6 +149,7 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
 
 public sealed record ArkNovaPlacementPlayerViewModel(
     Guid PlayerId, string Name, int Score, int Placement, IReadOnlyList<ArkNovaPlacementOptionViewModel> PlacementOptions, PlayerColor? Color) {
+    public string ColorName => Color is PlayerColor color ? PlayerColorPresentation.GetName(color) : string.Empty;
     public bool HasColor => Color is not null;
     public PlayerColorStyle? ColorStyle => Color is PlayerColor color ? PlayerColorPalette.Get(color) : null;
     public string ScoreText => string.Format(AppResources.PointsFormat, Score);

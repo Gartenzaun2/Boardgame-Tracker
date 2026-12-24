@@ -76,7 +76,7 @@ public sealed class StartArkNovaGameSessionUseCase(IDbContextFactory<BoardgameTr
             context.GameId,
             command.GroupId,
             command.StartedAt,
-            playerIds);
+            playerIds, preparation: command.Preparation);
 
         IReadOnlyCollection<ArkNovaGameSessionPlayer> arkNovaPlayers =
         [
@@ -199,7 +199,7 @@ public sealed class StartArkNovaGameSessionUseCase(IDbContextFactory<BoardgameTr
 public sealed record StartArkNovaGameSessionCommand(
     Guid GroupId,
     DateTimeOffset StartedAt,
-    IReadOnlyList<ArkNovaGameSessionSetupPlayer> Players);
+    IReadOnlyList<ArkNovaGameSessionSetupPlayer> Players, PreparationTiming? Preparation = null);
 
 /// <summary>
 /// Minimal persisted context required by the start use case before it may create a

@@ -16,6 +16,7 @@ public sealed record ArkNovaGameSessionResultData(
     IReadOnlyList<ArkNovaSpecialCardAssignmentData> SpecialCards)
 {
     public DateTimeOffset? PausedAt { get; init; }
+    public TimeSpan? AdministrationDuration { get; init; }
     public TimeSpan PausedDuration { get; init; }
     public GameSessionTiming Timing => new(StartedAt, EndedAt, PausedAt, PausedDuration);
     public IReadOnlyDictionary<int, string> ZooPlanNames { get; init; } = new Dictionary<int, string>();

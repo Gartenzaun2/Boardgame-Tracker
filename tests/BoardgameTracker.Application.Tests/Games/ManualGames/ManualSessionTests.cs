@@ -1,4 +1,6 @@
 using BoardgameTracker.App;
+using BoardgameTracker.App.LiveGames;
+using BoardgameTracker.Application.Tests.GameSessions;
 using BoardgameTracker.App.Features.Games.ListGames;
 using BoardgameTracker.App.Features.Groups.ListGroups;
 using BoardgameTracker.App.Games.ManualGames;
@@ -210,6 +212,16 @@ public sealed class ManualSessionTests {
         StartManualGameSessionCommand command = await fixture.CommandAsync();
         command = command with { Players = command.Players.Reverse().Select((player, index) => player with { Order = index + 1 }).ToArray() };
         await Assert.ThrowsAsync<DbUpdateException>(() => fixture.Start.StartAsync(command, Token));
+        var draft = fixture.ViewModel();
+        await draft.LoadAsync(fixture.Key, fixture.GroupId, Token);
+        draft.Clock.StartOrResetCommand.Execute(null);
+        draft.Clock.TogglePauseCommand.Execute(null);
+        var snapshot = draft.Clock.Draft;
+        Assert.Null(await draft.StartAsync(Token));
+        Assert.Same(snapshot, draft.Clock.Draft);
+        draft.Clock.StartOrResetCommand.Execute(null);
+        Assert.Null(draft.Clock.Draft);
+        Assert.True(draft.CanStart);
         await using BoardgameTrackerDbContext verify = fixture.Database.CreateDbContext();
         Assert.Empty(await verify.GameSessions.ToArrayAsync(Token));
         Assert.Empty(await verify.GameSessionPlayers.ToArrayAsync(Token));
@@ -243,8 +255,12 @@ public sealed class ManualSessionTests {
         PlayerColor? previous = target.Color;
         var owner = draft.Players[1];
         draft.OpenColorPicker(target);
-        Assert.Equal(12, draft.ColorOptions.Count);
-        Assert.False(draft.CanStart);
+        Assert.Equal(11, target.Actions!.Choices.Count);
+        Assert.DoesNotContain(target.Actions.Choices, choice => choice.Color == previous);
+        Assert.True(draft.CanStart);
+        draft.OpenColorPicker(target);
+        Assert.False(target.Actions.IsOpen);
+        draft.OpenColorPicker(target);
         draft.SelectColor(owner.Color!.Value);
         Assert.Equal(previous, owner.Color);
         Assert.True(draft.CanStart);
@@ -269,9 +285,21 @@ public sealed class ManualSessionTests {
         draft.RotateOrder();
         draft.Move(draft.Players[0], 1);
         draft.OpenColorPicker(draft.Players[0]);
-        Assert.Equal(ManualPreparationSubdialog.None, draft.ActiveSubdialog);
+        Assert.False(draft.IsChoosingColor);
         Assert.Equal("Anna", draft.Players[0].Name);
+        draft.Clock.StartOrResetCommand.Execute(null);
+        draft.Clock.TogglePauseCommand.Execute(null);
+        var paused = draft.Clock.Draft!;
+        await draft.LoadAsync(fixture.Key, fixture.GroupId, Token);
+        Assert.Same(paused, draft.Clock.Draft);
+        Assert.True(paused.Timing.IsPaused);
         Guid? first = await draft.StartAsync(Token);
+        Assert.False(draft.Clock.IsAvailable);
+        await using var check = fixture.Database.CreateDbContext();
+        var stored = await check.GameSessions.SingleAsync(Token);
+        Assert.Null(stored.PausedAt);
+        Assert.Equal(stored.ModifiedAt - paused.Timing.PausedAt, stored.PausedDuration);
+        Assert.Equal(paused.Timing.GetNetDuration(stored.ModifiedAt), stored.AdministrationDuration);
         Assert.NotNull(first);
         Assert.Equal(first, await draft.StartAsync(Token));
         await using BoardgameTrackerDbContext verify = fixture.Database.CreateDbContext();
@@ -323,9 +351,42 @@ public sealed class ManualSessionTests {
         if (result == "places") { Assert.Contains("1. Anna", text); Assert.Contains("2. Ben", text); }
         Assert.Equal(result == "winners", ManualPreparationViewModel.HasWinnerResult(data.LastSession));
         if (result == "winners") { Assert.Contains("Anna", text); Assert.DoesNotContain("Ben", text); }
-        if (result == "points") { Assert.Contains("Anna: 0", text); Assert.Contains("Ben: -2", text); }
-        if (result is "partial-points" or "date") { Assert.DoesNotContain("Anna", text); Assert.DoesNotContain("Ben", text); }
-        Assert.Equal(AppResources.NoPreviousGameSession, ManualPreparationViewModel.FormatLastSession(null));
+        if (result == "points") { Assert.Contains("Anna (0)", text); Assert.Contains("Ben (-2)", text); }
+        if (result == "partial-points") { Assert.Contains("Anna (0)", text); Assert.DoesNotContain("Ben", text); }
+        if (result == "date") { Assert.DoesNotContain("Anna", text); Assert.DoesNotContain("Ben", text); }
+        Assert.Empty(ManualPreparationViewModel.FormatLastSession(null));
+    }
+
+    [Fact]
+    public async Task WidgetAndAppSynchronizeWithoutReplacingPlayerRowsOrShowingOverlay() {
+        await using Fixture fixture = await Fixture.CreateAsync();
+        var db = fixture.Database;
+        Guid id = await fixture.Start.StartAsync(await fixture.CommandAsync(), Token);
+        LiveGameTests.Adapter adapter = new();
+        LiveGameCoordinator host = new(new(new TestPreferences()), adapter, new(db), new(db),
+            new(db, []), new MainSectionNavigationTests.SettingsStore(), [], NullLogger<LiveGameCoordinator>.Instance);
+        ManualRunningViewModel running = new(fixture.Running, new(db), new(db), NullLogger<ManualRunningViewModel>.Instance, host);
+        await running.LoadAsync(id, Token);
+        await host.SelectAsync(id);
+        var player = running.Players[0];
+        bool overlay = false;
+        running.PropertyChanged += (_, _) => overlay |= running.ShowBusyOverlay;
+        Task refresh = Task.CompletedTask;
+        host.TimingChanged += session => refresh = running.RefreshTimingAsync(session);
+        var first = adapter.Current!.Reference;
+        Assert.True(await host.HandleAsync(first, LiveGameAction.Pause));
+        await refresh;
+        Assert.True(running.Timing!.Value.IsPaused);
+        adapter.BlockNextInspection();
+        Task resume = running.TogglePauseCommand.ExecuteAsync(null);
+        await running.RefreshTimingAsync(id);
+        adapter.Release();
+        await resume;
+        Assert.False(await host.HandleAsync(first, LiveGameAction.Pause));
+        Assert.False(running.Timing!.Value.IsPaused);
+        Assert.Equal(adapter.Current!.Reference.Timing, running.Timing);
+        Assert.False(overlay);
+        Assert.Same(player, running.Players[0]);
     }
 
     [Fact]
@@ -338,11 +399,14 @@ public sealed class ManualSessionTests {
         Assert.Equal(original.Timing, running.Timing);
         Assert.Equal(TimeSpan.FromMinutes(90), running.Timing!.Value.GetNetDuration(original.StartedAt.AddMinutes(90)));
         await running.TogglePauseCommand.ExecuteAsync(null);
+        var player = running.Players[0];
         GameSessionTiming paused = running.Timing!.Value;
+        Assert.False(running.ShowBusyOverlay);
         Assert.True(paused.IsPaused);
         Assert.Equal(paused.GetNetDuration(DateTimeOffset.UtcNow), paused.GetNetDuration(DateTimeOffset.UtcNow.AddHours(1)));
         await running.TogglePauseCommand.ExecuteAsync(null);
         Assert.False(running.Timing!.Value.IsPaused);
+        Assert.Same(player, running.Players[0]);
         await running.TogglePauseCommand.ExecuteAsync(null);
         Assert.True(running.Timing!.Value.IsPaused);
         Assert.False(await running.DiscardAsync(false, Token));

@@ -73,6 +73,9 @@ public sealed class LiveGameCoordinator(LiveGamePreferences preferences, ILiveGa
         preferences.Selection = null;
     }
 
+    internal async Task<GameSessionTiming?> ReadTimingAsync(Guid id)
+        => (await query.GetAsync(id))?.Timing;
+
     public Task RefreshAsync() => ExecuteAsync();
 
     public Task RestoreAsync() => ExecuteAsync(async () => {

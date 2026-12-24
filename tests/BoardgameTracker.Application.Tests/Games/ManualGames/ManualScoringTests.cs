@@ -436,7 +436,7 @@ public sealed class ManualScoringTests {
         ManualResultViewModel result = new(fixture.Query, NullLogger<ManualResultViewModel>.Instance);
         await result.LoadAsync(fixture.Id, Token);
         Assert.Null(result.ErrorMessage);
-        Assert.False(result.HasStartingOrder);
+        Assert.False(result.Order.HasPlayers);
         Assert.All(result.Players, player => { Assert.False(player.HasPoints); Assert.False(player.HasPlacement); Assert.Null(player.Color); });
         await using BoardgameTrackerDbContext db = fixture.Database.CreateDbContext();
         Assert.Empty(await db.ManualGameSessionPlayers.ToArrayAsync(Token));
@@ -454,8 +454,8 @@ public sealed class ManualScoringTests {
         ManualResultViewModel result = new(fixture.Query, NullLogger<ManualResultViewModel>.Instance);
         await result.LoadAsync(fixture.Id, Token);
         Assert.Null(result.ErrorMessage);
-        Assert.True(result.HasStartingOrder);
-        Assert.Contains("P1 → P2", result.StartingOrderText);
+        Assert.True(result.Order.HasPlayers);
+        Assert.Contains("P1 → P2", result.Order.StartingOrderText);
         Assert.Equal(fixture.Players.Reverse(), result.Players.Select(player => player.PlayerId));
         Assert.Equal(new int?[] { -5, 0 }, result.Players.Select(player => player.Points));
         Assert.All(result.Players, player => Assert.True(player.HasPoints));

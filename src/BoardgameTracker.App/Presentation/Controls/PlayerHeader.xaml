@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:BoardgameTracker.App.Presentation.Controls"
+    xmlns:presentation="clr-namespace:BoardgameTracker.App.Presentation"
+    xmlns:res="clr-namespace:BoardgameTracker.App.Resources.Localization"
+    xmlns:vm="clr-namespace:BoardgameTracker.App.Presentation.GameSessions"
+    x:Class="BoardgameTracker.App.Presentation.Controls.PlayerHeader"
+    x:DataType="vm:IPlayerHeader">
+    <VerticalStackLayout Spacing="4">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="0">
+            <Border IsVisible="{Binding HasOrder}" WidthRequest="32" HeightRequest="32" Margin="0,0,8,0"
+                VerticalOptions="Center" StrokeShape="Ellipse" Stroke="{DynamicResource Outline}">
+                <Border.Triggers>
+                    <DataTrigger TargetType="Border" Binding="{Binding HasColor}" Value="True">
+                        <Setter Property="Stroke" Value="{Binding PlayerTextColor}" />
+                    </DataTrigger>
+                </Border.Triggers>
+                <Label Text="{Binding PositionText}" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                    VerticalTextAlignment="Center" TextColor="{DynamicResource TextPrimary}">
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label" Binding="{Binding HasColor}" Value="True">
+                            <Setter Property="TextColor" Value="{Binding PlayerTextColor}" />
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
+            </Border>
+            <controls:PlayerName Grid.Column="1" Player="{Binding Name}" ColorName="{Binding ColorName}"
+                TextColor="{DynamicResource TextPrimary}" VerticalOptions="Center">
+                <controls:PlayerName.Triggers>
+                    <DataTrigger TargetType="controls:PlayerName" Binding="{Binding HasColor}" Value="True">
+                        <Setter Property="TextColor" Value="{Binding PlayerTextColor}" />
+                    </DataTrigger>
+                </controls:PlayerName.Triggers>
+            </controls:PlayerName>
+            <HorizontalStackLayout Grid.Column="2" Spacing="0">
+                <ImageButton Command="{Binding Actions.Up}" Style="{StaticResource IconButton}" Source="icon_up.png"
+                    SemanticProperties.Description="{x:Static res:AppResources.MoveUp}">
+                    <ImageButton.Triggers>
+                        <DataTrigger TargetType="ImageButton" Binding="{Binding Actions.Up}" Value="{x:Null}">
+                            <Setter Property="IsVisible" Value="False" />
+                        </DataTrigger>
+                        <DataTrigger TargetType="ImageButton" Binding="{Binding HasColor}" Value="True">
+                            <Setter Property="presentation:IconTint.Color" Value="{Binding PlayerTextColor}" />
+                        </DataTrigger>
+                    </ImageButton.Triggers>
+                </ImageButton>
+                <ImageButton Command="{Binding Actions.Down}" Style="{StaticResource IconButton}" Source="icon_down.png"
+                    SemanticProperties.Description="{x:Static res:AppResources.MoveDown}">
+                    <ImageButton.Triggers>
+                        <DataTrigger TargetType="ImageButton" Binding="{Binding Actions.Down}" Value="{x:Null}">
+                            <Setter Property="IsVisible" Value="False" />
+                        </DataTrigger>
+                        <DataTrigger TargetType="ImageButton" Binding="{Binding HasColor}" Value="True">
+                            <Setter Property="presentation:IconTint.Color" Value="{Binding PlayerTextColor}" />
+                        </DataTrigger>
+                    </ImageButton.Triggers>
+                </ImageButton>
+                <ImageButton Command="{Binding Actions.Palette}" Style="{StaticResource IconButton}" Source="icon_palette.png"
+                    SemanticProperties.Description="{x:Static res:AppResources.ChooseColor}">
+                    <ImageButton.Triggers>
+                        <DataTrigger TargetType="ImageButton" Binding="{Binding Actions.Palette}" Value="{x:Null}">
+                            <Setter Property="IsVisible" Value="False" />
+                        </DataTrigger>
+                        <DataTrigger TargetType="ImageButton" Binding="{Binding HasColor}" Value="True">
+                            <Setter Property="presentation:IconTint.Color" Value="{Binding PlayerTextColor}" />
+                        </DataTrigger>
+                    </ImageButton.Triggers>
+                </ImageButton>
+            </HorizontalStackLayout>
+        </Grid>
+        <FlexLayout Wrap="Wrap" JustifyContent="End" AlignContent="Start"
+            IsVisible="{Binding Actions.IsOpen, FallbackValue=False, TargetNullValue=False}"
+            BindableLayout.ItemsSource="{Binding Actions.Choices}">
+            <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="vm:ColorChoice">
+                    <Button Command="{Binding Select}" SemanticProperties.Description="{Binding Name}"
+                        WidthRequest="44" HeightRequest="44" Margin="2" FlexLayout.Shrink="0" Padding="0"
+                        BackgroundColor="{Binding Background}" BorderWidth="1" BorderColor="{DynamicResource Outline}" />
+                </DataTemplate>
+            </BindableLayout.ItemTemplate>
+        </FlexLayout>
+    </VerticalStackLayout>
+</ContentView>
