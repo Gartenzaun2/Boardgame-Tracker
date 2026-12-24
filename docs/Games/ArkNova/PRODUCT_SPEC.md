@@ -39,7 +39,7 @@ Aus einer Gruppe wird ein unpersistierter Arche-Nova-Entwurf erzeugt:
 5. Farbe und Reihenfolge bei Bedarf im unpersistierten Entwurf ändern;
 6. Partie starten.
 
-Bis zum Start bleibt der gesamte Entwurf einschließlich manueller Zuordnungen, Auslosungsoptionen und Auswahl unpersistiert. Beim Verlassen der Vorbereitung wird er verworfen; erneutes Öffnen beginnt mit nicht zugewiesenen Zooplänen. Der erfolgreiche Start speichert die tatsächlich gewählten gemeinsamen Sessionfarben, den tatsächlich gespielten Zooplan je Spieler und neue gemeinsame Gruppen-/Spiel-Farbdefaults zusammen mit der Session; ein Abbruch verändert keine Defaults. Die allgemeine Reihenfolgeübernahme beim Start folgt `docs/PRODUCT_SPEC.md`.
+Bis zum Start bleibt der gesamte Entwurf einschließlich manueller Zuordnungen, Auslosungsoptionen und Auswahl unpersistiert. Beim tatsächlichen Verwerfen der Vorbereitung entfällt er (nicht beim vorübergehenden Hauptbereichswechsel gemäß allgemeiner Regel); erneutes Öffnen beginnt mit nicht zugewiesenen Zooplänen. Der erfolgreiche Start speichert die tatsächlich gewählten gemeinsamen Sessionfarben, den tatsächlich gespielten Zooplan je Spieler und neue gemeinsame Gruppen-/Spiel-Farbdefaults zusammen mit der Session; ein Abbruch verändert keine Defaults. Die allgemeine Reihenfolgeübernahme beim Start folgt `docs/PRODUCT_SPEC.md`.
 
 ### Farben
 
@@ -60,15 +60,15 @@ Jeder Partieteilnehmer muss vor dem Start genau einen Zooplan gewählt haben; do
 
 **Manuelle Auswahl vor der ersten Auslosung:** Jeder Spieler ohne Zooplan kann einen Plan aus dem vollständigen manuellen Katalog wählen; ein erneutes Antippen seines gewählten Plans öffnet dieselbe Auswahl zum Ersetzen. Ein Plan darf mehreren Spielern zugewiesen sein. Die manuellen Optionen sind in dieser Reihenfolge sortiert: `1..14`, `Turnier`, `0`, `A`. Bereits bei anderen Spielern verwendete Pläne bleiben verfügbar und werden als solche kenntlich gemacht.
 
-**Auslosung:** Die Aktion **Zoopläne auslosen** ersetzt sämtliche bisherigen manuellen Zuordnungen bzw. vorherige Auslosungen und erzeugt für jeden Spieler zwei verschiedene Optionen aus den Plänen `1..14`. Über alle Spieler hinweg wird dabei jeder angebotene Plan nur einmal verwendet. Je Spieler wird anschließend genau eine der beiden Optionen gewählt. Die Pläne `Turnier`, `0` und `A` nehmen niemals an einer Auslosung teil.
+**Auslosung:** Die Aktion **Zoopläne losen** ersetzt sämtliche bisherigen manuellen Zuordnungen bzw. vorherige Auslosungen und erzeugt für jeden Spieler zwei verschiedene Optionen aus den Plänen `1..14`. Über alle Spieler hinweg wird dabei jeder angebotene Plan nur einmal verwendet. Je Spieler wird anschließend genau eine der beiden Optionen gewählt. Die Pläne `Turnier`, `0` und `A` nehmen niemals an einer Auslosung teil.
 
-Nach der ersten Auslosung derselben Vorbereitung ist keine manuelle Einzelwahl mehr möglich. Eine erneute Auslosung bleibt möglich und ersetzt die bisherigen Optionen und Wahlen vollständig. Der Wechsel zurück zur manuellen Auswahl erfolgt nur durch Verlassen und erneutes Öffnen der Vorbereitung; die noch nicht gestartete Partie wird dabei nicht gespeichert.
+Nach der ersten Auslosung derselben Vorbereitung ist keine manuelle Einzelwahl mehr möglich. Eine erneute Auslosung bleibt möglich und ersetzt die bisherigen Optionen und Wahlen vollständig. Der Wechsel zurück zur manuellen Auswahl erfolgt nur durch tatsächliches Verwerfen und erneutes Öffnen der Vorbereitung; die noch nicht gestartete Partie wird dabei nicht gespeichert.
 
 ### Startreihenfolge
 
 Ausgangspunkt ist immer die aktuelle globale Gruppen-Default-Reihenfolge. **Es gibt keine automatische Startspielerrotation nach dem Letztplatzierten der vorigen Partie mehr.**
 
-Die Vorbereitung erlaubt zyklisches Rotieren, Verschieben einzelner Spieler und zufällige Startspielerwahl. Die Aktionen bewahren soweit anwendbar die relative Reihenfolge. Die tatsächliche Startreihenfolge wird beim erfolgreichen Start nach der allgemeinen Regel historisch und als neuer Gruppen-Default gespeichert.
+Die Vorbereitung nutzt die allgemeinen Reihenfolgeaktionen und die gemeinsame Speicherung der Startreihenfolge.
 
 ## 4. Laufende Partie
 

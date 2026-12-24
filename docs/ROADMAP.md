@@ -22,7 +22,85 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
 
 ## Nächste Arbeitspakete (priorisiert)
 
-### 1. Kleinere Verbesserungen
+### 1. Allgemeine Partievorbereitung und Verwaltungszeit (L, 3–6,5 Tage)
+
+- [ ] Über alle Spiele gleiche kompakte Vorbereitung, startbare Zeitmessung vor
+  Partiestart, Verwaltungszeit in Ergebnis und History-Transfer.
+- [ ] Gemeinsame Spielerkopf-/Farbwahl-, Reihenfolge-, Aktions- und
+  Ergebnisdarstellung; konsistentes Dauerformat und Capsule in der Live-Anzeige.
+- Beschlossenes Soll: [Produktverhalten](PRODUCT_SPEC.md),
+  [Datenmodell](DATA_MODEL.md), [Architektur](ARCHITECTURE.md),
+  [Wireframes](UI_WIREFRAME.md), [Gestaltung](UI_DESIGN_GUIDE.md) und
+  [Transfer](IMPORT_EXPORT.md).
+- Zunächst mit beiden vorhandenen Spielmodulen umsetzen und verifizieren;
+  Voraussetzung für das folgende TFM-Arbeitspaket.
+
+### 2. Terraforming Mars (M–L; Aufwand vor Umsetzung neu bewerten)
+
+- [ ] Eigenständiges integriertes Spiel mit Vorbereitung, laufender Partie,
+  Wertung, Ergebnis, Historie und Transfer auf Basis der allgemeinen Erweiterungen.
+- Spielplan pro Partie verpflichtend bei neuen Partien; vollständiger offizieller
+  englischer Katalog, einzeln aktivierbare Pläne, standardmäßig reguläre für vier
+  Spieler geeignete Pläne mit neun Ozeanen. Benutzerdefinierte Fanmade-Pläne
+  ergänzbar. Aktivierte Pläne manuell auswählen oder gleichwahrscheinlich losen
+  (**Plan losen** in gemeinsamer Aktionszeile; Auswahl darunter).
+- Konzerne (Corporations) und Generationserfassung unabhängig konfigurierbar,
+  standardmäßig an. Drafting separat aktivierbar bei Generationstracking,
+  standardmäßig an. Bei aktivierter Konzernerfassung muss jeder Spieler vor
+  Start eine gültige Corporation gewählt haben. Schnelle Suche ab dem ersten
+  Zeichen, Namensanfang bevorzugen, Vorschläge antippen; Mehrfachwahl nur bei
+  fachlich zulässigen Einträgen. Vollständigen offiziellen Katalog einschließlich
+  Erweiterungen/Promos plus benutzerdefinierte Corporations unterstützen.
+- Offizielle Kataloge sprachneutral referenzieren (bei Corporations stabile
+  TFM-ID); Anzeige/Suche nach Materialsprache, Englisch zunächst als Default.
+  Built-in-Namen nicht redundant in SQLite speichern; benutzerdefinierte Namen
+  ohne Übersetzungen. Mit dem zweiten konkreten Anwendungsfall die bestehende
+  Content-Verarbeitung (Namensauflösung, Sprachfallback, Nutzerinhalte und
+  Transfer) prüfen und bedarfsgerecht gemeinsam nutzen, ohne generische Engine
+  auf Vorrat. Katalogquelle, stabile IDs, Vollständigkeit und Nutzungsrechte vor
+  Übernahme verifizieren.
+- Startreihenfolge und Farben gemeinsam erfassen. Generation 1 beginnt mit
+  historischem Startspieler ohne Initial-Draft. Startspieler rotiert zyklisch
+  entlang der Sitzreihenfolge; gerade Generationen Draft im Uhrzeigersinn,
+  ungerade ab G3 gegen Uhrzeigersinn. Aus Generation und Sitzreihenfolge
+  berechnete geschlossene Namenskette ab Startspieler; bei G1 oder deaktiviertem
+  Draft nur Startspieler. Keine zusätzliche Spielreihenfolgen-Zeile.
+- Je Generationswechsel die Netto-Dauer speichern, Verwaltungszeit separat;
+  letzte Generation bei Spielende abschließen. Gemeinsamer fünfsekündiger
+  Prellschutz für App und Live-Anzeige; sichtbarer Countdown soweit tragfähig.
+  App-only Korrektur des letzten Generationswechsels (Dauer der irrtümlich
+  begonnenen Generation zur vorigen addieren; Gesamtzeit unverändert), in G1
+  deaktiviert. Keine manuelle Bearbeitung einzelner Generationszeiten. Aktionen
+  auch bei pausierter Zeitmessung möglich.
+- Laufende Partie: Generation fett/marsrot (Theme-konform), daneben kleine
+  aktuelle Generationsdauer, rechts kompakter destruktiv gestalteter
+  Zurück-IconButton und **Nächste Generation**; darunter Draftkette/Startspieler.
+  Spielerkarte mit Corporation; Spielplan als Partieinformation.
+- Live-Anzeige: bei Generationstracking G3 o. ä. kleiner als die Gesamtzeit,
+  fett/rötlich links daneben; dritte Informationszeile neben dem unveränderten
+  Logo für Draftkette/Startspieler; zweite Funktionsleistenaktion für
+  Generationswechsel mit gemeinsamem Prellschutz. Keine Korrektur und keine
+  Generationsdauer im Widget. Dynamic Island bei geeignetem Platz ergänzen.
+- Endwertung ausschließlich Gesamtpunkte pro Spieler; bestehende automatische
+  Platzierung und Gleichstandsauflösung, optionaler Hinweis auf Megacredits,
+  geteilte Plätze möglich. Keine detaillierten Wertungskategorien.
+- Ergebnis: gemeinsame Kapseln mit Corporation, Spielplan; chronologische
+  Generationsdauer-Balken in einheitlichem Maßstab, Verwaltungszeit im selben
+  Zeitblock, unbekannte historische Angaben ausblenden. Historische Korrektur
+  nur Gesamtpunkte und daraus folgende Plätze/Gleichstände.
+- Transfer einschließlich eigener Katalogeinträge und Zeitdaten; Archivierung und Umbenennung von Nutzerinhalten wahren historische IDs und Referenzen; bei historischen
+  Partien unbekannte Spielpläne, Corporations und Generationsdaten zulassen.
+  Bestehende zwei manuelle TFM-Partien einmalig über formatkonforme Importdateien
+  übernehmen, ohne Doppelbestand; vorhandene ID- und Gruppenmatchingregeln
+  beachten. Keine allgemeine Konvertierungs- oder Nacherfassungsoberfläche.
+- Spätere Auswertungen: Anzahl und Dauer der Generationen, Spielpläne,
+  Corporations, Spielerzahl und Ergebnisse.
+- Kein Ressourcen-/Produktions-/Projektkarten-Tracking, keine Preludes,
+  kein digitaler Spielplan. Offen vor Umsetzung: offizieller Katalogumfang
+  einschließlich Erweiterungen, konkrete Standardpläne, Solo-Unterstützung
+  und endgültige Regelauslegung anhand offizieller Spielregeln.
+
+### 3. Kleinere Verbesserungen
 
 #### Partienotizen (S, 0,5–1 Tag)
 
@@ -31,7 +109,7 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
 - Auch abgeschlossene Partien sollen Notizen ergänzen oder ändern können.
 - Historientransfer berücksichtigen. Fotos sind ein separates optionales Feature.
 
-### 2. Live-Spielanzeige / Sperrbildschirm (M–L, 2–5 Tage)
+### 4. Live-Spielanzeige / Sperrbildschirm (M–L, 2–5 Tage)
 
 - [x] Gemeinsame Auswahl, Freigaben, Präsentation und Erweiterungspunkte für alle Spiele.
 - [x] iOS-Standardanzeige für Sperrbildschirm und Dynamic Island mit Pause,
@@ -39,39 +117,13 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
   Offene technische Nachweise stehen in [TODO.md](TODO.md).
 - [ ] Natives Android-Pendant an dieselben Verträge und Bedienelemente anbinden.
 - [ ] Weitere Bausteine und individuelle Renderer bei konkretem Spielbedarf
-  ergänzen, insbesondere im folgenden TFM-Arbeitspaket.
+  ergänzen; die TFM-Erweiterung gehört zum TFM-Arbeitspaket.
 - Beschlossenes Soll: [Produktverhalten](PRODUCT_SPEC.md#live-spielanzeige),
   [Architektur](ARCHITECTURE.md#live-spielanzeige),
   [Gestaltung](UI_DESIGN_GUIDE.md#live-spielanzeige) und
   [Wireframes](UI_WIREFRAME.md#8-live-spielanzeige).
 - Unter Android insbesondere Minutenanzeige, Aktionen, Theme-Übernahme,
   lange Partien und manuelles Entfernen prüfen.
-
-### 3. Terraforming Mars (M–L, 3–5 Tage)
-
-- [ ] Terraforming Mars als integriertes Spiel mit Vorbereitung, laufender Partie,
-  Wertung, Ergebnis, Historie und Transfer unterstützen.
-- In der Vorbereitung verwendeten Spielplan, Konzern pro Spieler, Farben und
-  Startreihenfolge erfassen; Drafting berücksichtigen. Preludes und Erweiterungen
-  nur bei tatsächlich gewünschtem Umfang ergänzen.
-- [ ] Aktuelle Generation, deren Startspieler und Draft-Reihenfolge anzeigen.
-  Die Draft-Reihenfolge als einfache zyklische Namenskette darstellen
-  (z. B. A → B → C → D → A), geeignet auch für kleine Widget-Ansichten.
-- [ ] Mit einem Klick die Generation abschließen, ihre Dauer erfassen und
-  die nächste Generation mit korrektem Startspieler und Draft-Richtung anzeigen.
-  Regeln anhand des unterstützten Spielumfangs validieren; eine Korrekturmöglichkeit
-  für fehlerhafte Generationswechsel prüfen.
-- Endwertung: Terraformwert, Meilensteine, Auszeichnungen, Spielplan- und
-  Kartenpunkte erfassen; Gesamtpunkte und Platzierungen ermitteln.
-- [ ] Live-Spielanzeige um die aktuelle Generation als Hauptstatus und die
-  Aktion zum Generationswechsel ergänzen; Startspieler und Draft-Reihenfolge
-  bei geeignetem Platz anzeigen.
-- Spätere Auswertungen: Anzahl und Dauer der Generationen, Spielpläne,
-  Konzerne, Spielerzahl und Ergebnisse.
-- Kein digitaler Spielplan mit einzelnen Plättchen, keine laufende Ressourcen-,
-  Produktions- oder Projektkartenerfassung im ersten Umfang.
-- Offen: unterstützte Spielpläne/Erweiterungen, Konzern-/Prelude-Katalog und
-  konkrete Draft-/Generationsregeln einschließlich Pausenbehandlung.
 
 ## Backlog (noch nicht priorisiert)
 
@@ -164,8 +216,18 @@ Ergebniserfassung. Die bestehende assistierte Bestätigung bleibt erhalten.
 - Separates zukünftiges Produktvorhaben; keine Umsetzung im laufenden
   Refactoring vorwegnehmen. Umfang und Priorität sind noch offen.
 
-## Bewusst nicht eingeplant
+### Spielerzeit und laufende Verwaltungsphasen (Größe offen)
 
-- Allgemeine Zug-/Rundentimer; bei konkretem Spielbedarf gesondert bewerten.
+- [ ] Allgemeine optionale Spielerzeitmessung: nächster Spieler und gemeinsame
+  Verwaltungszeit ohne Spielerzuordnung; tatsächliche Pausen zählen weiterhin
+  nicht zur Netto-Spielzeit.
+- Vorhandene vorbereitende Verwaltungszeit nutzen und um laufende Phasen
+  ergänzen. Allgemeines Zeit-/Persistenz- und Transfermodell sowie gemeinsame
+  Darstellung und Spielerzeitstatistik bei Beauftragung bedarfsgerecht erweitern.
+  Automatische Spielerwechsel nur bei konkretem Spielbedarf. Fachliche Regeln
+  für unterschiedliche Spielmechaniken und unvollständig erfasste Zeiten
+  vorab klären.
+
+## Bewusst nicht eingeplant
 - Echte Cloud-Synchronisation zwischen Geräten oder Benutzern.
 - Weitere Nice-to-haves bleiben bis zu einer ausdrücklichen Priorisierung Ideen.

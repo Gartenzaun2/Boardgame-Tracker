@@ -113,6 +113,7 @@ GameSession
 - ModifiedAt
 - PausedAt?
 - PausedDuration
+- AdministrationDuration?
 - Players
 
 GameSessionPlayer
@@ -141,21 +142,36 @@ nicht vor `StartedAt` bzw. `EndedAt` liegen.
 
 `PausedAt` enthält den Beginn einer aktiven Pause und ist nur während `Running`
 gesetzt. `PausedDuration` enthält die Summe abgeschlossener Pausen als
-`TimeSpan` und wird in SQLite als ganzzahlige Tick-Anzahl gespeichert. Eine neue
-Partie beginnt mit `PausedAt = null` und einer Pausendauer von null.
+`TimeSpan` und wird in SQLite als ganzzahlige Tick-Anzahl gespeichert. Eine neue laufende
+Partie beginnt mit `PausedAt = null`; `PausedDuration` enthält die bereits
+während der Vorbereitung abgeschlossenen Pausen oder 0.
 Pause, Fortsetzen und Übergang zu `Scoring` können zeitlich nicht hinter die
 letzte Änderung der laufenden Partie zurückgehen. Das Setzen des bereits
 aktuellen Pausenzustands lässt die Zeitdaten unverändert. Fortsetzen und
 `BeginScoring` rechnen eine aktive Pause einmalig ab und leeren `PausedAt`.
-Start und Ende bleiben die tatsächlichen Zeitpunkte. Historische Korrekturen
-bewahren diese Zeitdaten.
+`StartedAt` ist der tatsächliche erste Zeitmessungsbeginn (ohne vorgezogene
+Messung der eigentliche Partiestart). Beim Anlegen der Session bezeichnet
+`ModifiedAt` den tatsächlichen erfolgreichen Partiestart, nicht den früheren
+Zeitmessungsbeginn. Die beim Start noch aktive Vorbereitungspause wird bis zum
+Partiestart einmalig abgerechnet. Historische Korrekturen bewahren diese Zeitdaten.
+
+`AdministrationDuration` ist eine nullable `TimeSpan` (SQLite: ganzzahlige
+100-ns-Ticks oder NULL). Sie enthält die Netto-Verwaltungszeit, in diesem
+Funktionsumfang ausschließlich die Zeit des Vorbereitungsentwurfs bis zum
+eigentlichen Partiestart abzüglich seiner Pausen. Bei neuen Sessions ist sie
+gesetzt (0 ohne vorgezogene Messung); NULL bezeichnet unbekannte historische
+Information bei vorhandenen Alt-Sessions und älteren Importen. Der Wert ist
+nichtnegativ und darf die Netto-Spielzeit nicht überschreiten. Er bleibt nach
+dem Start unverändert. Die eigentliche Spielzeit ohne Verwaltung ist bei
+bekannter Verwaltungsdauer die Differenz zur Netto-Spielzeit; kein zusätzlich
+persistierter Wert.
 
 Die Netto-Spielzeit reicht vom Start bis zum Ende, bei laufender Partie bis zum
 aktuellen Zeitpunkt oder bei aktiver Pause bis zu deren Beginn. Davon wird
 `PausedDuration` abgezogen. Die Netto-Spielzeit und der abgeleitete Pausenzustand
 werden nicht zusätzlich gespeichert.
 
-Die Vorbereitung ist keine persistierte `GameSession`. Spielabhängige Ergebnisfelder
+Die Vorbereitung einschließlich ihres Zeitentwurfs ist keine persistierte `GameSession`; es gibt keine Vorbereitungstabelle oder zusätzlichen Sessionstatus. Spielabhängige Ergebnisfelder
 dürfen während `Scoring` nullable sein; das Spielmodul definiert Abschlussinvarianten.
 
 Die gegebenenfalls erfasste Startreihenfolge bleibt über `GameSessionPlayer.Order?` historisch erhalten. Bei `Order = null` enthält die Session keine Startreihenfolge; die Anzeige kann alphabetisch erfolgen. Der globale `GroupPlayer.DefaultOrder` ändert sich nur bei tatsächlich erfasster Reihenfolge und verändert niemals ältere Sessions.

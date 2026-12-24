@@ -28,16 +28,11 @@ Info-Icons müssen auch bei schmalen Geräten und großer Systemschrift bedienba
 
 ## 2. Partie vorbereiten
 
-Unterseitenheader **Partie vorbereiten**, Capsule mit konfiguriertem Tag, Gruppenname, Divider; Würfelicon rechts **nur** bei erfasster Reihenfolge.
-
-1. **Letzte Partie** ohne Ergebniskarte, immer Datum; falls vorhanden vollständige Plätze, sonst Pokal + Gewinner, sonst gemeinsames Gewonnen-/Verloren-Ergebnis, sonst individuelle oder gemeinsame Punkte. Bei kooperativen Partien können vorhandene Punkte zusätzlich zum Ausgang angezeigt werden. Bei vielen Teilnehmern dürfen die Textbestandteile umbrechen. Bei fehlender Historie „Noch keine Partie“.
-2. **Reihenfolge rotieren** nur bei aktiver Reihenfolgeerfassung; Würfel rotiert zu einem zufälligen Startspieler.
-3. Spieler in Karten: Name, Kreis mit Positionsnummer bzw. leer bei nicht erfasster Reihenfolge, optional Palette und Hoch/Runter (Grenzaktionen deaktiviert). Ohne Reihenfolgeerfassung alphabetisch, keine Änderungsknöpfe. Bei Farboption sind **ganze Karten** mit der jeweiligen `PlayerColor`-Fläche und passendem Kontrasttext eingefärbt; ansonsten neutrale Karten. Farbpalette nach gemeinsamem Muster einschließlich Farbtausch.
-4. Unten **Starten** als Primary.
+Gemeinsame Partievorbereitung ohne spielspezifische Auslosungsaktion. Bei nicht erfasster Reihenfolge alphabetische Spieleranzeige ohne Positionsnummer oder Reihenfolgeaktionen; bei nicht erfassten Farben neutrale Karten ohne Palette. Inline-Farbwahl gemäß gemeinsamem Muster und erlaubtem 12er-Katalog einschließlich Farbtausch.
 
 ## 3. Laufende Partie
 
-Unterseitenheader **Partie**, Capsule, Gruppe, kompakte Spieldauer im gemeinsamen Header; Startzeit höchstens als kompakte Metainformation. Darunter dieselben Spieler-Karten ohne Aktionen (optionale Farben und Reihenfolgenummern). Unten **Partie verwerfen** (Danger/Secondary) **links neben** **Partie beenden** (Primary) rechts; Verwerfen nur nach Sicherheitsdialog.
+Gemeinsame laufende Partie mit optional erfassten Farben und Reihenfolgenummern; keine spielspezifischen Zusatzinformationen.
 
 ## 4. Wertung: Punkte und kooperativer Ausgang
 
@@ -60,6 +55,6 @@ Die letzte Auswahl bietet **Wertung abschließen** und führt unmittelbar zum Er
 
 ## 6. Ergebnis und Korrektur
 
-Header **Ergebnis**, Capsule, Gruppe, Datum und Dauer; bei historisch erfasster `Order` die gemeinsame Startreihenfolge-Metazeile, sonst keine. Ergebnisliste zeigt alle tatsächlich gespeicherten Punkte und volle Plätze oder eine reine Siegerkennzeichnung mit Pokal. Bei kooperativer Wertung zeigt sie **Gemeinsam gewonnen** oder **Gemeinsam verloren** und, wenn vorhanden, **eine gemeinsame Punktzahl** oder **individuelle Punktzahlen**; keine Pokalmarkierung für individuelle Sieger und keine Plätze. Ohne Werte nur Teilnehmer. Keine Reihenfolgekreise in der Wertung oder Ergebnisliste. Optional eingefärbte Spielerflächen.
+Gemeinsame Ergebnisansicht einschließlich optionaler Startreihenfolge und Verwaltungszeit. Ergebnisliste zeigt alle tatsächlich gespeicherten Punkte und volle Plätze oder eine reine Siegerkennzeichnung mit Pokal. Bei kooperativer Wertung zeigt sie **Gemeinsam gewonnen** oder **Gemeinsam verloren** und, wenn vorhanden, **eine gemeinsame Punktzahl** oder **individuelle Punktzahlen**; keine Pokalmarkierung für individuelle Sieger und keine Plätze. Ohne Werte nur Teilnehmer. Keine Reihenfolgekreise in der Wertung oder Ergebnisliste. Optional eingefärbte Spielerflächen.
 
 **Fertig** verlässt das Ergebnis; historisch geöffnet erscheint dieselbe Seite mit gemeinsamem Edit-Icon. Historische Korrektur verwendet denselben Wertungsablauf für die vorhandenen Ergebnisarten; insbesondere bleibt bei kooperativen Partien der **Gewonnen**-Switch samt ursprünglich vorhandener Punkteart bearbeitbar. Danach **Korrektur speichern**.

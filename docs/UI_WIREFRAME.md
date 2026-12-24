@@ -38,19 +38,19 @@ für jede vorhandene Oberfläche oder Zustandskombination ein Mockup zu erstelle
 
 ## 2. Hauptnavigation und gemeinsamer Spielkontext
 
-**Direkte Zielanzeige:** Jeder Seitenwechsel zeigt unmittelbar die beabsichtigte Zielseite, ohne sichtbare Zwischenstationen. Zusammengehörige Weiterleitungen werden als ein Shell-Ziel geöffnet; technische Stackseiten dürfen nicht zwischenrendern. Auch ein erneuter Haupttab-Tap verwirft den Unterstack und den bisherigen Session-Rückkontext. Die logische Kette Spieleübersicht → Gruppenübersicht → Session sowie tatsächliche Aufrufer (insbesondere Historie) bleiben als Rückziele erhalten.
+**Direkte Zielanzeige:** Jeder Seitenwechsel zeigt unmittelbar die beabsichtigte Zielseite, ohne sichtbare Zwischenstationen. Zusammengehörige Weiterleitungen werden als ein Shell-Ziel geöffnet; technische Stackseiten dürfen nicht zwischenrendern. Auch ein erneuter Haupttab-Tap verwirft den Unterstack und den bisherigen Session-Rückkontext; für einen Wechsel zwischen Hauptbereichen bei offener Vorbereitung gilt die unten beschriebene Ausnahme. Die logische Kette Spieleübersicht → Gruppenübersicht → Session sowie tatsächliche Aufrufer (insbesondere Historie) bleiben als Rückziele erhalten.
 
 Permanente Tabs: **Spielen · Historie · Mitspieler · Einstellungen**.
 
-Ein expliziter Tab-Tap öffnet stets den Root des gewählten Hauptbereichs; tiefere Seiten werden verworfen.
+Ein expliziter Tab-Tap öffnet den Root des gewählten Hauptbereichs; tiefere Seiten werden verworfen. Ausnahme: Beim Wechsel aus einer offenen Partievorbereitung zu einem anderen Haupttab bleibt die Vorbereitung im Spielen-Bereich erhalten. Bei Rückkehr zu Spielen wird sie direkt wieder angezeigt, einschließlich ihres laufenden oder pausierten Zeitentwurfs. Ein erneuter Tap auf den bereits aktiven Spielen-Tab oder bewusstes Zurück beendet dagegen die Vorbereitung. Die übrigen Root- und Rückkontextregeln bleiben bestehen.
 
-**Spielen** öffnet:
+**Spielen** öffnet ohne die vorgenannte Vorbereitungsausnahme:
 - bei offenen Sessions/Wertungen für ausschließlich ein Spiel direkt dessen `GroupListPage` – auch bei mehreren offenen Gruppen desselben Spiels;
 - sonst die `GamesPage`.
 
 `GroupListPage` hat immer `GamesPage` als direktes Rückziel, auch nach einem Shortcut.
 
-Der App-Start darf eine zuletzt explizit geöffnete offene Session/Wertung wiederherstellen; ein späterer expliziter Tab-Tap folgt trotzdem der Root-Regel.
+Der App-Start darf eine zuletzt explizit geöffnete offene Session/Wertung wiederherstellen; ein späterer expliziter Tab-Tap folgt der Root-Regel mit der genannten Ausnahme für eine im Speicher erhaltene Vorbereitung.
 
 Öffnet eine bestehende GameSession aus Gruppenübersicht oder Historie, bleibt der aufrufende Screen als Rückziel erhalten. Interne Wechsel zwischen laufender Partie, Wertung, Ergebnis und Korrektur verändern dieses Rückziel nicht. Header-/System-Zurück und erfolgreiches Verwerfen führen dorthin; ein Haupttab-Tap hat Vorrang.
 
@@ -76,12 +76,79 @@ Titel, Zurück und rechts verankerte Aktionsicons stehen in jeder jeweiligen Var
 
 Reine Auswahlseiten verwenden den gemeinsamen Zurück-/Exit-IconButton ohne unteren Schließen-Textbutton; Auswahl- und Dialogverhalten folgt dem `UI_DESIGN_GUIDE.md`.
 
+### Gemeinsame Partievorbereitung
+
+Header **Partie vorbereiten**, Spiel-Capsule und Gruppenname. Sobald die
+vorbereitende Zeitmessung gestartet ist, zeigt derselbe Header wie bei laufenden
+Partien die Netto-Zeit als weitere Unterüberschrift und rechts Pause/Fortsetzen.
+Ohne Zeitmessung oder nach Reset entfallen beide Elemente. Das Würfelicon steht
+nicht mehr im Header.
+
+Im scrollbaren Inhalt:
+
+1. Kompakte Vorschau ohne Karte: „Letzte Partie:“ und fett dargestelltes
+   lokales Datum in einer Zeile; ohne Historie „Letzte Partie: **Noch keine**“.
+   Darunter, falls vorhanden, Ergebnisreihenfolge mit Platz, Name und tatsächlich
+   erfassten Punkten in Klammern (z. B. `1. Anna (42) · 2. Ben (28)`). Bei
+   anderen Ergebnisarten entsprechend der Produktregel Pokal/Sieger,
+   kooperativer Ausgang und/oder Punkte. Umbruch ist möglich.
+2. Gemeinsame Aktionszeile: optionale spielspezifische Auslosung links,
+   **Spieler rotieren** und rechts ein kompakter Würfel-IconButton für die
+   zufällige Startspielerwahl. Reihenfolgeaktionen nur bei erfasster
+   Startreihenfolge; fehlende Aktionen reservieren keinen Platz. Bei wenig
+   Platz dürfen die Aktionen sinnvoll umbrechen, Touchflächen bleiben erhalten.
+   Die Würfelaktion verwendet die bestehende kurze Dreh-/Skalierungsrückmeldung
+   auch bei manuellen Spielen; erneute Auslösung während der Animation
+   verhindern. Rotation, Auslosung und Farbwahl aktualisieren den bestehenden
+   Entwurf ohne erneutes Laden der Vorbereitung.
+3. Spielabhängige Vorbereitungsdaten und Spielerkacheln in aktueller Reihenfolge.
+   Gemeinsamer Spielerkopf: gegebenenfalls 32-dp-Positionskreis, Name fett,
+   Farbname in Klammern kleiner und nicht fett direkt hinter dem Namen;
+   gemeinsame Icons rechts in der Reihenfolge Hoch, Runter, Palette. Nur
+   fachlich verfügbare Aktionen anzeigen; Grenzaktionen deaktivieren.
+   Spielspezifische Informationen unterhalb des Kopfes.
+4. Fixierter unterer Aktionsbereich: links kompakter Zeitmessungs-IconButton
+   (Stundenglas mit Play, nach Zeitstart Stundenglas mit Reset); rechts
+   **Partie starten** (Primary, übrige Breite). Icon und Accessibility-Name
+   unterscheiden Zeitmessung starten bzw. Zeitmessung zurücksetzen.
+   Pause/Fortsetzen ausschließlich im Header. Der Zeitbutton ist auch bei
+   unvollständigem Spielentwurf verfügbar. Startvalidierung des Spielmoduls gilt
+   unverändert. Busy-/Navigationsschutz bleibt erhalten.
+
+```text
+[Zurück] Partie vorbereiten              [Pause/Play]*
+[Spiel-Capsule] Gruppenname
+Dauer: 0:12*
+------------------------------------------------
+Letzte Partie: Datum
+1. Anna (42) · 2. Ben (28)
+[ Auslosung* ] [ Spieler rotieren* ] [Würfel*]
+[1] Anna (Blau)                     [↑][↓][Palette]
+    spielabhängige Zusatzinformationen*
+...
+[Zeit-/Reset-Icon] [       Partie starten       ]
+```
+
+Stern markiert optionale Inhalte; Darstellung und Abstände folgen dem bestehenden
+Designsystem. Farbwahl inline unterhalb des Spielerkopfes gemäß
+`UI_DESIGN_GUIDE.md`.
+
+### Gemeinsame laufende Partie
+
 Laufende Spielseiten zeigen die Netto-Spielzeit kompakt im gemeinsamen
 Spielkontext-Header. Rechts im Header befindet sich die gemeinsame
 **Partie pausieren**-Aktion. Bei aktiver Pause erscheint dort
-**Partie fortsetzen**. Die Abschlussaktionen stehen nebeneinander, mit
-**Partie verwerfen** links und **Partie beenden** rechts. Verwerfen verlangt
-eine Sicherheitsabfrage.
+**Partie fortsetzen**. Spieler verwenden denselben Kopfbereich wie in der
+Vorbereitung, ohne Vorbereitungsaktionen; spielspezifische Zusatzinhalte
+bleiben erhalten. Gemeinsame Inhaltsränder 18 dp; Abstand zwischen Header und
+Live-Spielanzeige 8 dp; Fehlermeldung oberhalb des scrollbaren Spielbereichs
+(nur bei vorhandenem Fehler). Die fixierten Abschlussaktionen stehen
+nebeneinander: **Verwerfen** als kompakte destruktive Nebenaktion links,
+**Partie beenden** rechts als Primary mit der übrigen Breite. Verwerfen verlangt
+eine Sicherheitsabfrage. Keine künstlich gleich breiten Buttons.
+Pause/Fortsetzen und Timing-Synchronisation verändern nur betroffene
+Anzeigeelemente, ohne bildschirmfüllenden Busy-Overlay oder sichtbaren
+Neuaufbau der Spielerlisten; konkurrierende Aktionen bleiben geschützt.
 
 Bei global und spielbezogen freigegebener Live-Spielanzeige steht auf jeder
 laufenden Spielseite zusätzlich ein gemeinsames, kompaktes Bedienelement
@@ -89,6 +156,30 @@ laufenden Spielseite zusätzlich ein gemeinsames, kompaktes Bedienelement
 Partiefunktionen, nicht in der spielspezifischen Spielfläche. Die konkrete
 Control-Anordnung folgt dem gemeinsamen Header-/Funktionsbereich und dem
 verfügbaren Platz.
+
+### Gemeinsame Ergebnisansicht
+
+Header **Ergebnis** mit Spiel-Capsule, Gruppe und `Datum · Dauer`; historische
+Bearbeitung über Edit-Icon gemäß bestehendem Ablauf. Direkt unter dem Divider
+steht bei vollständig historisch erfasster Order die Metazeile
+`Start: Anna → Ben → Chris`, sortiert ausschließlich nach
+`GameSessionPlayer.Order`. Ansonsten entfällt sie. Namen und Pfeile sind
+separate vertikal zentrierte Elemente mit gleichmäßig 5 dp Abstand; zentrierte
+SVG-Pfeile 14 × 12 dp in `TextPrimary`, `Start:` als Text. Bei schmalem
+Platz bricht die Folge um; ein Pfeil bleibt mit dem nachfolgenden Namen
+zusammen. Vollständige Textalternative für Accessibility.
+
+Ergebniskarten orientieren sich an der Arche-Nova-Struktur: bei vollständigen
+Platzierungen feste linke Platzierungsspalte (44 dp, 22 dp Bold), Name
+(16 dp Bold) mit optionalem kleinerem Farbname in Klammern und Punkte
+(16 dp Bold) rechts; Zusatzinformationen unterhalb des Namens. Abstand der
+Karten 8 dp, gemeinsame Kartenstyles; andere tatsächlich erfasste Ergebnisarten
+(z. B. reine Siegerkennzeichnung oder kooperativer Ausgang) bleiben möglich.
+Die Ergebnisreihenfolge folgt der gespeicherten Platzierung, nicht der
+Startreihenfolge. Positive gespeicherte Verwaltungszeit steht nach den
+Spielerresultaten im scrollbaren Bereich; unbekannte Dauer bzw. Dauer 0 entfällt.
+Spielmodule können diese Information in ihre weitergehende Zeitübersicht
+integrieren. Abschluss-/Korrekturablauf und Rückziele bleiben unverändert.
 
 ## 3. Spielen: Spiele und Gruppen
 
@@ -268,16 +359,16 @@ Detail: Zurück/Divider, Version, Lizenzname, optional SPDX, Attribution/Copyrig
 
 ```text
 +------------------------------------------------+
-| [BGT] Spielname                          01:37 |
+| [BGT] [Spiel-Capsule]                     1:37 |
 |       Gruppenname                              |
 | [                    Pause                   ] |
 +------------------------------------------------+
 ```
 
-Der Kopfbereich zeigt das BGT-Logo, Spielname, Gruppenname und Netto-Spielzeit.
+Der Kopfbereich zeigt das BGT-Logo, die Spielkontext-Capsule mit `Game.BadgeText` statt des ausgeschriebenen Spielnamens, Gruppenname und Netto-Spielzeit. Der vollständige Spielname bleibt für Accessibility verfügbar. Die bestehende Logo-, Hintergrund- und Funktionsleistengestaltung bleibt erhalten.
 Der Kopfbereich öffnet die zugehörige laufende Partie. Bei aktiver Zeitpause
 steht die Dauer fest und **Fortsetzen** ersetzt **Pause**.
-Ohne Zusatzinformationen werden Spiel- und Gruppenname vertikal zum Logo
+Ohne Zusatzinformationen werden Capsule und Gruppenname vertikal zum Logo
 zentriert, sofern die native Darstellung dies erlaubt. Nicht benötigte
 Informationszeilen beanspruchen keinen Platz.
 
@@ -285,7 +376,7 @@ Informationszeilen beanspruchen keinen Platz.
 
 ```text
 +------------------------------------------------+
-| [BGT] Spielname                4/8       01:37 |
+| [BGT] [Spiel-Capsule]          4/8        1:37 |
 |       Gruppenname             Runde            |
 |                                                |
 | Aktionsphase                  [Naechste Phase] |
@@ -308,7 +399,7 @@ und kompakter Kurzform beschränkt. Pro Spiel höchstens ein Hauptstatus.
 Die Standarddarstellung enthält höchstens zwei kompakte zusätzliche
 Informationszeilen (bei einem Fortschrittsbaustein einschließlich zugehöriger
 Visualisierung). Die erste Zusatzinformation kann platzsparend neben dem Logo
-unterhalb des Gruppennamens stehen. Spiel- und Gruppenname rücken dabei nach
+unterhalb des Gruppennamens stehen. Capsule und Gruppenname rücken dabei nach
 oben, die Spielzeit wird rechts oben ausgerichtet. Weitere Zusatzinhalte können
 unterhalb des Kopfbereichs über die verfügbare Breite folgen. Die Logogröße
 bleibt möglichst unverändert. Lesbarkeit und Aktionsflächen haben Vorrang.
@@ -354,11 +445,11 @@ den nativen Möglichkeiten und den Regeln in [UI_DESIGN_GUIDE.md](UI_DESIGN_GUID
 ```text
 Kompakt (links / Sensorbereich / rechts):
 +----------------------------------+
-| BGT     [##############]   01:37 |
+| BGT     [##############]    1:37 |
 +----------------------------------+
 oder
 +----------------------------------+
-| R 4/8   [##############]   01:37 |
+| R 4/8   [##############]    1:37 |
 +----------------------------------+
 
 Minimal:
@@ -369,7 +460,7 @@ Minimal:
 Erweitert (schematisch):
 +----------------------------------------------+
 |              [##############]                |
-| [BGT]           (Capsule)              01:37 |
+| [BGT]           (Capsule)               1:37 |
 |                Gruppenname                  |
 |          Hauptstatus / Zusatzinhalt         |
 | [      Pause      ] [   weitere Aktion    ] |

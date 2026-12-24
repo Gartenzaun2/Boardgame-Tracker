@@ -79,7 +79,9 @@ keinen konkreten Fehlablauf, können die native Trefferzuordnung aber nicht bele
 **Ziel:** Sobald das MacBook wieder verfügbar ist, die aktuelle App auf einem
 iOS-Simulator oder iPhone gezielt prüfen: aus Unterseiten alle vier Haupttabs
 antippen, auch den bereits aktiven Tab erneut wählen; jeweils den richtigen Root,
-den verworfenen Unterstack und die passende visuelle Tabmarkierung bestätigen. Zusätzlich
+den gemäß Produktregel verworfenen bzw. bei Hauptbereichswechsel erhaltenen
+Vorbereitungs-Unterstack (inklusive Zeitentwurf) und die passende visuelle
+Tabmarkierung bestätigen. Zusätzlich
 RTL und ein breiteres Layout prüfen, soweit in der Testumgebung möglich. Nur bei
 reproduzierbarem Fehler die konkrete Tab-/Gestenzuordnung korrigieren; kein
 vorsorglicher Renderer-Umbau.

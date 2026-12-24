@@ -6,37 +6,27 @@ Diese Datei ergänzt `docs/UI_WIREFRAME.md` nur um **Arche-Nova-spezifische Scre
 
 ## 2. Partie vorbereiten
 
-Gemeinsamer Spielkontext-Header: Zurück · **Partie vorbereiten** · rechts Würfelbutton; darunter **[Arche Nova] Gruppenname** und Divider.
-
-Danach in dieser Reihenfolge:
-1. **Letzte Partie** mit Datum/Placements oder Leerzustand, ohne Karte;
-2. Secondary-Aktionen **Zoopläne auslosen** und **Reihenfolge rotieren**;
-3. Spielerkacheln in aktueller Partiereihenfolge;
-4. unten **Starten** als Primary.
-
-Spielerkachel: Positionsnummer, Name, Palette/Farbstatus, ein variabler Zooplanbereich sowie Hoch/Runter. Hoch/Runter verschiebt eine Position; die unmögliche Richtung am Listenende ist deaktiviert.
+Gemeinsame Partievorbereitung gemäß allgemeinem Wireframe. In der Aktionszeile steht **Zoopläne losen** links vor den allgemeinen Reihenfolgeaktionen. Der variable Zooplanbereich liegt unterhalb des gemeinsamen Spielerkopfs.
 
 Initial ist kein Zooplan vergeben. Vor der ersten Auslosung zeigt jede Spielerkachel ohne Plan im Zooplanbereich **Zooplan auswählen** als Secondary-Aktion. Tap öffnet den bestehenden `SelectionDialog` mit Zurück-Pfeil oben links. Der Dialog enthält nur Textzeilen **Kennzeichnung – lokalisierter Name** in der Reihenfolge `1..14`, `Turnier`, `0`, `A`; keine Grafiken und keine zusätzliche Gruppentrennung. Bereits anderen Spielern zugewiesene Pläne sind erkennbar markiert, aber anwählbar. Ein Tap übernimmt den Plan und schließt den Dialog; Zurück schließt ihn ohne Änderung.
 
 Nach manueller Zuordnung steht anstelle des Buttons eine mittig ausgerichtete Zooplankachel mit derselben flexiblen Breite und Höhe wie eine der ausgelosten Optionen. Ein Tap auf die Grafik öffnet erneut den manuellen Textdialog zum Ersetzen. Eine Aktion zum Leeren der Auswahl existiert nicht.
 
-**Zoopläne auslosen** ersetzt alle bisherigen manuellen Pläne bzw. zuvor ausgelosten Optionen. Danach zeigt jede Spielerkachel ausschließlich zwei ausgeloste Zooplankacheln nebeneinander. Beide füllen bei unveränderter Höhe je eine Hälfte des verfügbaren Zooplanbereichs; ihre Breite ist nicht fest vorgegeben. Ein Tap markiert die ganze gewählte Kachel; anstelle der manuellen Auswahl ist nur die Wahl zwischen diesen Optionen möglich. Der Button **Zooplan auswählen** und der manuelle Textdialog sind für den Rest dieser Vorbereitung nicht mehr erreichbar, auch wenn noch keine der ausgelosten Optionen gewählt wurde. Erneutes **Zoopläne auslosen** ersetzt die komplette Auslosung. Verlassen und erneutes Öffnen der Vorbereitung setzt ihren unpersistierten Zooplanzustand zurück.
+**Zoopläne losen** ersetzt alle bisherigen manuellen Pläne bzw. zuvor ausgelosten Optionen. Danach zeigt jede Spielerkachel ausschließlich zwei ausgeloste Zooplankacheln nebeneinander. Beide füllen bei unveränderter Höhe je eine Hälfte des verfügbaren Zooplanbereichs; ihre Breite ist nicht fest vorgegeben. Ein Tap markiert die ganze gewählte Kachel; anstelle der manuellen Auswahl ist nur die Wahl zwischen diesen Optionen möglich. Der Button **Zooplan auswählen** und der manuelle Textdialog sind für den Rest dieser Vorbereitung nicht mehr erreichbar, auch wenn noch keine der ausgelosten Optionen gewählt wurde. Erneutes **Zoopläne losen** ersetzt die komplette Auslosung. Erst tatsächliches Verwerfen des Entwurfs und erneutes Öffnen setzt den unpersistierten Zooplanzustand zurück; ein vorübergehender Hauptbereichswechsel nicht.
 
 Zooplankacheln verwenden die Skizze mit `Fill`, zeigen die Nummer bzw. Kennzeichnung und keinen zusätzlichen Namen. Die Auswahlmarkierung sowie die Button- und Dialogfarben folgen `UI_DESIGN_GUIDE.md`.
 
-Die Partiefarbauswahl öffnet sich über Palette; die aktuell gesetzte Farbe wird
-darin nicht erneut angeboten. Die aktuelle globale Gruppenreihenfolge ist der Ausgangspunkt; aus der vorherigen Partie wird kein neuer Startspieler automatisch bestimmt. Vorbereitungsänderungen verändern die Gruppen-/Farbdefaults erst beim erfolgreichen Start. Ob **Starten** verfügbar ist, folgt den
-Vorbereitungsregeln aus `PRODUCT_SPEC.md`.
+Die allgemeine Inline-Farbauswahl verwendet die für Arche Nova erlaubte Palette. Ob **Partie starten** verfügbar ist, folgt den Vorbereitungsregeln aus `PRODUCT_SPEC.md`.
 
 ## 3. Laufende Partie
 
-Gemeinsamer Spielkontext-Header mit Funktion **Partie**, Capsule **Arche Nova**, Gruppenname und bisheriger Dauer. Darunter Spieler in Startreihenfolge mit Name, Farbe und gewähltem Zooplan. Unten nebeneinander **Partie verwerfen** (links, destruktive Nebenaktion) und **Partie beenden** (rechts, Primary) gemäß gemeinsamem UI-Vertrag.
+Gemeinsame laufende Partie; ergänzend zeigt jede Spielerkachel den gewählten Zooplan samt bestehender Grafik/Kennzeichnung.
 
 ## 4. Wertungsübersicht
 
 Gemeinsamer Spielkontext-Header mit Funktion **Wertung**, Capsule **Arche Nova**
 und Gruppenname. Der obere Informationsblock jeder Spielerkarte zeigt
-**Name/Punkte**, **Farbe/Zooplan** und eine gemeinsame Rohwertzeile in der
+**Name (Farbname)/Punkte**, **Zooplan** und eine gemeinsame Rohwertzeile in der
 Reihenfolge **Attraktivität · Artenschutz · Ruf**. Ruf erscheint nur bei aktivem
 **Ruf erfassen**. Bei wenig Platz, etwa auf schmalen Displays oder bei größerer
 Systemschrift, darf die Rohwertzeile umbrechen.
@@ -90,9 +80,7 @@ Platz-Chips sind ca. **32 dp**, zeigen nur die Zahl und markieren den eigenen Zu
 
 ## 8. Ergebnis und historische Wertung
 
-Ergebnis-Header: Zurück · **Ergebnis** · optional Edit-Icon; darunter **[Arche Nova] Gruppenname** und in der zweiten Unterüberschrift **Datum · Dauer**, anschließend Divider. **Direkt unter dem Divider** steht die tatsächliche historische Startreihenfolge als knappe Metainformation, etwa `Start: Anna → Ben → Chris`. Namen und Pfeile sind separate, vertikal zentrierte Präsentationselemente mit gleichmäßigem Abstand von 5 dp. Die dekorativen Pfeile sind geometrisch zentrierte SVG-Grafiken (14 × 12 dp) in der semantischen Farbe `TextPrimary`; `Start:` bleibt Text. Bei schmalem Platz bricht die Folge um; ein Pfeil bleibt mit seinem nachfolgenden Namen zusammen, lange Namen dürfen vollständig umbrechen. Die Textdarstellung bleibt für Accessibility verfügbar. Die Namen werden ausschließlich nach historischem `GameSessionPlayer.Order` sortiert; aktuelle Gruppendefaults und Platzierungen ändern diese Zeile nicht. Die Ergebnisliste bleibt nach Platzierung sortiert. Es gibt keinen zusätzlichen großen Gewinnerblock.
-
-Ergebnis zeigt je Spieler **Placement/Name/Punkte**, Zooplan, Rohwerte und Spezialkarten. Nach regulärem Abschluss bleibt der Screen bis **Fertig** geöffnet; **Fertig** führt zu Gruppen.
+Gemeinsame Ergebnisansicht einschließlich Startreihenfolge und Verwaltungszeit. Je Spieler zusätzlich Zooplan, Rohwerte und Spezialkarten; kein zusätzlicher großer Gewinnerblock. Nach regulärem Abschluss bleibt der Screen bis **Fertig** geöffnet; **Fertig** führt zu Gruppen.
 
 Historisch geöffnet ist dieselbe Ergebnisansicht read-only. Das Edit-Icon ist semantisch **Ergebnis bearbeiten**, kein Bearbeiten-Textbutton. Header-/System-Zurück führt zum ursprünglichen aufrufenden Screen, insbesondere der Historie.
 

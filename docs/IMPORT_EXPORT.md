@@ -25,7 +25,7 @@ Nicht-Ziele:
 
 Importzuordnungen gelten nur für den jeweiligen Importvorgang.
 
-## 2. Format v2
+## 2. Format v3
 
 Datei:
 
@@ -34,10 +34,11 @@ UTF-8 JSON ohne BOM
 Endung .bgt
 kein ZIP
 keine Anhänge
-formatVersion = 2
+formatVersion = 3
 ```
 
-Envelope in camelCase. Beim Import ist `pausedDurationTicks` optional:
+Envelope in camelCase. Beim Import ist `pausedDurationTicks` optional;
+`administrationDurationTicks` ist in V3 ein erforderliches nullable Feld:
 
 ```text
 formatVersion, appVersion, exportedAtUtc
@@ -56,7 +57,7 @@ groups: [{
 }]
 
 gameSessions: [{
-  id, gameId, groupId, startedAt, endedAt, modifiedAt, pausedDurationTicks,
+  id, gameId, groupId, startedAt, endedAt, modifiedAt, pausedDurationTicks, administrationDurationTicks,
   players: [{ playerId, order, placement }],
   data
 }]
@@ -69,6 +70,12 @@ redundant transportiert.
 100-ns-Ticks. So bleibt die Netto-Spielzeit beim Roundtrip exakt erhalten.
 Fehlt der Wert beim Import, beträgt die Pausendauer null. Der Export enthält
 weder `pausedAt` noch einzelne Pausenintervalle.
+
+`administrationDurationTicks` enthält die bekannte Netto-Verwaltungsdauer als
+ganzzahlige Tick-Anzahl (0 ist ein bekannter Nullwert), oder JSON `null` für
+unbekannte historische Verwaltungsdauer. Sie ist bereits in der Netto-Spielzeit
+enthalten. Der Export enthält sie für jede Session; Zeitentwürfe werden nicht
+übertragen.
 
 Zeitstempel sind `DateTimeOffset` in JSON-ISO-Darstellung. `createdAt` ist der echte
 Anlagezeitpunkt und wird nicht aus Gruppen oder Partien abgeleitet.
@@ -97,8 +104,10 @@ unterstützter Modul-Namensräume werden als **gesamte Datei** abgelehnt. Feste
 registrierte Keys gehören integrierten Spielen; `manual:<GUID>` wird vom
 ManualGames-Transferschema aufgelöst. Es gibt kein Best Effort.
 
-Format v1 bleibt lesbar. Der Import normalisiert fehlende Pausendauer auf null
-und verwendet vor dem Matching das aktuelle DTO. Die Quelldatei bleibt
+Format v1 und v2 bleiben lesbar. Der Import normalisiert fehlende Pausendauer auf
+0 und fehlende Verwaltungsdauer älterer Formate auf unbekannt (NULL) und
+verwendet vor dem Matching das aktuelle DTO. Spielschema-Versionen ändern sich
+nicht allein wegen dieser allgemeinen Erweiterung. Die Quelldatei bleibt
 unverändert. Die Unterstützung früherer spielspezifischer Schemas wird ausschließlich
 im jeweiligen Spielschema festgelegt; für Arche Nova gelten die explizit
 unterstützten und abgelehnten Versionen in
@@ -175,7 +184,9 @@ Zentrale Grenzen:
 - `placement` ist ein erforderliches Feld mit nullable Wert; vorhandene Plätze liegen in `1..n`. Spielmodule prüfen die jeweils erforderliche Ergebnisform;
 - `EndedAt >= StartedAt`;
 - `ModifiedAt >= EndedAt`;
-- `0 <= pausedDurationTicks <= (EndedAt - StartedAt).Ticks`.
+- `0 <= pausedDurationTicks <= (EndedAt - StartedAt).Ticks`;
+- `administrationDurationTicks` ist NULL oder ganzzahlig zwischen 0 und
+  `(EndedAt - StartedAt).Ticks - pausedDurationTicks`.
 
 Spielspezifische `data`-Felder und Invarianten validiert das registrierte
 `IGameTransferSchema`.
@@ -186,7 +197,8 @@ Ungültige Eingaben verändern keine produktiven Daten.
 
 Eine lokal bereits vorhandene `GameSession.Id` wird ohne Inhaltsvergleich
 übersprungen und niemals überschrieben. Das gilt auch bei abweichender
-Pausendauer. Für neue Partien wird die validierte Pausendauer übernommen.
+Pausen- oder Verwaltungsdauer. Für neu importierte Partien werden beide
+validierten Zeitwerte unverändert übernommen.
 
 Danach werden alle ausschließlich von übersprungenen Sessions benötigten Groups,
 Players, Games und Modulreferenzen aus dem Importplan entfernt.

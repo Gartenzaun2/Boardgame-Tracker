@@ -544,39 +544,42 @@ Ab der ersten öffentlichen Veröffentlichung darf ein benötigter Updatepfad
 nicht allein wegen abgeschlossener eigener Gerätetests entfallen; die dafür
 festgelegte Release-Migrationsstrategie hat Vorrang.
 
-### Upgrade für Partienpausen ab 0.25.0.0
+### Upgrade für Verwaltungszeit
+
+Die unterstützte Ausgangsstruktur der relevanten Entwicklungsinstallationen ist
+das Schema **mit** Partienpausen (ab 0.25.0.0). Der Entwickler hat die
+Aktualisierung aller aktuellen Anwenderinstallationen auf diesen Stand bestätigt.
+Ein direkter Upgradepfad aus dem Schema ohne Pausenfelder wird nicht mehr
+unterstützt. Der vorherige temporäre Pausen-Upgradepfad einschließlich
+Registrierung und ausschließlich dafür benötigter Tests entfällt mit diesem
+Schemawechsel; vorhandene Sicherungen bleiben erhalten.
 
 - Neuinstallationen erhalten die aktuelle Struktur über `EnsureCreated`.
-  Vorhandene Installationen benötigen die bekannte vorherige `GameSessions`-Struktur
-  und das aktuelle ManualGames-Schema. Der frühere Pfad für das leere
-  ManualGames-Schema vor 0.24 wurde nach Abschluss des Entwickler-Upgrades entfernt.
-- Vor der Tabellenänderung wird unter Schreibsperre eine vollständige
-  SQLite-Online-Sicherung neben der Originaldatei erzeugt. Eine frische Verbindung
-  prüft Integrität, Fremdschlüssel und den vollständigen Schema-/Datenabgleich.
-  Die Datei heißt `boardgame-tracker.db.before-pause-0.25.0.0-<Zufallswert>.db`
-  und bleibt als eigenständige Sicherung erhalten.
-- Zwei `ALTER TABLE`-Anweisungen ergänzen `PausedAt` mit `NULL` und
-  `PausedDuration` mit `0` für alle vorhandenen Partien. Der Initialisierungsschritt
-  prüft vor dem Commit die neue Struktur, Fremdschlüssel und den Erhalt der
-  bisherigen Daten und übrigen Schemaobjekte. Bei einem Fehler greift der
-  Rollback. Das aktuelle Schema benötigt weder DDL noch weitere Sicherung.
+- Bestehende unterstützte Datenbanken erhalten ausschließlich die zusätzliche
+  nullable Verwaltungsdauer-Spalte in `GameSessions`; vorhandene Zeilen
+  behalten unbekannte Verwaltungsdauer (NULL), alle übrigen Daten bleiben
+  unverändert, insbesondere vorhandene Pausenfelder.
+- Vor der Tabellenänderung unter Schreibsperre eine vollständige SQLite-Online-
+  Sicherung neben der Originaldatei erstellen und über eine frische Verbindung
+  prüfen (Integrität, Fremdschlüssel, vollständiger Schema-/Datenabgleich).
+  Vor Commit die neue Struktur und den Erhalt aller bisherigen Daten und
+  übrigen Schemaobjekte prüfen; bei Fehler Rollback. Das aktuelle Schema
+  benötigt weder DDL noch weitere Sicherung. Unbekannte Schemata kontrolliert
+  ablehnen.
+- Vor einem iPhone-Update, das diese Migration ausführt, die vollständige
+  bestehende App-Datenablage über den lokalen Mac-/Xcode-Deploymentweg extern
+  sichern und an separater Kopie mit SQLite-Integritäts-/Fremdschlüsselprüfung
+  und Datensatz-/Beziehungsabgleich verifizieren. Bei einer Rohkopie muss die
+  App beendet sein; WAL und SHM gehören gegebenenfalls zur konsistenten
+  Sicherung. Ein `.bgt`-Export allein reicht nicht. Ohne verifizierte externe
+  Sicherung keine Ausführung der Migration auf dem Gerät. Keine automatische
+  Rücksicherung, Deinstallation oder Datenlöschung; Wiederherstellung nur mit
+  erneuter ausdrücklicher Freigabe.
 
-Nur wenn das iPhone-Update die oben beschriebene Pausenmigration ausführt,
-muss zusätzlich die vollständige bestehende App-Datenablage über den lokalen
-Mac-/Xcode-Deploymentweg extern gesichert werden.
-Die Nutzbarkeit ist an einer separaten Kopie mit SQLite-Integritäts-/Fremdschlüsselprüfung
-und Datensatz-/Beziehungsabgleich zu prüfen. Bei einer Rohkopie muss die App beendet sein;
-WAL und SHM gehören gegebenenfalls zur konsistenten Sicherung. Ein `.bgt`-Export allein
-reicht nicht als Container-/Datenbanksicherung. Ohne verifizierte externe Sicherung darf
-diese Migration auf dem iPhone nicht ausgeführt werden. Eine Wiederherstellung
-wird nur mit erneuter ausdrücklicher Freigabe geplant; keine automatische Rücksicherung, Deinstallation oder Datenlöschung.
-
-Nach Freigabe den bestehenden lokalen Deploymentweg für ein Update mit derselben
-Bundle-ID verwenden. Für die Abnahme des Upgrades genügt es, wenn die App
-nach dem Update startet und bedienbar ist. Ein erneuter Containerexport oder
-Datenvergleich ist dafür nicht erforderlich.
-
-Für die Freigaben gilt der Abschnitt [iOS-Geräte-Deployment und Signing unter macOS](#ios-geräte-deployment-und-signing-unter-macos).
+Nach Freigabe den bestehenden lokalen Deploymentweg für ein Update mit
+identischer Bundle-ID verwenden. Für die Abnahme genügt, wenn die App nach
+dem Update startet und bedienbar ist; ein erneuter Containerexport ist nicht
+erforderlich. Die Freigaberegeln für Geräteoperationen bleiben unverändert.
 
 Historische einzelne Schemaumbrüche gehören in `CHANGELOG.md`.
 

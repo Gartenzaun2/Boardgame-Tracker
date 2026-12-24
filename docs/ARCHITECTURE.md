@@ -189,6 +189,29 @@ austauschbare oder spielabhängige Implementierung benötigt.
 
 ## 9. Gemeinsame Querschnittskonzepte
 
+### Gemeinsame Zeitmessung und Partiepräsentation
+
+Allgemeine Zeitberechnung, Vorbereitungszeitentwurf und Übernahme der Zeitdaten
+beim Partiestart sind spielneutral. Der Vorbereitungsentwurf lebt im Speicher des
+Spielkontexts, nicht in SQLite oder Host-Preferences. Spielmodule behalten ihre
+Startvalidierung und Transaktion; die gemeinsame Zeitübernahme ist ein Teil
+derselben Sessionanlage. Die Host-Navigation wahrt den aktiven Entwurf während
+eines Hauptbereichswechsels nach der Produktregel.
+
+Page und ViewModel bleiben für die konkreten Spielabläufe zuständig. Gemeinsame
+Spieler-/Farbwahl-, Namensketten-, Zeit-, Vorschau- und Aktionsdarstellungen
+verwenden gemeinsame Styles und, soweit tatsächlich wiederverwendbar,
+komponierbare Controls. Keine allgemeine Basisseite oder generische
+Spiel-ViewModel-Hierarchie allein für ähnliche Layouts. Keine Modulabhängigkeit
+des gemeinsamen UI-Codes. Spielmodule liefern die fachlich ermittelten Werte.
+
+Zeitänderungen und Widget-Synchronisation aktualisieren ausschließlich betroffene
+Zeit-/Aktionszustände; keine vollständige Neuinitialisierung der Spielerlisten,
+kein Zurücksetzen einer gültigen Header-Timing-Information. Veraltete/asynchrone
+Callbacks dürfen nicht den aktuellen Zustand überschreiben. Konkurrenzschutz und
+atomare Persistenz bleiben erhalten. Initiales Laden und strukturelle
+Spielzustandsänderungen dürfen ihre tatsächlich benötigten Daten neu laden.
+
 ### PlayerColor
 
 `Core/Players/PlayerColor` ist der gemeinsame semantische Farbtyp für Spiele, die

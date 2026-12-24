@@ -38,11 +38,11 @@ Die Hauptbereiche sind:
 Spielen · Historie · Mitspieler · Einstellungen
 ```
 
-Ein expliziter Tap auf einen Tab öffnet stets dessen Root und verwirft tiefere Navigationsstacks.
+Ein expliziter Tap auf einen Tab öffnet dessen Root und verwirft tiefere Navigationsstacks. Ausnahme beim Wechsel zwischen Hauptbereichen: Eine noch geöffnete Partievorbereitung bleibt im Spielen-Bereich als unpersistierter Entwurf erhalten und wird bei der Rückkehr zu Spielen direkt wieder angezeigt. Ein erneuter Tap auf den bereits aktiven Spielen-Tab verwirft den Entwurf gemäß Root-Regel.
 
 Der Spielfluss lautet **Spieleübersicht → Gruppenübersicht im Spielkontext → Vorbereitung oder offene Partie/Wertung**. Zurück aus der Gruppenübersicht führt immer zur Spieleübersicht, auch beim Direkteinstieg über den Spielen-Tab.
 
-Bei explizitem Tap auf **Spielen** gilt:
+Bei explizitem Tap auf **Spielen** ohne die vorgenannte Vorbereitungsausnahme gilt:
 1. Existieren offene Sessions (Running/Scoring) ausschließlich für **ein** Spiel, wird dessen Gruppenübersicht geöffnet – auch wenn mehrere Gruppen dieses Spiels offene Sessions besitzen.
 2. Bei keinen oder bei auf mehrere Spiele verteilten offenen Sessions wird die Spieleübersicht geöffnet.
 
@@ -104,13 +104,27 @@ UI-Verhalten: [UI_DESIGN_GUIDE.md](UI_DESIGN_GUIDE.md). Datenmodell: [DATA_MODEL
 
 ## 9. Partielebenszyklus
 
-Eine neue Partie beginnt als nicht persistierter spielabhängiger Entwurf. Erst beim Start entsteht die `GameSession`.
+Eine neue Partie beginnt als nicht persistierter spielabhängiger Entwurf. Erst beim Start entsteht die `GameSession`. Der Entwurf enthält optional eine gemeinsame Zeitmessung; er ist keine offene Session.
+
+Die zuletzt abgeschlossene Partie derselben Spiel-Gruppe-Kombination wird mit Datum und, sofern vorhanden, vollständigen Platzierungen in Ergebnisreihenfolge samt vorhandenen Punkten angezeigt. Ohne vollständige Plätze gelten die tatsächlich erfassten Ergebnisarten (Sieger, kooperativer Ausgang oder individuelle/gemeinsame Punkte); ohne Ergebnisdaten bleibt das Datum. Gleichstände bleiben sichtbar. Die historische Startreihenfolge ist für diese Vorschau nicht maßgeblich; die aktuelle Gruppenreihenfolge wird durch die Vorschau nicht verändert. Keine Historie ergibt einen kompakten Leerzustand.
 
 ```text
 Vorbereitung → Running → Scoring → Completed
 ```
 
 Die Partievorbereitung beginnt mit der globalen Default-Reihenfolge der Gruppe. **Nur bei tatsächlich erfasster Startreihenfolge** werden deren Positionen beim erfolgreichen Partiestart in `GameSessionPlayer.Order` und als neuer globaler `GroupPlayer.DefaultOrder` gespeichert. Sonst bleibt die historische `Order` für alle Teilnehmer `null`, und der Gruppen-Default unverändert. Abgebrochene Entwürfe verändern keine Defaults.
+
+Bei erfasster Startreihenfolge stehen zyklische Rotation um eine Position, zufällige Startspielerwahl durch zyklische Rotation (kein Durchmischen der Sitzreihenfolge) und manuelles Verschieben um eine Position zur Verfügung. Die Aktionen verändern den Entwurf, nicht die letzte Partie.
+
+### Vorbereitende Zeitmessung und Verwaltungszeit
+
+Die Netto-Spielzeit kann bereits vor dem eigentlichen Partiestart unabhängig von der Vollständigkeit des Entwurfs gestartet, pausiert, fortgesetzt und zurückgesetzt werden. Zurücksetzen beendet die Messung und stellt den Zustand vor dem Zeitstart wieder her, ohne andere Entwurfsdaten zu ändern. Während des Vorbereitungsentwurfs gemessene Netto-Zeit ist **Verwaltungszeit**: gemeinsame Spielzeit, die keinem Spieler zugeordnet wird. Tatsächliche Pausen zählen nicht dazu. Verwaltungszeit ist Bestandteil der Netto-Spielzeit, keine zusätzliche Dauer.
+
+Der Zeitmessungsentwurf lebt ausschließlich so lange wie der Vorbereitungsentwurf im Speicher. Tabwechsel, Hintergrund und vorübergehende Unterdialoge erhalten ihn ohne automatische Pause; Rückkehr zeigt den laufenden oder pausierten Zustand. Wird die Vorbereitung tatsächlich verworfen (einschließlich vollständigem Prozessende), entfällt auch der Zeitentwurf. Keine separate Persistenz oder Wiederherstellung nach Prozessende.
+
+Beim erfolgreichen Partiestart werden Zeitbeginn, Pausendaten und Verwaltungsdauer atomar mit der Session übernommen. Eine aktive Vorbereitungspause wird dabei abgeschlossen und die Uhr fortgesetzt. Ohne vorherigen Zeitstart beginnen Zeitmessung und eigentliche Partie gleichzeitig, mit Verwaltungsdauer 0. Scheitert die Startvalidierung oder das Speichern, bleibt der Entwurf unverändert und die Zeitmessung läuft nach ihrem bisherigen Zustand weiter. Ein nach dem Speichern fehlgeschlagener Navigationswechsel darf keine zweite Session oder erneute Zeitübernahme auslösen.
+
+Positive Verwaltungsdauer erscheint im Ergebnis; 0 oder unbekannt werden nicht angezeigt. Eine laufende Verwaltungsphase nach dem eigentlichen Partiestart und Spielerzeitmessung sind nicht Teil dieses Funktionsumfangs.
 
 Eine laufende Partie kann fortgesetzt, regulär beendet oder nach Sicherheitsabfrage verworfen werden. Beim Übergang zu `Scoring` wird die Spielendzeit festgehalten.
 
@@ -119,7 +133,7 @@ werden. Die Pause hält ausschließlich die Spielzeit an. Auch pausierte Partien
 können regulär beendet oder verworfen werden. Der Pausenzustand bleibt beim
 Verlassen der Seite und über App-Neustarts erhalten. Ein Seiten- oder
 Partiewechsel und das Schließen der App lösen keine Pause aus.
-Alle Spieldaueranzeigen zeigen die Netto-Spielzeit.
+Alle Anzeigen der Gesamtspieldauer zeigen die Netto-Spielzeit einschließlich Verwaltungszeit.
 
 Während `Scoring` dürfen unvollständige spielabhängige Zwischenstände gespeichert werden; sie zählen noch nicht als abgeschlossene Historie oder Statistik. Erst `Completed` ist das fertige Ergebnis.
 
@@ -146,7 +160,7 @@ innerhalb der App bleibt minutenbasiert.
   angezeigt. Es gibt keine automatische Ersatzanzeige einer anderen offenen
   Partie und keine Auswirkung auf deren Zeitmessung oder Zustand.
 - Die Anzeige wird bei Partiestart bzw. entsprechender Wiederaufnahme
-  automatisch aktiviert, soweit die Einstellungen und die Plattform es erlauben.
+  automatisch aktiviert, soweit die Einstellungen und die Plattform es erlauben. Die vorbereitende Zeitmessung aktiviert keine Live-Spielanzeige und verändert keine bestehende Anzeige.
   Verlassen der App, Sperren des Geräts und eine Zeitpause beenden sie nicht.
   Beim Übergang zu Scoring oder Verwerfen der angezeigten Partie endet sie.
 - Spielmodule dürfen relevante zusätzliche Informationen und fachliche Aktionen

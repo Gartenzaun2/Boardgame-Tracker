@@ -173,6 +173,8 @@ Navigierbare ganze Listenzeilen/Karten zeigen rechts eine dekorative Chevron-Gra
 
 Einstellungsübersichten sind flach: deutlich größere, markante Gruppenüberschriften gliedern die Inhalte ohne dekorative Karten. Allgemeine und spielspezifische Einstellungen verwenden dieselben wiederverwendbaren Styles `SettingsPageBody` (Inhaltsrand 20 dp horizontal), `SettingsContent` (12 dp Abstand), `SettingsRow` (mindestens 48 dp Höhe), `SettingsSectionTitle` und `SettingsLookup`. Logische Gruppen werden ohne zusätzliche Zwischen-Seiten gebildet. `SettingsItemLabel` verwendet 16 dp und `TextPrimary`; Abschnittsüberschriften bleiben 21 dp. Auswahlwerte verwenden 15 dp, sekundäre Hinweise über `SettingsHintLabel` 13 dp. Vergleichbare Auswahlen sind rechtsbündig und 132 dp breit. `SettingsLookupHost` bewahrt eine mindestens 44 dp hohe gemeinsame Button-Touchfläche. Die einzige sichtbare Kontur (`SettingsLookupFrame`, Rundung 8 dp) liegt mit 2 dp vertikalem Innenabstand dahinter: bei 44 dp Gesamthöhe ist sie 40 dp hoch. Der transparente native Button hat keinen eigenen Rahmen, 8/2 dp Padding und enthält den kleinen SVG-Chevron nach unten (14 × 10 dp, Abstand zum Text 4 dp). Die dekorative Kontur und der Pfeil erhalten keine eigenen Touch-/Accessibility-Ziele. Werte und Beschriftungen dürfen bei langen Texten oder größerer Systemschrift umbrechen; die Höhe darf dabei wachsen, ohne feste Maximalhöhe oder Auslassungspunkte. Navigierbare Zeilen zeigen dagegen einen Chevron nach rechts. Switches sind booleschen Einstellungen vorbehalten und verwenden den bestehenden gemeinsamen Switch-Stil. Allgemeine Erklärungen zu Einstellungen stehen in App-Informationsdialogen hinter dem gemeinsamen Info-Icon neben der Beschriftung. Info- und Switch-Touchflächen sind mindestens 44 dp groß, liegen in getrennten Spalten und überlappen nicht. Konkrete Sperrbegründungen bleiben dagegen sichtbar, solange die Bedienung tatsächlich gesperrt ist.
 
+Spielzeitdauern werden einheitlich als `H:mm` (Stunden ohne führende Null, Minuten zweistellig, volle Minuten abgeschnitten, keine Sekunden oder nachgestellte Einheit) angezeigt; optionale Kontextlabels wie „Dauer:“ bleiben möglich. Der gemeinsame Formatter wird für App-eigene Darstellungen genutzt; native Plattformgrenzen folgen der Produktregel zur Live-Spielanzeige. Die Anzeigepräzision verändert gespeicherte Zeitwerte nicht.
+
 Sichtbare echte Zeitpunkte werden lokal im kulturabhängigen kurzen Datum-/Uhrzeitformat dargestellt (bei deutscher Kultur etwa 31.07.2026 13:55). Reine Kalenderdaten und Monatsüberschriften behalten ihr fachlich passendes Format. Persistenz, Offset-/UTC-Behandlung und Serialisierung werden dadurch nicht verändert.
 
 ### Asset-Aufbereitung und Dateigröße
@@ -238,7 +240,7 @@ HeaderDivider
 - **Divider:** Nur seine **vertikale Position** hängt von der Anzahl und tatsächlichen Höhe der vorhandenen Unterüberschriftszeilen ab. Er folgt mit einheitlichem Abstand auf die letzte verwendete Zeile. Anker, Titel und Icons bleiben unverändert.
 - **Verwandte Screens:** Beim Wechsel zwischen Screens desselben Ablaufs, insbesondere Wertung, Gleichstände, Ergebnis und Korrektur, dürfen Titel, Zurück, Badge und unveränderte Icons nicht springen. Kein Page-eigenes Header-Layout mit abweichenden lokalen Fontgrößen oder Paddingwerten.
 
-- **Pausenaktion:** Der gemeinsame Spielkontext-Header bietet laufenden Partien
+- **Pausenaktion:** Der gemeinsame Spielkontext-Header bietet laufenden Partien und Vorbereitungen mit bereits gestarteter Zeitmessung
   rechts eine 56 dp breite Aktion, deren Touchfläche 30 dp vom rechten
   Headerrand eingerückt ist. Sie erstreckt sich über Titel und Kontextzeilen
   und sitzt vertikal mittig oberhalb des Dividers. Pause und Play stehen
@@ -329,7 +331,7 @@ auf Gray zurück. Jede Kombination muss für normalen Text mindestens 4,5:1 Kont
 erreichen. Die Kontrastprüfung verwendet relative sRGB-Luminanz ohne Rundung der
 Prüfschwelle. UI-Hexwerte sind keine Kamera-/Trainingswerte.
 
-Farbe ist nie die einzige Identifikation; Name/Reihenfolge/Farbname bleibt sichtbar.
+Farbe ist nie die einzige Identifikation; Name und gegebenenfalls Reihenfolge bleiben sichtbar. In Partievorbereitung, laufender Partie, Wertung und Ergebnis erscheint bei erfasster Farbe ihr lokalisierter Name direkt hinter dem Spielernamen in Klammern, kleiner (12 dp) und nicht fett. Bei Platzmangel ist ein Umbruch zulässig; keine grundsätzlich reservierte zusätzliche Farbzeile.
 
 ### Spielabhängige Farbauswahl in der Partievorbereitung
 
@@ -337,7 +339,13 @@ Wenn ein Spiel `PlayerColor` verwendet:
 
 - nur seine erlaubte Teilmenge anbieten;
 - optional **Keine Farbe**;
-- Spiel + Spieler im Dialog nennen;
+- Inline-Auswahl unter dem jeweiligen Spielerkopf per Palette, keine separate
+  Auswahldialogseite; die aktuelle Farbe nicht nochmals als Option anbieten;
+- verfügbare Farboptionen kompakt in bis zu zwei Zeilen bei üblicher
+  Bildschirmbreite (maximal zwölf Katalogfarben); bei schmaler Breite/großer
+  Schrift weiter umbrechen, gemeinsame Touchflächen und Accessibility wahren;
+- Auswahl unmittelbar übernehmen und Inline-Palette schließen, erneuter Tap
+  auf Palette schließt ohne Änderung;
 - Änderungen im Formularentwurf sofort sichtbar machen;
 - bei Auswahl einer bereits belegten Farbe die sichtbaren Zuordnungen tauschen
   statt eine doppelte Zuordnung darzustellen;

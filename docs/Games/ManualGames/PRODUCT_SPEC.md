@@ -36,9 +36,9 @@ Beim Anlegen eines manuellen Spiels gelten diese **Standardwerte**: Ergebnisart 
 
 ## 4. Partievorbereitung und Laufzeit
 
-Die Vorbereitung startet mit den Teilnehmern der gewählten Gruppe. Die zuletzt abgeschlossene Partie dieser Spiel-Gruppe-Kombination erscheint kompakt mit Datum und – nach tatsächlich vorhandenen historischen Daten – vollständigen Platzierungen, sonst Sieger(n) mit Pokal, sonst einem kooperativen Gewonnen-/Verloren-Ergebnis, sonst allen individuellen oder gemeinsamen Punkten, sonst nur Datum. Bei kooperativen Partien können das gemeinsame Ergebnis und vorhandene Punkte zusammen angezeigt werden. Längere Zeilen dürfen umbrechen.
+Die Vorbereitung startet mit den Teilnehmern der gewählten Gruppe und nutzt die gemeinsame Vorschau der letzten Partie sowie die gemeinsame vorbereitende Zeitmessung.
 
-Bei aktivierter Reihenfolge: nummerierte Kreise, Hoch/Runter, Rotation und zufälliger Startspieler (zyklische Rotation, relative Reihenfolge erhalten). Ohne Erfassung: leere Kreise, alphabetische Anzeige, keine Reihenfolgeaktionen; es wird keine Startreihenfolge gespeichert und der globale Gruppen-Default nicht geändert.
+Bei aktivierter Reihenfolge gelten die allgemeinen Reihenfolgeaktionen. Ohne Erfassung: alphabetische Anzeige ohne Positionsnummer und Reihenfolgeaktionen; es wird keine Startreihenfolge gespeichert und der globale Gruppen-Default nicht geändert.
 
 Bei aktiven Farben: vollflächig eingefärbte Spielerkacheln, Palette und eindeutige Farbvergabe. Bestehende Gruppen-/Spieldefaults übernehmen, fehlende Farben in der Enum-Reihenfolge (`Blue`, `Yellow`, `Red`, …) ergänzen; Farbwechsel bei bereits belegter Farbe tauscht die Zuordnung. Defaults ändern sich erst beim erfolgreichen Partiestart. Ohne Farbunterstützung bleiben Kacheln neutral.
 
