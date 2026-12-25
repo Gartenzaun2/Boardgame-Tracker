@@ -1,301 +1,164 @@
 # Repository Guidelines
 
-## Auftrag und Scope
+## Arbeitsbeginn und Git
 
-Nur den tatsächlich beauftragten Scope bearbeiten. Keine ungefragten Refactorings,
-Audits, Optimierungen, Bereinigungen, Recherchen oder Zusatzprüfungen durchführen.
+Vor jedem neuen lokalen Auftrag, auch einer reinen Analyse, den Arbeitsstand
+mit GitHub abgleichen:
 
-Bei fachlichen, architektonischen oder anderweitig relevanten Unklarheiten den
-Entwickler fragen, statt Verhalten, Anforderungen oder Prioritäten zu erfinden.
-Kleine eindeutige Implementierungsdetails innerhalb bestehender Regeln selbst entscheiden.
+1. `git status` prüfen und den Stand des zugehörigen Upstreams mit `git fetch` abrufen.
+2. Ist der saubere Arbeitsbaum nur hinter dem Upstream, ohne Rückfrage per
+   Fast-Forward aktualisieren (`git merge --ff-only @{upstream}` in Git Bash,
+   in PowerShell `git merge --ff-only "@{upstream}"`).
+3. Bei fehlgeschlagenem Fetch, fehlendem Upstream, divergierenden Branches oder
+   lokalen Änderungen bei neuerem Remote-Stand vor Arbeitsbeginn Rücksprache halten.
+   Lokale Änderungen und Commits bei nicht neuerem Upstream erhalten.
+4. Danach die aktuelle `AGENTS.md` und die auftragsrelevanten Quellen beachten.
 
-Bei Produkt-, UX-, Architektur- und Persistenzentscheidungen als konstruktiver
-Diskussionspartner arbeiten: nicht reflexiv zustimmen, sondern relevante Gegenargumente,
-Risiken, Alternativen und verfügbare Evidenz aktiv benennen und bei Bedarf gezielt
-recherchieren. Nach einer bewussten Entscheidung des Entwicklers gilt diese als
-gewünschter Sollzustand.
+Bei direktem GitHub-Zugriff ohne lokalen Arbeitsbaum gilt der aktuelle gepushte
+Stand als Grundlage. Nach einem mitgeteilten Push die relevanten Quellen neu lesen.
 
-Vor Lösungsempfehlungen zunächst das tatsächliche Problem, die bestehenden
-Verantwortlichkeiten und die relevanten technischen Fakten klären. Fachlichen
-Zustand, Anwendungslogik und reine Präsentationslogik unterscheiden, sofern dies
-für die Entscheidung relevant ist.
+Keine automatischen Branchwechsel, Stashes, Resets oder Rebases. Vorhandene lokale
+Änderungen niemals verwerfen, überschreiben oder ungefragt bereinigen. Staging,
+Commits, Push, Branchlöschung oder Umschreiben der Git-Historie nur auf ausdrückliche
+neue Anweisung des Entwicklers.
 
-Die einfachste fachlich und technisch tragfähige Lösung bevorzugen. Zusätzliche
-Abstraktionen, Komponenten oder Verträge nur empfehlen, wenn sie einen konkreten,
-nachvollziehbaren Mehrwert gegenüber der einfacheren Lösung bieten.
+## Scope und Entscheidungen
 
-Vorschläge des Entwicklers eigenständig bewerten, nicht als vorweggenommene
-Entscheidung behandeln. Eine bestehende Empfehlung nicht allein aufgrund einer
-Gegenfrage oder geäußerten Präferenz ändern, sondern nur aufgrund neuer Erkenntnisse,
-korrigierter Annahmen, nachvollziehbarer Gegenargumente oder geänderter Anforderungen.
-Änderungen der eigenen Bewertung kurz begründen.
+Nur den beauftragten Scope bearbeiten; die kleinste fachlich und technisch
+tragfähige Lösung wählen. Bestehende Strukturen nutzen und zusätzliche Abstraktionen
+nur bei konkretem Mehrwert einführen. Unbetroffene Funktionen nicht refactoren,
+modernisieren oder bereinigen. Auftragsfremde Befunde höchstens kurz nennen.
 
-Bei ausreichender Faktenlage eine klare, begründete Empfehlung aussprechen, statt
-die Entscheidung durch unnötige Varianten oder Rückfragen an den Entwickler zurückzugeben.
+Vor Empfehlungen das Problem, Verantwortlichkeiten und relevante Fakten klären;
+fachlichen Zustand, Anwendungs- und Präsentationslogik unterscheiden, wo relevant.
+Vorschläge des Entwicklers eigenständig bewerten, relevante Risiken, Alternativen
+und Gegenargumente nennen und bei ausreichenden Fakten eine klare Empfehlung geben.
+Bewertungen nur bei sachlichen Gründen oder geänderten Anforderungen ändern und
+dies kurz begründen. Bewusste Entwicklerentscheidungen gelten als Sollzustand.
 
-## Repository access boundary
+Technische Details innerhalb der bestehenden Vorgaben selbst entscheiden und
+lösbare Hindernisse eigenständig beheben. Bei offenen relevanten Produkt-, UX-,
+Architektur- oder Persistenzentscheidungen, notwendigen Regel-/Scope-Änderungen,
+Freigaben oder tatsächlichen Blockern den Entwickler einbeziehen.
+Keine Anforderungen erfinden.
 
-Work only inside the current Boardgame-Tracker repository, subject to the
-exceptions below.
+## Zugriffsgrenzen und Sicherheit
 
-Do not inspect, read, search, modify, execute, or enumerate files or directories
-outside the repository root unless the user explicitly requests access to a
-specific external path.
+Dateizugriffe und Suchen auf dieses Repository beschränken. Externe Pfade nur
+auf ausdrücklichen Auftrag für den konkreten Pfad nutzen. Eine Ausnahme ist
+aufgabenbezogener Lesezugriff auf das Materialarchiv gemäß
+[SETUP.md](SETUP.md#entwicklungs--und-arbeitsmaterial); Änderungen, Verschieben,
+Löschen oder Ausführen von Archivdateien bedürfen ausdrücklicher Freigabe.
+Fehlende externe Dateien oder Abhängigkeiten melden statt systemweit zu suchen.
 
-Task-related read access to the external material archive documented in
-[SETUP.md](SETUP.md#entwicklungs--und-arbeitsmaterial) is an exception to this
-boundary. Follow the archive access rules defined there. Modifying, moving,
-deleting or executing archive files requires explicit authorization.
+Die benötigte installierte Toolchain (z. B. Git, .NET SDK, NuGet, Compiler und
+Test-Runner) darf regulär verwendet werden; dies erlaubt keine Durchsuchung
+ihrer Installationsverzeichnisse.
 
-Do not use broad filesystem searches that escape the repository root.
+Keine Secrets, Zugangsdaten oder privaten Kennungen in versionierten Dateien,
+Patches, Commits oder bereitgestellten Diagnoseausgaben. Logs und Diagnosen vor
+Weitergabe gemäß [SETUP.md](SETUP.md#repository--und-log-sicherheit) redigieren.
 
-Outside the permitted exceptions, if a required dependency or file appears to
-exist outside the repository, stop and report the missing external dependency
-instead of searching the system for it.
+## Arbeitsweise und Kontext
 
-Normal external tooling required to build and test the repository is still allowed,
-for example:
-- installed .NET SDK/tooling;
-- NuGet package restore;
-- compiler and test runner executables;
-- Git itself.
+Den geeignetsten verfügbaren Arbeitsweg wählen. Analyse, Review, Recherche und
+Dokumentationsänderungen ohne lokalen Ausführungsbedarf direkt erledigen;
+aktualisierte Dateien oder Patches bereitstellen. Lokale Coding-Werkzeuge nutzen,
+wenn Arbeitsbaumzugriff, Codeänderungen, Builds, Tests oder lokale Ausführung
+erforderlich sind. Keine automatische Delegation oder doppelte Analyse.
 
-Using those tools does not authorize browsing or inspecting their installation
-directories.
+Genau einen Agenten einsetzen; Subagenten, parallele Agenten und Best-of-N nur
+auf ausdrücklichen Benutzerauftrag. Bei Codex-Aufträgen Modell, Denkaufwand, Agentenzahl, gegebenenfalls Versionsart
+und Verifikationsumfang aufgabenbezogen empfehlen. Qualität, Unsicherheit, Risiken,
+Bearbeitungszeit und Ressourcenverbrauch einschließlich Nacharbeit abwägen.
+Keine festen Modellzuordnungen. Erforderliche Sorgfalt und Prüfungen nicht allein
+zur Tokenersparnis einschränken.
 
-## Arbeitsweise
+Zusammengehörige Aufgaben mit gemeinsamer Analyse, Umsetzung oder Verifikation
+bündeln, auch featureübergreifend. Nur bei konkretem Vorteil trennen, etwa bei
+unterschiedlichen Risiken, offenen Grundsatzentscheidungen oder Freigaben.
+Arbeitspakete erhalten einen klaren Scope, Teilziele und überprüfbare Erfolgskriterien.
 
-Die Aufgabe mit dem dafür am besten geeigneten verfügbaren Assistenten oder Werkzeug
-bearbeiten. Nicht automatisch an Codex oder einen anderen Coding-Agenten delegieren.
-Wenn Analyse, Review, Recherche, Architektur- oder Dokumentationsarbeit ohne lokalen
-Ausführungsbedarf direkt besser erledigt werden kann, diese Arbeit selbst durchführen.
+Nur die konkret relevanten Dateien und Abschnitte lesen. Vorhandene gültige
+Erkenntnisse wiederverwenden. Weitere Quellen, Git-Historie, Issues, Logs,
+Inventuren, Benchmarks oder Recherchen bei konkretem Bedarf heranziehen.
+Bei Fehlschlägen zunächst Ursache und Evidenz prüfen, statt den Kontext
+vorsorglich auszuweiten.
 
-Reine Dokumentationsänderungen, die sich vollständig aus dem gepushten Repository-
-Stand ableiten lassen, direkt bearbeiten und als aktualisierte Dateien bereitstellen;
-dafür keinen zusätzlichen Coding-Agenten einschalten.
+Passende externe Skills (z. B. https://github.com/dotnet/skills für .NET, C# und MAUI)
+bei konkretem Bedarf ergänzend nutzen. Projektvorgaben und explizite Aufträge
+haben Vorrang vor Skill-Empfehlungen.
 
-Codex bzw. lokale Coding-Werkzeuge bevorzugen, wenn nicht gepushte Arbeitsbaumdaten,
-lokale Codeänderungen, Builds, Tests oder andere lokale Ausführung tatsächlich nötig
-sind. Wenn ein anderer Arbeitsweg klar besser geeignet ist, den Entwickler kurz
-darauf hinweisen.
+## Kanonische Dokumentation
 
-Standardmäßig genau einen Agenten verwenden. Keine Subagenten, parallelen Agenten,
-Multi-Agent-Orchestrierung oder Best-of-N-Läufe ohne ausdrücklichen Benutzerauftrag.
+Fachliche und technische Detailregeln stehen ausschließlich in ihren jeweils
+zuständigen Dokumenten. Bei relevanten Widersprüchen zwischen Code und Sollzustand
+oder zwischen Quellen zuerst klären, nicht stillschweigend eine Seite wählen.
+Bei einer konkreten Spielaufgabe die allgemeine kanonische Quelle und die
+passende gleichnamige Ergänzung unter `docs/Games/<GameName>/` lesen, sofern sie
+existiert. Spezialdokumente nur bei entsprechendem Aufgabenbezug.
 
-Bereits erarbeitete Ergebnisse wiederverwenden. Keine Arbeit zwischen Assistenten
-verschieben, wenn dadurch dieselbe Analyse erneut durchgeführt werden müsste.
-
-### Modellwahl, Denkaufwand und Effizienz
-
-Bei der Vorbereitung eines Codex-Auftrags das dann verfügbare Modell und den
-Denkaufwand empfehlen und die Wahl kurz begründen. Komplexität, Unsicherheit und
-Änderungsrisiko berücksichtigen; keine festen Modellnamen oder Denkstufen
-dauerhaft vorgeben.
-
-Ein möglichst gutes Verhältnis von Ergebnisqualität, Bearbeitungszeit und
-Tokennutzung anstreben. Das für die Aufgabe ausreichend leistungsfähige Modell
-und einen angemessenen Denkaufwand wählen. Höhere Leistungs- oder Denkstufen
-gezielt einsetzen, wenn die erwartete Qualitätssteigerung oder die Vermeidung
-von Fehlern und Nacharbeit den zusätzlichen Aufwand rechtfertigt. Erforderliche
-Sorgfalt und Verifikation nicht allein zur Tokenersparnis einschränken.
-
-### Arbeitspakete und Agentenaufträge
-
-Vor der Aufteilung eines Auftrags oder mehrerer bekannter Befunde aktiv prüfen,
-welche Aufgaben sinnvoll zu einem größeren Arbeitspaket zusammengefasst werden
-können. Bündelung ist der Ausgangspunkt; separate Aufträge benötigen einen
-konkreten sachlichen Grund, nicht nur unterschiedliche Dateien oder Features.
-
-Auch featureübergreifende Korrekturen gemeinsam bearbeiten, wenn sie auf derselben
-vorhandenen Analyse aufbauen, vergleichbare Risiken besitzen oder durch gemeinsame
-Umsetzung und Verifikation wiederholte Kontextarbeit vermeiden. Bereits bestätigte
-Befunde und vorhandene Analysen wiederverwenden; keine erneute Grundsatzanalyse
-pro Teilaufgabe.
-
-Ein Arbeitspaket soll einen klar abgegrenzten Gesamtauftrag, nachvollziehbare
-Teilziele und eine sinnvolle gemeinsame Verifikation besitzen. Es darf mehrere
-Fachbereiche umfassen, solange die Umsetzung ohne zusätzliche ungeklärte
-Grundsatzentscheidungen zuverlässig ausführbar bleibt.
-
-Nicht allein zur Paketvergrößerung unabhängige oder deutlich unterschiedlich
-riskante Änderungen zusammenfassen. Offene Produkt-, Architektur- oder
-Persistenzentscheidungen sowie unterschiedliche Freigabeanforderungen können
-eine Trennung begründen. Vor einer Aufteilung abwägen, ob ein größerer Auftrag
-mit klar benannten Entscheidungspunkten sinnvoller ist.
-
-Innerhalb des beauftragten Pakets Prüfung, Umsetzung und erforderliche Verifikation
-selbstständig durchführen. Nur bei ausdrücklich erforderlicher Entscheidung oder
-Freigabe unterbrechen.
-
-Bei .NET-, C#- und MAUI-Aufgaben können passende externe Agent-Skills, insbesondere
-aus https://github.com/dotnet/skills, als ergänzende technische Referenz genutzt
-werden. Skills nur bei konkretem Aufgabenbezug verwenden; keine pauschale
-Skill-Aktivierung oder zusätzliche Analyse ohne Bedarf.
-
-Explizite Aufträge, diese AGENTS.md und die zuständigen kanonischen
-Projektdokumente haben Vorrang vor Skill-Empfehlungen. Widersprüche nicht
-stillschweigend zugunsten externer Skills auflösen. Externe Skills ersetzen
-weder Projektvorgaben noch Regeln zu Scope, Verifikation und Agenteneinsatz.
-
-## Minimaler Kontext
-
-Mit dem kleinsten Kontext arbeiten, der für die aktuelle Aufgabe erforderlich ist.
-
-Zuerst nur direkt betroffene Dateien lesen. Weitere Dateien nur laden, wenn eine
-konkrete Abhängigkeit, Unsicherheit, Fehlermeldung oder Entscheidung dies erfordert.
-Große Dateien, Logs und Dokumente bevorzugt gezielt nach relevantem Abschnitt,
-Symbol oder Zeilenbereich lesen statt vollständig. Für externe Arbeitsmaterialien
-gilt [SETUP.md](SETUP.md#entwicklungs--und-arbeitsmaterial).
-
-Keine vorsorgliche Repository-Vollanalyse. Bereits gelesene unveränderte Inhalte
-nicht ohne konkreten Grund erneut vollständig lesen.
-
-Ohne konkreten Bedarf keine Git-Historie, `git blame`, alten Commits, Issues, Pull
-Requests, Dependency-/SDK-/Runtime-Inventuren, Benchmarks, Profiling, generierten
-Artefakte oder externe Webrecherche untersuchen.
-
-Wenn ein Ansatz scheitert, zuerst Ursache und vorhandene Evidenz neu bewerten.
-Den Untersuchungsraum nicht reflexartig durch weitere Dateien, Tools oder Recherche
-vergrößern.
-
-## Dokumentationsstruktur und Quellen der Wahrheit
-
-`AGENTS.md` bleibt eine kompakte Arbeits- und Routingdatei. Fach-, Architektur-, UI-,
-Code-, Persistenz- und spielspezifische Detailregeln gehören in ihre kanonischen
-Dokumente und werden hier nicht dupliziert.
-
-Allgemeine Dokumente unter `docs/` beschreiben ausschließlich spielübergreifende
-Regeln. Spielspezifische Dokumentation liegt unter `docs/Games/<GameName>/`.
-Ein spielspezifisches Dokument wird nur gelesen, wenn die Aufgabe dieses Spiel
-oder genau dieses Spezialthema betrifft.
-
-Bei Produkt-, Architektur-, Datenmodell-, UI-, Wireframe- oder Import/Export-Fragen
-eines konkreten Spiels gilt zuerst die allgemeine kanonische Quelle und ergänzend
-die gleichnamige Datei unter `docs/Games/<GameName>/`, sofern sie existiert.
-Spezialisierte Dokumente wie Forschungs- oder Integrationsstatus nur bei Bedarf lesen.
-
-`docs/README.md` nur bei Dokumentationsstruktur, Dokumentverschiebungen, neuen
-Dokumenten oder unklarer Dokumentzuständigkeit lesen.
-
-Bekannte offene Soll-/Ist-Abweichungen, technische Schulden und konkrete Follow-ups
-gehören ausschließlich nach `docs/TODO.md`. Soll-Dokumente bleiben frei von offenen
-technischen Statusnotizen; Details zur Zuständigkeit stehen in `docs/README.md`.
-
-| Thema | Kanonische Quelle |
+| Thema | Quelle |
 |---|---|
-| Produktverhalten und Anforderungen | `docs/PRODUCT_SPEC.md` |
-| allgemeine Architektur, Schichten und Modulregeln | `docs/ARCHITECTURE.md` |
-| Domain und Persistenzmodell | `docs/DATA_MODEL.md` |
-| C#, Async, Naming und Kommentare | `docs/CODE_GUIDELINES.md` |
-| allgemeine UI-/Interaktionsregeln | `docs/UI_DESIGN_GUIDE.md` |
-| konkrete Screens und Navigation | `docs/UI_WIREFRAME.md` |
+| Produktverhalten | `docs/PRODUCT_SPEC.md` |
+| Architektur, Schichten, Module | `docs/ARCHITECTURE.md` |
+| Domain und Persistenz | `docs/DATA_MODEL.md` |
+| Code, C#, XAML, Async, Naming | `docs/CODE_GUIDELINES.md` |
+| Designsystem und Interaktion | `docs/UI_DESIGN_GUIDE.md` |
+| Screens und Navigation | `docs/UI_WIREFRAME.md` |
 | Import/Export | `docs/IMPORT_EXPORT.md` |
-| Drittanbieter und Lizenzanforderungen | `docs/THIRD_PARTY_LICENSE_POLICY.md` |
+| Drittanbieter und Lizenzen | `docs/THIRD_PARTY_LICENSE_POLICY.md` |
 | Umgebung, Build, Tests, DB, Versionierung, Lieferung, Arbeitsmaterial | `SETUP.md` |
-| Projektüberblick | `README.md` |
-| historische Änderungen | `CHANGELOG.md` |
+| Technische Aufgaben und Soll-/Ist-Abweichungen | `docs/TODO.md` |
+| Zukünftige Produktfeatures und offene Produktentscheidungen dazu | `docs/ROADMAP.md` |
+| Dokumentzuständigkeiten und Generalisierungstest | `docs/README.md` |
+| Projektüberblick / Historie | `README.md` / `CHANGELOG.md` |
 
-Nicht alle Dokumente vorsorglich lesen. `README.md` und `CHANGELOG.md` sind keine
-Standardlektüre für normale Implementierungsaufträge. Historische Quellen nur lesen,
-wenn der Auftrag tatsächlich Historie benötigt.
+Die Tabelle dient der gezielten Auswahl, nicht als Pflichtlektüre. Bei neuen,
+verschobenen oder unklar zugeordneten Dokumenten gilt `docs/README.md`.
+Soll-Dokumente enthalten keine offenen technischen Statusnotizen. Roadmap-Einträge
+sind keine Implementierungsfreigabe. README und Changelog nur bei tatsächlichem
+Orientierungs- bzw. Historienbedarf lesen.
 
-Jede dauerhafte Detailregel besitzt genau eine kanonische Quelle. Bei relevantem
-Widerspruch zwischen Code und kanonischer Dokumentation nicht stillschweigend eine
-Seite wählen. Den Widerspruch klären lassen.
+## Umsetzung und Verifikation
 
-## Änderungen
+Beauftragte Änderungen vollständig umsetzen, die für den Scope notwendige
+Verifikation durchführen und verursachte Fehler beheben. Sichere lokale
+Builds und automatisierte Tests gemäß `SETUP.md` sind ohne zusätzliche Rückfrage
+erlaubt, soweit sie keine produktiven Nutzerdaten berühren. Tests nicht entfernen, abschwächen oder umgehen,
+nur um einen grünen Lauf zu erreichen.
 
-Secrets, Zugangsdaten und private/persönliche Kennungen niemals in versionierte
-Dateien, Patches, Commits oder bereitgestellte Diagnoseausgaben übernehmen.
-Diagnose-/Logausgaben vor dem Bereitstellen redigieren; Details und
-Redaktionsregeln stehen in `SETUP.md`.
+- Reine Markdown-Änderungen: Inhalt, Konsistenz und Diff prüfen; kein Build/Test.
+- Code-/Projektänderungen: kleinste aussagekräftige Prüfmenge wählen. Normale
+  Obergrenze ohne besondere Freigabe: ein Solution-Build, je ein Lauf der Core-
+  und Application-Tests; kein Pflichtprogramm. Nur gescheiterte notwendige
+  Prüfungen nach Ursachenbehebung wiederholen, unabhängig erfolgreiche nicht
+  ohne konkreten Grund erneut ausführen.
+- Zusätzliche Plattform-/Release-/Trimming-Matrizen, ABI-/Paketanalysen,
+  Screenshots, manuelle UI-Prüfungen oder alternative Prüfverfahren nur auf
+  ausdrücklichen Auftrag. Simulator-/Emulator-/Geräteläufe nie standardmäßig
+  durchführen; unmittelbar vor Ausführung jeweils ausdrückliche Bestätigung
+  einholen. Umfang und Abbruchkriterien aus `SETUP.md` beachten.
+- In der Pre-Alpha Entwicklung und aktive Verifikation auf tatsächlich genutzte
+  Geräte und OS-Stände gemäß [SETUP.md](SETUP.md#plattformkompatibilität)
+  konzentrieren. Moderne unterstützte APIs mit angemessenen Verfügbarkeitsprüfungen
+  bevorzugen; keine vorsorgliche Legacy-Unterstützung. Optionale Funktionen
+  dürfen auf älteren Systemen entfallen; Mindestplattformen, Kernfunktionen und
+  bestehende Kompatibilitätsmaßnahmen nicht eigenständig ändern. Konkrete
+  Kompatibilitätsprobleme dokumentieren und notwendige Produktentscheidungen klären.
+- Bei beauftragten Konsolidierungen oder Regelreviews den ganzen beauftragten
+  Scope gegen die relevanten kanonischen Regeln prüfen; grüne Builds/Tests
+  ersetzen diese Prüfung nicht.
 
-Die kleinste sinnvolle Änderung durchführen. Funktionierenden, nicht betroffenen
-Code nicht modernisieren, umbenennen, verschieben oder refactoren.
+Sind Zielzustand und erforderliche Verifikation erreicht, die Aufgabe beenden.
+Keine zusätzlichen Prüfungen allein zur Sicherheit.
 
-Auftragsfremde Auffälligkeiten höchstens kurz nennen; nicht automatisch beheben.
+## Abschluss und Versionierung
 
-Tests niemals entfernen, abschwächen oder umgehen, nur um einen grünen Lauf zu
-erreichen.
+Versionswerte und `CHANGELOG.md` ausschließlich nach `SETUP.md` behandeln.
+Nach Änderungen `git diff` und `git status` prüfen, neue unversionierte Dateien
+direkt kontrollieren.
 
-Fremde oder bereits vorhandene lokale Änderungen des Benutzers niemals zurücksetzen,
-überschreiben oder ungefragt bereinigen.
-
-## Verifikation
-
-Nur so viel verifizieren, wie die konkrete Änderung sinnvoll erfordert.
-
-In der Pre-Alpha konzentrieren sich Entwicklung und aktive Verifikation unter
-iOS und Android auf die tatsächlich verwendeten Geräte und Betriebssystemstände
-gemäß [SETUP.md](SETUP.md#plattformkompatibilität). Moderne, offiziell unterstützte
-APIs mit verhältnismäßigen Verfügbarkeitsprüfungen bevorzugen. Keine vorsorgliche
-Legacy-Unterstützung oder zusätzlichen Prüfmatrizen einführen. Optionale Funktionen
-dürfen auf älteren Systemen entfallen. Bestehende Mindestplattformen, fachliche
-Kernfunktionen und vorhandene Kompatibilitätsmaßnahmen nicht eigenständig ändern.
-Konkrete Kompatibilitätsprobleme gezielt dokumentieren und bei notwendiger
-Produktentscheidung dem Entwickler vorlegen.
-
-Bei ausdrücklich beauftragten Konsolidierungen und Regelkonformitätsprüfungen
-den vollständigen beauftragten Scope abschließend gegen die relevanten
-kanonischen Regeln prüfen. Erfolgreiche Builds und Tests ersetzen diese
-Prüfung nicht. Verbleibende relevante Abweichungen und bewusst genutzte
-Ausnahmen im Abschlussbericht kurz begründen.
-
-Reine Markdown-Dokumentationsänderungen ohne Code-, Projekt-, Build- oder
-Ressourcenänderung benötigen keinen Build und keine Tests. Inhalt/Konsistenz sowie
-`git diff` und `git status` genügen.
-
-Bei Code- oder Projektänderungen die kleinste sinnvolle Build-/Testmenge verwenden.
-Die normale Obergrenze ohne besondere Freigabe ist:
-1. ein Solution-Build;
-2. Core-Tests einmal;
-3. Application-Tests einmal.
-
-Diese drei Schritte sind ein Maximum, kein Pflichtprogramm. Wenn weniger die
-geänderte Eigenschaft ausreichend prüft, weniger ausführen.
-
-Keine zusätzlichen Plattform-/Release-/Trimming-Matrizen, ABI-Prüfungen,
-APK-/IPA-Analysen, Screenshots, manuellen UI-Prüfungen oder alternativen
-Verifikationsverfahren ohne ausdrücklichen Auftrag.
-
-Simulator-, Geräte- und manuelle UI-Läufe sind keine Standardverifikation. Wenn sie
-für die konkrete Änderung als kleinste sinnvolle Runtime-Prüfung geeignet sind,
-gelten Umfang und Abbruchkriterien aus `SETUP.md`. Unmittelbar vor der tatsächlichen
-Ausführung eines Simulator-, Emulator- oder Gerätelaufs immer erneut die
-ausdrückliche Bestätigung des Entwicklers einholen.
-
-Schlägt eine notwendige Prüfung fehl, Ursache korrigieren und nur den betroffenen
-notwendigen Schritt wiederholen. Bereits erfolgreiche unabhängige Prüfungen nicht
-ohne konkreten Grund erneut ausführen.
-
-Ist der Scope umgesetzt und die notwendige Verifikation erfolgreich, ist die
-Aufgabe beendet. Keine zusätzlichen „zur Sicherheit“-Prüfungen starten.
-
-## Git, Versionierung und Lieferung
-
-Vor jedem neuen lokalen Arbeitsauftrag, auch bei reiner Analyse, verpflichtend
-`git status` prüfen, den Remote-Stand mit `git fetch` abrufen und den lokalen
-Branch mit seinem zugehörigen Upstream abgleichen. Ist der saubere Arbeitsbaum
-nur hinter dem Upstream, ohne zusätzliche Freigabe ausschließlich per
-Fast-Forward aktualisieren (`git merge --ff-only @{upstream}`).
-Ist der Abgleich nicht sicher möglich (z. B. fehlender Upstream, fehlgeschlagener
-Fetch, divergierende Branches oder lokale Änderungen bei neuerem Remote-Stand),
-den Entwickler einbeziehen, bevor die Aufgabe begonnen wird. Vorhandene lokale
-Änderungen und lokale Commits bei nicht neuerem Upstream erhalten;
-keine automatischen Branchwechsel, Stashes, Resets oder Rebases.
-Nach dem Abgleich die aktuelle `AGENTS.md` und die auftragsrelevanten
-kanonischen Quellen beachten.
-
-Nach Änderungen `git diff` und `git status` prüfen.
-Neue unversionierte Dateien zusätzlich direkt prüfen.
-
-Agenten erstellen keine Commits, kein Staging und keinen Push. Keine Branches
-löschen oder Git-History umschreiben, sofern der Benutzer dies nicht ausdrücklich
-neu anweist.
-
-Für Versionswerte und `CHANGELOG.md` ausschließlich die für die konkrete
-Änderungsart geltenden Regeln aus `SETUP.md` anwenden; deren Details hier nicht
-duplizieren.
-
-Der Abschlussbericht bleibt kurz: Ergebnis, tatsächlich ausgeführte Verifikation,
-offene relevante Punkte und Git-Status. Keine Tätigkeitschronik.
+Kurz berichten: Ergebnis, tatsächlich ausgeführte Verifikation, relevante
+Abweichungen und Ausnahmen, offene Prüfungen/Risiken, Git-Status und gegebenenfalls
+Commitvorschlag gemäß `SETUP.md`. Keine Tätigkeitschronik.
