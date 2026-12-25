@@ -8,7 +8,8 @@ namespace BoardgameTracker.Application.History.Transfer;
 
 public sealed record BgtFile(int FormatVersion, string AppVersion, DateTimeOffset ExportedAtUtc,
     BgtGame[] Games, BgtPlayer[] Players, BgtGroup[] Groups, BgtGameSession[] GameSessions);
-public sealed record BgtGame(Guid Id, string Key, int SchemaVersion, JsonElement Data);
+public sealed record BgtGame(Guid Id, string Key,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] int SchemaVersion, JsonElement Data);
 public sealed record BgtPlayer(Guid Id, string Name, bool IsGuest, bool IsArchived, DateTimeOffset CreatedAt);
 // IsTemporary is retained in the group envelope; imports ignore it.
 public sealed record BgtGroup(Guid Id, string Name, bool IsTemporary, bool IsArchived, BgtGroupPlayer[] GroupPlayers);
@@ -60,13 +61,23 @@ public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
         }
         string json = new UTF8Encoding(false, true).GetString(buffer.ToArray());
         using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 32 });
-        CheckProperties(document.RootElement);
-        if (!document.RootElement.TryGetProperty("formatVersion", out JsonElement version)
-            || !version.TryGetInt32(out int value) || value is not (1 or 2 or CurrentVersion))
+        JsonElement root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("InvalidFile");
+        try {
+            CheckProperties(root);
+        } catch (InvalidOperationException exception) {
+            // The kind-checked traversal can still fail while decoding malformed JSON strings.
+            throw new InvalidDataException("InvalidJsonText", exception);
+        }
+        if (!root.TryGetProperty("formatVersion", out JsonElement version) || version.ValueKind != JsonValueKind.Number
+            || !version.TryGetInt32(out int value) || value <= 0)
+            throw new InvalidDataException("InvalidFormatVersion");
+        if (value is not (1 or 2 or CurrentVersion))
             throw new InvalidDataException("UpdateRequired");
         BgtFile file = JsonSerializer.Deserialize<BgtFile>(json, JsonOptions) ?? throw new InvalidDataException("InvalidFile");
-        if (value == CurrentVersion && document.RootElement.GetProperty("gameSessions").EnumerateArray()
-            .Any(session => !session.TryGetProperty("administrationDurationTicks", out _)))
+        if (value == CurrentVersion && root.GetProperty("gameSessions").EnumerateArray()
+            .Any(session => session.ValueKind == JsonValueKind.Object && !session.TryGetProperty("administrationDurationTicks", out _)))
             throw new InvalidDataException("MissingAdministrationDuration");
         Validate(file);
         Dictionary<Guid, BgtGame> games = file.Games.ToDictionary(game => game.Id);
@@ -110,10 +121,16 @@ public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
 
     public void Validate(BgtFile file)
     {
+        if (file.FormatVersion <= 0)
+            throw new InvalidDataException("InvalidFormatVersion");
         if (file.FormatVersion is not (1 or 2 or CurrentVersion))
             throw new InvalidDataException("UpdateRequired");
         if (file.AppVersion is null || file.AppVersion.Length > 100)
             throw new InvalidDataException("InvalidMetadata");
+        CheckCollection(file.Games);
+        CheckCollection(file.Players);
+        CheckCollection(file.Groups);
+        CheckCollection(file.GameSessions);
         // Exported DTOs must satisfy the same general limits as incoming JSON.
         CheckProperties(JsonSerializer.SerializeToElement(file, JsonOptions));
         CheckIds(file.Games.Select(game => game.Id));
@@ -129,6 +146,7 @@ public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
         Dictionary<Guid, BgtGame> games = file.Games.ToDictionary(game => game.Id);
         foreach (BgtGroup group in file.Groups)
         {
+            CheckCollection(group.GroupPlayers);
             CheckOrder(group.GroupPlayers.Select(player => player.DefaultOrder));
             CheckIds(group.GroupPlayers.Select(player => player.PlayerId));
             if (group.GroupPlayers.Any(player => !players.ContainsKey(player.PlayerId)))
@@ -136,6 +154,7 @@ public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
         }
         foreach (BgtGameSession gameSession in file.GameSessions)
         {
+            CheckCollection(gameSession.Players);
             if (!games.ContainsKey(gameSession.GameId) || !groups.TryGetValue(gameSession.GroupId, out BgtGroup? group))
                 throw new InvalidDataException("MissingDependency");
             try
@@ -158,12 +177,20 @@ public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
         }
         foreach (BgtGame game in file.Games)
         {
+            if (game.SchemaVersion <= 0)
+                throw new InvalidDataException("InvalidSchemaVersion");
             IGameTransferSchema schema = schemas.SingleOrDefault(schema => schema.CanHandle(game.Key))
                 ?? throw new InvalidDataException("UpdateRequired");
             if (!schema.SupportsVersion(game.SchemaVersion))
                 throw new InvalidDataException("UpdateRequired");
             schema.Validate(game, file.GameSessions.Where(gameSession => gameSession.GameId == game.Id).ToArray());
         }
+    }
+
+    internal static void CheckCollection<T>(T[]? items) where T : class {
+        // Nullable annotations on the array do not constrain its elements during deserialization.
+        if (items is null || items.Any(item => item is null))
+            throw new InvalidDataException("InvalidCollection");
     }
 
     public static void CheckIds(IEnumerable<Guid> values)

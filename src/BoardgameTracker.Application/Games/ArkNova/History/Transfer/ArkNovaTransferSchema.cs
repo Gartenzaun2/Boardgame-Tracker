@@ -28,12 +28,16 @@ public sealed class ArkNovaTransferSchema : IGameTransferSchema
 
     public static ArkNovaTransferGameSession ReadGameSession(int version, JsonElement data)
     {
-        if (version == 3)
-            return Read<ArkNovaTransferGameSession>(data);
+        if (version == 3) {
+            ArkNovaTransferGameSession session = Read<ArkNovaTransferGameSession>(data);
+            BgtFormat.CheckCollection(session.Players);
+            return session;
+        }
         if (version != 2)
             throw new InvalidDataException("UpdateRequired");
 
         LegacyGameSession legacy = Read<LegacyGameSession>(data);
+        BgtFormat.CheckCollection(legacy.Players);
         List<int> offered = [];
         foreach (LegacyPlayer player in legacy.Players)
         {
@@ -63,6 +67,7 @@ public sealed class ArkNovaTransferSchema : IGameTransferSchema
     public void Validate(BgtGame game, IReadOnlyList<BgtGameSession> gameSessions)
     {
         ArkNovaTransferReferences references = Read<ArkNovaTransferReferences>(game.Data);
+        BgtFormat.CheckCollection(references.SpecialCards);
         BgtFormat.CheckIds(references.SpecialCards.Select(card => card.Id));
         HashSet<Guid> builtInIds = ArkNovaSpecialCardDefaults.Create().Select(card => card.Id).ToHashSet();
         foreach (ArkNovaTransferCard card in references.SpecialCards)

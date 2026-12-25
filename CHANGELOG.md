@@ -39,6 +39,10 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.27.3.0 – 2026-12-25
+
+- Der History-Import weist beschädigte BGT-Dateien mit ungültigen Versionsfeldern oder fehlenden Listeneinträgen kontrolliert ab. Unterstützte ältere Formate bleiben importierbar.
+
 ## 0.27.2.0 – 2026-12-25
 
 - Ausbleibende oder verspätete Rückmeldungen der iOS-Live-Spielanzeige blockieren die Partie nicht mehr dauerhaft. Ungültige gespeicherte Session-IDs werden einzeln übersprungen.

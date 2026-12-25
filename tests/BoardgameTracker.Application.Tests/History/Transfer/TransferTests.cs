@@ -109,7 +109,6 @@ public sealed class TransferTests
         foreach ((string json, bool updateRequired) in new[]
         {
             ("{\"formatVersion\":4}", true),
-            ("{\"formatVersion\":0}", true),
             ("{\"formatVersion\":1,\"formatVersion\":1}", false)
         })
         {
@@ -130,6 +129,43 @@ public sealed class TransferTests
         using MemoryStream unknown = new(Encoding.UTF8.GetBytes("{\"formatVersion\":1,\"appVersion\":\"x\",\"exportedAtUtc\":\"2026-10-30T12:00:00Z\",\"games\":[],\"players\":[],\"groups\":[],\"gameSessions\":[],\"future\":1}"));
         await Assert.ThrowsAsync<JsonException>(() => Format.ReadAsync(unknown, Token));
     }
+
+    [Theory]
+    [InlineData("null", "InvalidFile")]
+    [InlineData("[]", "InvalidFile")]
+    [InlineData("true", "InvalidFile")]
+    [InlineData("{}", "InvalidFormatVersion")]
+    [InlineData("{\"formatVersion\":\"3\"}", "InvalidFormatVersion")]
+    [InlineData("{\"formatVersion\":null}", "InvalidFormatVersion")]
+    [InlineData("{\"formatVersion\":3.5}", "InvalidFormatVersion")]
+    [InlineData("{\"formatVersion\":2147483648}", "InvalidFormatVersion")]
+    [InlineData("{\"formatVersion\":0}", "InvalidFormatVersion")]
+    [InlineData("{\"formatVersion\":3,\"appVersion\":\"\\uD800\"}", "InvalidJsonText")]
+    public async Task MalformedEnvelope_IsRejectedAsInvalidData(string json, string reason) {
+        using MemoryStream stream = new(Encoding.UTF8.GetBytes(json));
+        InvalidDataException exception = await Assert.ThrowsAsync<InvalidDataException>(() => Format.ReadAsync(stream, Token));
+        Assert.Equal(reason, exception.Message);
+    }
+
+    [Theory]
+    [InlineData(3, "specialCards")]
+    [InlineData(3, "players")]
+    [InlineData(2, "players")]
+    public async Task ArkNovaCollections_RejectNullEntries(int schemaVersion, string collection) {
+        await using Database source = await Database.CreateAsync();
+        Guid id = await source.SeedAsync();
+        BgtFile file = await source.Store.ExportAsync([id], "test", Token);
+        if (schemaVersion == 2)
+            file = AsLegacySchema2(file);
+
+        JsonObject envelope = JsonSerializer.SerializeToNode(file, BgtFormat.JsonOptions)!.AsObject();
+        JsonNode data = collection == "specialCards" ? envelope["games"]![0]!["data"]! : envelope["gameSessions"]![0]!["data"]!;
+        data[collection]!.AsArray().Add((JsonNode?)null);
+        using MemoryStream stream = new(Encoding.UTF8.GetBytes(envelope.ToJsonString()));
+        InvalidDataException exception = await Assert.ThrowsAsync<InvalidDataException>(() => Format.ReadAsync(stream, Token));
+        Assert.Equal("InvalidCollection", exception.Message);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]

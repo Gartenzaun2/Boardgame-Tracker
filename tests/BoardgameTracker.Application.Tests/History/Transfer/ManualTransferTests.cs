@@ -198,7 +198,23 @@ public sealed class ManualTransferTests {
     [InlineData("extra-game", typeof(JsonException))]
     [InlineData("missing-game-field", typeof(JsonException))]
     [InlineData("wrong-version", typeof(InvalidDataException))]
+    [InlineData("zero-schema-version", typeof(InvalidDataException))]
+    [InlineData("string-schema-version", typeof(JsonException))]
+    [InlineData("null-schema-version", typeof(JsonException))]
+    [InlineData("missing-schema-version", typeof(JsonException))]
     [InlineData("wrong-format", typeof(InvalidDataException))]
+    [InlineData("null-game-item", typeof(InvalidDataException))]
+    [InlineData("null-player-item", typeof(InvalidDataException))]
+    [InlineData("null-group-item", typeof(InvalidDataException))]
+    [InlineData("null-session-item", typeof(InvalidDataException))]
+    [InlineData("null-group-member", typeof(InvalidDataException))]
+    [InlineData("null-session-participant", typeof(InvalidDataException))]
+    [InlineData("null-manual-participant", typeof(InvalidDataException))]
+    [InlineData("missing-group-members", typeof(JsonException))]
+    [InlineData("null-group-members", typeof(JsonException))]
+    [InlineData("wrong-session-participants-type", typeof(JsonException))]
+    [InlineData("null-sessions", typeof(JsonException))]
+    [InlineData("wrong-required-field-type", typeof(JsonException))]
     [InlineData("unknown-key", typeof(InvalidDataException))]
     [InlineData("mixed-order", typeof(InvalidDataException))]
     [InlineData("missing-placement", typeof(JsonException))]
@@ -248,7 +264,23 @@ public sealed class ManualTransferTests {
             case "extra-game": game["unknown"] = 1; break;
             case "missing-game-field": game.Remove("resultMode"); break;
             case "wrong-version": file["games"]![0]!["schemaVersion"] = 2; break;
+            case "zero-schema-version": file["games"]![0]!["schemaVersion"] = 0; break;
+            case "string-schema-version": file["games"]![0]!["schemaVersion"] = "1"; break;
+            case "null-schema-version": file["games"]![0]!["schemaVersion"] = null; break;
+            case "missing-schema-version": file["games"]![0]!.AsObject().Remove("schemaVersion"); break;
             case "wrong-format": file["formatVersion"] = 4; break;
+            case "null-game-item": file["games"]!.AsArray()[0] = null; break;
+            case "null-player-item": file["players"]!.AsArray()[0] = null; break;
+            case "null-group-item": file["groups"]!.AsArray()[0] = null; break;
+            case "null-session-item": file["gameSessions"]!.AsArray()[0] = null; break;
+            case "null-group-member": file["groups"]![0]!["groupPlayers"]!.AsArray()[0] = null; break;
+            case "null-session-participant": file["gameSessions"]![0]!["players"]!.AsArray()[0] = null; break;
+            case "null-manual-participant": session["players"]!.AsArray()[0] = null; break;
+            case "missing-group-members": file["groups"]![0]!.AsObject().Remove("groupPlayers"); break;
+            case "null-group-members": file["groups"]![0]!["groupPlayers"] = null; break;
+            case "wrong-session-participants-type": file["gameSessions"]![0]!["players"] = new JsonObject(); break;
+            case "null-sessions": file["gameSessions"] = null; break;
+            case "wrong-required-field-type": file["players"]![0]!["isGuest"] = "false"; break;
             case "unknown-key": file["games"]![0]!["key"] = "manual:invalid"; break;
             case "mixed-order": general["order"] = null; break;
             case "missing-placement": general.Remove("placement"); break;
@@ -264,9 +296,14 @@ public sealed class ManualTransferTests {
             () => new HistoryTransferUseCase(Store(db), Format).AnalyzeAsync(stream, Token));
         if (invalid is "wrong-version" or "wrong-format" or "unknown-key")
             Assert.Equal("UpdateRequired", exception.Message);
+        if (invalid == "zero-schema-version")
+            Assert.Equal("InvalidSchemaVersion", exception.Message);
         await using BoardgameTrackerDbContext verify = db.CreateDbContext();
         Assert.Empty(await verify.ManualGames.ToArrayAsync(Token));
         Assert.Empty(await verify.GameSessions.ToArrayAsync(Token));
+        Assert.Equal(db.Group.Id, await verify.Groups.Select(group => group.Id).SingleAsync(Token));
+        Guid[] players = await verify.Players.Select(player => player.Id).ToArrayAsync(Token);
+        Assert.Equal(new[] { db.First.Id, db.Second.Id }.Order(), players.Order());
     }
 
     [Fact]

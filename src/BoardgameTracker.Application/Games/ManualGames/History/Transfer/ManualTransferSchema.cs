@@ -50,6 +50,7 @@ public sealed class ManualTransferSchema : IGameTransferSchema {
             throw new InvalidDataException("InvalidManualConfiguration");
         foreach (BgtGameSession session in sessions) {
             ManualTransferSession result = Read<ManualTransferSession>(session.Data);
+            BgtFormat.CheckCollection(result.Players);
             BgtFormat.CheckIds(result.Players.Select(player => player.PlayerId));
             if (result.Players.Length is < 1 or > 12 || !result.Players.Select(player => player.PlayerId).ToHashSet().SetEquals(session.Players.Select(player => player.PlayerId)))
                 throw new InvalidDataException("InvalidManualParticipants");
