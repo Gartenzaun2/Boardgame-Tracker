@@ -2,37 +2,28 @@
 
 ## 1. Zweck
 
-Diese Datei ist die kanonische Quelle für **Entwicklungsumgebung, Build/Test,
-Entwicklungsdatenbank, Versionierung, Lieferung und Arbeitsmaterial**.
-
-Nicht hierher gehören Produktstatus, Softwarearchitektur, UI-Regeln, Forschungsstände
-oder historische Schemaänderungen. Dafür gelten die jeweils zuständigen Dokumente
-unter `docs/`.
-
-Arbeits- und Verifikationspolicy: [`AGENTS.md`](AGENTS.md).
+Kanonische Quelle für Entwicklungsumgebung, Build/Test, Entwicklungsdatenbank,
+Versionierung, Lieferung und Arbeitsmaterial. Arbeits- und Verifikationsregeln:
+[`AGENTS.md`](AGENTS.md). Produktstatus, Architektur, UI, Forschung und historische
+Schemaänderungen stehen in den zuständigen Dokumenten (siehe `docs/README.md`).
 
 ### Entwicklungs- und Arbeitsmaterial
 
-Ins Repository gehören die für Entwicklung, Builds, Tests und Auslieferung
-erforderlichen Quellen, Werkzeuge, Daten und Ressourcen sowie die kanonische
-Dokumentation. Originale, Scans, Bearbeitungsprojekte, externe Referenzen und
-abgeschlossene Forschungsarbeiten mit ihren Spezialwerkzeugen liegen im lokalen
-Materialarchiv `../Boardgame-Tracker-Materials/` neben dem Git-Stamm.
+Ins Repository gehören alle für Entwicklung, Builds, Tests und Auslieferung
+erforderlichen Quellen, Werkzeuge, Daten, Ressourcen und kanonischen Dokumente.
+Originale, Scans, Bearbeitungsprojekte, externe Referenzen und abgeschlossene
+Forschung samt Spezialwerkzeugen liegen im lokalen, unabhängig von Git gesicherten
+Archiv `../Boardgame-Tracker-Materials/` neben dem Git-Stamm.
 
-Regenerierbare Build-, Test- und Cache-Artefakte sowie entbehrliche temporäre
-Arbeitsdateien werden weder versioniert noch dauerhaft archiviert. Soweit sie
-innerhalb des Repositorys entstehen, sind sie durch gezielte `.gitignore`-Regeln
-auszuschließen. Nicht reproduzierbare Arbeitsergebnisse und Nutzerdaten dürfen
-nicht als regenerierbare Dateien behandelt werden.
+Regenerierbare Build-/Test-/Cache-Artefakte und entbehrliche temporäre Dateien
+weder versionieren noch dauerhaft archivieren; im Repository gezielt per
+`.gitignore` ausschließen. Nicht reproduzierbare Ergebnisse und Nutzerdaten
+nicht als regenerierbar behandeln.
 
-Das Archiv ist optional und wird unabhängig von Git gesichert. Reguläre Builds,
-Tests und die App müssen allein mit dem Repository und der dokumentierten
-Toolchain funktionieren.
-
-Das Archiv nur bei konkretem Aufgabenbezug konsultieren. Zuerst seine
-`README.md` lesen, anschließend nur die benötigten Materialien öffnen. Fehlende
-Materialien gezielt beim Entwickler anfragen. Archivmaterial nur auf
-ausdrücklichen Auftrag zurück ins Repository übernehmen.
+Das Archiv ist optional: reguläre Builds, Tests und die App müssen allein mit
+Repository und dokumentierter Toolchain funktionieren. Nur bei Aufgabenbezug zuerst die Archiv-
+`README.md`, dann benötigte Materialien lesen. Fehlendes beim Entwickler anfragen;
+Material nur auf ausdrücklichen Auftrag zurück ins Repository übernehmen.
 
 ## 2. Voraussetzungen
 
@@ -52,13 +43,11 @@ Android 11 / API 30
 iOS 15
 ```
 
-Die aktive iOS-Entwicklung und Geräteabnahme verwenden ein iPhone 12 Pro mit
-iOS `27.2.1`. Die konfigurierte Mindestplattform beschreibt das Deployment-Target.
-Praktisch nachgewiesene Kompatibilität umfasst die jeweils tatsächlich geprüften
-Geräte, Betriebssystemstände und Funktionen. Optionale Plattformfunktionen
-können eine eigene, höhere Mindestversion haben. Vor der ersten öffentlichen
-Veröffentlichung werden die langfristig unterstützten Betriebssystemversionen
-gezielt festgelegt und verifiziert.
+Aktive iOS-Entwicklung und Geräteabnahme: iPhone 12 Pro, iOS `27.2.1`.
+Deployment-Targets sind keine praktisch nachgewiesene Kompatibilität; diese gilt
+nur für tatsächlich geprüfte Geräte, OS-Stände und Funktionen. Optionale Funktionen
+dürfen höhere Mindestversionen haben. Langfristig unterstützte OS-Versionen vor
+der ersten öffentlichen Veröffentlichung festlegen und gezielt verifizieren.
 
 Paketversionen werden zentral über `Directory.Packages.props` verwaltet.
 Der EF-SQLite-Provider löst SQLitePCLRaw `3.0.5` und SQLite `3.53.4` auf.
@@ -82,18 +71,15 @@ Referenzen: [MAUI 11](https://learn.microsoft.com/dotnet/maui/whats-new/dotnet-1
 
 ### Gemeinsame SDK-Konfiguration und macOS/iOS
 
-Die **versionierte `global.json` im Repository-Root** enthält nur die
-`Microsoft.Testing.Platform`-Runner-Konfiguration. Sie legt weder SDK-Version noch
-Workload-Set fest und darf nicht für die lokale Mac-/iOS-Toolchain gepinnt werden.
-Insbesondere Windows/Visual Studio wird dadurch nicht auf eine Mac-spezifische
-SDK-Version festgelegt. Ein kompatibles SDK und die erforderlichen Workloads müssen
-auf jedem Entwicklungsrechner trotzdem installiert sein.
+Die versionierte Root-`global.json` enthält nur die Microsoft.Testing.Platform-
+Runner-Konfiguration, keine SDK-/Workload-Pins (auch nicht für Visual Studio).
+Kompatibles SDK und erforderliche Workloads auf jedem Entwicklungsrechner installieren.
 
-**Mac-Codex verwaltet die eigene, nicht versionierte Konfiguration unter
-`.local/ios/global.json` (Repository-Root → `.local` → `ios`).** `.local/` steht in
-`.gitignore`; weder diese Datei noch persönliche Signing-/Device-Konfigurationen
-werden ins Repository übernommen. Für den .NET-11-Build ist folgender lokaler
-Mac-Pin vorgesehen; die tatsächliche Mac-Installation ist vor dem Build abzugleichen:
+Mac-Codex verwaltet den eigenen SDK-/Workload-Pin in der nicht versionierten
+`.local/ios/global.json` unter dem Repository-Root. `.local/` ist per
+`.gitignore` ausgeschlossen; persönliche Signing-/Device-Konfiguration ebenfalls
+nicht versionieren. Für .NET 11 gilt folgender lokaler Mac-Pin; tatsächliche
+Installation vor dem Build abgleichen:
 
 ```json
 {
@@ -113,18 +99,14 @@ Das [iOS-Workload-Set `11.0.100.1`](https://github.com/dotnet/macios/releases/ta
 verwendet iOS `27.2.11039` mit Xcode `27.2` und benötigt gemäß
 [Apple-Systemanforderungen](https://developer.apple.com/xcode/system-requirements)
 macOS Tahoe `26.6` oder neuer.
-Die Build-SDK-Version und das Deployment-Target der App sind unabhängig.
-Die MAUI-Paketversion `11.0.10` bleibt unabhängig davon im App-Projekt gepinnt.
-Bei einer Toolchain-Aktualisierung SDK,
-Workload-Set und MAUI-Paket gemeinsam prüfen, aber keinen plattformübergreifenden
-Pin aus der Mac-Konfiguration in die Root-`global.json` übertragen.
+SDK-Version und Deployment-Target sind unabhängig; auch MAUI `11.0.10` bleibt
+separat im App-Projekt gepinnt. Bei Toolchain-Updates SDK, Workload-Set und
+MAUI-Paket gemeinsam prüfen; die Root-`global.json` bleibt ohne Mac-Pin.
 
-**Wichtig für Mac-Codex:** `.local/ios/global.json` ist kein automatischer Override
-für Builds vom Repository-Root. Die .NET-CLI sucht ab ihrem aktuellen
-Arbeitsverzeichnis, der MSBuild-SDK-Resolver kann dagegen beim Solution- bzw.
-Projektverzeichnis beginnen. Mac-Codex muss deshalb den lokalen Build-Einstieg und
-die *tatsächlich verwendete* SDK-/Workload-Version prüfen, statt nur das Vorhandensein
-der Datei vorauszusetzen.
+**Wichtig:** `.local/ios/global.json` überschreibt Root-Builds nicht automatisch.
+Die .NET-CLI sucht ab dem Arbeitsverzeichnis, der MSBuild-SDK-Resolver kann
+beim Solution-/Projektverzeichnis beginnen. Deshalb den lokalen Einstieg und
+die effektive SDK-/Workload-Auswahl für den konkreten MSBuild-Aufruf prüfen.
 
 Für die SDK-/Workload-Auswahl zunächst aus `.local/ios/` prüfen:
 
@@ -135,11 +117,9 @@ dotnet workload --version
 dotnet workload --info
 ```
 
-Der erwartete lokale SDK-Wert ist `11.0.100`, die Workload-Set-Version `11.0.100.1`.
-Vor einem iOS-Build zusätzlich überprüfen, ob auch der konkrete MSBuild-Aufruf
-diese Toolchain verwendet. Stimmt die effektive Auswahl nicht, muss **die lokale
-Mac-Build-Aufrufkonfiguration** korrigiert werden, nicht die gemeinsame Root-Datei.
-Die allgemeinen Build-/Test- und Freigaberegeln dieses Dokuments gelten weiterhin.
+Erwartet: SDK `11.0.100`, Workload-Set `11.0.100.1`. Vor dem iOS-Build auch die
+effektive Auswahl von MSBuild wie oben prüfen. Bei Abweichung die lokale
+Mac-Build-Aufrufkonfiguration korrigieren, nicht die Root-Datei.
 
 Für einen lokalen Einstieg mit ausschließlich MAUI-/iOS-Workloads grenzt die nicht
 versionierte `.local/ios/ios-only.targets` nur das App-Projekt ein:
@@ -190,12 +170,10 @@ versionierte Repository-Dateien, Patches oder Commits. Dazu zählen insbesondere
 Öffentliche technische Projektkennungen wie der normale App-Bundle-Identifier
 müssen nicht pauschal entfernt werden, sofern sie keine privaten Daten darstellen.
 
-Logs, Buildlogs, JSON-Diagnosen, Crash-/Device-Ausgaben und Terminalausgaben, die
-ein Agent dem Entwickler bereitstellt, müssen **vor dem Bereitstellen** redigiert
-sein. Der Entwickler soll sie direkt an externe Analysewerkzeuge bzw. ChatGPT
-weitergeben können, ohne selbst noch nach privaten Daten suchen zu müssen.
-Dasselbe gilt für kopierte Ausschnitte im Abschlussbericht: keine privaten Werte
-aus Rohlogs in Antworten übernehmen.
+Alle weitergegebenen Logs, JSON-Diagnosen, Crash-/Device-, Build- und Terminalausgaben
+einschließlich Ausschnitten im Abschlussbericht vor Bereitstellung redigieren,
+sodass der Entwickler sie an externe Analysewerkzeuge bzw. ChatGPT weitergeben
+kann, ohne selbst nach privaten Daten suchen zu müssen.
 
 Eindeutige, diagnostisch brauchbare Platzhalter verwenden, zum Beispiel
 `<REDACTED_EMAIL>`, `<REDACTED_TOKEN>`, `<SIGNING_IDENTITY>`, `<TEAM_ID>`,
@@ -204,12 +182,10 @@ diagnostisch relevante Struktur nicht unnötig zerstören. Zeitstempel, PID,
 Fehlermeldungen, Framework-/SDK-Versionen, öffentliche Bundle-Identifier und
 technische Stacktraces bleiben erhalten, soweit sie keine privaten Daten enthalten.
 
-Technisch benötigte Rohlogs ausschließlich lokal und unversioniert behandeln:
-niemals committen oder als weitergabefähiges Ergebnis präsentieren. Für die
-Weitergabe eine redigierte Kopie erzeugen, möglichst bereits beim Erfassen.
-Bevor ein Logpfad als Ergebnis genannt wird, dessen Inhalt auf private Daten
-prüfen und sicherstellen, dass die genannte Datei die redigierte,
-weitergabefähige Variante ist.
+Technisch benötigte Rohlogs ausschließlich lokal und unversioniert halten,
+niemals als weitergabefähiges Ergebnis präsentieren. Redigierte Kopie möglichst
+beim Erfassen erzeugen. Vor Nennung eines Logpfads die redigierte Datei auf
+private Daten prüfen und nur diese weitergeben.
 
 ## 3. Native Arche-Nova-Abhängigkeit
 
@@ -239,50 +215,37 @@ dotnet test --project tests/BoardgameTracker.Application.Tests --no-restore
 Die Tests verwenden xUnit v3 mit Microsoft Testing Platform; deshalb wird
 `dotnet test --project` verwendet.
 
-Welcher Teil davon für einen konkreten Auftrag tatsächlich ausgeführt werden soll,
-richtet sich nach `AGENTS.md`. Für Simulator-/Emulator-/Geräte- und manuelle
-UI-Prüfungen gelten die dortigen Freigaberegeln; Umfang und Abbruchkriterien des
-gezielten iOS-Simulator-Smoke-Tests stehen im folgenden Unterabschnitt.
+Auswahl und Obergrenze der normalen Build-/Code-Tests sowie Freigaben für
+Simulator-/Emulator-/Geräte- und manuelle UI-Prüfungen regelt `AGENTS.md`.
+Der unten beschriebene iOS-Smoke-Test ist keine automatische Standardprüfung.
 
 ### Inkrementelle Builds und Wiederverwendung
 
-Builds sollen vorhandene gültige Zwischenergebnisse, Caches und native Artefakte
-wiederverwenden. Standardmäßig keinen `clean` oder vollständigen `rebuild`
-ausführen, `bin`/`obj` oder andere Build-Caches nicht vorsorglich löschen und
-keinen Restore wiederholen, wenn der vorhandene Restore zur aktuellen
-Projektkonfiguration passt; dann bevorzugt mit `--no-restore` bauen und testen.
+Gültige Restore-/Build-Zwischenergebnisse, Caches und native Artefakte wiederverwenden.
+Clean/Rebuild, Löschen von `bin`/`obj` oder anderen Caches, erneuter Restore bzw.
+Native-Build nur aus konkretem technischem Grund; bei gültigem Restore bevorzugt
+`--no-restore`. Kein zweiter Build derselben Konfiguration „zur Sicherheit“.
+Für die Übernahme eines Update-ZIPs gilt der besondere Ablauf in Abschnitt 7.
 
-Ein App-, Simulator- oder Geräte-Artefakt gilt nur dann als gültig, wenn es den für
-die Prüfung relevanten aktuellen Quell-, XAML-, Ressourcen-, Projekt- und
-Versionsstand enthält. Relevante Änderungen seit seinem Build erfordern vor dem
-Runtime-Test einen neuen passenden inkrementellen Build; ein Clean/Rebuild ist dafür
-nicht nötig.
+App-, Simulator- und Geräteartefakte müssen den prüfrelevanten Quell-, XAML-,
+Ressourcen-, Projekt- und Versionsstand enthalten. Nach relevanten Änderungen vor
+Runtime-Tests passend inkrementell neu bauen.
 
-Native Ark-Nova-/OpenCV-Artefakte nur erneut bauen, wenn sich ihre Quellen,
-Buildparameter, Toolchain oder Zielplattform/-architektur geändert haben, das
-passende Artefakt fehlt oder konkret als ungültig erkannt wurde. iOS-Device- und
-iOS-Simulator-Artefakte bleiben strikt getrennt und werden nicht gegenseitig
-wiederverwendet.
-
-Vom Buildsystem als abhängig erkannte Schritte dürfen normal erneut laufen. Änderungen
-an Managed Assemblies können insbesondere erneutes AOT, LLVM oder natives Linking
-erforderlich machen; solche notwendigen Schritte nicht künstlich überspringen.
-
-Clean/Rebuild, Cache-Löschung, erneuter Restore oder erneuter Native-Build nur bei
-einem konkreten technischen Grund. Keinen zweiten Build derselben Konfiguration
-allein „zur Sicherheit“ ausführen.
+Native Ark-Nova-/OpenCV-Artefakte nur neu bauen, wenn Quellen, Buildparameter,
+Toolchain oder Zielplattform/-architektur geändert wurden oder das passende
+Artefakt fehlt/ungültig ist. iOS-Device- und Simulator-Artefakte nie gegenseitig
+verwenden. Vom Buildsystem als abhängig erkannte Schritte (z. B. AOT, LLVM,
+natives Linking nach Managed-Änderungen) nicht künstlich überspringen.
 
 ### iOS-Geräte-Deployment und Signing unter macOS
 
-Bei gewöhnlichen Updates ohne konkretes Persistenzrisiko sind vor und nach der
-Installation weder Containersicherungen noch Containerexporte oder Datenvergleiche
-erforderlich. Für die Abnahme genügen der erfolgreiche Start der bedienbaren App
-und die für die Änderung erforderliche Funktionsprüfung.
+Gewöhnliche Updates ohne konkretes Persistenzrisiko benötigen weder vor noch nach
+Installation Containersicherung, -export oder Datenvergleich. Abnahme: bedienbarer
+App-Start und die für die Änderung erforderliche Funktionsprüfung.
 
-Bei konkretem Datenverlustrisiko, insbesondere bei Datenbankmigrationen, einer
-Änderung der App-Identität oder Eingriffen in bestehende Daten, vorab eine
-angemessene Sicherung und Wiederherstellungsmöglichkeit sicherstellen. Die
-Freigabepflichten für Geräteoperationen und destruktive Eingriffe bleiben bestehen.
+Bei konkretem Datenverlustrisiko (z. B. Migration, geänderte App-Identität, Eingriff
+in bestehende Daten) vorab angemessene Sicherung und Wiederherstellungsmöglichkeit
+sicherstellen; Freigabepflichten bleiben bestehen (siehe auch Abschnitt 5).
 
 Für ein angeschlossenes iPhone kann die lokale Deployment-Konfiguration unter
 `.local/ios/` verwendet werden. `deploy-iphone.sh`, `signing.py`, `config.sh` und
@@ -324,14 +287,13 @@ bleiben erhalten; bei uneindeutiger Team-Zuordnung wird abgebrochen. Ein separat
 Signing-Testprojekt muss nicht manuell geöffnet werden. Nach der Erneuerung wird
 das Profil erneut geprüft, bevor das eigentliche iOS-Deployment fortgesetzt wird.
 
-Reine Builds im beauftragten Umfang erfordern keine gesonderte Freigabe.
-Das gilt auch für signierte Gerätebuilds mit vorhandenen Profilen und für
-notwendige Wiederholungen nach Korrekturen. Dafür `--build-only` verwenden.
-Vor einer Signing-Reparatur (einschließlich `--repair-signing`), der Installation
-und dem Start jeweils unmittelbar zuvor die ausdrückliche Freigabe einholen.
-Bei erforderlicher Apple-ID-Anmeldung oder Schlüsselbundfreigabe anhalten:
-den bestehenden Account unter **Xcode → Settings → Accounts** erneut anmelden
-beziehungsweise die angeforderte Schlüsselbundfreigabe manuell erteilen.
+Reine Builds im beauftragten Umfang, auch signierte Gerätebuilds mit vorhandenen
+Profilen und notwendige Wiederholungen nach Korrekturen, benötigen keine
+gesonderte Freigabe; dafür `--build-only` nutzen.
+**Signing-Reparatur** (auch `--repair-signing`), **Installation** und **Start**
+jeweils unmittelbar zuvor ausdrücklich freigeben lassen. Bei Apple-ID-Anmeldung oder
+Schlüsselbundfreigabe anhalten; bestehenden Account unter **Xcode → Settings →
+Accounts** erneut anmelden bzw. die Schlüsselbundfreigabe manuell erteilen lassen.
 
 Nach erfolgreicher Installation kann iOS den Start wegen fehlenden
 Entwicklervertrauens blockieren. Bei gültiger Signatur und passendem eingebettetem
@@ -341,9 +303,8 @@ anbietet. Bleibt die Startsperre bestehen, Signatur und Entitlements gezielt pr�
 keine automatische Deinstallation oder Datenlöschung als Reparatur durchführen.
 Das bestehende App-Datenverzeichnis soll beim Update erhalten bleiben.
 
-Team- und Gerätekennungen, Zertifikatsdaten und Signing-Rohlogs bleiben lokal und
-unversioniert. Für weitergegebene Diagnosen gelten die Redaktionsregeln unter
-„Repository- und Log-Sicherheit“.
+Für Signing-Daten und -Diagnosen gilt „Repository- und Log-Sicherheit“:
+private Kennungen, Zertifikatsdaten und Rohlogs lokal und unversioniert halten.
 
 #### Live-Spielanzeige im regulären iOS-Gerätebuild
 
@@ -372,13 +333,12 @@ bash .local/ios/widget-signing.sh
 bash .local/ios/deploy-iphone.sh --build-only
 ```
 
-Der zweite Befehl baut ohne Installation und Start. Neben `CodesignKey` und
+Der zweite Befehl führt nur den Build aus. Neben `CodesignKey` und
 `CodesignProvision` übergibt das lokale Deployment die Pfade zum
 `embedded.mobileprovision` der signierten Widget-Extension als
 `LiveActivityExtensionProfile` und zu ihrer passenden
 `BGTLiveWidget.appex.xcent` als `LiveActivityExtensionEntitlements`.
-Diese Dateien und die Hilfsbuilds bleiben lokal. Installation und Start
-erfordern jeweils unmittelbar zuvor eine eigene Freigabe.
+Diese Dateien und Hilfsbuilds bleiben lokal; die obigen Freigaberegeln gelten.
 
 Xcode extrahiert die App-Intent-Metadaten beim Framework-Build. MSBuild übernimmt
 dessen `Metadata.appintents` vor dem Signieren ins Host-Bundle. Bei der Paketprüfung
@@ -401,15 +361,13 @@ Bei unerwartet langer `AOTCompile`-Phase zuerst Konfiguration, RuntimeIdentifier
 und mögliche Single-Core-Schalter (`-m:1`, `MaxCpuCount=1`,
 `BuildInParallel=false`) prüfen.
 
-Gültige Restore-/Build-Zwischenergebnisse und passende native
-Simulator-Artefakte wiederverwenden; kein Clean/Rebuild oder Native-Neubuild
-ohne konkreten Grund.
+Für die Wiederverwendung von Build-/Restore-/nativen Simulator-Artefakten gelten
+die Regeln unter „Inkrementelle Builds und Wiederverwendung“.
 
 ### Gezielter iOS-Simulator-Smoke-Test
 
-Der iOS-Simulator ist **keine Standardprüfung** und wird nicht nach jeder Änderung
-gestartet. Ein Smoke-Test ist sinnvoll, wenn die konkrete Änderung plausibel
-mindestens einen dieser Bereiche beeinflussen kann:
+Ein iOS-Simulator-Smoke-Test ist keine Standardprüfung; sinnvoll nur, wenn die
+konkrete Änderung plausibel mindestens einen dieser Bereiche beeinflusst:
 
 - App-Startup oder Initialisierung;
 - Dependency Injection / Startup-Registrierung;
@@ -435,9 +393,9 @@ Der Smoke-Test bleibt strikt minimal:
 7. direkt sichtbare Hauptnavigation darf mitgeprüft werden;
 8. App danach beenden.
 
-Damit ist der Smoke-Test beendet. Bei fehlgeschlagenem Build, nicht endender
-Initialisierung, Crash, Black Screen oder fehlendem Hauptscreen abbrechen und den
-Befund berichten; den Prüfumfang nicht ausweiten.
+Damit ist der Test beendet. Bei fehlgeschlagenem Build, nicht endender
+Initialisierung, Crash, Black Screen oder fehlendem Hauptscreen abbrechen und
+berichten; den Prüfumfang nicht ausweiten.
 
 Ausdrücklich **nicht** Bestandteil dieses Smoke-Tests:
 
@@ -452,9 +410,8 @@ Ausdrücklich **nicht** Bestandteil dieses Smoke-Tests:
 - Signing-/Provisioning-Reparatur;
 - weitere Simulatoren oder Gerätematrix „zur Sicherheit“.
 
-Ein einzelner Screenshot des ersten Screens darf nur verwendet werden, wenn er zur
-visuellen Bestätigung technisch erforderlich ist. Keine Screenshot-Serie und den
-Screenshot nicht ungefragt als Ergebnis bereitstellen.
+Ein einzelner Screenshot des ersten Screens nur bei technisch erforderlicher
+visueller Bestätigung; nicht ungefragt als Ergebnis bereitstellen.
 
 ### Gesperrte App-Assembly
 
@@ -487,10 +444,9 @@ Für die aktuelle Pre-Alpha-Phase gilt:
 
 ### Verbindliche Entscheidung bei jeder Schemaänderung
 
-Jeder Auftrag mit einer Änderung des persistierten Schemas muss **ohne gesonderte
-Aufforderung** den vorhandenen Schema-/Datenbestand und den Updatebedarf der
-relevanten Entwicklungsinstallationen berücksichtigen. Die Entscheidung gehört
-zum selben Arbeitspaket wie die Schemaänderung, nicht in ein späteres Follow-up:
+Bei jeder Änderung des persistierten Schemas ohne gesonderten Auftrag Bestand
+und Updatebedarf der relevanten Entwicklungsinstallationen im selben Arbeitspaket
+klären, nicht als späteres Follow-up:
 
 1. Prüfen, ob eine bestehende Datenbank bereits kompatibel ist und deshalb
    unverändert weiterverwendet werden kann.
@@ -509,20 +465,17 @@ zum selben Arbeitspaket wie die Schemaänderung, nicht in ein späteres Follow-u
    Unbekannte Schemata oder nicht abgesicherte Daten führen zum kontrollierten
    Abbruch, nicht zu einer geratenen Konvertierung.
 
-Ein ausdrücklich unterstütztes Upgrade läuft vor Referenzdaten-Seedern über den bestehenden
-Initialisierungsschritt-Vertrag. SQLite-spezifische Umsetzung bleibt am App-/Host-Rand.
-Spielbezogene Upgrades liegen im zuständigen Spielmodul.
-Es wird kein allgemeines EF-Migrationsframework eingeführt.
-Das Upgrade muss den erwarteten Ausgangszustand erkennen, idempotent sein, andere
-Daten erhalten und den Fehlerfall sicher behandeln. Geräteoperationen und
-Freigaben richten sich weiterhin nach `AGENTS.md` und dem iOS-Abschnitt oben.
+Unterstützte Upgrades laufen vor Referenzdaten-Seedern über den bestehenden
+Initialisierungsschritt-Vertrag, SQLite-spezifisch am App-/Host-Rand und
+spielbezogen im zuständigen Spielmodul. Kein allgemeines EF-Migrationsframework.
+Ausgangsschema erkennen, idempotent ausführen, andere Daten erhalten und Fehler
+sicher behandeln. Gerätefreigaben gemäß `AGENTS.md` und Abschnitt 4.
 
 ### Lebenszyklus temporärer Entwicklungsmigrationen
 
-Einmalige Upgradepfade bleiben nur so lange im Anwendungscode, wie noch eine
-relevante Entwicklungsinstallation aus einem unterstützten alten Schema auf
-sie angewiesen sein kann. Deshalb ist **bei jeder späteren Schemaänderung ohne gesonderten Auftrag**
-zu prüfen, ob vorhandene temporäre Upgradepfade noch benötigt werden:
+Temporäre Upgradepfade nur behalten, solange relevante Entwicklungsinstallationen
+mit unterstütztem altem Schema sie benötigen können. Bei jeder späteren Schemaänderung
+**ohne gesonderten Auftrag** ihren Bedarf prüfen:
 
 - Den weiterhin benötigten Ausgangsstand und die bekannten noch nicht
   aktualisierten Installationen gezielt prüfen, ohne eine Repository-Vollanalyse.
@@ -576,10 +529,9 @@ Schemawechsel; vorhandene Sicherungen bleiben erhalten.
   Rücksicherung, Deinstallation oder Datenlöschung; Wiederherstellung nur mit
   erneuter ausdrücklicher Freigabe.
 
-Nach Freigabe den bestehenden lokalen Deploymentweg für ein Update mit
-identischer Bundle-ID verwenden. Für die Abnahme genügt, wenn die App nach
-dem Update startet und bedienbar ist; ein erneuter Containerexport ist nicht
-erforderlich. Die Freigaberegeln für Geräteoperationen bleiben unverändert.
+Nach Freigabe über den bestehenden lokalen Deploymentweg mit identischer Bundle-ID
+aktualisieren. Für diese Migration genügt zur Geräteabnahme der Start der bedienbaren
+App; kein erneuter Containerexport. Freigaberegeln aus Abschnitt 4 beachten.
 
 Historische einzelne Schemaumbrüche gehören in `CHANGELOG.md`.
 
@@ -651,7 +603,8 @@ Die Apply-Skripte bleiben generisch. Sie müssen:
 1. Update-ZIP in den Repository-Root entpacken bzw. übernehmen.
 2. Falls `UPDATE_FILES.txt` oder `DELETE_FILES.txt` enthalten ist,
    `APPLY_UPDATE.cmd` im Repository-Root ausführen.
-3. `bin` und `obj` ausschließlich unter dieser Solution bereinigen.
+3. Als Ausnahme vom normalen inkrementellen Build `bin` und `obj` ausschließlich
+   unter dieser Solution bereinigen.
 4. NuGet Restore.
 5. Solution neu bauen.
 6. erforderliche automatisierte Tests ausführen.
