@@ -273,7 +273,20 @@ Aufgabe beendet. Keine zusätzlichen „zur Sicherheit“-Prüfungen starten.
 
 ## Git, Versionierung und Lieferung
 
-Vor Änderungen `git status` prüfen; nach Änderungen `git diff` und `git status`.
+Vor jedem neuen lokalen Arbeitsauftrag, auch bei reiner Analyse, verpflichtend
+`git status` prüfen, den Remote-Stand mit `git fetch` abrufen und den lokalen
+Branch mit seinem zugehörigen Upstream abgleichen. Ist der saubere Arbeitsbaum
+nur hinter dem Upstream, ohne zusätzliche Freigabe ausschließlich per
+Fast-Forward aktualisieren (`git merge --ff-only @{upstream}`).
+Ist der Abgleich nicht sicher möglich (z. B. fehlender Upstream, fehlgeschlagener
+Fetch, divergierende Branches oder lokale Änderungen bei neuerem Remote-Stand),
+den Entwickler einbeziehen, bevor die Aufgabe begonnen wird. Vorhandene lokale
+Änderungen und lokale Commits bei nicht neuerem Upstream erhalten;
+keine automatischen Branchwechsel, Stashes, Resets oder Rebases.
+Nach dem Abgleich die aktuelle `AGENTS.md` und die auftragsrelevanten
+kanonischen Quellen beachten.
+
+Nach Änderungen `git diff` und `git status` prüfen.
 Neue unversionierte Dateien zusätzlich direkt prüfen.
 
 Agenten erstellen keine Commits, kein Staging und keinen Push. Keine Branches
