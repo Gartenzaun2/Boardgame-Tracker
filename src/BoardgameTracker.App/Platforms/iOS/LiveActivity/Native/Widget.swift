@@ -33,8 +33,7 @@ private extension GameState {
         if let frozen {
             Text(frozen)
         } else if let start {
-            Text(.durationOffset(to: Date(timeIntervalSince1970: Double(start) / 1000)),
-                 format: .time(pattern: .hourMinute(padHourToLength: 1, roundSeconds: .down)))
+            Text(Date(timeIntervalSince1970: Double(start) / 1000), style: .timer)
         }
     }
 

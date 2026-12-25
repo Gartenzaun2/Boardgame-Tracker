@@ -15,10 +15,17 @@ internal sealed record LiveGamePayload(string Session, string Display, string Re
             JsonSerializer.Serialize(display.Reference, LiveJson.Default.LiveGameReference),
             display.GameName, display.GroupName, display.BadgeText, display.NetStart?.ToUnixTimeMilliseconds(),
             display.FrozenDuration is { } duration
-                ? FormattableString.Invariant($"{duration.Ticks / TimeSpan.TicksPerHour}:{duration.Minutes:00}")
+                ? FormatFrozenTime(duration)
                 : null,
             tokens.ToDictionary(key => key, key => palette[key]));
         return JsonSerializer.Serialize(payload, LiveJson.Default.LiveGamePayload);
+    }
+
+    private static string FormatFrozenTime(TimeSpan duration) {
+        long hours = duration.Ticks / TimeSpan.TicksPerHour;
+        return hours > 0
+            ? FormattableString.Invariant($"{hours}:{duration.Minutes:00}:{duration.Seconds:00}")
+            : FormattableString.Invariant($"{duration.Minutes}:{duration.Seconds:00}");
     }
 
     public static LiveGameReference Decode(string value) =>

@@ -148,8 +148,10 @@ Sie bietet einen direkten Einstieg in die zugehörige Partie sowie die
 allgemeinen Aktionen Pause/Fortsetzen. Auf iOS und Android wird die laufende
 Netto-Spielzeit bevorzugt auf volle Minuten abgeschnitten dargestellt. Wenn die
 Plattform oder die Darstellungsvariante keine zuverlässige Minutenanzeige bietet,
-ist ihr natives Sekundenformat zulässig. Unter iOS zeigt die Live-Spielanzeige laufend
-und pausiert nur die Zeit in Stunden und Minuten, ohne Präfix und Einheit.
+ist ihr natives Sekundenformat zulässig. Bei diesem Fallback zeigt iOS die
+laufende und pausierte Zeit im selben Format ohne Präfix und Einheit. Unter
+einer Stunde erscheinen Minuten und Sekunden, danach zusätzlich die Stunden.
+Pausiert bleibt der Wert stehen.
 Unter Android gilt pausiert das Minutenformat der App. Die Daueranzeige
 innerhalb der App bleibt minutenbasiert.
 

@@ -39,6 +39,10 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.27.1.0 – 2026-12-25
+
+- Die iOS-Live-Spielanzeige verwendet den automatisch aktualisierten nativen Timer. Die pausierte Anzeige verwendet dasselbe Zeitformat.
+
 ## 0.27.0.0 – 2026-12-24
 
 - Die Zeitmessung kann schon in der Vorbereitung starten. Das Ergebnis weist die Netto-Verwaltungszeit separat aus.
