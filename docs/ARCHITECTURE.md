@@ -4,13 +4,12 @@
 
 Boardgame Tracker ist ein **modularer Monolith mit pragmatischen Vertical Slices**.
 
-Das Projekt ist bewusst ein Lernprojekt: Fachgrenzen, Abhängigkeiten und Ordnerstruktur
-sollen sichtbar und nachvollziehbar bleiben. Verständlichkeit hat Vorrang vor cleveren
-Abstraktionen; Lernorientierung rechtfertigt keine zusätzlichen Schichten oder
-vorsorgliche Generalisierung.
+Als Lernprojekt hält es Fachgrenzen, Abhängigkeiten und Ordnerstruktur sichtbar.
+Verständlichkeit vor cleveren Abstraktionen; keine zusätzlichen Schichten oder
+vorsorgliche Generalisierung allein für Lernzwecke.
 
-> Allgemeiner Fach-/Presentation-Code kennt keine konkreten Spiele. Jedes Spiel lebt
-> in `Games/<GameName>/` und bindet sich über kleine allgemeine Erweiterungspunkte ein.
+> Allgemeiner Fach-/Presentation-Code kennt keine konkreten Spiele. Spielmodule
+> binden sich über kleine allgemeine Erweiterungspunkte ein (Abschnitte 3 und 8).
 
 ## 2. Schichten
 
@@ -30,9 +29,7 @@ App -> EF Core SQLite
 - **App:** MAUI/XAML, ViewModels, Navigation, Presentation, Plattformadapter,
   Composition Root und SQLite-Provider.
 
-App darf Domain-Typen aus Core direkt verwenden. Dafür wird keine künstliche
-DTO-/Wrapper-Schicht eingeführt.
-
+App darf Core-Domain-Typen direkt verwenden; keine künstliche DTO-/Wrapper-Schicht.
 Pages/ViewModels erhalten Use Cases oder Queries, niemals einen DbContext.
 
 ```text
@@ -49,12 +46,10 @@ src/BoardgameTracker.Application/Games/<GameName>/
 src/BoardgameTracker.App/Games/<GameName>/
 ```
 
-Spieltests spiegeln diese Struktur; spielabhängige Entwicklungswerkzeuge dürfen unter
-`tools/Games/<GameName>/` liegen.
-
-Auch plattformspezifische Spielimplementierungen bleiben im jeweiligen Spielmodul.
-Dateien wie `Page.Android.cs` und `Page.iOS.cs` werden in der App-Projektdatei
-ausdrücklich auf die jeweilige Zielplattform beschränkt.
+Spieltests spiegeln diese Struktur; Spielwerkzeuge dürfen unter `tools/Games/<GameName>/`
+liegen. Plattformspezifische Spielimplementierungen bleiben im Modul; Dateien wie
+`Page.Android.cs` und `Page.iOS.cs` in der App-Projektdatei ausdrücklich auf die
+jeweilige Zielplattform beschränken.
 
 Regeln:
 
@@ -62,8 +57,8 @@ Regeln:
 - Ein Spielmodul darf allgemeinen Code verwenden, aber kein anderes Spielmodul.
 - Allgemeiner Code enthält keine konkreten Spieltypen, Spiel-Namespaces oder
   `GameKey`-Switches.
-- Konkrete Spiele implementieren allgemeine Erweiterungspunkte in ihrem Modul.
-- Der Composition Root kennt nur die öffentliche Modulregistrierung, nicht einzelne
+- Modul-Erweiterungspunkte und Registrierung gemäß Abschnitt 8 umsetzen; der
+  Composition Root kennt nur die öffentliche Modulregistrierung, keine einzelnen
   Featuretypen.
 - Leere Spiegelordner werden nicht nur für Symmetrie angelegt.
 - Gemeinsamer Code entsteht erst aus real nachgewiesener Gemeinsamkeit, nicht als
@@ -71,10 +66,9 @@ Regeln:
 
 ### Partial-Type-Ausnahme
 
-Spielabhängige Partial-Erweiterungen eines gemeinsamen Typs dürfen technisch dessen
-allgemeinen Namespace verwenden. Ownership bleibt durch den Dateipfad im Spielmodul
-bestimmt. Das ist keine Erlaubnis für sonstige konkrete Spielabhängigkeiten im
-allgemeinen Code.
+Spielabhängige Partial-Erweiterungen gemeinsamer Typen dürfen deren allgemeinen
+Namespace verwenden; Ownership bleibt beim Dateipfad im Spielmodul. Keine Ausnahme
+für sonstige konkrete Spielabhängigkeiten im allgemeinen Code.
 
 ## 4. Domänenvokabular
 
@@ -123,9 +117,18 @@ GameSessionPlayer 1 -> 0..1 <GameName>GameSessionPlayer
 Der gemeinsame Schlüssel darf als PK/FK wiederholt werden. Allgemeiner fachlicher
 Zustand wie Reihenfolge oder Placement wird nicht kopiert.
 
-`Game` speichert `Name`, `BadgeText`, `MinPlayers` und `MaxPlayers` als gemeinsame Stammdaten. Integrierte Module liefern die festen Werte beim Seeding; benutzerdefinierte Spiele speichern ihre Konfiguration. `GroupGame` prüft bei **neuen** Zuordnungen die tatsächlich geladene Mitgliedermenge gegen `Game.MinPlayers..Game.MaxPlayers`; ungültige Zuordnungen werden nicht gespeichert. Die Application lädt alle dafür erforderlichen Daten. Historische Sessions benötigen keine aktuelle `GroupGame`-Zuordnung; beim History-Import werden zu große/kleine neue Zuordnungen ausgelassen. Zentraler Code verwendet keine spieltypabhängigen Limit-Abfragen.
+Gemeinsame `Game`-Stammdaten und die Invarianten von `GroupGame` sind in
+[DATA_MODEL.md](DATA_MODEL.md) definiert. Integrierte Module seeden ihre festen Metadaten; manuelle Spiele
+speichern ihre Konfiguration.
 
-`GroupGame` ist die allgemeine aktuelle Gruppe↔Spiel-Verknüpfung. Sie ist nicht Teil der historischen `GameSession`; die Spielmodule definieren keine parallele Zuordnung.
+`GroupGame` prüft bei neuen Zuordnungen die Mitgliedermenge anhand
+`Game.MinPlayers..Game.MaxPlayers`; Application lädt dafür die vollständige
+Mitgliedschaft und benötigten Stammdaten.
+Keine spieltypabhängigen Limit-Abfragen. `GroupGame` ist die allgemeine aktuelle
+Gruppe↔Spiel-Zuordnung, keine Voraussetzung für historische Sessions und kein
+Teil ihres Zustands. Spielmodule führen keine parallele Zuordnung. Die fachlichen
+Regeln für ungültige neue Zuordnungen und History-Import stehen in
+[PRODUCT_SPEC.md](PRODUCT_SPEC.md) und [DATA_MODEL.md](DATA_MODEL.md).
 
 Persistierte Vererbung wird nur für eine echte stabile is-a-Beziehung mit
 polymorphem Verhalten eingesetzt. Value Objects werden für echte fachliche
@@ -133,20 +136,20 @@ Werteblöcke eingeführt, nicht als technische Pflicht.
 
 ## 7. Application und Persistenz
 
-Application arbeitet bewusst direkt mit EF Core.
+Application verwendet EF Core direkt.
 
-- Keine Repositories/DbContext-Interfaces nur zum Verstecken von EF.
-- Interfaces nur für echte Polymorphie, Plattformgrenzen oder Modul-Erweiterung.
-- Kurzlebiger DbContext pro Operation über `IDbContextFactory`.
-- Ein DbContext wird nicht parallel verwendet und nicht als Singleton gehalten.
+- Keine Repositories/DbContext-Interfaces nur zum Verstecken von EF; Interfaces
+  nur für echte Polymorphie, Plattformgrenzen oder Modul-Erweiterung.
+- Kurzlebiger DbContext pro Operation über `IDbContextFactory`, nie parallel oder
+  als Singleton verwenden.
 - Queries: `AsNoTracking` und gezielte Projektionen.
 - Writes: Domainmethoden + `SaveChangesAsync`; explizite Transaktion bei
   zusammengehörigen Multi-Writes.
 - Allgemeine EF-Konfiguration: `Application/Persistence`.
 - Spielkonfiguration: `Application/Games/<GameName>/Persistence`.
 
-Es gibt einen gemeinsamen `sealed partial BoardgameTrackerDbContext`. Spielmodule
-ergänzen ihn über modul-eigene Partial-Dateien/Konfigurationen.
+Ein gemeinsamer `sealed partial BoardgameTrackerDbContext` wird durch modul-eigene
+Partial-Dateien/Konfigurationen ergänzt.
 
 `DatabaseInitializer` bleibt allgemein und führt registrierte
 `IDatabaseInitializationStep`-Implementierungen **sequenziell** aus; konkrete Spiele
@@ -154,20 +157,20 @@ registrieren ihre eigenen Schritte. Referenzdaten-Seeder ergänzen fehlende fest
 Datensätze idempotent und setzen bereits vorhandenen veränderlichen Fachzustand
 nicht auf Defaults zurück.
 
-SQLite wird nur am App-/Host-Rand gewählt. Providerregistrierung und
-SQLite-spezifische Konfiguration gehören nicht in Core oder allgemeine
-Application-Fachlogik.
+SQLite-Providerwahl, Registrierung und SQLite-spezifische Konfiguration nur am
+App-/Host-Rand (Schichtgrenzen siehe Abschnitt 2).
 
 DB-/Build-/Migrationsregeln: [`SETUP.md`](../SETUP.md).
 
 ## 8. Modulregistrierung und Host-Integration
 
-Jedes **integrierte Spielmodul** besitzt einen öffentlichen Registrierungseinstieg, bevorzugt
-`Add<GameName>()`. `ManualGames` registriert **ein** Modul für beliebig viele lokal angelegte Spiele.
+Jedes integrierte Spielmodul hat einen öffentlichen Registrierungseinstieg,
+bevorzugt `Add<GameName>()`. `ManualGames` registriert ein Modul für beliebig viele
+lokal angelegte Spiele.
 
-Allgemeiner Code arbeitet mit Spielmodulen nur über kleine fachliche Verträge.
-Der allgemeine Vertrag liegt außerhalb eines konkreten Spielmoduls; die konkrete
-Implementierung bleibt im jeweiligen `Games/<GameName>/`-Baum, z. B.:
+Allgemeiner Code nutzt Spielmodule nur über kleine fachliche Verträge außerhalb
+konkreter Module; Implementierungen bleiben im jeweiligen `Games/<GameName>/`-Baum.
+Beispiele:
 
 - registrierte feste Identität und Seeding gemeinsamer `Game`-Metadaten bei integrierten Spielen; dynamische Auflösung des reservierten `manual:<GUID>`-Schlüsselraums durch `ManualGames`;
 - Session-Navigation/Resume;
@@ -176,7 +179,7 @@ Implementierung bleibt im jeweiligen `Games/<GameName>/`-Baum, z. B.:
 - Initialisierungsschritte;
 - Import-/Export-Schema und -Persistenz.
 
-Spielrouten werden im Modul registriert. Allgemeine Shell-/History-/Gruppenfeatures
+Spielrouten im Modul registrieren; allgemeine Shell-/History-/Gruppenfeatures
 kennen keine konkreten Spielseiten.
 
 Composition Root und Host-Projektdatei dürfen Module registrieren, paketieren und
@@ -191,36 +194,34 @@ austauschbare oder spielabhängige Implementierung benötigt.
 
 ### Gemeinsame Zeitmessung und Partiepräsentation
 
-Allgemeine Zeitberechnung, Vorbereitungszeitentwurf und Übernahme der Zeitdaten
-beim Partiestart sind spielneutral. Der Vorbereitungsentwurf lebt im Speicher des
-Spielkontexts, nicht in SQLite oder Host-Preferences. Spielmodule behalten ihre
-Startvalidierung und Transaktion; die gemeinsame Zeitübernahme ist ein Teil
-derselben Sessionanlage. Die Host-Navigation wahrt den aktiven Entwurf während
-eines Hauptbereichswechsels nach der Produktregel.
+Zeitberechnung, Vorbereitungszeitentwurf und Zeitübernahme beim Partiestart sind
+spielneutral. Der Vorbereitungsentwurf bleibt im Spielkontext-Speicher, nicht in
+SQLite oder Host-Preferences; Host-Navigation wahrt ihn beim Hauptbereichswechsel
+gemäß Produktregel. Spielmodule behalten Startvalidierung und Transaktion;
+Zeitübernahme gehört zur selben Sessionanlage.
 
-Page und ViewModel bleiben für die konkreten Spielabläufe zuständig. Gemeinsame
-Spieler-/Farbwahl-, Namensketten-, Zeit-, Vorschau- und Aktionsdarstellungen
-verwenden gemeinsame Styles und, soweit tatsächlich wiederverwendbar,
-komponierbare Controls. Keine allgemeine Basisseite oder generische
-Spiel-ViewModel-Hierarchie allein für ähnliche Layouts. Keine Modulabhängigkeit
-des gemeinsamen UI-Codes. Spielmodule liefern die fachlich ermittelten Werte.
+Page und ViewModel bleiben für konkrete Spielabläufe zuständig. Gemeinsame
+Spieler-/Farbwahl-, Namensketten-, Zeit-, Vorschau- und Aktionsdarstellungen nutzen
+gemeinsame Styles und bei realer Wiederverwendung komponierbare Controls.
+Spielmodule liefern die fachlich ermittelten Werte. Keine allgemeine Basisseite
+oder generische Spiel-ViewModel-Hierarchie allein für ähnliche Layouts; gemeinsame
+UI bleibt frei von konkreten Spielmodulabhängigkeiten.
 
-Zeitänderungen und Widget-Synchronisation aktualisieren ausschließlich betroffene
-Zeit-/Aktionszustände; keine vollständige Neuinitialisierung der Spielerlisten,
-kein Zurücksetzen einer gültigen Header-Timing-Information. Veraltete/asynchrone
-Callbacks dürfen nicht den aktuellen Zustand überschreiben. Konkurrenzschutz und
-atomare Persistenz bleiben erhalten. Initiales Laden und strukturelle
-Spielzustandsänderungen dürfen ihre tatsächlich benötigten Daten neu laden.
+Zeitänderungen und Widget-Synchronisation aktualisieren nur betroffene Zeit-/
+Aktionszustände; keine vollständige Neuinitialisierung der Spielerlisten oder
+Rücksetzung gültigen Header-Timings. Veraltete/asynchrone Callbacks dürfen
+aktuellen Zustand nicht überschreiben; Konkurrenzschutz und atomare Persistenz erhalten. Initiales Laden
+und strukturelle Änderungen dürfen ihre tatsächlich benötigten Daten neu laden.
 
 ### PlayerColor
 
 `Core/Players/PlayerColor` ist der gemeinsame semantische Farbtyp für Spiele, die
 Spielerfarben verwenden. Er enthält keine UI- oder Kamerawerte.
 
-Ein Spiel definiert nur seine erlaubte Teilmenge und Validierungsregeln. Optionale
-Gruppen-/Spieldefaults und historische Sessionfarben liegen in den allgemeinen
-Farbzuordnungen; eigene redundante Farbtabellen in Spielmodulen entfallen. Benötigt
-ein Spiel ein anderes Marker-Konzept, erhält dieses einen eigenen Fachbegriff.
+Spielmodule definieren nur erlaubte Teilmengen und Validierung. Optionale
+Gruppen-/Spieldefaults und historische Sessionfarben nutzen allgemeine
+Farbzuordnungen, keine redundanten Modul-Farbtabellen. Andere Marker-Konzepte
+erhalten eigene Fachbegriffe.
 
 Datenwerte: [DATA_MODEL.md](DATA_MODEL.md). Darstellung:
 [UI_DESIGN_GUIDE.md](UI_DESIGN_GUIDE.md).
@@ -245,19 +246,16 @@ Die verbindliche Content-Fallbackkette steht in
 
 ### Navigation und lokale Settings
 
-Allgemeine Navigation kennt keine konkreten Spielseiten. Spielziele werden über
-registrierte Handler aufgelöst.
-
+Spielziele über registrierte Handler auflösen (Modulgrenzen: Abschnitt 8).
 Shell-Parameter verwenden zentrale Konstanten in
 `App/Navigation/NavigationParameters.cs`.
 
 #### ViewModel-Navigation über einen gemeinsamen Vertrag
 
-Für vom ViewModel angestoßene Navigation gibt es einen gemeinsamen
-`INavigationService` im App-/Presentation-Bereich. Die Schnittstelle beschreibt
-**Navigationsabsichten**, während ein einmalig per DI registrierter
-`ShellNavigationService` als MAUI-Adapter die Navigation ausführt. Der konkrete
-Vertrag beginnt mit den tatsächlich benötigten Operationen:
+ViewModel-Navigation erfolgt über den gemeinsamen `INavigationService` im
+App-/Presentation-Bereich. Der Vertrag beschreibt Navigationsabsichten; der
+einmalig per DI registrierte MAUI-Adapter `ShellNavigationService` führt sie aus.
+Der Vertrag beginnt mit den tatsächlich benötigten Operationen:
 
 ```csharp
 public interface INavigationService {
@@ -266,43 +264,35 @@ public interface INavigationService {
 }
 ```
 
-ViewModels dürfen damit beispielsweise einen zusammenhängenden Ablauf
-**validieren → speichern → Navigation anfordern** koordinieren. Sie rufen weder
-`Shell.Current` unmittelbar auf noch greifen sie auf konkrete Pages oder
-Controls zu. `.xaml`/`.xaml.cs` verantworten MAUI-spezifische Darstellung,
-Lifecycle, System-Zurück-Ereignisse und andere echte Framework-Mechanik; deren
-Handler dürfen ViewModel-Commands auslösen. Core und Application kennen diese
-App-Navigationsschnittstelle nicht.
+ViewModels dürfen zusammenhängende Abläufe koordinieren, aber weder
+`Shell.Current` direkt aufrufen noch auf konkrete Pages/Controls zugreifen.
+`.xaml`/`.xaml.cs` verantworten MAUI-Darstellung, Lifecycle, System-Zurück und
+echte Framework-Mechanik; Handler dürfen ViewModel-Commands auslösen.
+Core und Application kennen diese App-Navigationsschnittstelle nicht.
 
-**Entscheidungsgrund:** Direkte Shell-Aufrufe im ViewModel wären kürzer, koppeln
-aber den Ablauf an eine laufende MAUI-Shell und erschweren isolierte Tests.
-Navigation ausschließlich im Code-behind ist ebenfalls legitim, teilt bei
-unseren Editierdialogen aber den zusammenhängenden Speicher-/Navigationsablauf
+**Entscheidungsgrund:** Direkte Shell-Aufrufe wären kürzer, koppeln ViewModels aber
+an eine laufende MAUI-Shell und erschweren isolierte Tests. Navigation nur im
+Code-behind ist legitim, teilt jedoch zusammenhängende Speicher-/Navigationsabläufe
 auf Page und ViewModel auf. Der gemeinsame Vertrag ermöglicht einheitliche
-Commands und Tests mittels Fake-Navigationsservice. Der Preis sind eine
-Schnittstelle, ein Adapter und eine DI-Registrierung; wegen der wiederkehrenden
-Dialogabläufe ist dieser Preis hier bewusst akzeptiert.
+Commands und Fake-Navigationsservice-Tests. Der Preis (Schnittstelle, Adapter,
+DI-Registrierung) ist wegen wiederkehrender Dialogabläufe bewusst akzeptiert.
 
-Bevorzugt werden absichtsorientierte Methoden (`GoBackAsync`,
-`NavigateToMainSectionAsync`) statt einer allgemeinen Weitergabe von
-Shell-Routen. Keine Services pro Dialog oder universelle Navigationsengine ohne
-realen Bedarf. Der Vertrag erhält direkt im Code eine anfängerfreundliche
-XML-Erklärung mit Grund und Verwendungs-/Testbeispiel; die Regel dafür steht in
-`CODE_GUIDELINES.md`.
+Absichtsorientierte Operationen (`GoBackAsync`, `NavigateToMainSectionAsync`)
+bevorzugen statt generischer Shell-Routen. Keine Services pro Dialog oder
+universelle Navigationsengine ohne Bedarf. Den Vertrag direkt im Code mit einer
+anfängerfreundlichen XML-Erklärung samt Grund und Verwendungs-/Testbeispiel gemäß
+`CODE_GUIDELINES.md` dokumentieren.
 
-**Framework-Grenze:** Die verwendeten `CommunityToolkit.Mvvm`-Attribute sind
-nicht MAUI-spezifisch. Die Navigation des ViewModels soll von MAUI APIs
-unabhängig sein, auch wenn die ViewModels gegenwärtig im App-Projekt liegen.
-Das garantiert nicht automatisch die völlige Frameworkunabhängigkeit aller
-anderen ViewModel-Abhängigkeiten.
+**Framework-Grenze:** `CommunityToolkit.Mvvm`-Attribute sind nicht MAUI-spezifisch.
+ViewModel-Navigation soll unabhängig von MAUI-APIs sein, auch im App-Projekt;
+das garantiert keine vollständige Frameworkunabhängigkeit anderer Abhängigkeiten.
 
-In vergleichbaren Editierdialogen führt ein Save-Command im ViewModel die
-Validierung und Speicherung aus und fordert danach Navigation über den Vertrag
-an. Scheitert nur die Navigation, bleibt das Speichern abgeschlossen; ein
-erneuter Navigationsversuch darf **keinen zweiten Write** auslösen.
+Vergleichbare Editierdialoge: Save-Command validiert und speichert im ViewModel,
+fordert anschließend Navigation über den Vertrag an. Navigationsfehler ändern
+den abgeschlossenen Write nicht; Retry darf keinen zweiten Write auslösen.
 
-Navigation, Theme, die aktiv geschalteten Spiele und andere nicht-historische Preferences sind Hostzustand, keine
-GameSession-Daten.
+Navigation, Theme, aktivierte Spiele und andere nicht-historische Preferences
+sind Hostzustand, keine GameSession-Daten.
 
 Unterstützte Spiele sind ohne ausdrückliche gespeicherte Abwahl standardmäßig
 aktiviert (`IsEnabled`). Diese persönliche Präferenz wird anhand der lokal
@@ -322,9 +312,9 @@ Begriffe wie `Activation`, `Visible`, `Active` oder `GameCatalog` verwenden.
 Der Schutz vor Deaktivierung bei offenen Sessions und die bisherige effektive
 Enabled-Berücksichtigung offener Sessions bleiben erhalten.
 
-Der Host löst Spieleinstellungen über den zuständigen Spieladapter auf; feste Schlüssel identifizieren integrierte Module, der reservierte manuelle Schlüsselraum das eine ManualGames-Modul. Konkrete Zielseiten bleiben im Modul.
-
-Der Capsule-Tag ist `Game.BadgeText` und kein historisches Sessionfeld. Integrierte Werte stammen aus registrierter Modulmetadaten-Initialisierung, manuelle aus ihrer gespeicherten Spielkonfiguration.
+Der Host löst Spieleinstellungen über den zuständigen Spieladapter anhand der
+Schlüsselregeln aus Abschnitt 8 auf; konkrete Zielseiten bleiben im Modul.
+Der Capsule-Tag ist `Game.BadgeText` (Abschnitt 6), kein historisches Sessionfeld.
 
 ### Live-Spielanzeige
 
@@ -343,8 +333,8 @@ liefern zusätzliche Daten und Aktionen (einschließlich Priorität, Sichtbarkei
 und Verfügbarkeit). Ein Spielmodul darf bei konkretem Bedarf einen eigenen
 Renderer für eine oder mehrere native Darstellungsvarianten bereitstellen.
 Die gemeinsamen Verträge und das fachliche Verhalten gelten auch dann;
-fehlt eine individuelle Variante, greift die Standarddarstellung. Allgemeiner
-Code kennt dabei keine konkreten Spiele oder spielabhängigen Switches.
+fehlt eine individuelle Variante, greift die Standarddarstellung. Auch hier gelten
+die Modulgrenzen aus Abschnitt 3.
 ManualGames leitet seine Erweiterungen innerhalb des gemeinsamen Moduls aus
 der jeweiligen Spielkonfiguration ab.
 
@@ -364,9 +354,9 @@ der jeweiligen Spielkonfiguration ab.
 - Native Zustandskopien sind ausschließlich abgeleitete Präsentationsdaten,
   keine zweite Persistenzquelle für fachliche Daten. Die eigentliche Partie
   bleibt bei Ausfall der Anzeige vollständig nutzbar.
-- Erweiterungspunkte und Darstellungsbausteine werden nur für den vereinbarten
-  Umfang bzw. tatsächlichen Spielbedarf implementiert. Keine allgemeine
-  Layout-Engine oder separate fachliche Widget-Logik pro Spiel und Plattform.
+- Erweiterungspunkte und Darstellungsbausteine nur für vereinbarten Umfang oder
+  tatsächlichen Spielbedarf implementieren. Keine allgemeine Layout-Engine oder
+  separate fachliche Widget-Logik pro Spiel und Plattform.
 
 Darstellung und Interaktion:
 [UI_DESIGN_GUIDE.md](UI_DESIGN_GUIDE.md) und [UI_WIREFRAME.md](UI_WIREFRAME.md).
