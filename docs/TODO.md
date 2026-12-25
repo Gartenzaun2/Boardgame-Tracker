@@ -13,6 +13,10 @@ Erledigte Einträge entfernen; relevante Historie gehört in Git/CHANGELOG.
 
 ## Live-Spielanzeige – ausstehende Plattformnachweise
 
+Der separate iOS-Spike hat Sperrbildschirmanzeige, Minutenwechsel und Fortsetzen
+nach Prozessende auf dem iPhone nachgewiesen ([0.25.5.1](../CHANGELOG.md#02551--2026-12-23)).
+Die folgenden Prüfungen betreffen die reguläre App-Integration.
+
 - Mit neuen Testpartien in Arche Nova und ManualGames auf dem iPhone die
   Sperrbildschirmanzeige, Nettozeit, Pause und Fortsetzen in beiden Richtungen,
   den Intent nach bestätigtem Prozessende, Direkteinstieg bei warmem und kaltem
@@ -20,26 +24,20 @@ Erledigte Einträge entfernen; relevante Historie gehört in Git/CHANGELOG.
   sowie das Ende bei Scoring und Verwerfen abnehmen.
 - Die drei Dynamic-Island-Varianten auf geeigneter Hardware oder im Simulator
   prüfen. Das iPhone 12 Pro besitzt keine Dynamic Island.
-- In AP 4 unter Windows den verwalteten iOS-Build ohne lokales Xcode prüfen.
+- Unter Windows den verwalteten iOS-Build der regulären App mit
+  Live-Activity-Integration ohne lokales Xcode prüfen.
 
 ## .NET 11 / MAUI 11: ausstehende Plattformabnahme
 
-**Status:** Mac-Toolchain und iOS-Builds geprüft; Runtime-/iPhone-Abnahme offen.
-SDK-/Workload-/Paketvorgaben stehen ausschließlich in `SETUP.md`.
-
-Die Mac-Toolchain ist eingerichtet; der lokale SDK-/Workload-Pin wurde auch in
-MSBuild nachgewiesen. Die nativen ARM64-Archive für Device und Simulator wurden
-mit der neuen Apple-Toolchain getrennt gebaut. Simulator-Debug- und signierter
-Device-Release-Build einschließlich nativer Verlinkung sind für App-Version
-`0.22.8.4` (Build `139`) erfolgreich. Spätere Codeänderungen sind durch diese
-Buildnachweise nicht abgedeckt. Die Updateinstallation dieser Version war
-erfolgreich; iOS blockierte den anschließenden Start trotz gültiger Signatur und
-passendem eingebettetem Profil mit einer Security-/Trust-Meldung.
-Simulator-/iPhone-Runtime ist noch nicht abgenommen.
+Mac-Toolchain, iOS-Builds und der App-Start auf dem iPhone sind belegt. Der
+Gerätenachweis zur Fotoanalyse unter .NET 11 ist in
+[0.23.2.0](../CHANGELOG.md#02320--2026-11-17) dokumentiert. Die vollständige
+Plattformabnahme steht aus. Toolchain-Vorgaben stehen in [SETUP.md](../SETUP.md).
 
 **Gezielte verbleibende Prüfungen:**
+
 1. Nach unmittelbar zuvor erteilter Entwicklerfreigabe auf dem
-   [iOS-Abnahmegerät](../SETUP.md#plattformkompatibilität) App-Start, alle vier
+   [iOS-Abnahmegerät](../SETUP.md#plattformkompatibilität) alle vier
    Haupttabs einschließlich Reselect, Rückkehr aus Unterseiten und Zurücknavigation
    prüfen; dabei das untenstehende M-04-Gate
    einbeziehen. Safe Areas, helles/dunkles Theme und Layout kontrollieren.
@@ -53,9 +51,8 @@ Simulator-/iPhone-Runtime ist noch nicht abgenommen.
 
 **Abbruchkriterien:** inkompatibler Toolchain-Satz, fehlerhafte native Verlinkung,
 Startup-/Release-Fehler, Datenverlust oder fehlerhafte Navigation/Interop.
-Keine dieser Runtime-Prüfungen ist durch die erfolgreichen Builds erledigt.
-Das native Android-ARM64-Geräte-Gate bleibt separat bestehen. Umfang/Freigaben
-richten sich nach `AGENTS.md`/`SETUP.md`; erfolgreicher iPhone-App-Start steht noch aus.
+Das native Android-ARM64-Geräte-Gate bleibt separat bestehen. Umfang und
+Freigaben richten sich nach `AGENTS.md` und `SETUP.md`.
 
 ## Plattformnachweise
 

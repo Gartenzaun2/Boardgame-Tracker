@@ -60,8 +60,9 @@ Nicht produktiv:
 - keine optionale C3-Warnregel;
 - B/C-Referenzvarianten: dokumentierte Forschungsstände ohne Produktgewinn.
 
-Der finale Referenzvergleich bleibt Evidenz:
-[Reference3WayComparison](../../../tools/Games/ArkNova/PhotoRecognition/Reports/Reference3WayComparison/Reference3WayComparison.md).
+Der finale Referenzvergleich liegt im [Materialarchiv](../../../SETUP.md#entwicklungs--und-arbeitsmaterial)
+unter `ArkNova/PhotoRecognition/tools/Games/ArkNova/PhotoRecognition/Reports/`.
+Dort dokumentiert `Reference3WayComparison/Reference3WayComparison.md` die Resultate.
 
 ## 4. Dokumentierte Qualität und akzeptierte Grenzen
 
@@ -117,8 +118,8 @@ Vollständige historische Einzelentscheidungen und das frühere Gate:
 [NativeGroundTruthAcceptance](../../../tools/Games/ArkNova/NativeVisionSpike/NativeGroundTruthAcceptance.md).
 
 Der zusätzliche Stress-Test bleibt historische Evidenz und kein unabhängiger,
-statistisch ausreichender Holdout:
-[FinalAcceptance](../../../tools/Games/ArkNova/PhotoRecognition/Reports/FinalAcceptance/README.md).
+statistisch ausreichender Holdout.
+Der Report steht im selben Archivverzeichnis unter `FinalAcceptance/README.md`.
 
 ## 5. Plattformnachweise
 

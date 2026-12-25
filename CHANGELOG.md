@@ -39,6 +39,10 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.27.4.0 – 2026-12-25
+
+- Historische Arche-Nova-Vergleichs-, Confidence- und Abschlussberichte samt Diagnosen, Metadaten und Auswertungsskripten ins Materialarchiv übernommen.
+
 ## 0.27.3.0 – 2026-12-25
 
 - Der History-Import weist beschädigte BGT-Dateien mit ungültigen Versionsfeldern oder fehlenden Listeneinträgen kontrolliert ab. Unterstützte ältere Formate bleiben importierbar.

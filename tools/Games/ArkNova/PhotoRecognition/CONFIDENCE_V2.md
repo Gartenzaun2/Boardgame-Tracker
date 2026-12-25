@@ -47,7 +47,9 @@ kein Score 0. Bei keiner akzeptierten Entscheidung ist Accuracy `null` statt 100
 Vor jeder Confidence-Änderung wurden sämtliche Calibration-Uncertain-Entscheidungen
 mit ursprünglicher/finaler Confidence, Score, Margin, FullColor, CoreColor,
 Track-/Feldsichtbarkeit, gewachsener Farbmaske im Kandidaten und beiden Nachbarn,
-Warncode, Farbe und Track erfasst. Sie stehen vollständig in
+Warncode, Farbe und Track erfasst. Die ursprünglichen Confidence-V2-Ergebnisse
+liegen im Materialarchiv unter `ArkNova/PhotoRecognition/tools/Games/ArkNova/PhotoRecognition/`.
+Die vollständige Ausgangsdiagnose steht dort in
 `Reports/confidence-v2-initial-diagnosis.json`.
 
 Ursachen der 22 **korrekten** Calibration-Uncertain-Werte:
@@ -192,7 +194,8 @@ replizieren. Noch keine feste Position vorschreiben und keine Kamera-UX implemen
 ## Verbleibende Uncertain-Werte und benötigte Evidenz
 
 Alle 37 Holdout-Uncertain-Entscheidungen stehen mit Rohkandidat, Erwartungswert und
-kompletter Diagnostik in `Reports/confidence-v2-holdout.json`. Von den 19 richtigen
+kompletter Diagnostik im archivierten `Reports/confidence-v2-holdout.json`.
+Von den 19 richtigen
 Rohkandidaten bleiben zehn wegen Artenschutz, sechs wegen schwachem/mehrdeutigem
 Kern und drei wegen fehlender Farbstützung unsicher.
 
