@@ -23,8 +23,14 @@ public sealed class LiveGamePreferences(IPreferences preferences) {
     internal void SetGlobal(bool enabled) => preferences.Set(GlobalKey, enabled);
     internal void SetGame(string key, bool enabled) => preferences.Set("LiveGames.Game." + key, enabled);
 
-    internal IEnumerable<Guid> Disabled => preferences.Get(DisabledKey, string.Empty)
-        .Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Guid.Parse);
+    internal IEnumerable<Guid> Disabled {
+        get {
+            foreach (string entry in preferences.Get(DisabledKey, string.Empty).Split(',')) {
+                if (Guid.TryParse(entry, out Guid id) && id != Guid.Empty)
+                    yield return id;
+            }
+        }
+    }
 
     internal void SetSession(Guid id, bool enabled) {
         HashSet<Guid> disabled = Disabled.ToHashSet();
@@ -36,8 +42,9 @@ public sealed class LiveGamePreferences(IPreferences preferences) {
     internal LiveSelection? Selection {
         get {
             string[] parts = preferences.Get(SelectionKey, string.Empty).Split('/');
-            if (parts.Length != 3 || !Guid.TryParse(parts[0], out Guid id)
-                || !Guid.TryParse(parts[1], out Guid display) || !bool.TryParse(parts[2], out bool started))
+            if (parts.Length != 3 || !Guid.TryParse(parts[0], out Guid id) || id == Guid.Empty
+                || !Guid.TryParse(parts[1], out Guid display) || display == Guid.Empty
+                || !bool.TryParse(parts[2], out bool started))
                 return null;
             return new(id, display, started);
         }

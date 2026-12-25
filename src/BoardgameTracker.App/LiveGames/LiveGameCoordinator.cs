@@ -136,14 +136,14 @@ public sealed class LiveGameCoordinator(LiveGamePreferences preferences, ILiveGa
             Forget(previous.SessionId);
 
         bool enabled = session is not null && preferences.Get(session.GameKey, session.Id).Enabled;
-        // A failed inspection or end must never make the old action valid on reactivation.
-        if (!enabled && session is not null && selection is { Started: true } active)
+        // Even an unconfirmed start may already have created a native display.
+        if (!enabled && session is not null && selection is { } active)
             preferences.Selection = new(active.SessionId, Guid.NewGuid(), false);
 
         LiveGameStatus status = await adapter.InspectAsync();
         Available = status.Available;
         if (!enabled || selection is not { } current || session is null || !status.Available) {
-            if (enabled && selection is { Started: true } unavailable)
+            if (enabled && selection is { } unavailable)
                 preferences.Selection = new(unavailable.SessionId, Guid.NewGuid(), false);
             if (status.DisplayId.HasValue)
                 await adapter.EndAsync();

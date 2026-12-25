@@ -201,6 +201,66 @@ public sealed class LiveGameTests {
     }
 
     [Fact]
+    public void InvalidSessionEntriesDoNotHideValidOptOuts() {
+        Guid first = Guid.NewGuid();
+        Guid second = Guid.NewGuid();
+        _store.Set("LiveGames.DisabledSessions", $"{first},broken,,{Guid.Empty},{second}");
+        LiveGamePreferences preferences = new(_store);
+        Assert.Equal([first, second], preferences.Disabled);
+        preferences.SetSession(first, true);
+        Assert.True(preferences.Get(ArkNovaGame.Key, first).Enabled);
+        Assert.False(preferences.Get(ArkNovaGame.Key, second).Session);
+        _store.Set("LiveGames.Selection", $"{Guid.Empty}/{Guid.NewGuid()}/True");
+        Assert.Null(preferences.Selection);
+    }
+
+    [Fact]
+    public async Task TimedOutUpdatePreservesPauseAndLateReplyCannotCompleteRefresh() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        GameSession session = await db.AddSessionAsync();
+        LiveGameCoordinator host = Create(db);
+        await host.SelectAsync(session.Id);
+        LiveGameDisplay first = _adapter.Current!;
+        LiveGameCallback callback = new(TimeSpan.Zero);
+        long expired = 0;
+        _adapter.UpdateReply = () => callback.SendAsync(id => expired = id);
+        Assert.True(await host.HandleAsync(first.Reference, first.Action));
+        Assert.NotEqual(0, expired);
+        Assert.False(callback.IsPending(expired));
+        Assert.True((await new RunningSessionQuery(db).GetAsync(session.Id, Token))!.Timing.IsPaused);
+        Assert.Equal(first, _adapter.Current);
+
+        _adapter.UpdateReply = () => callback.SendAsync(id => {
+            callback.Complete(expired, -1, null, null);
+            callback.Complete(id, 1, null, null);
+            callback.Complete(id, -1, null, null);
+        });
+        await host.RefreshAsync();
+        LiveGameDisplay paused = _adapter.Current!;
+        Assert.Equal(LiveGameAction.Resume, paused.Action);
+        Assert.False(await host.HandleAsync(first.Reference, first.Action));
+        Assert.True(await host.HandleAsync(paused.Reference, paused.Action));
+        Assert.False((await new RunningSessionQuery(db).GetAsync(session.Id, Token))!.Timing.IsPaused);
+    }
+
+    [Fact]
+    public async Task UnconfirmedStartCannotReviveOldActionAfterDeactivation() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        GameSession session = await db.AddSessionAsync();
+        LiveGameCoordinator host = Create(db);
+        _adapter.LoseStartReply = true;
+        await host.SelectAsync(session.Id);
+        LiveGameReference old = _adapter.Current!.Reference;
+        Assert.False(new LiveGamePreferences(_store).Selection!.Value.Started);
+        _adapter.FailEnd = true;
+        await host.SetGlobalAsync(false);
+        _adapter.LoseStartReply = _adapter.FailEnd = false;
+        await host.SetGlobalAsync(true);
+        Assert.NotEqual(old.DisplayId, _adapter.Current!.Reference.DisplayId);
+        Assert.False(await host.HandleAsync(old, LiveGameAction.Pause));
+    }
+
+    [Fact]
     public async Task CommittedChangeSurvivesAdapterFailureAndRejectsStaleAppClick() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         GameSession session = await db.AddSessionAsync();
@@ -277,6 +337,8 @@ public sealed class LiveGameTests {
         public bool Available { get; set; } = true;
         public bool FailInspection { get; set; }
         public bool FailEnd { get; set; }
+        public bool LoseStartReply { get; set; }
+        public Func<Task>? UpdateReply { get; set; }
         public bool FailUpdates { get; set; }
 
         public void BlockNextInspection() => _block = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -292,13 +354,15 @@ public sealed class LiveGameTests {
 
         public Task StartAsync(LiveGameDisplay display) {
             Current = display;
-            return Task.CompletedTask;
+            return LoseStartReply ? new LiveGameCallback(TimeSpan.Zero).SendAsync(_ => { }) : Task.CompletedTask;
         }
 
-        public Task UpdateAsync(LiveGameDisplay display) {
+        public async Task UpdateAsync(LiveGameDisplay display) {
             if (FailUpdates)
                 throw new IOException();
-            return StartAsync(display);
+            if (UpdateReply is not null)
+                await UpdateReply();
+            Current = display;
         }
 
         public Task EndAsync() {

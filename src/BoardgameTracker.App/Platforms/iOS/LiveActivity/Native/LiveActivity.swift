@@ -66,7 +66,8 @@ private let hostLock = NSLock()
 nonisolated(unsafe) private var hostCallback: BGTLiveAction?
 public typealias BGTLiveCompletion = @convention(c) (UnsafeMutableRawPointer, Int32) -> Void
 public typealias BGTLiveAction = @convention(c) (UnsafePointer<CChar>, Int32, UnsafeMutableRawPointer, BGTLiveCompletion) -> Void
-public typealias BGTLiveResult = @convention(c) (UnsafeMutableRawPointer, Int32, UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Void
+public typealias BGTLivePending = @convention(c) (Int64) -> Int32
+public typealias BGTLiveResult = @convention(c) (Int64, Int32, UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Void
 
 private final class PendingAction {
     let continuation: CheckedContinuation<Bool, Never>
@@ -91,33 +92,51 @@ private func current() -> [Live] {
 }
 
 @available(iOS 27, *)
-private func finishAll() async throws {
+private func finishAll(_ id: Int64, _ isPending: BGTLivePending) async throws {
     for activity in current() {
+        guard isPending(id) == 1 else { throw LiveError.unavailable }
         await activity.end(nil, dismissalPolicy: .immediate)
     }
     guard current().isEmpty else { throw LiveError.unavailable }
 }
 
-// The managed coordinator serializes these operations and owns all publication, including intents.
+// A managed timeout cannot cancel an ActivityKit call already in progress.
+// Reject overlapping work without queuing stale payloads behind that call.
+nonisolated(unsafe) private var sending = false
+
 @c(bgt_live_activity_send)
 public func sendLiveActivity(_ operation: Int32, _ payload: UnsafePointer<CChar>,
-                             _ context: UnsafeMutableRawPointer, _ complete: BGTLiveResult) {
-    guard #available(iOS 27, *) else { complete(context, -1, nil, nil); return }
+                             _ id: Int64, _ isPending: BGTLivePending, _ complete: BGTLiveResult) {
+    guard #available(iOS 27, *) else { complete(id, -1, nil, nil); return }
+    let accepted = hostLock.withLock {
+        if sending { return false }
+        sending = true
+        return true
+    }
+    guard accepted else { complete(id, -1, nil, nil); return }
     let data = Data(String(cString: payload).utf8)
-    Task { @MainActor in
+    Task.detached {
+        var result: Int32 = -1
+        var attributes: BGTLiveAttributes?
+        defer {
+            hostLock.withLock { sending = false }
+            if let attributes {
+                attributes.session.withCString { session in
+                    attributes.display.withCString { complete(id, result, session, $0) }
+                }
+            } else {
+                complete(id, result, nil, nil)
+            }
+        }
         do {
+            guard isPending(id) == 1 else { return }
             let enabled = ActivityAuthorizationInfo().areActivitiesEnabled
             switch operation {
             case 0:
                 let activities = current()
-                if activities.count > 1 { try await finishAll() }
-                if let activity = current().first {
-                    activity.attributes.session.withCString { session in
-                        activity.attributes.display.withCString { complete(context, enabled ? 1 : 0, session, $0) }
-                    }
-                } else {
-                    complete(context, enabled ? 1 : 0, nil, nil)
-                }
+                if activities.count > 1 { try await finishAll(id, isPending) }
+                attributes = current().first?.attributes
+                result = enabled ? 1 : 0
                 return
             case 1, 2:
                 guard enabled else { throw LiveError.unavailable }
@@ -127,25 +146,27 @@ public func sendLiveActivity(_ operation: Int32, _ payload: UnsafePointer<CChar>
                 let content = ActivityContent(state: state, staleDate: nil)
                 let activity: Live
                 if operation == 1 {
-                    try await finishAll()
+                    try await finishAll(id, isPending)
+                    guard isPending(id) == 1 else { return }
                     activity = try Live.request(attributes: identity, content: content, pushType: nil)
                 } else {
                     guard let existing = current().first(where: {
                         $0.attributes.session == identity.session && $0.attributes.display == identity.display
                     }) else { throw LiveError.unavailable }
                     activity = existing
+                    guard isPending(id) == 1 else { return }
                     await activity.update(content)
                 }
                 guard activity.activityState == .active, activity.content.state == state,
                       current().map({ $0.id }) == [activity.id] else { throw LiveError.unavailable }
             case 3:
-                try await finishAll()
+                try await finishAll(id, isPending)
             default:
                 throw LiveError.unavailable
             }
-            complete(context, 1, nil, nil)
+            result = 1
         } catch {
-            complete(context, -1, nil, nil)
+            result = -1
         }
     }
 }
