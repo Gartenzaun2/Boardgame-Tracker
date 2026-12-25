@@ -2,54 +2,31 @@
 
 ## 1. Geltungsbereich und Priorität
 
-Dieses Dokument ist die kanonische Quelle für **C#- und XAML-Stil, Benennung,
-Lesbarkeit, ViewModels, Async-Verhalten, Kommentare und Fehlerbehandlung**. Es
-beschreibt den gewünschten Stil für bestehenden und neuen Code; es ist **kein
-pauschaler Auftrag**, unberührte Dateien zu ändern.
+Kanonische Quelle für C#- und XAML-Stil, Benennung, Lesbarkeit, ViewModels,
+Async, Kommentare und Fehlerbehandlung. Keine Freigabe zur Änderung unberührter
+Dateien (Scope und Verifikation: `../AGENTS.md`).
 
-- **`.editorconfig`** definiert die maschinenprüfbaren Formatierungs- und
-  Naming-Optionen. Hier stehen ihre beabsichtigte Anwendung, Beispiele und
-  die Regeln, die sich nicht zuverlässig maschinell ausdrücken lassen.
-- **`ARCHITECTURE.md`** definiert Schichten, Abhängigkeiten, Rollen und
-  Navigationsverträge. **`UI_DESIGN_GUIDE.md`** definiert Design/Interaktion,
-  **`UI_WIREFRAME.md`** konkrete Screens.
-- **`../AGENTS.md`** regelt Auftragsumfang, Arbeitsweise und Verifikation.
+- `.editorconfig`: maschinenprüfbare Formatierungs- und Naming-Regeln; hier
+  stehen ihre Anwendung und nicht zuverlässig maschinell prüfbare Regeln.
+- `ARCHITECTURE.md`: Schichten, Abhängigkeiten, Rollen und Navigationsverträge.
+- `UI_DESIGN_GUIDE.md` / `UI_WIREFRAME.md`: Design/Interaktion bzw. konkrete Screens.
 
-Bei vergleichbaren Aufgaben zuerst die zuständige kanonische Regel anwenden,
-danach eine bereits **regelkonform** gelöste Stelle mit derselben Verantwortung als
-Orientierung verwenden. Ein altes Beispiel ersetzt keine heutige Regel. Gleiche
-Probleme möglichst gleich lösen; unterschiedliche Anforderungen nicht in eine
-künstlich einheitliche Schablone zwingen.
+Zuerst die kanonische Regel anwenden, dann regelkonforme Stellen mit gleicher
+Verantwortung als Orientierung nutzen. Gleichartige Probleme gleich lösen,
+unterschiedliche Anforderungen nicht künstlich vereinheitlichen.
 
 ### Leseschlüssel: verbindliche Regeln und illustrative Beispiele
 
-**Verbindliche Regeln** stehen im erklärenden Text der jeweiligen Abschnitte.
-„Muss“ und „nicht“ benennen verbindliche Vorgaben; „bevorzugt“ beschreibt eine
-Regel mit begründbaren Ausnahmen, „darf“ eine erlaubte Möglichkeit ohne
-Rechtfertigungspflicht. Bevorzugte Regeln sind der anzuwendende Standard,
-keine frei wählbare Alternative. Abweichungen benötigen einen konkreten
-technischen, semantischen oder nachvollziehbaren Lesbarkeitsgrund.
-Fachliches Verhalten und Architekturverträge werden nicht durch Stilbeispiele
-festgelegt, sondern durch ihre jeweils zuständigen kanonischen Dokumente.
-
-**Beispiele (nicht als Implementierungsauftrag verstehen):** C#- und XAML-
-Codeblöcke in diesem Dokument veranschaulichen die unmittelbar erläuterten
-Stil-, Struktur- oder Verhaltensregeln. Sie sind weder vollständig zu kopierende
-Implementierungen noch eine Liste verpflichtender Typen, Properties, Commands
-oder Methodennamen. Sie behaupten insbesondere **nicht**, dass die gezeigten
-APIs bereits im Repository existieren oder überall neu anzulegen sind.
-Beispielnamen wie `RefreshPositionsAndMoveAvailability()`,
-`GamesAvailableToAdd` und `OpenGameSelectionCommand` nur verwenden, wenn
-sie zur tatsächlichen Verantwortung, den Aufrufern und vorhandenen Verträgen
-passen. Ein Beispiel kann bewusst nur einen relevanten Ausschnitt zeigen;
-nicht dargestellte Fälle sind dadurch nicht automatisch verboten oder erledigt.
-
-**Lesereihenfolge:** Zuerst die Regel und ihren Geltungsbereich verstehen, dann
-am gekennzeichneten Beispiel das gemeinte Muster erkennen, zuletzt im
-tatsächlichen Code die benötigten Varianten und Randfälle prüfen. Wenn ein
-Beispiel scheinbar mehr fordert als die Regel, gilt die ausdrücklich formulierte
-Regel. Bei Widersprüchen zu einem kanonischen Fach-/Architekturvertrag die
-zuständige Spezifikation beachten, nicht das Beispiel verallgemeinern.
+- **Muss/nicht**: verbindlich. **Bevorzugt**: Standard mit konkret begründbaren
+  technischen, semantischen oder Lesbarkeitsausnahmen. **Darf**: erlaubt ohne
+  Rechtfertigungspflicht.
+- Codebeispiele erläutern das jeweilige Muster, nicht den verbindlichen
+  Fach-/Architekturvertrag. Sie sind keine Implementierungsaufträge oder
+  Kopiervorlagen, keine Vorgabe für Typen/Membernamen und kein Beleg vorhandener APIs.
+  Nicht dargestellte Varianten und Randfälle im tatsächlichen Code prüfen.
+- Beispielnamen nur passend zur tatsächlichen Verantwortung, den Aufrufern
+  und Verträgen verwenden. Bei scheinbaren Widersprüchen gilt die formulierte
+  Regel bzw. die zuständige kanonische Fach-/Architekturquelle.
 
 ## 2. Namen und Verantwortlichkeiten
 
@@ -89,18 +66,16 @@ Groß-/Kleinschreibung und Feldpräfixe stehen in `.editorconfig`.
 
 ## 3. Lernorientierter Code und Kommentare
 
-Lesbarer, idiomatischer Produktionscode hat Vorrang vor möglichst kurzer oder
-besonders cleverer Syntax. **Kommentare erklären ausdrücklich das Warum**, nicht
-nur das *Was*: Welches Problem verhindert diese Entscheidung, welche Invariante
-schützt sie, welche Konsequenz hätte ihr Weglassen? Ein guter Name erklärt die
-Aufgabe; ein sinnvoller Kommentar ergänzt den nicht offensichtlichen Grund.
+Lesbarer, idiomatischer Produktionscode hat Vorrang vor kürzerer oder besonders
+cleverer Syntax. Gute Namen erklären die Aufgabe; Kommentare erklären ausdrücklich
+das **Warum** nicht offensichtlicher Entscheidungen: welches Problem sie verhindern,
+welche Invariante sie schützen oder welche Folge ihr Weglassen hätte.
 
-Besonders bei ungewöhnlichen Zuständen, Retry- und Fehlerpfaden, zeitlichen
-Abläufen, Transaktionsgrenzen oder Framework-/Provider-Einschränkungen die
-Begründung **nicht für bloße Kürze opfern**. Ein etwas längerer, präziser
-Kommentar ist besser als ein kurzer Kommentar, der die entscheidende
-Information weglässt. Offensichtliche Getter und selbsterklärende Anweisungen
-brauchen dagegen keine Kommentare.
+Insbesondere bei ungewöhnlichen Zuständen, Retry-/Fehlerpfaden, zeitlichen
+Abläufen, Transaktionsgrenzen und Framework-/Provider-Einschränkungen die
+entscheidende Begründung nicht für Kürze opfern. Selbsterklärender Code und
+offensichtliche Getter brauchen dagegen keine Kommentare. Hilfreiche Kommentare
+bei Refactorings erhalten und dem geänderten Verhalten anpassen.
 
 **Beispiel (nur für einen Dialog mit Save-/Navigations-Retry):** Ein
 notwendiger Warum-Kommentar an einem nicht offensichtlichen Zustand; keine
@@ -116,11 +91,8 @@ generelle Kommentarpflicht für jeden Speichervorgang:
 public partial bool IsSaveCompleted { get; private set; }
 ```
 
-Dieser Kommentar erklärt **nicht nur**, wann der Zustand gesetzt wird, sondern
-**warum** er trotz fehlgeschlagener Navigation bestehen bleiben muss und welches
-Fehlverhalten er verhindert. Eine kürzere Form ist nur besser, wenn sie alle
-diese Aussagen erhält. Hilfreiche Kommentare bei Refactorings erhalten und an
-geändertes Verhalten anpassen; nicht allein zur Reduktion von Zeilen entfernen.
+Der Kommentar erhält die Begründung für den abgeschlossenen Write trotz
+Navigationsfehler; eine kürzere Form muss denselben Informationsgehalt besitzen.
 
 XML-`<summary>` steht **vor** den Attributen der dokumentierten Deklaration.
 Eine kurze Erklärung darf einzeilig, eine begründende Erklärung mehrzeilig sein.
@@ -155,24 +127,17 @@ protected override async void OnAppearing() {
 }
 ```
 
-Der Kommentar begründet die **zusätzliche Lifecycle-Prüfung**; er beschreibt
-nicht bloß, dass `OnAppearing()` beim Anzeigen einer Seite aufgerufen wird.
-
 ### Bewusste Architekturabstraktionen für Einsteiger dokumentieren
 
-Bewusst eingeführte Abstraktionen an Schicht- und Framework-Grenzen (Interfaces,
-Ports, Adapter) **direkt am zentralen Vertrag** so erklären, dass Einsteiger
-Verantwortung und Entscheidung nachvollziehen können. Die Dokumentation soll
-das **Warum**, die beteiligten Rollen und den konkreten Nutzen vermitteln,
-ohne denselben Gedanken mehrfach auszuführen.
+Bewusste Abstraktionen an Schicht- und Framework-Grenzen (Interfaces, Ports,
+Adapter) direkt am zentralen Vertrag für Einsteiger nachvollziehbar erklären:
 
-- `<summary>` beschreibt kurz **warum** die Abstraktion existiert, **wer**
-  die technische Umsetzung übernimmt und **welchen Nutzen** die Trennung hat.
-- `<example>` zeigt bei Bedarf einen **echten Aufruf**, statt die Begründung zu
-  wiederholen. Bei trivialer Verwendung ist es nicht nötig.
-- `<remarks>` nur für **zusätzliche wichtige Informationen**, nicht als
-  längere Wiederholung der Summary. Alternativen, Kosten und ausführliche
-  Architekturentscheidungen gehören in `ARCHITECTURE.md`.
+- `<summary>`: warum die Abstraktion existiert, wer die technische Umsetzung
+  übernimmt und welchen konkreten Nutzen die Trennung hat.
+- `<example>`: bei Bedarf einen echten Aufruf zeigen, nicht die Begründung
+  wiederholen; bei trivialer Verwendung entbehrlich.
+- `<remarks>`: nur zusätzliche wichtige Informationen; ausführliche
+  Architekturentscheidungen, Alternativen und Kosten stehen in `ARCHITECTURE.md`.
 
 **Beispiel (illustrativer Navigationsvertrag):** Kurz, aber mit vollständiger
 Begründung. Verbindliche Operationen und deren Verantwortung legt
@@ -193,18 +158,10 @@ public interface INavigationService {
 }
 ```
 
-- **Summary, Satz 1 – Warum:** Keine direkte Kopplung des ViewModels an
-  MAUI Shell.
-- **Summary, Satz 2 – Zuständigkeit und Nutzen:** Der Adapter navigiert;
-  Tests können dieselbe Schnittstelle ohne laufende Oberfläche ersetzen.
-- **Example – Anwendung:** Ein konkreter Aufruf nach erfolgreichem Speichern,
-  ohne die Vorteile erneut zu erklären.
-
-`<example>` ist ein reguläres C#-XML-Dokumentationstag, **kein Teil der Summary**.
-Die Summary erscheint in der üblichen IntelliSense-Kurzinformation; ob ein
-separates Example dort zusätzlich angezeigt wird, hängt vom Editor ab.
-Wichtige Gründe gehören deshalb in `<summary>`, nicht ausschließlich in
-`<example>`.
+Im Beispiel erklärt die Summary Entkopplung, Adapterverantwortung und Testbarkeit;
+das Example zeigt die Anwendung nach erfolgreichem Speichern. `<example>` ist ein
+separates C#-XML-Tag. Die Summary erscheint in der IntelliSense-Kurzinformation,
+das Example je nach Editor. Wichtige Gründe daher in `<summary>` festhalten.
 
 Die Trennung macht die **Navigation**, nicht automatisch sämtliche anderen
 ViewModel-Abhängigkeiten, unabhängig von MAUI-Navigations-APIs. Eine kurze
@@ -231,30 +188,21 @@ C#-Bezeichner und Code-/XML-Kommentare sind **Englisch**; Projektdokumentation i
 
 ## 4. Dateien, Klassen und Methoden gliedern
 
-**Klassen:** ViewModels bevorzugt in dieser Lesereihenfolge gliedern:
-Konstanten und statische Felder, explizite `readonly`-DI-Felder, Konstruktor,
-eigener Zustand einschließlich privater Zustandsfelder und Properties,
-anschließend Lifecycle-/Load-Methoden und weitere Methoden entlang des
-fachlichen Ablaufs. Zugehörige Hilfsmethoden beim jeweiligen Ablauf halten.
-Technischen Dialogzustand und Formularmodus (etwa
-`IsBusy`, `IsSaveCompleted`, `IsCreateMode`) von fachlichen Spielerdaten
-(`PlayerId`, `PlayerName`, `IsPlayerGuest`, `IsPlayerArchived`) trennen;
-abgeleitete Bedingungen und Collections **erkennbar nach Verantwortung**
-gruppieren. Eine rein berechnete, unmittelbar zugehörige Negation
-`IsNotBusy => !IsBusy` steht **direkt unter `IsBusy`, ohne Leerzeile**.
-`CanEdit` oder ein fachlich eigenständiges `CanSave` stehen bei verwandtem
-Prozesszustand; keine starre Sortierung nach Sichtbarkeit, Typ oder Alphabet.
+**Klassen:** ViewModels bevorzugt gliedern in Konstanten/statische Felder,
+explizite `readonly`-DI-Felder, Konstruktor, eigenen Zustand (private Felder und
+Properties), Lifecycle-/Load-Methoden und weitere Methoden entlang des Ablaufs.
+Hilfsmethoden beim zugehörigen Ablauf halten.
 
-Bei größeren Dialogen die Properties **nach zusammengehörigen Teilabläufen**
-ordnen, nicht alle Collections, alle Booleans oder alle Observable-Properties
-jeweils unabhängig von ihrer Bedeutung zusammenstellen. Beispielsweise
-gehören die Auswahl vorhandener Mitglieder, der Entwurf für neue Mitglieder,
-die Spielzuordnung und die Duplikatentscheidung jeweils zu ihrem eigenen
-Bereich. Berechnete Properties bei ihrer Datenquelle halten; technische
-übergreifende Zustände wie `IsBusy` und `IsSaveCompleted` bleiben als eigener
-Prozessbereich erkennbar. Abschnittstrennung vorzugsweise durch Leerzeilen,
-bei längeren Blöcken durch hilfreiche Gliederung; keine zusätzlichen Klassen,
-Regionen oder Wrapper ohne eigenen Nutzen erzwingen.
+Properties, Collections und abgeleitete Bedingungen nach Verantwortung und
+zusammengehörigen Teilabläufen gruppieren, etwa Mitgliederauswahl, Entwurf neuer
+Mitglieder, Spielzuordnung und Duplikatentscheidung. Technische Dialog-/Formular-
+und übergreifende Prozesszustände als eigenen Bereich von fachlichen Daten
+trennen (siehe auch Abschnitt 2). Berechnete Properties bei ihrer Datenquelle halten, insbesondere
+`IsNotBusy` direkt unter `IsBusy` ohne Leerzeile (Abschnitt 6).
+`CanEdit` oder fachlich eigenständiges `CanSave` beim verwandten Prozesszustand
+halten. Keine starre Gruppierung nach Sichtbarkeit, Typ oder Alphabet.
+Abschnitte bevorzugt durch Leerzeilen, längere Blöcke hilfreich gliedern; keine
+zusätzlichen Klassen, Regionen oder Wrapper ohne eigenen Nutzen.
 
 **Methoden:** Auch **innerhalb** einer Methode die Schritte in logischer,
 fachlicher und zeitlicher Reihenfolge anordnen: Vorbedingungen → Daten laden →
@@ -270,10 +218,8 @@ zusammenhalten, dann eine Leerzeile vor dem **zusammenhängenden** Laden und
 und der anschließenden Zuweisung von `PlayerName` ohne sachlichen Grund
 keine Leerzeile setzen.
 
-Kleine Hilfsmethoden bei ihrem zugehörigen Ablauf halten. Methoden mit mehreren
-zusammengehörigen Nebenwirkungen entsprechend benennen; beispielsweise ist
-`RefreshPositionsAndMoveAvailability()` aussagekräftiger als `UpdatePositions()`,
-wenn gleichzeitig Position und Verschiebeberechtigungen aktualisiert werden.
+Methoden mit mehreren zusammengehörigen Nebenwirkungen entsprechend benennen
+(z. B. `RefreshPositionsAndMoveAvailability()` statt `UpdatePositions()`).
 
 Kleine, nur einem Slice gehörende Inputs, Results, Records und Hilfstypen
 bevorzugt beim Haupttyp lassen. Eine eigene Datei ist sinnvoll bei
@@ -293,10 +239,8 @@ Die maschinenprüfbaren Formatierungs- und Naming-Optionen stehen in
 `.editorconfig`. Es gelten **vier Leerzeichen**, keine Tab-Zeichen, und
 öffnende geschweifte Klammern bei Typen, Methoden und Kontrollstrukturen auf
 derselben Zeile (**K&R**). Schließende Klammern stehen normalerweise allein;
-direkt zusammengehörige Fortsetzungen stehen jedoch **auf derselben Zeile**:
-`} else`, `} catch` und `} finally`. Kompakte Property-Accessors sind eine
-weitere Ausnahme. Die folgenden Beispiele veranschaulichen die Regeln auch dort,
-wo technische Editoroptionen nicht alle Lesbarkeitsfälle ausdrücken können.
+Ausnahmen sind direkt zusammengehörige Fortsetzungen (siehe unten) und kompakte
+Property-Accessors. Beispiele verdeutlichen auch nicht maschinell prüfbare Regeln.
 
 - Typen überwiegend **explizit** schreiben (`string`, `bool`, `Guid`, Enums,
   übersichtliche Modelltypen); `var` nur, wenn es für komplexe Typen lesbarer oder
@@ -306,10 +250,8 @@ wo technische Editoroptionen nicht alle Lesbarkeitsfälle ausdrücken können.
   eingerückt auf einer eigenen Zeile. Bei **mehreren Anweisungen** einen
   mehrzeiligen Klammerblock verwenden. Bei verschachtelten Kontrollstrukturen
   dürfen Klammern die Zuordnung von `else` und den Ablauf verdeutlichen.
-- **Eine Anweisung je Zeile.** Guards nach unterschiedlichen Gründen trennen,
-  zusammengehörige triviale Bedingungen dürfen verbunden bleiben. Eine einfache
-  Anweisung nach `if` oder `foreach` folgt **auf der nächsten eingerückten
-  Zeile**, nicht direkt hinter der Bedingung.
+- **Eine Anweisung je Zeile.** Guards nach unterschiedlichen Gründen trennen;
+  zusammengehörige triviale Bedingungen dürfen verbunden bleiben.
 - **Early Returns** für erwartete Abbruchbedingungen bevorzugen, wenn sie den
   Ablauf abflachen. Unabhängige Validierungs-Guards mit Rückgabe nicht künstlich
   zu `else if`-Ketten verbinden; `if`/`else` ist für echte gegenseitig
@@ -395,7 +337,7 @@ bei identischem Attributziel zusammengefasst werden, sofern der Attributtyp
 dies unterstützt und die Zusammenfassung semantisch gleichwertig ist.
 Insbesondere `NotifyPropertyChangedFor` und `NotifyCanExecuteChangedFor`
 jeweils einmal mit allen betroffenen Property- bzw. Command-Namen angeben.
-Die XML-Summary steht **vor** den Attributen.
+XML-Summary gemäß Abschnitt 3 vor den Attributen.
 
 ```csharp
 [ObservableProperty, JsonIgnore]
@@ -452,10 +394,9 @@ keine Modernisierung unberührter Stellen allein wegen neuer Syntax.
 
 ### Zustände, CanExecute und Bindings
 
-`IsBusy` beschreibt allgemein, dass gerade gearbeitet wird und keine
-konkurrierende Aktion beginnen soll. Die Guards und `finally`-Blöcke müssen
-alle tatsächlich geschützten Schritte abdecken; für jeden Dialogschritt einen
-eigenen Busy-Namen zu erfinden ist nicht nötig.
+`IsBusy` bezeichnet einen laufenden Vorgang, während dessen keine konkurrierende
+Aktion beginnen soll (Benennung siehe Abschnitt 2). Guards und `finally` müssen
+alle tatsächlich geschützten Schritte abdecken.
 
 Brauchen mehrere Commands dieselbe Voraussetzung `!IsBusy`, reicht **eine**
 private berechnete Property `IsNotBusy`, unmittelbar unter `IsBusy` **ohne
@@ -481,9 +422,8 @@ duplizieren. Item-spezifische Bedingungen wie `CanMoveUp`, `CanMoveDown` oder
 Commands behalten ihre erforderlichen internen Guards, weil ein XAML-`IsEnabled`
 keine programmgesteuerten Aufrufe absichert. Ein harmloser Schließen-Command,
 der keine Fachdaten ändert, braucht nicht allein aus Symmetrie einen Busy-Guard.
-`CanExecute` verwenden, wenn der **Command selbst** unabhängig von seiner
-aktuellen View-Verwendung deaktivierbar sein muss; ist es gesetzt, müssen
-Command-Bedingung und interner Guard übereinstimmen.
+`CanExecute` verwenden, wenn der Command selbst unabhängig von seiner
+aktuellen View-Verwendung deaktivierbar sein muss.
 
 ```csharp
 [ObservableProperty]
@@ -503,9 +443,8 @@ private async Task GoBackAsync() {
 }
 ```
 
-Dieses Beispiel veranschaulicht ausschließlich **gemeinsame Command-Sperre
-und Guard**; die fachliche Zurück-Navigation eines konkreten Editors kann
-abweichen (z. B. nach einem abgeschlossenen Anlegen).
+Beispiel für gemeinsame Command-Sperre und Guard; konkrete Zurück-Navigation
+kann fachlich abweichen (z. B. nach abgeschlossenem Anlegen).
 
 Für einfache Negationen in **XAML** weiterhin `IsBusy` mit dem vorhandenen
 `BoolNegationConverter` binden, keine öffentliche `IsNotBusy`-Property samt
@@ -571,10 +510,8 @@ public enum EditGroupSubdialog {
 public partial EditGroupSubdialog ActiveSubdialog { get; private set; }
 ```
 
-Die Beispiele zeigen die Zustandsmodellierung, nicht verpflichtende neue Typen
-oder Membernamen für jeden Dialog. `GroupCreationSubdialog` ist ein bestehendes
-Projektbeispiel; `EditGroupSubdialog` veranschaulicht die vorgeschriebene Form für
-einen einzelnen Unterdialog und behauptet keine bereits erfolgte Umstellung.
+`GroupCreationSubdialog` ist ein bestehendes Projektbeispiel;
+`EditGroupSubdialog` zeigt illustrativ die Form bei einem einzigen Unterdialog.
 
 Beim Öffnen den passenden Enum-Wert setzen, beim Schließen auf `None`
 zurücksetzen und beim System-Zurück zuerst den aktiven Unterdialog behandeln.
@@ -733,7 +670,7 @@ auf einen Blick zu erklären. Über- und Unterbereiche sollen in Anordnung
 und Einrückung als Hierarchie erkennbar sein. Nicht jedes Grid oder Control
 kommentieren und keine technisch nicht vorhandene Hierarchie suggerieren.
 
-**Beispiel (nur schematische Gliederung, kein vollständiges Seitenlayout):**
+**Beispiel (schematische Gliederung, kein vollständiges Seitenlayout; Unterdialogzustand gemäß Abschnitt 6):**
 
 ```xml
 <Grid>
@@ -753,7 +690,7 @@ kommentieren und keine technisch nicht vorhandene Hierarchie suggerieren.
     </VerticalStackLayout>
 
     <!-- Game selection overlay: choose an additional game -->
-    <Grid IsVisible="{Binding IsChoosingGame}" />
+    <Grid IsVisible="{Binding ActiveSubdialog, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static local:EditGroupSubdialog.SelectGame}}" />
 
     <!-- Busy overlay: block interaction during an operation -->
     <Grid IsVisible="{Binding IsBusy}" />
@@ -807,8 +744,7 @@ Eine korrekt an `Command` gebundene MAUI-Schaltfläche übernimmt dessen
 `CanExecute`-Zustand und wird bei `false` deaktiviert. Die gemeinsamen
 Button-Styles stellen den Disabled-Zustand dar; eine zusätzliche `IsEnabled`-
 Bindung nur zur Wiederholung derselben Command-Bedingung ist unnötig.
-Eine übergeordnete Busy-Sperre darf in XAML weiterhin direkt `IsBusy` mit
-`BoolNegationConverter` verwenden – nicht eine öffentliche `IsNotBusy`-Kopie.
+Für übergeordnete Busy-Sperren gilt die XAML-Regel aus Abschnitt 6.
 
 Neue/geänderte Bindings als **compiled bindings** mit passendem `x:DataType`
 für Page, Template und jeden BindingContext-Wechsel schreiben. `x:Reference`
@@ -855,11 +791,10 @@ Core und Application sind von MAUI `MainThread`, `Dispatcher` und anderen
 UI-Thread-APIs unabhängig. UI-Marshalling nur im App-/Presentation-Layer und
 nur bei echtem Bedarf, nicht zum Verbergen von Nebenläufigkeitsfehlern.
 
-Bei Refactorings relevanter Dialogabläufe mindestens die bestehende Semantik
-prüfen: erfolgreicher Write, Fehler vor dem Write, Fehler bei Navigation,
-Navigation-Retry **ohne erneuten Write**, Busy-/Doppelaufrufschutz und
-korrekte Collection-/Command-Benachrichtigungen. Testumfang und
-Ausführungsfreigaben regelt `../AGENTS.md`.
+Bei Refactorings relevanter Dialogabläufe mindestens folgende Semantik prüfen:
+erfolgreicher Write, Fehler vor dem Write, Navigationsfehler und Retry ohne
+weiteren Write, Busy-/Doppelaufrufschutz sowie korrekte Collection-/Command-
+Benachrichtigungen. Testumfang und Ausführungsfreigaben: `../AGENTS.md`.
 
 ## 9. Performance und Änderungsdisziplin
 
@@ -868,7 +803,6 @@ gezielte Read Models, kurze DbContext-Lebensdauer, compiled XAML bindings,
 keine unnötigen Materialisierungen. Größere Optimierungen nur bei gemessenem
 Problem oder ausdrücklichem Auftrag.
 
-Refactorings **auf vergleichbare Stellen innerhalb des beauftragten Scopes**
-übertragen, nicht blind jede Datei nach derselben Schablone umformen. Neue
-Dateien orientieren sich an diesen Regeln und an regelkonformen Dateien mit
-derselben Aufgabe.
+Refactorings innerhalb des beauftragten Scopes auf tatsächlich vergleichbare
+Stellen übertragen. Neue Dateien an diesen Regeln und regelkonformen Stellen
+mit gleicher Verantwortung ausrichten (Abschnitt 1).
