@@ -2,8 +2,8 @@
 
 ## 1. Geltungsbereich
 
-Diese Datei definiert die spielübergreifende **visuelle Sprache, wiederverwendbare
-Interaktionsmuster und Accessibility-Regeln**. Spielergänzungen stehen unter
+Kanonische Quelle für spielübergreifende visuelle Sprache, wiederverwendbare
+Interaktionsmuster und Accessibility. Spielergänzungen stehen unter
 `docs/Games/<GameName>/UI_DESIGN_GUIDE.md`.
 
 Konkrete Screenstruktur/Maße: [UI_WIREFRAME.md](UI_WIREFRAME.md).
@@ -27,64 +27,41 @@ Arche Nova (Dunkel)
 TFM (Dunkel)
 ```
 
-**Arche Nova (Dunkel) ist der Default**, wenn keine gültige Auswahl gespeichert ist. Eine
-gespeicherte Auswahl wird vor der ersten App-Ansicht angewendet; Wechsel wirken ohne
-Neustart.
+**Arche Nova (Dunkel) ist der Default** ohne gültige gespeicherte Auswahl.
+Gespeicherte Auswahl vor der ersten App-Ansicht anwenden; Wechsel ohne Neustart.
 
 Die native Splashfläche bleibt fest `#141A17`, weil sie vor dem Laden der
 MAUI-Preferences entsteht.
 
-Screens verwenden semantische Ressourcen statt Theme-Namen:
+Für Theme-Farben verwenden Screens und Features die semantischen Farbrollen aus
+Abschnitt 3, keine konkreten Theme-Namen oder Ad-hoc-Farben. Neue semantische
+Statusrollen nur für reale Zustände zentral bereitstellen.
 
-```text
-AppBackground Surface CardSurface CardOutline SurfaceSecondary
-Primary PrimaryPressed PrimaryForeground
-SelectedSurface SelectedBorder
-TextPrimary TextSecondary Outline
-NavigationBackground NavigationText
-NavigationSelectedSurface NavigationSelectedText
-Danger DangerSurface
-DisabledSurface DisabledText
-ModalOverlay BusyOverlay IconSurface GameGraphicText BusyIndicator
-RecognitionHigh RecognitionMedium
-GameContextText GameContextBorder
-```
-
-`GameContextText` und `GameContextBorder` dienen ausschließlich der nicht-interaktiven Spielkontext-Capsule; sie sind keine Statusfarben und nicht pro Spiel verschieden.
-
-Featurecode entscheidet nicht nach konkreten Theme-Namen. Zusätzliche semantische
-Statusrollen entstehen nur für einen realen Zustand und werden zentral bereitgestellt;
-Features definieren keine ad-hoc-Farben.
-
-`DisabledSurface`/`DisabledText` kennzeichnen deaktivierte Aktionen,
-`BusyOverlay`/`BusyIndicator` den blockierenden Busy-Zustand. `IconSurface` ist für
-eingebettete Grafik-/Farbwahlfelder gedacht; `GameGraphicText` ist der feste dunkle
-Textton auf hellen fachlichen Grafikbadges.
-
-`ModalOverlay` dimmt den Hintergrund hinter Dialogen und modalen Auswahlen,
-während der darunterliegende Screen erkennbar bleibt. `BusyOverlay` bleibt
-ausschließlich tatsächlichen blockierenden Busy-/Ladezuständen vorbehalten.
+- `GameContextText` / `GameContextBorder`: ausschließlich nicht-interaktive
+  Spielkontext-Capsule, kein Status oder Auswahlzustand, nicht pro Spiel verschieden.
+- `DisabledSurface` / `DisabledText`: deaktivierte Aktionen.
+- `IconSurface`: eingebettete Grafik-/Farbwahlfelder; `GameGraphicText` ist der
+  feste dunkle Textton auf hellen fachlichen Grafikbadges.
+- `ModalOverlay`: Hintergrund hinter Dialogen/modaler Auswahl dimmen, Screen
+  bleibt erkennbar. `BusyOverlay` / `BusyIndicator` nur für tatsächliche
+  blockierende Busy-/Ladezustände.
 
 ### Live-Spielanzeige
 
-Die Live-Spielanzeige verwendet das aktuell ausgewählte App-Theme und dessen
-semantische Ressourcen, auch bei einem Theme-Wechsel während einer Partie.
-Es gibt kein separates Widget-Theme und keine unabhängig gepflegten nativen
-Farbpaletten. Native Systemdarstellung, Kontrast, Schriftgröße, Touchflächen
-und Always-On-Anzeige haben bei Bedarf Vorrang vor pixelgenauer Gleichheit.
-Fachliche Spielerfarben behalten ihre Semantik und sind nicht das einzige
-Unterscheidungsmerkmal. Die Spielkontext-Capsule folgt den gemeinsamen
-Capsule-Regeln einschließlich `Game.BadgeText` und Theme-abhängiger
-`GameContextText`/`GameContextBorder`; keine individuellen Theme-Farben je
-Spiel. Das Logo ist das BGT-App-Logo, niemals ein Spiellogo; auch individuelle
-Darstellungen bewahren diese Identität.
+Die Live-Spielanzeige folgt dem aktuellen App-Theme einschließlich Wechsel
+während der Partie. Kein separates Widget-Theme oder unabhängig gepflegte native
+Palette. Native Systemdarstellung, Kontrast, Schriftgröße, Touchflächen und
+Always-On-Anzeige haben bei Bedarf Vorrang vor pixelgenauer Gleichheit.
+Spielerfarben behalten ihre fachliche Semantik und sind nicht das einzige
+Unterscheidungsmerkmal. Die Spielkontext-Capsule folgt den gemeinsamen Regeln
+(`Game.BadgeText`, `GameContextText` / `GameContextBorder`). Auch individuelle
+Darstellungen verwenden das BGT-App-Logo, niemals ein Spiellogo.
 
-Kontextbezogene Aktionen werden bevorzugt unmittelbar beim zugehörigen Inhalt
-angeboten, sofern die Plattform das unterstützt. Der entsprechende Touchbereich
-ist eindeutig als Aktion erkennbar und für Accessibility ausreichend beschrieben.
-Reine Statusinformationen bleiben nicht-interaktiv. Dieselbe Aktion wird in
-einer Darstellung nicht doppelt angeboten. Die Anzeige bleibt kompakt, ohne
-scrollbare Bereiche, Untermenüs, Seitenwechsel oder komplexe Eingabeformulare.
+Kontextaktionen bevorzugt direkt beim zugehörigen Inhalt anbieten, sofern die
+Plattform dies unterstützt. Aktionen erkennbar und für Accessibility beschrieben;
+reine Statusinformationen bleiben nicht-interaktiv. Keine Aktion pro Darstellung
+doppeln. Kompakt bleiben, ohne Scrollbereiche, Untermenüs, Seitenwechsel oder
+komplexe Eingabeformulare.
 Konkrete Anordnung, Umfang und Varianten: [UI_WIREFRAME.md](UI_WIREFRAME.md).
 
 ## 3. Paletten
@@ -122,11 +99,28 @@ Konkrete Anordnung, Umfang und Varianten: [UI_WIREFRAME.md](UI_WIREFRAME.md).
 | GameContextText | `#176B80` | `#4B6C78` | `#678AB8` | `#D8AA87` |
 | GameContextBorder | `#176B80` | `#4B6C78` | `#678AB8` | `#D8AA87` |
 
-Die Spielkontext-Capsule verwendet in jedem Theme eine bewusst eigenständige Akzentfarbe, die nicht einfach die allgemeine `Primary`- oder `SelectedBorder`-Farbe übernimmt: Petrolblau (`#176B80`) in Arche Nova (hell), Blaugrau (`#4B6C78`) in TFM (hell) und dezentes Blau (`#678AB8`) in Arche Nova (Dunkel). `GameContextText` und `GameContextBorder` verwenden innerhalb eines Themes denselben Farbwert. Diese semantischen Rollen dienen der nicht-interaktiven Spielkennzeichnung und dürfen nicht als Auswahlzustand interpretiert werden.
+Die Capsule nutzt einen eigenständigen Theme-Akzent statt `Primary` oder
+`SelectedBorder`: Petrolblau in Arche Nova (hell), Blaugrau in TFM (hell),
+dezentes Blau in Arche Nova (Dunkel). `GameContextText` und `GameContextBorder`
+haben innerhalb eines Themes denselben Farbwert (Tabelle); Verwendung gemäß Abschnitt 2.
 
-Arche Nova (hell) verwendet **Arche Nova Light – Lagoon Blue + Natural Leaf**: hellgrünlicher Hintergrund, lagoonblaue Inhaltskarten, blattgrüne Aktionen und frischgrüne Auswahlflächen. Die interne Identität bleibt `DeepForest = 0`; TFM (hell) verwendet **Polar Mars – Balanced Copper**: neutral-warmer Polar-Hintergrund, kupferrosafarbene Inhaltskarten und kupferbraune Hauptaktionen. Die interne ID `RoyalBlue = 1` und der native Light-Modus bleiben erhalten. Arche Nova (Dunkel) verwendet die Farbwelt **Ark Nova Midnight**: dunkelgrünliche Grundfläche, blaugraue Inhaltskarten und gedämpftes Salbeigrün für Hauptaktionen. Seine gespeicherte Identität bleibt `AppTheme.Dark = 2`; diese Identität bleibt auch mit dem zusätzlichen Theme unverändert; eine Migration ist nicht erforderlich. Nicht neu festgelegte Sonderrollen behalten ihre bisherigen Werte.
+Theme-Identitäten und Farbwelten:
 
-TFM (Dunkel) verwendet Terraforming Mars Dark – Marsrot V2 und die gespeicherte ID `DarkTfm = 3`. Basalt-Hintergrund, marsrote Karten und kupferne Aktionen bleiben über eigene semantische Rollen von Navigation und Auswahl getrennt. Beide Dark-Themes verwenden den nativen Dark-Modus. Die Theme-Auswahl gilt appweit und unabhängig vom ausgewählten Spiel.
+- **Arche Nova (hell)**: Arche Nova Light – Lagoon Blue + Natural Leaf; hellgrünlicher
+  Hintergrund, lagoonblaue Karten, blattgrüne Aktionen und frischgrüne Auswahl.
+  Gespeicherte ID `DeepForest = 0`.
+- **TFM (hell)**: Polar Mars – Balanced Copper; neutral-warmer Polar-Hintergrund,
+  kupferrosafarbene Karten, kupferbraune Hauptaktionen. `RoyalBlue = 1`.
+- **Arche Nova (Dunkel)**: Ark Nova Midnight; dunkelgrünliche Grundfläche,
+  blaugraue Karten und gedämpftes Salbeigrün für Hauptaktionen. `AppTheme.Dark = 2`
+  bleibt auch mit zusätzlichem Theme unverändert; keine Migration erforderlich.
+  Nicht neu festgelegte Sonderrollen behalten ihre bisherigen Werte.
+- **TFM (Dunkel)**: Terraforming Mars Dark – Marsrot V2; Basalt-Hintergrund,
+  marsrote Karten, kupferne Aktionen über eigene Rollen getrennt von Navigation
+  und Auswahl. `DarkTfm = 3`.
+
+TFM (hell) nutzt den nativen Light-Modus, beide Dark-Themes den nativen Dark-Modus.
+Theme-Auswahl gilt appweit, unabhängig vom ausgewählten Spiel.
 
 ## 4. Flächen und Formulare
 
@@ -144,8 +138,8 @@ Sektionen werden zuerst über Abstand/Überschrift getrennt; `HeaderDivider` nur
 gezielt. Detail-/Bearbeitungsheader bleiben auf `AppBackground`.
 Leerzustände erhalten keine dekorative Karte.
 
-Fachlich farbige Spielerflächen sind eine bewusste Ausnahme und bleiben
-themeunabhängig.
+Fachlich farbige Spielerflächen bleiben als bewusste Ausnahme themeunabhängig
+(siehe Abschnitt 9).
 
 ## 5. Aktionen und Icons
 
@@ -157,21 +151,44 @@ themeunabhängig.
 `CompactActionButton` ist nur gemeinsame Stilbasis. Disabled bleibt technisch
 deaktiviert und visuell erkennbar.
 
-Sichtbare Aktionsicons sind einheitlich zurückhaltend (etwa **20–24 dp**);
-ihre unabhängig davon mindestens **44–48 dp** großen Touchflächen bleiben erhalten.
-Zurück, Info, Bearbeiten und Farbpalette behalten appweit dieselbe Bedeutung.
-Bildressourcen statt fontabhängiger Unicode-Icons. Iconbuttons sind transparent
-und haben eine semantische Beschreibung; Pointer darf zusätzlich Tooltip nutzen.
-Die Größe der Touchfläche darf nicht unbeabsichtigt die sichtbare Icongrafik
-vergrößern. Bei verschachtelten Icon-Aktionen gelten Größenanforderungen auf der
-Ebene, die sie benötigt, etwa eine Mindestgröße für die Touchfläche oder feste
-Maße für die Grafik. Rahmen und Grafik werden innerhalb der vorgesehenen Fläche
-ausgerichtet. Doppelte oder konkurrierende Größenanforderungen zwischen
-Touchfläche, Rahmen und Grafik sind zu vermeiden.
+Sichtbare Aktionsicons einheitlich zurückhaltend (**20–24 dp**), unabhängig von
+ihren mindestens **44–48 dp** großen Touchflächen. Zurück, Info, Bearbeiten und
+Farbpalette appweit gleich verwenden. Bildressourcen statt fontabhängiger
+Unicode-Icons; Iconbuttons transparent, mit semantischer Beschreibung (Pointer
+optional Tooltip). Touchflächen dürfen sichtbare Grafiken nicht vergrößern.
+Bei verschachtelten Aktionen Mindesttouchfläche bzw. feste Grafikmaße auf der
+jeweils zuständigen Ebene setzen; Rahmen und Grafik ausrichten. Keine doppelten
+oder konkurrierenden Größenanforderungen.
 
-Navigierbare ganze Listenzeilen/Karten zeigen rechts eine dekorative Chevron-Grafik. Die gesamte vorgesehene Navigationsfläche öffnet genau ein Ziel; der Chevron erhält keine eigene Tap- oder Fokusaktion. Separate Aktionen (Bearbeiten, Kamera, Info, Palette, Hoch/Runter, Spezialkarten) behalten eigene, nicht überlappende Touchflächen. Rein informative Karten haben weder Chevron noch Tap-Verhalten. In der Spieler-/Gruppenverwaltung öffnet weiterhin ausschließlich der Stift den Editor. Auswahlkacheln erhalten keinen Navigations-Chevron.
+Navigierbare ganze Listenzeilen/Karten öffnen genau ein Ziel und zeigen rechts
+einen dekorativen Chevron ohne eigene Tap-/Fokusaktion. Separate Aktionen
+(Bearbeiten, Kamera, Info, Palette, Hoch/Runter, Spezialkarten) haben eigene,
+nicht überlappende Touchflächen. Rein informative Karten ohne Chevron/Tap;
+Auswahlkacheln ohne Navigations-Chevron. In der Spieler-/Gruppenverwaltung
+öffnet ausschließlich der Stift den Editor.
 
-Einstellungsübersichten sind flach: deutlich größere, markante Gruppenüberschriften gliedern die Inhalte ohne dekorative Karten. Allgemeine und spielspezifische Einstellungen verwenden dieselben wiederverwendbaren Styles `SettingsPageBody` (Inhaltsrand 20 dp horizontal), `SettingsContent` (12 dp Abstand), `SettingsRow` (mindestens 48 dp Höhe), `SettingsSectionTitle` und `SettingsLookup`. Logische Gruppen werden ohne zusätzliche Zwischen-Seiten gebildet. `SettingsItemLabel` verwendet 16 dp und `TextPrimary`; Abschnittsüberschriften bleiben 21 dp. Auswahlwerte verwenden 15 dp, sekundäre Hinweise über `SettingsHintLabel` 13 dp. Vergleichbare Auswahlen sind rechtsbündig und 132 dp breit. `SettingsLookupHost` bewahrt eine mindestens 44 dp hohe gemeinsame Button-Touchfläche. Die einzige sichtbare Kontur (`SettingsLookupFrame`, Rundung 8 dp) liegt mit 2 dp vertikalem Innenabstand dahinter: bei 44 dp Gesamthöhe ist sie 40 dp hoch. Der transparente native Button hat keinen eigenen Rahmen, 8/2 dp Padding und enthält den kleinen SVG-Chevron nach unten (14 × 10 dp, Abstand zum Text 4 dp). Die dekorative Kontur und der Pfeil erhalten keine eigenen Touch-/Accessibility-Ziele. Werte und Beschriftungen dürfen bei langen Texten oder größerer Systemschrift umbrechen; die Höhe darf dabei wachsen, ohne feste Maximalhöhe oder Auslassungspunkte. Navigierbare Zeilen zeigen dagegen einen Chevron nach rechts. Switches sind booleschen Einstellungen vorbehalten und verwenden den bestehenden gemeinsamen Switch-Stil. Allgemeine Erklärungen zu Einstellungen stehen in App-Informationsdialogen hinter dem gemeinsamen Info-Icon neben der Beschriftung. Info- und Switch-Touchflächen sind mindestens 44 dp groß, liegen in getrennten Spalten und überlappen nicht. Konkrete Sperrbegründungen bleiben dagegen sichtbar, solange die Bedienung tatsächlich gesperrt ist.
+**Einstellungen:** flache Übersichten mit markanten größeren Gruppenüberschriften
+statt dekorativer Karten oder zusätzlicher Zwischen-Seiten. Allgemeine und
+spielspezifische Einstellungen nutzen dieselben Styles:
+
+- `SettingsPageBody`: 20 dp horizontal; `SettingsContent`: 12 dp Abstand;
+  `SettingsRow`: mindestens 48 dp; `SettingsSectionTitle`: 21 dp.
+- `SettingsItemLabel`: 16 dp, `TextPrimary`; Auswahlwerte 15 dp,
+  `SettingsHintLabel`: 13 dp. Vergleichbare Auswahlen rechtsbündig, 132 dp breit.
+- `SettingsLookup` mit `SettingsLookupHost`: mindestens 44 dp hohe gemeinsame
+  Button-Touchfläche. Einzige sichtbare Kontur `SettingsLookupFrame`:
+  Rundung 8 dp, vertikal 2 dp eingerückt (40 dp hoch bei 44 dp Gesamthöhe).
+  Transparenter nativer Button ohne eigenen Rahmen, Padding 8/2 dp;
+  SVG-Chevron nach unten 14 × 10 dp, Abstand zum Text 4 dp.
+  Kontur/Pfeil ohne eigene Touch-/Accessibility-Ziele.
+- Lange Werte/Beschriftungen und größere Systemschrift dürfen umbrechen;
+  Höhe wächst ohne feste Maximalhöhe oder Auslassungspunkte.
+- Navigierbare Zeilen: Chevron rechts. Switches nur für boolesche Einstellungen,
+  mit gemeinsamem Switch-Stil.
+- Allgemeine Erklärungen in App-Informationsdialogen hinter dem Info-Icon neben
+  der Beschriftung.
+  Info/Switch jeweils mindestens 44 dp Touchfläche, getrennte Spalten ohne
+  Überlappung. Konkrete Sperrbegründung sichtbar, solange Bedienung gesperrt.
 
 Spielzeitdauern werden einheitlich als `H:mm` (Stunden ohne führende Null, Minuten zweistellig, volle Minuten abgeschnitten, keine Sekunden oder nachgestellte Einheit) angezeigt; optionale Kontextlabels wie „Dauer:“ bleiben möglich. Der gemeinsame Formatter wird für App-eigene Darstellungen genutzt; native Plattformgrenzen folgen der Produktregel zur Live-Spielanzeige. Die Anzeigepräzision verändert gespeicherte Zeitwerte nicht.
 
@@ -195,9 +212,9 @@ auf ihren tatsächlichen Verwendungszweck optimieren.
 
 ## 6. Navigation und Filter
 
-Bottom-Navigation liegt auf `Surface`, hat eine obere `Outline` und markiert den
-aktiven Tab mit `NavigationSelectedSurface` + `NavigationSelectedText` hinter Icon
-und Beschriftung. Aktivität wird nie nur über Textfarbe vermittelt.
+Bottom-Navigation verwendet `NavigationBackground` und eine obere `Outline`.
+Aktiver Tab: `NavigationSelectedSurface` + `NavigationSelectedText` hinter Icon
+und Beschriftung; nicht nur über Textfarbe kenntlich machen.
 
 **Spielen-Tab und Aktiv-Symbol sind verschiedene Zeichen:** Das Spielen-Tab-Icon
 zeigt das abstrahierte **App-Logo**. Das nicht interaktive Aktiv-Symbol an einem
@@ -217,7 +234,21 @@ suchbar werden.
 
 ### Segmente und gemeinsamer Seitenheader
 
-**Mitspieler** verwendet den Segment-Umschalter **Spieler | Gruppen** für gleichrangige Verwaltungsansichten. Er steht **unterhalb** des Headers und seines Dividers; Segmente sind keine Filterchips und beeinflussen die Titelposition nicht. Für Segmente gelten in jedem Theme drei unterscheidbare, lesbare Zustände: ausgewählt (`SelectedSurface`/`SelectedBorder` mit kontrastreicher Schrift), nicht ausgewählt (`SurfaceSecondary` mit `TextPrimary`) und deaktiviert (sichtbar gesperrt, aber weiterhin lesbar). Die Hintergrund- und Textfarben müssen **zusammen** für den jeweiligen Zustand definiert und auf Kontrast geprüft werden; bloßes Herabsetzen der gesamten Opazität darf Beschriftungen nicht unleserlich machen. Der gemeinsame `SegmentButton` verwendet ausschließlich die VisualStates **Normal**, **Selected** und **Disabled**. Jeder Zustand definiert Hintergrund, Text, Kontur, Konturstärke und Opazität vollständig über semantische Ressourcen; es gibt keine konkurrierenden Auswahl-Trigger. Deaktivierung hat Vorrang vor Auswahl; nach Reaktivierung wird der Zustand aus der weiter bestehenden Auswahl neu bestimmt. Dynamische Ressourcen erhalten Theme-Wechsel ohne Neustart.
+**Mitspieler** nutzt den Segment-Umschalter **Spieler | Gruppen** für gleichrangige
+Verwaltungsansichten unterhalb von Header und Divider. Segmente sind keine
+Filterchips und verschieben den Titel nicht.
+
+Der gemeinsame `SegmentButton` nutzt ausschließlich diese VisualStates:
+
+- **Normal:** `SurfaceSecondary` / `TextPrimary`.
+- **Selected:** `SelectedSurface` / `SelectedBorder`, kontrastreiche Schrift.
+- **Disabled:** sichtbar gesperrt, aber lesbar; Vorrang vor Selected. Nach
+  Reaktivierung Zustand aus der erhaltenen Auswahl wieder bestimmen.
+
+Jeder Zustand definiert Hintergrund, Text, Kontur, Konturstärke und Opazität
+vollständig über semantische dynamische Ressourcen; keine konkurrierenden
+Auswahl-Trigger. Hintergrund/Text gemeinsam auf Kontrast prüfen, nicht durch
+pauschal reduzierte Opazität unleserlich machen. Theme-Wechsel ohne Neustart.
 
 Alle regulären Pages verwenden **eine wiederverwendbare allgemeine Header-Komponente** mit zwei Varianten:
 
@@ -233,12 +264,39 @@ Unterseite:
 HeaderDivider
 ```
 
-- **Feste Geometrie:** Der gemeinsame sichtbare linke Anker liegt bei **16 dp**: Hauptseitentitel, sichtbare linke Zurück-Pfeilspitze, Badge-Außenkante und Metadatenbeginn. Auf Unterseiten beginnt der Titel **12 dp nach dem sichtbaren rechten Pfeilende**; der Platz bleibt bei verborgenem Pfeil erhalten. Innerhalb jeder Variante beginnen Titel immer an exakt derselben horizontalen und vertikalen Position, mit identischer Schriftgröße/-stärke, Titelzeilenhöhe und oberem Abstand. Die Titel der beiden Varianten stehen vertikal auf derselben Höhe; horizontal unterscheidet sich die Unterseite durch den stets reservierten Zurück-Bereich, selbst wenn der Pfeil ausgeblendet ist. Unterschiedliche Aktionsicons oder optionale Kontextzeilen dürfen den Titel nicht verschieben.
-- **Zurück und Aktionen:** Zurück, Titel und Aktionsgrafiken sind auf einer gemeinsamen vertikalen Mittelachse ausgerichtet. Die **44-dp-Touchflächen** der rechten Icons liegen ohne Zwischenraum nebeneinander (44 dp Mittelpunktabstand); sichtbare Grafiken bleiben etwa 24 dp groß. Zurück-Pfeil und rechte Aktionsicons haben feste Größe, Touchfläche und Anker. Der rechte Icon-Bereich ist rechtsbündig: Das äußerste rechte Icon sitzt stets an derselben Stelle, zusätzliche Icons wachsen mit festem Abstand **nach links**. Fällt ein linkes Icon weg, bleiben rechts davon verankerte Icons an ihrem Platz; entfällt das äußerste rechte Icon, besetzt das nun rechte Icon dessen Anker. Der Titel behält seine Startposition und darf nicht mit Aktionen überlappen.
-- **Kontextzeilen:** Die Spielkontext-Capsule steht in jeder Unterseite mit Spielkontext **ganz links am festen Header-Inhaltsrand**, unabhängig von der eingerückten Titelposition und ohne reservierte Zurück-Pfeil-Spalte davor. Die erste Unterüberschrift beginnt unmittelbar **6 dp rechts neben der tatsächlich gemessenen Capsule-Breite**; keine feste Badge-Spaltenbreite oder künstliche Leerspalte. Badge und erste Unterüberschrift sind **vertikal mittig auf derselben Zeile** ausgerichtet. Die horizontale Position der ersten Unterüberschrift ist damit bewusst relativ zur Capsule, nicht absolut fixiert. Die optionale zweite Unterüberschrift beginnt am linken Header-Inhaltsrand in der dritten Zeile. Titel, Zurück, Aktionsicons und linker Badge-Anker bleiben über Seitenwechsel unverändert. Fehlt der Badge, wird keine unsichtbare Badge-Breite reserviert; der erste vorhandene Kontexttext beginnt am linken Inhaltsrand. Es werden nur tatsächlich benötigte Unterüberschriftszeilen angezeigt; lange Namen dürfen innerhalb des vorgesehenen Bereichs verständlich umbrechen.
-- **Kompakte Abstände und Padding:** Die sichtbare Titelzeile hat eine kompakte Mindesthöhe von **36 dp** und wächst bei größeren Schriftmetriken. **44-dp-Touchflächen bestimmen diese Zeilenhöhe nicht**: Sie dürfen in freie Bereiche ragen, enden aber vor der Badge-/Kontextzeile und blockieren keine anderen Controls. Titel und Icons werden mittig angeordnet, ohne lokale Titel-Margins. Der Abstand zur ersten Kontextzeile beträgt **4 dp**, ebenso zwischen den Kontextzeilen; die Header-Komponente besitzt einen zentral definierten Inhaltsrand und Abstand. Seiten-Padding für den übrigen Inhalt darf davon abweichen, ohne die Header-Geometrie zu beeinflussen. Seitenlokale negative Ausgleichs-Margins zur Korrektur unterschiedlicher Page-Paddings sind zu vermeiden; vorhandene auf diesen Zweck zurückgehende Ausgleichswerte werden bei der Umstellung durch eine konsistente Einbettung ersetzt.
-- **Divider:** Nur seine **vertikale Position** hängt von der Anzahl und tatsächlichen Höhe der vorhandenen Unterüberschriftszeilen ab. Er folgt mit einheitlichem Abstand auf die letzte verwendete Zeile. Anker, Titel und Icons bleiben unverändert.
-- **Verwandte Screens:** Beim Wechsel zwischen Screens desselben Ablaufs, insbesondere Wertung, Gleichstände, Ergebnis und Korrektur, dürfen Titel, Zurück, Badge und unveränderte Icons nicht springen. Kein Page-eigenes Header-Layout mit abweichenden lokalen Fontgrößen oder Paddingwerten.
+- **Feste Geometrie:** Linker sichtbarer Anker bei **16 dp** für Hauptseitentitel,
+  linke Zurück-Pfeilspitze, Badge-Außenkante und Metadaten. Unterseitentitel
+  **12 dp nach dem sichtbaren rechten Pfeilende**, Platz auch bei verborgenem
+  Pfeil reservieren. Titel je Variante immer an identischer X-/Y-Position mit
+  identischer Schriftgröße/-stärke, Zeilenhöhe und oberem Abstand. Beide Varianten
+  liegen vertikal gleich hoch; nur der Zurück-Bereich verschiebt den Unterseitentitel
+  horizontal. Aktionsicons und optionale Kontextzeilen verschieben den Titel nicht.
+- **Zurück und Aktionen:** Zurück, Titel und Aktionsgrafiken vertikal mittig auf
+  gemeinsamer Achse. Feste Größe, Touchfläche und Anker für Zurück und Aktionen.
+  Rechte **44-dp-Touchflächen** ohne Zwischenraum (44 dp Mittelpunktabstand),
+  Grafiken etwa 24 dp. Rechter äußerer Anker bleibt fest; Icons wachsen mit festem
+  Abstand nach links. Entfällt ein linkes Icon, bleiben rechts liegende Icons
+  unverändert; entfällt das äußerste rechte Icon, übernimmt das nun rechte seinen
+  Anker. Titelstart unverändert, keine Überlappung mit Aktionen.
+- **Kontextzeilen:** Capsule am linken Header-Inhaltsrand ohne Zurück-Spalte.
+  Erste Unterüberschrift **6 dp rechts neben der tatsächlich gemessenen Capsule**,
+  vertikal mittig auf derselben Zeile; keine feste Badge-Spalte oder künstliche
+  Leerspalte. Die Position ist deshalb relativ zur Capsule, nicht absolut fixiert. Zweite optionale
+  Unterüberschrift im dritten Zeilenbereich am linken Inhaltsrand. Ohne Badge
+  beginnt bereits der erste Kontexttext dort. Nur benötigte Zeilen anzeigen;
+  lange Namen dürfen im vorgesehenen Bereich verständlich umbrechen.
+- **Abstände:** Sichtbare Titelzeile mindestens **36 dp**, bei größeren Schriftmetriken
+  wachsend. 44-dp-Touchflächen bestimmen nicht die Zeilenhöhe; sie dürfen in freie
+  Bereiche ragen, aber nicht in Kontextzeilen oder andere Controls. Titel/Icons
+  mittig ohne lokale Titel-Margins. **4 dp** bis zur ersten und zwischen den
+  Kontextzeilen. Header-Inhaltsrand und Abstand zentral; übriges Page-Padding
+  beeinflusst die Geometrie nicht. Seitenlokale negative Ausgleichs-Margins
+  vermeiden, bestehende bei Umstellung durch konsistente Einbettung ersetzen.
+- **Divider:** Nur seine vertikale Position folgt Anzahl/Höhe der tatsächlich
+  vorhandenen Kontextzeilen mit einheitlichem Abstand.
+- **Verwandte Screens:** Titel, Zurück, Badge-Anker und unveränderte Icons bleiben
+  über Seitenwechsel hinweg stabil (insbesondere Wertung, Gleichstände, Ergebnis
+  und Korrektur). Keine Page-eigenen Header mit abweichenden Font-/Paddingwerten.
 
 - **Pausenaktion:** Der gemeinsame Spielkontext-Header bietet laufenden Partien und Vorbereitungen mit bereits gestarteter Zeitmessung
   rechts eine 56 dp breite Aktion, deren Touchfläche 30 dp vom rechten
@@ -249,7 +307,14 @@ HeaderDivider
   Kontext behalten ihre linken Anker.
 - **Zuständigkeit:** Die Komponente regelt Darstellung und Slots, nicht Rücknavigation, Screenzustand oder konkrete Spieltypen. Pages liefern Handler/Aktionen; Spielmodule liefern Badge-Text und vollständigen Spielnamen. Modal- und Auswahlheader verwenden dieselbe Geometrie, soweit sie als reguläre Seitenheader auftreten; Dialoge behalten ihre dokumentierten Dialogmuster.
 
-Die **Spielkontext-Capsule** ist ein nicht-interaktives Kontextlabel, kein Button oder Auswahlchip. Einheitlich für alle Spiele innerhalb desselben Themes: **24 dp Gesamthöhe einschließlich Kontur und Innenabstand**, transparenter Hintergrund, vollständig gerundete Pill-Form, **2 dp** Kontur, **8 dp** horizontaler Innenabstand, keine zusätzliche Mindestbreite, **13 dp** Textgröße und **fette Schrift (Bold)**. Vertikales Padding darf die 24-dp-Gesamthöhe nicht vergrößern; der Text sitzt mittig in der Pille. Die Capsule-Breite ergibt sich aus dem Text und dem Innenabstand, nicht aus einer festen Spalte. Die Schrift wird nicht vergrößert, um die stärkere Betonung zu erreichen. Nur der explizit pro Spiel registrierte Badge-Text variiert. Ein Screenreader erhält stets den vollständigen Spielnamen, auch wenn die Capsule visuell ein Kürzel zeigt.
+Die **Spielkontext-Capsule** ist ein nicht-interaktives Kontextlabel, kein Button
+oder Auswahlchip. Innerhalb eines Themes für alle Spiele einheitlich:
+**24 dp Gesamthöhe** einschließlich Kontur/Padding, transparenter Hintergrund,
+vollständig gerundete Pille, **2 dp** Kontur, **8 dp** horizontales Padding,
+**13 dp Bold** (Schrift nicht für stärkere Betonung vergrößern). Vertikales Padding
+vergrößert die Gesamthöhe nicht; Text mittig. Breite aus Text/Padding ohne
+Mindestbreite oder feste Spalte. Nur registrierter Badge-Text variiert;
+Screenreader erhalten stets den vollständigen Spielnamen.
 
 **Badge-Regel:** Jede Unterseite mit genau einem konkreten Spielkontext zeigt die Capsule; rein allgemeine Unterseiten (etwa Spieler oder Gruppe anlegen/bearbeiten, Spiele verwalten) sowie die Spieleübersicht zeigen keine. Der Titel benennt die **Funktion** (z. B. „Einstellungen“), die Capsule das **Spiel**. Der allgemeine Header kennt keine konkreten Spiele.
 
@@ -281,8 +346,8 @@ zuerst die Auswahl.
 Darstellung: `AppBackground` außen, `Surface`-Einträge, ausgewählt
 `SelectedSurface` + `SelectedBorder` + sichtbare Markierung.
 
-Zum Schließen dient der standardisierte Zurück-Pfeil im `IconButton`-Stil, kein
-zusätzliches X/Text-Schließen.
+Zum Schließen gilt der gemeinsame Zurück-/Exit-IconButton (Stil `IconButton`),
+kein zusätzliches X oder Text-Schließen.
 
 ### AppDialogPage
 
@@ -300,9 +365,8 @@ dauerhafte Infokarten oder wiederholte Hilfetexte.
 
 Nur bei **wirklich global null Spielern oder Gruppen** darf ein kurzer sichtbarer Einstiegshinweis den ersten notwendigen Schritt erklären. Gefilterte Listen und Spiele ohne zugeordnete Gruppen trotz vorhandener globaler Gruppen zeigen keinen solchen Onboarding-Text.
 
-Busy blockiert den betroffenen Inhalt und offene Dialogaktionen über
-`BusyOverlay` + `BusyIndicator`. Fehler werden nur angezeigt, wenn tatsächlich
-Fehlertext vorhanden ist.
+Busy blockiert betroffenen Inhalt und offene Dialogaktionen über die Ressourcen
+in Abschnitt 2. Fehler nur bei vorhandenem Fehlertext anzeigen.
 
 Technische Mehrfachaufruf-/Async-Regeln stehen in
 [CODE_GUIDELINES.md](CODE_GUIDELINES.md).
