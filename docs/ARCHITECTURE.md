@@ -84,8 +84,12 @@ GroupGame
 GameSessionPlayer
 ```
 
-Nicht als Synonyme verwenden: `Person`, `Member`/`Participant` für `Player` oder
-`Session` für `GameSession`.
+Diese Begriffe gelten auch innerhalb der Spielmodule. Eine Partie ist eine
+`GameSession`, eine Gruppe eine `Group` (keine Synonyme `Session` oder `Team`).
+`Player` bezeichnet den Spieler, `GroupPlayer` seine Gruppenzugehörigkeit und
+`GameSessionPlayer` seinen Stand in einer konkreten Partie. `Person`, `Member`
+und `Participant` ersetzen diese Begriffe nicht. Eigenständige Konzepte wie
+ein tatsächliches Team im Spiel bleiben davon unberührt.
 
 Konkrete Felder und Invarianten: [DATA_MODEL.md](DATA_MODEL.md).
 
@@ -102,7 +106,11 @@ oder `DTOs/` nur um einer Schablone zu folgen.
 
 ## 6. Domainmodellierung und Composition
 
-Entities besitzen fachliche Identität; Aggregate schützen ihre Invarianten.
+Eine **Entity** behält ihre fachliche Identität bei Zustandsänderungen.
+Ein **Value Object** ist durch seine Werte bestimmt. Ein **Aggregate** umfasst
+den gemeinsam konsistent zu haltenden Zustand. Seine **Aggregate Root** ist
+die Entity, über die Änderungen am Aggregat erfolgen und die dessen Invarianten
+schützt (etwa `GameSession` mit ihren `GameSessionPlayer`-Einträgen).
 Cross-Aggregate-Beziehungen referenzieren bevorzugt IDs. Navigation Properties
 werden nicht nur für EF-Bequemlichkeit öffentlich gemacht.
 
@@ -371,13 +379,71 @@ Details: [IMPORT_EXPORT.md](IMPORT_EXPORT.md).
 
 ## 10. Rollen
 
-- **Query:** reine Leseprojektion.
-- **UseCase:** Application-Orchestrierung eines fachlichen Ablaufs.
-- **Persistence:** konkrete zusammenhängende EF-Komponente oder Modul-Persistenzadapter.
-- **Store:** Host-/Preferences-Grenze, kein EF-Wrapper.
-- **Handler:** Dispatch-, Routing-, Navigations- oder Transportentscheidung.
+Entscheidend ist die Verantwortung. Eine Rolle erfordert weder einen eigenen
+Typ noch eine zusätzliche Schicht. **Model** allein unterscheidet keine Rollen.
+Ein **Vertrag** legt die Zusagen an Aufrufer fest. Ein Interface ist eine
+mögliche Darstellung (Abschnitt 7). Auch Record und Enum sind Sprachmittel.
 
-`DataAccess` ist kein bevorzugter Standardname.
+### Core und Application
+
+- **Rules** bündeln fachliche Regeln des Core, etwa zur Wertung (Domain-Typen
+  siehe Abschnitt 6). Eine **Domain Exception** signalisiert eine fachliche
+  Verletzung. Eine **Policy** entscheidet nach Kriterien in einem bestimmten
+  Kontext, etwa über die Verlässlichkeit einer Erkennung in Application.
+  Sie ersetzt keine Invariante des Aggregats.
+- **Query** projiziert Daten ohne Zustandsänderung. **UseCase** orchestriert
+  einen fachlichen Anwendungsfall einschließlich der nötigen Lese- und
+  Schreibschritte. Ein technischer Dienst ist kein eigener Anwendungsfall.
+- **Read Model** ist das auf einen Lesebedarf zugeschnittene Ergebnis.
+  **DTO** bezeichnet Daten zur Übergabe über eine Vertragsgrenze. Ein Read Model
+  kann beides leisten. Ein **Draft** hält einen noch nicht abgeschlossenen
+  Bearbeitungsstand, auch wenn dieser zwischengespeichert wird.
+- **Planner** ermittelt vorgesehene Schritte, **Plan** hält das Ergebnis vor
+  der Ausführung fest. **Schema** beschreibt Struktur und zulässige Inhalte
+  eines Formats, etwa beim History-Transfer.
+- Ein **Catalog** beschreibt einen definierten Bestand, etwa verfügbare
+  Zoopläne. Ein **Provider** stellt eine Ressource oder Implementierung für
+  einen Verbraucher bereit. Die Schicht richtet sich nach dem Gegenstand.
+
+### Persistenz
+
+- **DbContext** ist die EF-Arbeitseinheit, **Configuration** definiert das
+  Mapping. **Persistence** bezeichnet eine zusammenhängende EF-Aufgabe oder
+  einen Modul-Persistenzadapter. Kein allgemeines `DataAccess` oder zusätzliches
+  Repository über EF Core (Abschnitt 7).
+- **Initializer** steuert die Initialisierung, **Initialization Step** ist ein
+  registrierter Teilschritt, **Seeder** ergänzt Referenzdaten. Ein **Schema
+  Upgrade** passt eine bestehende Datenbank an. Eine **EF-Migration** ist
+  ein vom EF-Migrationssystem verwalteter Änderungsschritt. Ein **Interceptor**
+  greift an einem EF-Ereignis ein, etwa beim Öffnen einer SQLite-Verbindung.
+
+### Präsentation und Host
+
+- **Page** ist ein Bildschirm, **View** eine visuelle Darstellung, etwa ein
+  eingebetteter Abschnitt. **Control** kapselt ein Bedienelement mit eigener
+  Darstellung oder Interaktion. **Layout** ordnet Elemente an, **Geometry**
+  beschreibt Formen und Koordinaten. **Theme** bestimmt das Erscheinungsbild,
+  **Palette** stellt Farben zusammen.
+- **ViewModel** hält bindbaren Zustand und bietet Aktionen als **Commands**
+  an. Ein **Presentation Model** bereitet Daten für die Anzeige auf, etwa
+  eine Listenzeile mit lokalisiertem Text. Ein **Formatter** erzeugt die
+  Darstellung eines Werts, ein **Converter** übersetzt Werte am Binding.
+- **Service** bietet eine klar umrissene technische Fähigkeit wie Navigation.
+  Ein **Coordinator** stimmt mehrere Beteiligte über Ereignisse hinweg ab,
+  etwa bei der Live-Anzeige. Ein **Flow** führt durch einen begrenzten
+  Bedienablauf, etwa Export mit Zielauswahl.
+- **Navigation** öffnet ein Ziel, **Routing** ordnet einer Route ein Ziel zu.
+  Ein **Handler** übernimmt einen passenden Aufruf oder entscheidet über
+  dessen Weiterleitung. Ein **Adapter** übersetzt zwischen Verträgen, etwa
+  von Navigationsabsicht zu Shell-Aufruf. MAUI-Handler behalten ihre
+  Framework-Bedeutung als Bindeglied zum nativen Control.
+- Ein **Store** kapselt den Zugriff auf lokalen Hostzustand und ist kein
+  EF-Wrapper. **Preferences** bezeichnen die Einstellungen bzw. den verwendeten
+  Speichermechanismus. Für die Zugriffskomponente gilt die Rolle **Store**.
+- Plattformadapter kapseln native APIs und Interop. Lifecycle-Komponenten
+  reagieren auf Hostereignisse. **Callback** bezeichnet den Rückruf,
+  **Payload** die übertragenen Nutzdaten. Verdrahtung und Modulregistrierung
+  gehören zum Composition Root (Abschnitt 8).
 
 C#-/Async-/Naming-Regeln: [CODE_GUIDELINES.md](CODE_GUIDELINES.md).
 
@@ -396,7 +462,11 @@ Architekturtests sollen schützen:
 - keine konkrete Spielabhängigkeit im allgemeinen Code;
 - Unabhängigkeit der Spielmodule.
 
-Tests spiegeln die fachliche Modul-/Slicestruktur.
+Tests spiegeln die fachliche Modul-/Slicestruktur. Eine **Fixture** stellt
+die Testumgebung bereit, ein **Test-Double** ersetzt eine Abhängigkeit
+(z. B. Stub mit vorgegebenen Antworten oder Fake mit vereinfachtem Verhalten).
+Entwicklungswerkzeuge und Builddateien dienen der Entwicklung bzw. Paketierung
+und begründen keine weiteren Anwendungsschichten.
 
 ## 12. Nicht gewünschte Muster
 

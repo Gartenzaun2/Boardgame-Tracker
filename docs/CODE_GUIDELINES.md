@@ -33,11 +33,24 @@ unterschiedliche Anforderungen nicht künstlich vereinheitlichen.
 Namen sollen erkennen lassen, **was** ein Zustand beschreibt oder **welche** Aktion
 ausgeführt wird – möglichst ohne die Implementierung öffnen zu müssen.
 
+- Typen nach Gegenstand und Aufgabe benennen. Rollen aus
+  [ARCHITECTURE.md](ARCHITECTURE.md#10-rollen) als Suffix verwenden, wenn sie
+  die Aufgabe verdeutlichen (z. B. `RunningGameSessionQuery`). Kein Pflichtsuffix
+  für jede Rolle. `Helper`, `Manager`, `Service`, `Data` oder `Model` allein
+  erklären keine Aufgabe. `Data` kann etwa das Ergebnis einer konkret
+  benannten Abfrage von deren ausführendem Typ unterscheiden.
+- Vergleichbare Typen und Methoden über Spielmodule hinweg nach demselben
+  Muster benennen. Zuerst Gegenstand, Vertrag und Ergebnis vergleichen.
+  Für das Laden einer laufenden Partie nach ID genügt z. B. einheitlich
+  `GetAsync` an einer eindeutig benannten Query. Eine Suche nach einer
+  offenen Partie für Spiel und Gruppe wie `FindOpenAsync` bleibt unterscheidbar.
 - Methoden bevorzugen **Verb + Gegenstand**, etwa `LoadCorrectionDraftAsync()` oder
   `RefreshPositionsAndMoveAvailability()`. Kurze Namen wie `SaveAsync()` sind in
   einem eindeutig benannten Editor sinnvoll. Asynchrone Methoden enden auf `Async`.
 - Fachliche IDs eindeutig benennen (`groupId`, `playerId`, `gameSessionId`), keine
   unnötigen Abkürzungen oder konkurrierenden Begriffe für denselben Sachverhalt.
+  Auch lokale Variablen und LINQ-Bereichsvariablen folgen dem Domänenvokabular,
+  etwa `gameSessionPlayer` für einen Eintrag aus `GameSessionPlayers`.
 - Bei mehreren DI-Abhängigkeiten Rolle und Typ erkennen lassen, z. B.
   `_editGroupUseCase`, `_gamesQuery`, `_navigationService`, nicht `_activation`
   oder ein mehrdeutiges `_useCase`.
@@ -220,6 +233,11 @@ keine Leerzeile setzen.
 
 Methoden mit mehreren zusammengehörigen Nebenwirkungen entsprechend benennen
 (z. B. `RefreshPositionsAndMoveAvailability()` statt `UpdatePositions()`).
+
+**Dateien:** Eigenständige Klassen jeweils in einer nach dem Typ benannten
+Datei (`<Typname>.cs`) ablegen. Das gilt auch für Query und UseCase desselben
+Slices oder zwei unabhängig aufrufbare UseCases. Bei begründeten Partials,
+XAML-Code-behind und Plattformdateien die jeweilige Projektkonvention erhalten.
 
 Kleine, nur einem Slice gehörende Inputs, Results, Records und Hilfstypen
 bevorzugt beim Haupttyp lassen. Eine eigene Datei ist sinnvoll bei
