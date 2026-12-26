@@ -823,7 +823,7 @@ Benachrichtigungen. Testumfang und Ausführungsfreigaben: `../AGENTS.md`.
 ## 9. Performance und Änderungsdisziplin
 
 Keine Optimierung auf Verdacht. Bestehende strukturelle Regeln einhalten:
-gezielte Read Models, kurze DbContext-Lebensdauer, compiled XAML bindings,
+Entity-basierte Datenverträge gemäß `ARCHITECTURE.md`, kurze DbContext-Lebensdauer, compiled XAML bindings,
 keine unnötigen Materialisierungen. Größere Optimierungen nur bei gemessenem
 Problem oder ausdrücklichem Auftrag.
 

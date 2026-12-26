@@ -186,8 +186,20 @@ Die Identität einer persistierten Entity ist ihr konkreter Typ zusammen mit dem
 vollständigen, unveränderlichen Primärschlüssel. `Entity<TKey>` verwendet für
 zusammengesetzte Schlüssel benannte Werttupel. Nur Instanzen ohne festgelegten
 Schlüssel vergleichen per Referenz. Die Gültigkeit bestimmt der jeweilige Typ.
-Die Basisklasse gehört nicht zum relationalen Modell. Navigationen verwenden
-Listen für EF-Fixup, bei Mengen ist Referenzgleichheit erforderlich.
+Die Basisklasse gehört nicht zum relationalen Modell. Navigation Collections und ihre Änderungsoperationen müssen die von EF benötigte
+Referenzsemantik wahren. Die fachliche Entity-Gleichheit darf Relationship Fixup
+nicht verfälschen. Die Collection-Art richtet sich nach ihrer Verantwortung;
+keine pauschale Umstellung von Listen auf Mengen.
+
+Erforderliche Referenznavigationen sind nicht nullable, optionale Referenzen
+nullable und Collections nicht nullable. Reguläre Erstellungspfade initialisieren
+erforderliche Navigationen konsistent mit ihren Fremdschlüsseln, wenn die
+referenzierten Entities bereits verfügbar sind. Die Erstellung bevorzugt dann
+Entity-Parameter statt bloßer IDs. ID-basierte Pfade bleiben nur bei konkretem
+Bedarf, etwa Materialisierung oder bewusst ID-basierter Importverarbeitung;
+sie dürfen keine unvollständigen Graphen als vollständig verwendbar ausgeben.
+Keine parallelen öffentlichen Konstruktoren allein zur Kompatibilität.
+`null!` ist keine Initialisierung und keine Zusicherung eines geladenen Werts.
 
 Eine Session lädt Spiel, Gruppe und Teilnehmer mit Spieler und optionalem
 Farb-Snapshot. Die Gruppenmitgliedschaft wird separat angefordert und lädt

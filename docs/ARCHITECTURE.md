@@ -152,9 +152,8 @@ Application verwendet EF Core direkt.
 - Kurzlebiger DbContext pro Operation über `IDbContextFactory`, nie parallel oder
   als Singleton verwenden.
 - Standard ist `NoTrackingWithIdentityResolution`. Dieselbe Identität erhält innerhalb
-  einer Abfrage dieselbe Instanz. Entities direkt zurückgeben, wenn der Datenvertrag
-  passt. Gezielte Projektionen und Read Models für Teilmengen, Berechnungen und
-  abweichende Verträge verwenden. Zusammengehörige Abfragen bündeln.
+  einer Abfrage dieselbe Instanz, nicht abfrageübergreifend. Zusammengehörige
+  Abfragen bündeln.
 - Kein Lazy Loading. Kleine regelmäßig benötigte Strukturen per `AutoInclude` laden,
   weitere Beziehungen gezielt einschließen. Transitive Joins und Zyklen beachten.
   Reduzierte Abfragen verwenden Projektionen oder `IgnoreAutoIncludes` mit passenden
@@ -166,6 +165,34 @@ Application verwendet EF Core direkt.
   zusammengehörigen Multi-Writes.
 - Allgemeine EF-Konfiguration: `Application/Persistence`.
 - Spielkonfiguration: `Application/Games/<GameName>/Persistence`.
+
+### Entity-basierte Datenverträge
+
+Queries geben standardmäßig die benötigten Entities mit ihren Navigationen zurück.
+Ist der gesamte benötigte fachliche Zustand über eine Entity erreichbar, wird diese
+Entity direkt zurückgegeben. Mehrere unabhängige Ergebnisse dürfen gemeinsam
+zurückgegeben werden, ohne deren vorhandene Eigenschaften zu kopieren.
+
+Zusätzliche Read Models benötigen einen konkreten eigenständigen Nutzen, etwa
+SQL-seitige Aggregation, bewusst reduzierte Datenmengen, berechnete Ergebnisse
+oder einen eigenständigen fachlichen Vertrag. Das bloße Kopieren, Abflachen oder
+Umbenennen vorhandener Entity-Eigenschaften, eine andere Sortierung oder ein
+bisheriger interner DTO-Vertrag rechtfertigen kein zusätzliches Read Model.
+Auch Wrapper um einen einzelnen bereits vollständigen Entity-Graphen sind unnötig.
+Bei einer Umstellung werden Aufrufer entsprechend angepasst; alte interne
+Verträge werden nicht allein zur Kompatibilität parallel erhalten.
+
+IDs bleiben an Persistenz-, Navigations- und Transfergrenzen sowie für nicht
+bereits verfügbare Referenzen sinnvoll. Bereits geladene Objekte nicht allein
+über ihre IDs erneut auflösen. Fachlich eigenständige Bearbeitungsentwürfe,
+UI-Zustände, Benachrichtigungen, Statistik- und Transferverträge bleiben zulässig.
+Die direkte Nutzung von Entities in Application und ViewModels hebt die
+Präsentationsgrenze zu XAML nicht auf.
+
+Navigationen bevorzugt gerichtet modellieren; Gegenrichtungen nur bei konkretem
+Bedarf. Regelmäßig benötigte, begrenzte Beziehungen standardmäßig laden, ohne
+unbegrenzte Historien oder zyklische Ladepfade einzuführen. Reduzierte Graphen
+nicht für Operationen verwenden, die vollständige Beziehungen voraussetzen.
 
 Ein gemeinsamer `sealed partial BoardgameTrackerDbContext` wird durch modul-eigene
 Partial-Dateien/Konfigurationen ergänzt.
@@ -404,7 +431,7 @@ mögliche Darstellung (Abschnitt 7). Auch Record und Enum sind Sprachmittel.
   Verletzung. Eine **Policy** entscheidet nach Kriterien in einem bestimmten
   Kontext, etwa über die Verlässlichkeit einer Erkennung in Application.
   Sie ersetzt keine Invariante des Aggregats.
-- **Query** projiziert Daten ohne Zustandsänderung. **UseCase** orchestriert
+- **Query** liest Daten ohne Zustandsänderung. **UseCase** orchestriert
   einen fachlichen Anwendungsfall einschließlich der nötigen Lese- und
   Schreibschritte. Ein technischer Dienst ist kein eigener Anwendungsfall.
 - **Read Model** ist das auf einen Lesebedarf zugeschnittene Ergebnis.
