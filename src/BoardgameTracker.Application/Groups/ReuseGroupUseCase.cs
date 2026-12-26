@@ -24,7 +24,7 @@ public sealed class ReuseGroupUseCase(IDbContextFactory<BoardgameTrackerDbContex
 
         await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        Group group = await db.Groups.Include(group => group.Players).SingleOrDefaultAsync(group => group.Id == command.GroupId, cancellationToken)
+        Group group = await db.Groups.AsTracking().Include(group => group.Players).SingleOrDefaultAsync(group => group.Id == command.GroupId, cancellationToken)
             ?? throw new InvalidOperationException("The selected group does not exist.");
         if (!group.Players.Select(player => player.PlayerId).ToHashSet().SetEquals(expectedPlayers))
             throw new InvalidOperationException("The selected group does not have the expected players.");

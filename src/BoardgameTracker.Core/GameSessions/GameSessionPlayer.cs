@@ -4,8 +4,11 @@ namespace BoardgameTracker.Core.GameSessions;
 /// <summary>
 /// Represents one participant snapshot inside a GameSession aggregate, including order and optional final placement.
 /// </summary>
-public sealed class GameSessionPlayer
+public sealed partial class GameSessionPlayer : Entity<(Guid GameSessionId, Guid PlayerId)>
 {
+    protected override (Guid GameSessionId, Guid PlayerId)? Identity
+        => GameSessionId != Guid.Empty && PlayerId != Guid.Empty ? (GameSessionId, PlayerId) : null;
+
     private GameSessionPlayer()
     {
     }
@@ -22,10 +25,23 @@ public sealed class GameSessionPlayer
         Order = order;
     }
 
+    /// <summary>Loaded by default.</summary>
+    public Player Player { get; private set; } = null!;
+    /// <summary>Loaded by default.</summary>
+    public GameSessionPlayerColor? ColorSnapshot { get; private set; }
     public Guid GameSessionId { get; private set; }
     public Guid PlayerId { get; private set; }
     public int? Order { get; private set; }
     public int? Placement { get; private set; }
+
+    internal void SetPlayer(Player player)
+    {
+        ArgumentOutOfRangeException.ThrowIfNotEqual(player.Id, PlayerId);
+        Player = player;
+    }
+
+    internal GameSessionPlayerColor CaptureColor(PlayerColor color)
+        => ColorSnapshot = new(GameSessionId, PlayerId, color);
 
     public void SetPlacement(int? placement)
     {

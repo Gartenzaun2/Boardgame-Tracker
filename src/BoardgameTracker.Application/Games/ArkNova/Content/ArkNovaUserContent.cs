@@ -1,8 +1,13 @@
+using BoardgameTracker.Core;
+
 namespace BoardgameTracker.Application.Games.ArkNova.Content;
 
 // Only names are currently editable content. Symbols remain on the domain card.
-public sealed class ArkNovaUserContent
+public sealed class ArkNovaUserContent : Entity<(string ResourceType, string ObjectId)>
 {
+    protected override (string ResourceType, string ObjectId)? Identity
+        => ResourceType.Length > 0 && ObjectId.Length > 0 ? (ResourceType, ObjectId) : null;
+
     public const int MaximumNameLength = 120;
     public const string SpecialCard = "special-card";
     public const string ZooPlan = "zoo-plan";

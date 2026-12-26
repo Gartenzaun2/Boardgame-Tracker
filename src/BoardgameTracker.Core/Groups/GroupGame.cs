@@ -3,8 +3,11 @@ using BoardgameTracker.Core.Games;
 namespace BoardgameTracker.Core.Groups;
 
 /// <summary>Current game assignment, independent of historical game sessions.</summary>
-public sealed class GroupGame
+public sealed class GroupGame : Entity<(Guid GroupId, Guid GameId)>
 {
+    protected override (Guid GroupId, Guid GameId)? Identity
+        => GroupId != Guid.Empty && GameId != Guid.Empty ? (GroupId, GameId) : null;
+
     private GroupGame() { }
 
     private GroupGame(Guid groupId, Guid gameId)

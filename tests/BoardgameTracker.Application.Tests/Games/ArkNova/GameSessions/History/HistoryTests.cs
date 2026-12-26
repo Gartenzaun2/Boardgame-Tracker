@@ -38,9 +38,9 @@ public sealed class HistoryTests
         Assert.Empty(await new CompletedGameSessionsQuery(fixture).ListAsync(groupId: Guid.NewGuid(), cancellationToken: Token));
         Assert.Equal(2, (await new CompletedGameSessionsQuery(fixture).ListAsync(ArkNovaGame.Key, fixture.Group.Id, Token)).Count);
         await using var db = fixture.CreateDbContext();
-        var player = await db.Players.SingleAsync(p => p.Id == fixture.B.Id, Token);
+        var player = await db.Players.AsTracking().SingleAsync(p => p.Id == fixture.B.Id, Token);
         player.SetName("Renamed");
-        var group = await db.Groups.SingleAsync(Token);
+        var group = await db.Groups.AsTracking().SingleAsync(Token);
         group.SetName("Current group");
         await db.SaveChangesAsync(Token);
         rows = await new CompletedGameSessionsQuery(fixture).ListAsync(cancellationToken: Token);
@@ -67,10 +67,10 @@ public sealed class HistoryTests
         var saved = await useCase.LoadCorrectionDraftAsync(f.Completed.Id, Token);
         Assert.Equal(f.A.Id, saved.Data.Players[0].PlayerId);
         Assert.Equal(GameSessionStatus.Completed, saved.Data.Status);
-        Assert.Equal(f.Completed.StartedAt, saved.Data.StartedAt);
-        Assert.Equal(f.Completed.EndedAt, saved.Data.EndedAt);
-        Assert.Equal(f.Completed.PausedDuration, saved.Data.PausedDuration);
-        Assert.Null(saved.Data.PausedAt);
+        Assert.Equal(f.Completed.StartedAt, saved.Data.Timing.StartedAt);
+        Assert.Equal(f.Completed.EndedAt, saved.Data.Timing.EndedAt);
+        Assert.Equal(f.Completed.PausedDuration, saved.Data.Timing.PausedDuration);
+        Assert.Null(saved.Data.Timing.PausedAt);
         Assert.Contains(saved.Data.SpecialCards, c => c.PlayerId == f.B.Id && c.SpecialCardId == ArkNovaSpecialCardDefaults.SunBear);
         Assert.DoesNotContain(saved.Data.SpecialCards, c => c.SpecialCardId == ArkNovaSpecialCardDefaults.AfricanElephant);
         Assert.Equal(PlayerColor.Blue, saved.Data.Players.Single(p => p.PlayerId == f.A.Id).Color);

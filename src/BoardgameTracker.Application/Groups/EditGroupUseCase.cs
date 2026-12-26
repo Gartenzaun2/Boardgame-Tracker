@@ -24,7 +24,7 @@ public sealed class EditGroupUseCase(IDbContextFactory<BoardgameTrackerDbContext
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         // Direct order updates use a temporary range to avoid unique-index collisions.
         // Keep this aggregate detached so SaveChanges cannot replay those order changes.
-        Group group = await dbContext.Groups.AsNoTracking().Include(group => group.Players)
+        Group group = await dbContext.Groups.Include(group => group.Players)
             .SingleOrDefaultAsync(group => group.Id == command.GroupId, cancellationToken)
             ?? throw new InvalidOperationException("The group does not exist.");
         group.SetName(command.Name);
@@ -57,23 +57,23 @@ public sealed class EditGroupUseCase(IDbContextFactory<BoardgameTrackerDbContext
     {
         ArgumentOutOfRangeException.ThrowIfEqual(groupId, Guid.Empty);
         await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var group = await db.Groups.AsNoTracking().Where(group => group.Id == groupId)
+        var group = await db.Groups.Where(group => group.Id == groupId)
             .Select(group => new { group.Id, group.Name, group.IsArchived }).SingleOrDefaultAsync(cancellationToken);
         if (group is null)
             return null;
         EditGroupPlayer[] players = await (
-            from membership in db.GroupPlayers.AsNoTracking()
-            join player in db.Players.AsNoTracking() on membership.PlayerId equals player.Id
+            from membership in db.GroupPlayers
+            let player = membership.Player
             where membership.GroupId == groupId
             orderby membership.DefaultOrder
             select new EditGroupPlayer(player.Id, player.Name, player.IsGuest, membership.DefaultOrder))
             .ToArrayAsync(cancellationToken);
-        Guid[] assignedIds = await db.GroupGames.AsNoTracking().Where(assignment => assignment.GroupId == groupId)
+        Guid[] assignedIds = await db.GroupGames.Where(assignment => assignment.GroupId == groupId)
             .Select(assignment => assignment.GameId).ToArrayAsync(cancellationToken);
-        Guid[] openGameIds = await db.GameSessions.AsNoTracking().Where(session => session.GroupId == groupId
+        Guid[] openGameIds = await db.GameSessions.Where(session => session.GroupId == groupId
             && (session.Status == GameSessionStatus.Running || session.Status == GameSessionStatus.Scoring))
             .Select(session => session.GameId).Distinct().ToArrayAsync(cancellationToken);
-        EditGroupGame[] games = await db.Games.AsNoTracking().OrderBy(game => game.Key)
+        EditGroupGame[] games = await db.Games.OrderBy(game => game.Key)
             .Select(game => new EditGroupGame(game.Id, game.Key, game.Name, assignedIds.Contains(game.Id), !openGameIds.Contains(game.Id), game.MinPlayers, game.MaxPlayers))
             .ToArrayAsync(cancellationToken);
         return new(group.Id, group.Name, group.IsArchived, players,

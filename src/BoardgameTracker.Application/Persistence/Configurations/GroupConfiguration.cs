@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Names;
 using BoardgameTracker.Core.Groups;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -18,13 +19,10 @@ internal sealed class GroupConfiguration : IEntityTypeConfiguration<Group>
         builder.HasIndex(x => x.Name).IsUnique();
 
         builder.Property(x => x.Name)
-            .HasMaxLength(100)
+            .HasMaxLength(EntityName.MaximumLength)
             .IsRequired();
 
         builder.Property(x => x.IsArchived)
             .IsRequired();
-
-        builder.Navigation(x => x.Players)
-            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

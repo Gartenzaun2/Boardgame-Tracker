@@ -20,18 +20,13 @@ public sealed class ArkNovaGameSessionResultQuery(IDbContextFactory<BoardgameTra
             await contextFactory.CreateDbContextAsync(cancellationToken);
 
         var gameSession = await dbContext.GameSessions
-            .AsNoTracking()
-            .Where(x => x.Id == gameSessionId && dbContext.Games.Any(g => g.Id == x.GameId && g.Key == ArkNovaGame.Key))
+            .Where(x => x.Id == gameSessionId && x.Game.Key == ArkNovaGame.Key)
             .Select(x => new
             {
                 x.Id,
                 x.Status,
-                x.StartedAt,
-                x.EndedAt,
-                x.PausedAt,
-                x.PausedDuration,
-                x.AdministrationDuration,
-                GroupName = dbContext.Groups.Where(g => g.Id == x.GroupId).Select(g => g.Name).Single()
+                Timing = new GameSessionTiming(x.StartedAt, x.EndedAt, x.PausedAt, x.PausedDuration, x.AdministrationDuration),
+                GroupName = x.Group.Name
             })
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -41,30 +36,25 @@ public sealed class ArkNovaGameSessionResultQuery(IDbContextFactory<BoardgameTra
         }
 
         var players = await (
-            from gamePlayer in dbContext.GameSessionPlayers.AsNoTracking()
-            join arkPlayer in dbContext.ArkNovaGameSessionPlayers.AsNoTracking()
-                on new { gamePlayer.GameSessionId, gamePlayer.PlayerId }
-                equals new { arkPlayer.GameSessionId, arkPlayer.PlayerId }
-            join color in dbContext.GameSessionPlayerColors.AsNoTracking()
-                on new { gamePlayer.GameSessionId, gamePlayer.PlayerId }
-                equals new { color.GameSessionId, color.PlayerId }
-            join player in dbContext.Players.AsNoTracking() on gamePlayer.PlayerId equals player.Id
-            where gamePlayer.GameSessionId == gameSessionId
+            from gamePlayer in dbContext.GameSessionPlayers
+            let arkPlayer = gamePlayer.ArkNova
+            let color = gamePlayer.ColorSnapshot
+            let player = gamePlayer.Player
+            where gamePlayer.GameSessionId == gameSessionId && arkPlayer != null && color != null
             orderby gamePlayer.Order, player.Name
             select new ArkNovaGameSessionResultPlayerData(
                 gamePlayer.PlayerId,
                 player.Name,
                 gamePlayer.Order,
-                color.Color,
-                arkPlayer.SelectedZooPlanNumber,
-                arkPlayer.Attractiveness,
-                arkPlayer.Conservation,
-                arkPlayer.Reputation,
+                color!.Color,
+                arkPlayer!.SelectedZooPlanNumber,
+                arkPlayer!.Attractiveness,
+                arkPlayer!.Conservation,
+                arkPlayer!.Reputation,
                 gamePlayer.Placement))
             .ToListAsync(cancellationToken);
 
         List<ArkNovaSpecialCardAssignmentData> specialCards = await dbContext.ArkNovaGameSessionSpecialCardAssignments
-            .AsNoTracking()
             .Where(x => x.GameSessionId == gameSessionId)
             .Select(x => new ArkNovaSpecialCardAssignmentData(x.PlayerId, x.SpecialCardId))
             .ToListAsync(cancellationToken);
@@ -73,14 +63,10 @@ public sealed class ArkNovaGameSessionResultQuery(IDbContextFactory<BoardgameTra
             gameSession.Id,
             gameSession.GroupName,
             gameSession.Status,
-            gameSession.StartedAt,
-            gameSession.EndedAt,
+            gameSession.Timing,
             players,
             specialCards)
         {
-            PausedAt = gameSession.PausedAt,
-            AdministrationDuration = gameSession.AdministrationDuration,
-            PausedDuration = gameSession.PausedDuration,
             CardCatalog = await content.ReadCardCatalogAsync(dbContext, true, cancellationToken),
             ZooPlanNames = await content.ReadZooPlanNamesAsync(dbContext, cancellationToken)
         };

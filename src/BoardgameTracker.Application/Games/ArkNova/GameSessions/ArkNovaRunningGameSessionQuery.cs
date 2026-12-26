@@ -22,16 +22,15 @@ public sealed class ArkNovaRunningGameSessionQuery(
             await contextFactory.CreateDbContextAsync(cancellationToken);
 
         var gameSessionRow = await (
-            from session in dbContext.GameSessions.AsNoTracking()
-            join boardgameGroup in dbContext.Groups.AsNoTracking()
-                on session.GroupId equals boardgameGroup.Id
+            from session in dbContext.GameSessions
+            let boardgameGroup = session.Group
             where session.Id == gameSessionId
                   && session.Status == GameSessionStatus.Running
             select new
             {
                 GameSessionId = session.Id,
                 GroupName = boardgameGroup.Name,
-                Timing = new GameSessionTiming(session.StartedAt, session.EndedAt, session.PausedAt, session.PausedDuration)
+                Timing = new GameSessionTiming(session.StartedAt, session.EndedAt, session.PausedAt, session.PausedDuration, session.AdministrationDuration)
             })
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -44,24 +43,19 @@ public sealed class ArkNovaRunningGameSessionQuery(
         // read-model records are created afterwards so EF Core only has to translate
         // columns/joins and not an application-specific constructor projection.
         var playerRows = await (
-            from gameSessionPlayer in dbContext.GameSessionPlayers.AsNoTracking()
-            join player in dbContext.Players.AsNoTracking()
-                on gameSessionPlayer.PlayerId equals player.Id
-            join arkNovaPlayer in dbContext.ArkNovaGameSessionPlayers.AsNoTracking()
-                on new { gameSessionPlayer.GameSessionId, gameSessionPlayer.PlayerId }
-                equals new { arkNovaPlayer.GameSessionId, arkNovaPlayer.PlayerId }
-            join color in dbContext.GameSessionPlayerColors.AsNoTracking()
-                on new { gameSessionPlayer.GameSessionId, gameSessionPlayer.PlayerId }
-                equals new { color.GameSessionId, color.PlayerId }
-            where gameSessionPlayer.GameSessionId == gameSessionId
+            from gameSessionPlayer in dbContext.GameSessionPlayers
+            let player = gameSessionPlayer.Player
+            let arkNovaPlayer = gameSessionPlayer.ArkNova
+            let color = gameSessionPlayer.ColorSnapshot
+            where gameSessionPlayer.GameSessionId == gameSessionId && arkNovaPlayer != null && color != null
             orderby gameSessionPlayer.Order, player.Name
             select new
             {
                 PlayerId = player.Id,
                 player.Name,
                 gameSessionPlayer.Order,
-                color.Color,
-                ZooPlanNumber = arkNovaPlayer.SelectedZooPlanNumber
+                color!.Color,
+                ZooPlanNumber = arkNovaPlayer!.SelectedZooPlanNumber
             })
             .ToArrayAsync(cancellationToken);
 

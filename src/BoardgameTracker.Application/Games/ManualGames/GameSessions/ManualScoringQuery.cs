@@ -9,17 +9,15 @@ public sealed record ManualScoringData(ManualRunningData Session, IReadOnlyList<
 public sealed class ManualScoringQuery(IDbContextFactory<BoardgameTrackerDbContext> factory) {
     public async Task<ManualScoringData?> GetAsync(Guid sessionId, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
-        ManualRunningData? session = await ManualRunningGameSessionQuery.ReadAsync(db, sessionId, cancellationToken);
-        if (session is null)
+        ManualGameSession? detail = await db.ManualGameSessions
+            .Include(row => row.Session).ThenInclude(session => session.Players).ThenInclude(player => player.Manual)
+            .SingleOrDefaultAsync(row => row.GameSessionId == sessionId, cancellationToken);
+        if (detail is null)
             return null;
-        var values = await (from participant in db.GameSessionPlayers.AsNoTracking()
-                            join detail in db.ManualGameSessionPlayers.AsNoTracking()
-                                on new { participant.GameSessionId, participant.PlayerId } equals new { detail.GameSessionId, detail.PlayerId } into details
-                            from detail in details.DefaultIfEmpty()
-                            where participant.GameSessionId == sessionId
-                            select new ManualScoreInput(participant.PlayerId, detail == null ? (int?)null : detail.Points, participant.Placement))
-            .ToArrayAsync(cancellationToken);
-        ManualGameSession sessionDetail = await db.ManualGameSessions.AsNoTracking().SingleAsync(row => row.GameSessionId == sessionId, cancellationToken);
-        return new(session, session.Players.Select(player => values.Single(value => value.PlayerId == player.PlayerId)).ToArray(), sessionDetail.CooperativeWon, sessionDetail.SharedPoints);
+
+        ManualRunningData session = ManualRunningGameSessionQuery.ToRunningData(detail);
+        return new(session, session.Players.Select(player =>
+            new ManualScoreInput(player.PlayerId, player.Manual?.Points, player.Placement)).ToArray(),
+            detail.CooperativeWon, detail.SharedPoints);
     }
 }

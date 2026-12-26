@@ -3,8 +3,11 @@ using BoardgameTracker.Core.Players;
 namespace BoardgameTracker.Core.Groups;
 
 /// <summary>Optional color default for a member of a group playing a particular game.</summary>
-public sealed class GroupGamePlayerColor
+public sealed class GroupGamePlayerColor : Entity<(Guid GroupId, Guid GameId, Guid PlayerId)>
 {
+    protected override (Guid GroupId, Guid GameId, Guid PlayerId)? Identity
+        => GroupId != Guid.Empty && GameId != Guid.Empty && PlayerId != Guid.Empty ? (GroupId, GameId, PlayerId) : null;
+
     private GroupGamePlayerColor() { }
 
     public GroupGamePlayerColor(Guid groupId, Guid gameId, Guid playerId, PlayerColor defaultColor)

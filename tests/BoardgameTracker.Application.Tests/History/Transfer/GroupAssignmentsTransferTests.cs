@@ -179,7 +179,7 @@ public sealed class GroupAssignmentsTransferTests
         BgtFile file = CreateFile();
         await using (BoardgameTrackerDbContext db = database.CreateDbContext())
         {
-            foreach (Game game in await db.Games.ToArrayAsync(Token))
+            foreach (Game game in await db.Games.AsTracking().ToArrayAsync(Token))
                 game.SetMetadata(game.Name, game.BadgeText, minPlayers, maxPlayers);
             await db.SaveChangesAsync(Token);
         }

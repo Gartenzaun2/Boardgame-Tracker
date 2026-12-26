@@ -64,7 +64,7 @@ public sealed class ManualTransferTests {
             new(null, "Grenzfall", length <= 1000 ? badge : "TAG", 1, 4, new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual)), Token);
         string key;
         await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
-            Game game = await db.Games.SingleAsync(game => game.Id == gameId, Token);
+            Game game = await db.Games.AsTracking().SingleAsync(game => game.Id == gameId, Token);
             key = game.Key;
             // Represent data persisted before the input limit existed.
             if (length > 1000) {
@@ -143,7 +143,7 @@ public sealed class ManualTransferTests {
         Assert.Equal(points, result.Session.ScoringRules.PointsMode == ManualPointsMode.PerPlayer);
         Assert.Equal(kind == "placements", result.Session.ScoringRules.ResultMode == ManualResultMode.Placements);
         Assert.Equal(input.GameSessions[0].Players.Select(player => player.Placement), result.Values.Select(player => player.Placement));
-        Assert.Equal(input.GameSessions[0].EndedAt, result.Session.EndedAt);
+        Assert.Equal(input.GameSessions[0].EndedAt, result.Session.Timing.EndedAt);
         await using BoardgameTrackerDbContext db = target.CreateDbContext();
         Assert.Empty(await db.GroupGamePlayerColors.ToArrayAsync(Token));
         ImportPlan repeat = await AnalyzeAsync(target, output);
@@ -427,7 +427,7 @@ public sealed class ManualTransferTests {
         ImportPlan plan = transfer.Resolve(initial, games: [new(source.Games[0].Id, game)]);
         Assert.False(Assert.Single(plan.Groups).IsNew);
         await using (BoardgameTrackerDbContext context = db.CreateDbContext()) {
-            (await context.ManualGames.SingleAsync(Token)).SetConfiguration(new(ManualResultMode.None, ManualPointsMode.PerPlayer, false, false, ManualPointsResultMode.Manual, false, false));
+            (await context.ManualGames.AsTracking().SingleAsync(Token)).SetConfiguration(new(ManualResultMode.None, ManualPointsMode.PerPlayer, false, false, ManualPointsResultMode.Manual, false, false));
             await context.SaveChangesAsync(Token);
         }
         await Assert.ThrowsAsync<InvalidOperationException>(() => transfer.CommitAsync(plan, Token));

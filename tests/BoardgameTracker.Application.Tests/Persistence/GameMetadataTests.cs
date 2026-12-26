@@ -24,12 +24,17 @@ public sealed class GameMetadataTests
         GameSession session = await database.AddSessionAsync();
         await using (BoardgameTrackerDbContext db = database.CreateDbContext())
         {
-            Game game = await db.Games.SingleAsync(Token);
+            Game game = await db.Games.AsTracking().SingleAsync(Token);
             Assert.Equal(ArkNovaGame.Name, game.Name);
             Assert.Equal(ArkNovaGame.BadgeText, game.BadgeText);
             Assert.Equal(ArkNovaGame.MinPlayers, game.MinPlayers);
             Assert.Equal(ArkNovaGame.MaxPlayers, game.MaxPlayers);
             game.SetMetadata("Outdated", "Old", 2, 8);
+            ArkNovaSpecialCard card = await db.ArkNovaSpecialCards.AsTracking()
+                .SingleAsync(c => c.Id == ArkNovaSpecialCardDefaults.SunBear, Token);
+            card.UpdateSymbols(ArkNovaCardSymbol.Bird, null, null);
+            card.SetArchived(true);
+            await db.ArkNovaZooPlans.Where(plan => plan.Number == 1).ExecuteDeleteAsync(Token);
             await db.SaveChangesAsync(Token);
         }
 
@@ -38,6 +43,11 @@ public sealed class GameMetadataTests
         await initializer.InitializeAsync(Token);
 
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
+        ArkNovaSpecialCard edited = await verify.ArkNovaSpecialCards.SingleAsync(c => c.Id == ArkNovaSpecialCardDefaults.SunBear, Token);
+        Assert.True(edited.IsArchived);
+        Assert.Equal(ArkNovaCardSymbol.Bird, edited.Symbol1);
+        Assert.Null(edited.Symbol2);
+        Assert.True(await verify.ArkNovaZooPlans.AnyAsync(plan => plan.Number == 1, Token));
         Game stored = Assert.Single(await verify.Games.ToArrayAsync(Token));
         Assert.Equal(database.GameId, stored.Id);
         Assert.Equal(ArkNovaGame.Key, stored.Key);
@@ -82,7 +92,7 @@ public sealed class GameMetadataTests
         db.Games.Add(new(ArkNovaGame.Key, "Other", "O", 1, 2));
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Token));
         db.ChangeTracker.Clear();
-        Game game = await db.Games.SingleAsync(Token);
+        Game game = await db.Games.AsTracking().SingleAsync(Token);
         db.Entry(game).Property(candidate => candidate.Key).CurrentValue = "changed";
         await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Token));
     }

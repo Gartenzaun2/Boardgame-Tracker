@@ -36,7 +36,7 @@ internal sealed class ArkNovaGameSessionPlayerConfiguration : IEntityTypeConfigu
         builder.Property(x => x.SelectedZooPlanNumber).IsRequired();
 
         builder.HasOne<GameSessionPlayer>()
-            .WithOne()
+            .WithOne(x => x.ArkNova)
             .HasForeignKey<ArkNovaGameSessionPlayer>(x => new { x.GameSessionId, x.PlayerId })
             .IsRequired()
             .OnDelete(DeleteBehavior.Cascade);

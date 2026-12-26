@@ -13,6 +13,7 @@ public sealed partial class BoardgameTrackerDbContext : DbContext
 {
     public BoardgameTrackerDbContext(DbContextOptions<BoardgameTrackerDbContext> options) : base(options)
     {
+        ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTrackingWithIdentityResolution;
     }
 
     public DbSet<Player> Players => Set<Player>();

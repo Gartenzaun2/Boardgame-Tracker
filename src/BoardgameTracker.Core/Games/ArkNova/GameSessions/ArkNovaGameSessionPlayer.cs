@@ -5,8 +5,11 @@ namespace BoardgameTracker.Core.Games.ArkNova.GameSessions;
 /// Represents the Ark Nova-specific snapshot for one player in a persisted game gameSession,
 /// including the selected zoo plan and score values.
 /// </summary>
-public sealed class ArkNovaGameSessionPlayer
+public sealed class ArkNovaGameSessionPlayer : Entity<(Guid GameSessionId, Guid PlayerId)>
 {
+    protected override (Guid GameSessionId, Guid PlayerId)? Identity
+        => GameSessionId != Guid.Empty && PlayerId != Guid.Empty ? (GameSessionId, PlayerId) : null;
+
     private ArkNovaGameSessionPlayer()
     {
     }

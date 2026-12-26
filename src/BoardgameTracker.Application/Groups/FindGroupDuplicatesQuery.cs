@@ -19,9 +19,9 @@ public sealed class FindGroupDuplicatesQuery(IDbContextFactory<BoardgameTrackerD
             return [];
 
         await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var names = await db.Players.AsNoTracking().Where(player => ids.Contains(player.Id))
+        var names = await db.Players.Where(player => ids.Contains(player.Id))
             .ToDictionaryAsync(player => player.Id, player => player.Name, cancellationToken);
-        GroupDuplicate[] matches = await db.Groups.AsNoTracking()
+        GroupDuplicate[] matches = await db.Groups
             .Where(group => group.Players.Count == ids.Length && group.Players.All(player => ids.Contains(player.PlayerId)))
             .OrderBy(group => group.Name).ThenBy(group => group.Id)
             .Select(group => new GroupDuplicate(group.Id, group.Name, group.IsArchived,

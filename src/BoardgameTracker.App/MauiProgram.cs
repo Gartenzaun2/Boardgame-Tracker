@@ -97,7 +97,6 @@ public static class MauiProgram
         builder.Services.AddTransient<MyGamesPage>();
         builder.Services.AddSingleton<StartupNavigationQuery>();
         builder.Services.AddTransient<GamesViewModel>();
-        builder.Services.AddSingleton<ListManagedGroupsQuery>();
         builder.Services.AddTransient<CreatePlayerUseCase>();
         builder.Services.AddSingleton<ListPlayersQuery>();
         builder.Services.AddTransient<EditPlayerUseCase>();

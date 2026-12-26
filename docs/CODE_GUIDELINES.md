@@ -346,6 +346,12 @@ Lernen; solche Kommentare sind im selbsterklärenden Produktionscode nicht nöti
 
 ### Attribute, Properties und Konstruktoren
 
+Erforderliche EF-Referenznavigationen sind nicht nullable und dürfen für die
+Materialisierung mit `null!` initialisiert werden. Optionale Referenzen sind
+nullable, Collections immer initialisiert. Bekannte Referenzen und Fremdschlüssel
+bei der Erzeugung konsistent setzen. Den Standardladeumfang an der Navigation
+dokumentieren. In SQL-Prädikaten explizite Schlüsselvergleiche verwenden.
+
 Attribute stehen **oberhalb** der Deklaration, ohne Leerzeile dazwischen.
 Parameterlose Attribute mit identischem Attributziel bevorzugt in einer
 gemeinsamen Attributliste gruppieren; parametrisierte Attribute bevorzugt

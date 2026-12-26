@@ -241,7 +241,7 @@ public sealed class GameEnablementTests
         HistoryGameSession after = Assert.Single(await history.ListAsync(cancellationToken: Token));
         Assert.Equal(before.GameSessionId, after.GameSessionId);
         Assert.Equal(before.Players, after.Players);
-        Assert.Equal(before.StartedAt, after.StartedAt);
+        Assert.Equal(before.Timing.StartedAt, after.Timing.StartedAt);
         await using (BoardgameTrackerDbContext verify = db.CreateDbContext())
         {
             Assert.Equal(2, await verify.Players.CountAsync(Token));
@@ -313,7 +313,7 @@ public sealed class GameEnablementTests
         if (status == GameSessionStatus.Completed)
         {
             await using BoardgameTrackerDbContext context = db.CreateDbContext();
-            GameSession tracked = await context.GameSessions.Include(candidate => candidate.Players).SingleAsync(Token);
+            GameSession tracked = await context.GameSessions.AsTracking().Include(candidate => candidate.Players).SingleAsync(Token);
             foreach (GameSessionPlayer player in tracked.Players)
                 player.SetPlacement(1);
             tracked.Complete(tracked.EndedAt!.Value);

@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Names;
 using BoardgameTracker.Core.Players;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -18,7 +19,7 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
         builder.HasIndex(x => x.Name).IsUnique();
 
         builder.Property(x => x.Name)
-            .HasMaxLength(100)
+            .HasMaxLength(EntityName.MaximumLength)
             .IsRequired();
 
         builder.Property(x => x.IsGuest)

@@ -182,9 +182,21 @@ entfernt, Stammdaten nicht.
 
 ## 7. Referenzen und Composition
 
-Aggregate referenzieren andere Aggregate bevorzugt über IDs. Öffentliche Navigation
-Properties existieren nur, wenn sie zum Aggregat gehören (`Group.Players`,
-`GameSession.Players`).
+Die Identität einer persistierten Entity ist ihr konkreter Typ zusammen mit dem
+vollständigen, unveränderlichen Primärschlüssel. `Entity<TKey>` verwendet für
+zusammengesetzte Schlüssel benannte Werttupel. Nur Instanzen ohne festgelegten
+Schlüssel vergleichen per Referenz. Die Gültigkeit bestimmt der jeweilige Typ.
+Die Basisklasse gehört nicht zum relationalen Modell. Navigationen verwenden
+Listen für EF-Fixup, bei Mengen ist Referenzgleichheit erforderlich.
+
+Eine Session lädt Spiel, Gruppe und Teilnehmer mit Spieler und optionalem
+Farb-Snapshot. Die Gruppenmitgliedschaft wird separat angefordert und lädt
+pro Mitglied den Spieler. Historien werden nie automatisch geladen. Die
+manuelle Konfiguration lädt das Spiel. Spielbezogene Session-Ergänzungen und
+deren Teilnehmerdaten werden gezielt geladen. Sortierung und historische
+Wertung richten sich nach den gespeicherten Session-Werten.
+`GameSessionTiming` fasst Start, Ende, Pausen und die optionale Verwaltungszeit
+zusammen. Die Verwaltungszeit wird nicht zusätzlich von der Nettozeit abgezogen.
 
 Spielabhängige Ergänzungen verwenden denselben Schlüssel als PK/FK und duplizieren
 keinen allgemeinen Fachzustand:

@@ -46,7 +46,7 @@ public sealed class ManualGameSessionNavigationHandler(ManualRunningGameSessionQ
         if (data.Status == GameSessionStatus.Running && liveGames is not null)
             await liveGames.SelectAsync(gameSessionId);
         if (Shell.Current is AppShell shell) {
-            await shell.OpenGameSessionPageAsync(route, Parameters(gameSessionId, route), data.GameKey,
+            await shell.OpenGameSessionPageAsync(route, Parameters(gameSessionId, route), data.Game.Key,
                 data.Status != GameSessionStatus.Completed ? gameSessionId : null);
         } else
             await Shell.Current.GoToAsync(route, false, Parameters(gameSessionId, route));
@@ -90,7 +90,7 @@ public sealed class ManualGameSessionNavigationHandler(ManualRunningGameSessionQ
         if (data is null)
             return;
         string route = await ResolveRouteAsync(data.SessionId);
-        await shell.NavigateToGroupsForGameAsync(data.GameKey, remember: false, destinationRoute: route,
+        await shell.NavigateToGroupsForGameAsync(data.Game.Key, remember: false, destinationRoute: route,
             parameters: Parameters(data.SessionId, route),
             resumeGameSessionId: route != nameof(ManualResultPage) ? data.SessionId : null);
     }

@@ -36,7 +36,7 @@ public sealed class ManualScoringTests {
         int? shared = mode == ManualPointsMode.Shared ? -2 : null;
         await fixture.Draft.SaveDraftAsync(fixture.Id, values, Token, won, shared);
         await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext()) {
-            (await db.ManualGames.SingleAsync(Token)).SetConfiguration(new());
+            (await db.ManualGames.AsTracking().SingleAsync(Token)).SetConfiguration(new());
             await db.SaveChangesAsync(Token);
         }
         ManualScoringViewModel model = fixture.ViewModel();
@@ -218,7 +218,7 @@ public sealed class ManualScoringTests {
         await fixture.Draft.SaveDraftAsync(fixture.Id, fixture.Values([0, null]), Token);
         await Assert.ThrowsAsync<ArgumentException>(() => fixture.Complete.CompleteAsync(fixture.Id, cancellationToken: Token));
         await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext()) {
-            (await db.ManualGames.SingleAsync(Token)).SetConfiguration(new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, false, false, ManualPointsResultMode.Lowest, false, false));
+            (await db.ManualGames.AsTracking().SingleAsync(Token)).SetConfiguration(new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, false, false, ManualPointsResultMode.Lowest, false, false));
             await db.SaveChangesAsync(Token);
         }
         ManualScoringViewModel resumed = fixture.ViewModel();
@@ -234,7 +234,7 @@ public sealed class ManualScoringTests {
         ManualScoringData after = (await fixture.Query.GetAsync(fixture.Id, Token))!;
         Assert.Equal(before.Session.ScoringRules, after.Session.ScoringRules);
         Assert.Equal(before.Session.Players, after.Session.Players);
-        Assert.Equal(before.Session.EndedAt, after.Session.EndedAt);
+        Assert.Equal(before.Session.Timing.EndedAt, after.Session.Timing.EndedAt);
         Assert.Equal(GameSessionStatus.Completed, after.Session.Status);
         Assert.Equal(new int?[] { 1, 2 }, after.Values.Select(player => player.Placement));
     }
@@ -365,7 +365,7 @@ public sealed class ManualScoringTests {
         ManualScoringData retried = (await fixture.Query.GetAsync(fixture.Id, Token))!;
         Assert.Equal(completed.Values, retried.Values);
         Assert.Equal(completed.Session, retried.Session with { Players = completed.Session.Players });
-        Assert.Equal(before.Session.EndedAt, retried.Session.EndedAt);
+        Assert.Equal(before.Session.Timing.EndedAt, retried.Session.Timing.EndedAt);
         await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Draft.SaveDraftAsync(fixture.Id, final, Token));
     }
 
@@ -448,7 +448,7 @@ public sealed class ManualScoringTests {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, false, ManualPointsResultMode.Manual, true, true));
         await fixture.Complete.CompleteAsync(fixture.Id, fixture.Values([0, -5], [2, 1]), Token);
         await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext()) {
-            (await db.ManualGames.SingleAsync(Token)).SetConfiguration(new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual));
+            (await db.ManualGames.AsTracking().SingleAsync(Token)).SetConfiguration(new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual));
             await db.SaveChangesAsync(Token);
         }
         ManualResultViewModel result = new(fixture.Query, NullLogger<ManualResultViewModel>.Instance);

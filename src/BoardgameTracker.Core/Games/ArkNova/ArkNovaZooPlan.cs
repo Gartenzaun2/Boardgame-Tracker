@@ -3,8 +3,11 @@ namespace BoardgameTracker.Core.Games.ArkNova;
 /// <summary>
 /// Represents a fixed Ark Nova zoo plan by its stable catalog identity.
 /// </summary>
-public sealed class ArkNovaZooPlan
+public sealed class ArkNovaZooPlan : Entity<int>
 {
+    protected override int? Identity
+        => IsValidNumber(Number) ? Number : null;
+
     private ArkNovaZooPlan()
     {
     }

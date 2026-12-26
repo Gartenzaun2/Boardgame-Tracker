@@ -77,7 +77,7 @@ public sealed class ManualHistoryCorrectionTests {
         DateTimeOffset originalModifiedAt;
         await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext()) {
             originalModifiedAt = (await db.GameSessions.SingleAsync(Token)).ModifiedAt;
-            (await db.ManualGames.SingleAsync(Token)).SetConfiguration(new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual));
+            (await db.ManualGames.AsTracking().SingleAsync(Token)).SetConfiguration(new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual));
             await db.SaveChangesAsync(Token);
         }
         int?[] correctedRanks = placements switch { ManualHistoricalPlacements.Winners => [null, 1, 1, null], ManualHistoricalPlacements.Full => [3, 1, 1, 4], _ => [null, null, null, null] };
@@ -123,7 +123,7 @@ public sealed class ManualHistoryCorrectionTests {
             Assert.Equal(!full, player.IsWinner);
         });
         await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext()) {
-            (await db.ManualGames.SingleAsync(Token)).SetConfiguration(new((!full ? ManualResultMode.Placements : ManualResultMode.Winner), ManualPointsMode.None, false, false, ManualPointsResultMode.Manual, false, false));
+            (await db.ManualGames.AsTracking().SingleAsync(Token)).SetConfiguration(new((!full ? ManualResultMode.Placements : ManualResultMode.Winner), ManualPointsMode.None, false, false, ManualPointsResultMode.Manual, false, false));
             await db.SaveChangesAsync(Token);
         }
         ManualLastSession last = (await new ManualPreparationQuery(fixture.Database).GetAsync(fixture.Key, fixture.GroupId, Token)).LastSession!;
@@ -292,7 +292,7 @@ public sealed class ManualHistoryCorrectionTests {
         DateTimeOffset modifiedAt;
         await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext()) {
             modifiedAt = (await db.GameSessions.SingleAsync(Token)).ModifiedAt;
-            GameSession other = new(fixture.GameId, fixture.GroupId, original.Session.StartedAt.AddDays(-1), fixture.Players);
+            GameSession other = new(fixture.GameId, fixture.GroupId, original.Session.Timing.StartedAt.AddDays(-1), fixture.Players);
             other.BeginScoring(other.StartedAt.AddHours(1));
             other.Complete(other.StartedAt.AddHours(2));
             db.AddRange(other, new ManualGameSession(other.Id, await db.ManualGames.SingleAsync(Token)));

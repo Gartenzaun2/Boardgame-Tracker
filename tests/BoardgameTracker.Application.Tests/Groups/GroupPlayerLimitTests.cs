@@ -44,7 +44,7 @@ public sealed class GroupPlayerLimitTests
         Guid[] players;
         await using (BoardgameTrackerDbContext seed = database.CreateDbContext())
         {
-            Group group = await seed.Groups.Include(group => group.Players).SingleAsync(group => group.Id == id, Token);
+            Group group = await seed.Groups.AsTracking().Include(group => group.Players).SingleAsync(group => group.Id == id, Token);
             group.SetArchived(route == "reactivate");
             players = group.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId).ToArray();
             await seed.SaveChangesAsync(Token);
@@ -79,7 +79,7 @@ public sealed class GroupPlayerLimitTests
         Guid[] players;
         await using (BoardgameTrackerDbContext seed = database.CreateDbContext())
         {
-            Group group = await seed.Groups.Include(group => group.Players).SingleAsync(group => group.Id == id, Token);
+            Group group = await seed.Groups.AsTracking().Include(group => group.Players).SingleAsync(group => group.Id == id, Token);
             group.SetArchived(route == "reactivate");
             players = group.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId).ToArray();
             await seed.SaveChangesAsync(Token);
@@ -120,7 +120,7 @@ public sealed class GroupPlayerLimitTests
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await using (BoardgameTrackerDbContext db = database.CreateDbContext())
         {
-            Game game = await db.Games.SingleAsync(Token);
+            Game game = await db.Games.AsTracking().SingleAsync(Token);
             game.SetMetadata(game.Name, game.BadgeText, 3, 4);
             await db.SaveChangesAsync(Token);
         }
@@ -128,7 +128,7 @@ public sealed class GroupPlayerLimitTests
         Guid[] players;
         await using (BoardgameTrackerDbContext db = database.CreateDbContext())
         {
-            Group group = await db.Groups.Include(group => group.Players).SingleAsync(group => group.Id == id, Token);
+            Group group = await db.Groups.AsTracking().Include(group => group.Players).SingleAsync(group => group.Id == id, Token);
             group.SetArchived(route == "reactivate");
             players = group.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId).ToArray();
             await db.SaveChangesAsync(Token);
@@ -188,7 +188,7 @@ public sealed class GroupPlayerLimitTests
         await new AddGroupGameUseCase(database).AddGroupGameAsync(database.Group.Id, database.GameId, Token);
         await using (BoardgameTrackerDbContext db = database.CreateDbContext())
         {
-            Game game = await db.Games.SingleAsync(Token);
+            Game game = await db.Games.AsTracking().SingleAsync(Token);
             game.SetMetadata(game.Name, game.BadgeText, 3, 4);
             await db.SaveChangesAsync(Token);
         }

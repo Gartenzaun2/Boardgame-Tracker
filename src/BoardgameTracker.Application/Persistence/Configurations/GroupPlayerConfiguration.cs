@@ -19,6 +19,7 @@ internal sealed class GroupPlayerConfiguration : IEntityTypeConfiguration<GroupP
                 "DefaultOrder > 0"));
 
         builder.HasKey(x => new { x.GroupId, x.PlayerId });
+        builder.Navigation(x => x.Player).AutoInclude();
         builder.Property(x => x.DefaultOrder).IsRequired();
 
         builder.HasOne<Group>()
@@ -27,7 +28,7 @@ internal sealed class GroupPlayerConfiguration : IEntityTypeConfiguration<GroupP
             .IsRequired()
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasOne<Player>()
+        builder.HasOne(x => x.Player)
             .WithMany()
             .HasForeignKey(x => x.PlayerId)
             .IsRequired()

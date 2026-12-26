@@ -35,7 +35,7 @@ public sealed class ArkNovaSpecialCardUseCase(IDbContextFactory<BoardgameTracker
         if (isArchived is bool archived)
             card.SetArchived(archived);
         string objectId = id.ToString();
-        ArkNovaUserContent? user = await db.ArkNovaUserContent.SingleOrDefaultAsync(
+        ArkNovaUserContent? user = await db.ArkNovaUserContent.AsTracking().SingleOrDefaultAsync(
             value => value.ResourceType == ArkNovaUserContent.SpecialCard && value.ObjectId == objectId, cancellationToken);
         // Saving symbols alone must not freeze a built-in name into user content.
         if (!string.Equals(name.Trim(), content.ResolveName(ArkNovaUserContent.SpecialCard, objectId, user?.Name), StringComparison.Ordinal))
@@ -58,7 +58,7 @@ public sealed class ArkNovaSpecialCardUseCase(IDbContextFactory<BoardgameTracker
     private static async Task<ArkNovaSpecialCard> GetAsync(BoardgameTrackerDbContext db, Guid id, CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(id, Guid.Empty);
-        return await db.ArkNovaSpecialCards.SingleOrDefaultAsync(card => card.Id == id, cancellationToken)
+        return await db.ArkNovaSpecialCards.AsTracking().SingleOrDefaultAsync(card => card.Id == id, cancellationToken)
             ?? throw new InvalidOperationException("The special card does not exist.");
     }
 

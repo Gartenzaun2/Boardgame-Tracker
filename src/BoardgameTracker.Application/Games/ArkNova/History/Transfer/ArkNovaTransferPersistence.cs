@@ -16,19 +16,19 @@ public sealed class ArkNovaTransferPersistence : IGameTransferPersistence
     public int SchemaVersion => 3;
     public async Task<JsonElement> ReadSnapshotAsync(BoardgameTrackerDbContext db, CancellationToken cancellationToken)
     {
-        var cards = await db.ArkNovaSpecialCards.AsNoTracking().OrderBy(card => card.Id)
+        var cards = await db.ArkNovaSpecialCards.OrderBy(card => card.Id)
             .Select(card => new { card.Id, card.Symbol1, card.Symbol2, card.Symbol3, card.IsArchived }).ToArrayAsync(cancellationToken);
-        var names = await db.ArkNovaUserContent.AsNoTracking().Where(value => value.ResourceType == ArkNovaUserContent.SpecialCard)
+        var names = await db.ArkNovaUserContent.Where(value => value.ResourceType == ArkNovaUserContent.SpecialCard)
             .OrderBy(value => value.ObjectId).Select(value => new { value.ObjectId, value.Name }).ToArrayAsync(cancellationToken);
         return JsonSerializer.SerializeToElement(new { Cards = cards, UserNames = names }, BgtFormat.JsonOptions);
     }
     public async Task<JsonElement> ExportReferencesAsync(BoardgameTrackerDbContext db, Guid[] gameSessionIds, CancellationToken cancellationToken)
     {
-        Guid[] ids = await db.ArkNovaGameSessionSpecialCardAssignments.AsNoTracking().Where(assignment => gameSessionIds.Contains(assignment.GameSessionId))
+        Guid[] ids = await db.ArkNovaGameSessionSpecialCardAssignments.Where(assignment => gameSessionIds.Contains(assignment.GameSessionId))
             .Select(assignment => assignment.SpecialCardId).Distinct().ToArrayAsync(cancellationToken);
-        var rows = await db.ArkNovaSpecialCards.AsNoTracking().Where(card => ids.Contains(card.Id))
+        var rows = await db.ArkNovaSpecialCards.Where(card => ids.Contains(card.Id))
             .Select(card => new { card.Id, card.Symbol1, card.Symbol2, card.Symbol3, card.IsArchived }).ToArrayAsync(cancellationToken);
-        Dictionary<string, string> names = await db.ArkNovaUserContent.AsNoTracking()
+        Dictionary<string, string> names = await db.ArkNovaUserContent
             .Where(value => value.ResourceType == ArkNovaUserContent.SpecialCard)
             .ToDictionaryAsync(value => value.ObjectId, value => value.Name, cancellationToken);
         ArkNovaTransferCard[] cards = rows.Select(card => new ArkNovaTransferCard(card.Id,
@@ -37,11 +37,11 @@ public sealed class ArkNovaTransferPersistence : IGameTransferPersistence
     }
     public async Task<IReadOnlyDictionary<Guid, JsonElement>> ExportGameSessionsAsync(BoardgameTrackerDbContext db, Guid[] gameSessionIds, CancellationToken cancellationToken)
     {
-        var players = await (from player in db.ArkNovaGameSessionPlayers.AsNoTracking()
-            join color in db.GameSessionPlayerColors.AsNoTracking()
-                on new { player.GameSessionId, player.PlayerId } equals new { color.GameSessionId, color.PlayerId }
-            where gameSessionIds.Contains(player.GameSessionId)
-            select new { player.GameSessionId, player.PlayerId, color.Color, player.SelectedZooPlanNumber, player.Attractiveness, player.Conservation, player.Reputation })
+        var players = await (from participant in db.GameSessionPlayers
+            let player = participant.ArkNova
+            let color = participant.ColorSnapshot
+            where player != null && color != null && gameSessionIds.Contains(player.GameSessionId)
+            select new { player!.GameSessionId, player!.PlayerId, color!.Color, player!.SelectedZooPlanNumber, player!.Attractiveness, player!.Conservation, player!.Reputation })
             .Select(player => new
             {
                 player.GameSessionId,
@@ -52,7 +52,7 @@ public sealed class ArkNovaTransferPersistence : IGameTransferPersistence
                 player.Conservation,
                 player.Reputation
             }).ToArrayAsync(cancellationToken);
-        var assignments = await db.ArkNovaGameSessionSpecialCardAssignments.AsNoTracking().Where(assignment => gameSessionIds.Contains(assignment.GameSessionId))
+        var assignments = await db.ArkNovaGameSessionSpecialCardAssignments.Where(assignment => gameSessionIds.Contains(assignment.GameSessionId))
             .Select(assignment => new { assignment.GameSessionId, assignment.PlayerId, assignment.SpecialCardId }).ToArrayAsync(cancellationToken);
         return gameSessionIds.ToDictionary(gameSessionId => gameSessionId, gameSessionId => JsonSerializer.SerializeToElement(new ArkNovaTransferGameSession(players.Where(player => player.GameSessionId == gameSessionId).Select(player => new ArkNovaTransferPlayer(player.PlayerId,
             player.Color, player.SelectedZooPlanNumber,
@@ -62,7 +62,7 @@ public sealed class ArkNovaTransferPersistence : IGameTransferPersistence
     public async Task<(int Existing, int New)> PreviewAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, CancellationToken cancellationToken)
     {
         HashSet<Guid> needed = gameSessions.SelectMany(gameSession => ArkNovaTransferSchema.ReadGameSession(game.SchemaVersion, gameSession.Data).Players).SelectMany(player => player.SpecialCardIds).ToHashSet();
-        Guid[] local = await db.ArkNovaSpecialCards.AsNoTracking().Select(card => card.Id).ToArrayAsync(cancellationToken);
+        Guid[] local = await db.ArkNovaSpecialCards.Select(card => card.Id).ToArrayAsync(cancellationToken);
         int existing = 0;
         int added = 0;
         foreach (ArkNovaTransferCard input in ArkNovaTransferSchema.Read<ArkNovaTransferReferences>(game.Data).SpecialCards.Where(card => needed.Contains(card.Id)))
@@ -80,8 +80,8 @@ public sealed class ArkNovaTransferPersistence : IGameTransferPersistence
         ArkNovaTransferReferences references = ArkNovaTransferSchema.Read<ArkNovaTransferReferences>(game.Data);
         HashSet<Guid> needed = gameSessions.SelectMany(gameSession => ArkNovaTransferSchema.ReadGameSession(game.SchemaVersion, gameSession.Data).Players)
             .SelectMany(player => player.SpecialCardIds).ToHashSet();
-        Guid[] local = await db.ArkNovaSpecialCards.AsNoTracking().Select(card => card.Id).ToArrayAsync(cancellationToken);
-        HashSet<string> localNames = (await db.ArkNovaUserContent.AsNoTracking()
+        Guid[] local = await db.ArkNovaSpecialCards.Select(card => card.Id).ToArrayAsync(cancellationToken);
+        HashSet<string> localNames = (await db.ArkNovaUserContent
             .Where(value => value.ResourceType == ArkNovaUserContent.SpecialCard)
             .Select(value => value.ObjectId).ToArrayAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal);
         foreach (ArkNovaTransferCard input in references.SpecialCards.Where(card => needed.Contains(card.Id)))

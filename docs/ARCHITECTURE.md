@@ -111,8 +111,9 @@ Ein **Value Object** ist durch seine Werte bestimmt. Ein **Aggregate** umfasst
 den gemeinsam konsistent zu haltenden Zustand. Seine **Aggregate Root** ist
 die Entity, über die Änderungen am Aggregat erfolgen und die dessen Invarianten
 schützt (etwa `GameSession` mit ihren `GameSessionPlayer`-Einträgen).
-Cross-Aggregate-Beziehungen referenzieren bevorzugt IDs. Navigation Properties
-werden nicht nur für EF-Bequemlichkeit öffentlich gemacht.
+Navigation Properties dürfen Aggregatgrenzen überschreiten. Fremdschlüssel bleiben
+direkt zugänglich. Die Navigation verschiebt keine Änderungsverantwortung.
+Spielabhängige Navigationen liegen als Partial-Erweiterungen im jeweiligen Modul.
 
 Spielabhängige Ergänzungen verwenden Composition statt Duplikation:
 
@@ -150,7 +151,17 @@ Application verwendet EF Core direkt.
   nur für echte Polymorphie, Plattformgrenzen oder Modul-Erweiterung.
 - Kurzlebiger DbContext pro Operation über `IDbContextFactory`, nie parallel oder
   als Singleton verwenden.
-- Queries: `AsNoTracking` und gezielte Projektionen.
+- Standard ist `NoTrackingWithIdentityResolution`. Dieselbe Identität erhält innerhalb
+  einer Abfrage dieselbe Instanz. Entities direkt zurückgeben, wenn der Datenvertrag
+  passt. Gezielte Projektionen und Read Models für Teilmengen, Berechnungen und
+  abweichende Verträge verwenden. Zusammengehörige Abfragen bündeln.
+- Kein Lazy Loading. Kleine regelmäßig benötigte Strukturen per `AutoInclude` laden,
+  weitere Beziehungen gezielt einschließen. Transitive Joins und Zyklen beachten.
+  Reduzierte Abfragen verwenden Projektionen oder `IgnoreAutoIncludes` mit passenden
+  Includes. Der Aufrufer verantwortet den reduzierten Ladeumfang.
+- Für Änderungen die benötigten Entities im Schreibkontext mit `AsTracking` laden.
+  Keine Graphen aus UI oder Leseabfragen ungeprüft anbinden. Mengenoperationen
+  aktualisieren den Change Tracker nicht.
 - Writes: Domainmethoden + `SaveChangesAsync`; explizite Transaktion bei
   zusammengehörigen Multi-Writes.
 - Allgemeine EF-Konfiguration: `Application/Persistence`.
@@ -161,9 +172,11 @@ Partial-Dateien/Konfigurationen ergänzt.
 
 `DatabaseInitializer` bleibt allgemein und führt registrierte
 `IDatabaseInitializationStep`-Implementierungen **sequenziell** aus; konkrete Spiele
-registrieren ihre eigenen Schritte. Referenzdaten-Seeder ergänzen fehlende feste
-Datensätze idempotent und setzen bereits vorhandenen veränderlichen Fachzustand
-nicht auf Defaults zurück.
+registrieren ihre eigenen Schritte. Referenzdaten-Seeder gleichen app-eigene
+Stammdaten anhand stabiler Schlüssel wiederholbar ab. Sie ergänzen fehlende Zeilen
+und korrigieren feste Metadaten. Benutzerinhalte, veränderlicher Fachzustand und
+historische Snapshots bleiben erhalten. Einmalige Transformationen gehören zum
+Schema-Upgrade.
 
 SQLite-Providerwahl, Registrierung und SQLite-spezifische Konfiguration nur am
 App-/Host-Rand (Schichtgrenzen siehe Abschnitt 2).
@@ -412,7 +425,7 @@ mögliche Darstellung (Abschnitt 7). Auch Record und Enum sind Sprachmittel.
   einen Modul-Persistenzadapter. Kein allgemeines `DataAccess` oder zusätzliches
   Repository über EF Core (Abschnitt 7).
 - **Initializer** steuert die Initialisierung, **Initialization Step** ist ein
-  registrierter Teilschritt, **Seeder** ergänzt Referenzdaten. Ein **Schema
+  registrierter Teilschritt, **Seeder** gleicht Referenzdaten ab. Ein **Schema
   Upgrade** passt eine bestehende Datenbank an. Eine **EF-Migration** ist
   ein vom EF-Migrationssystem verwalteter Änderungsschritt. Ein **Interceptor**
   greift an einem EF-Ereignis ein, etwa beim Öffnen einer SQLite-Verbindung.

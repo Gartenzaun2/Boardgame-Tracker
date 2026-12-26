@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Names;
 using BoardgameTracker.App.Navigation;
 using BoardgameTracker.App.Resources.Localization;
 using BoardgameTracker.Application.Players;
@@ -162,7 +163,7 @@ public partial class EditPlayerViewModel : ObservableObject {
             ErrorMessage = AppResources.PlayerNameRequired;
             return false;
         }
-        if (PlayerName.Trim().Length > 100) {
+        if (PlayerName.Trim().Length > EntityName.MaximumLength) {
             ErrorMessage = AppResources.PlayerNameTooLong;
             return false;
         }

@@ -39,6 +39,10 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.27.4.1 – 2026-12-26
+
+- Entity-Identität, Navigationen und EF-Core-Tracking vereinheitlicht. Session-Abfragen und Zeitdaten nutzen gemeinsame Verträge bei unverändertem SQLite-Schema.
+
 ## 0.27.4.0 – 2026-12-25
 
 - Historische Arche-Nova-Vergleichs-, Confidence- und Abschlussberichte samt Diagnosen, Metadaten und Auswertungsskripten ins Materialarchiv übernommen.

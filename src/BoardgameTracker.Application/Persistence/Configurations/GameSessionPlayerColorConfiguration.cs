@@ -12,7 +12,7 @@ internal sealed class GameSessionPlayerColorConfiguration : IEntityTypeConfigura
             "CK_GameSessionPlayerColors_Color", "Color BETWEEN 1 AND 12"));
         builder.HasKey(color => new { color.GameSessionId, color.PlayerId });
         builder.Property(color => color.Color).HasConversion<int>().IsRequired();
-        builder.HasOne<GameSessionPlayer>().WithOne().HasForeignKey<GameSessionPlayerColor>(color => new { color.GameSessionId, color.PlayerId })
+        builder.HasOne<GameSessionPlayer>().WithOne(x => x.ColorSnapshot).HasForeignKey<GameSessionPlayerColor>(color => new { color.GameSessionId, color.PlayerId })
             .OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(color => new { color.GameSessionId, color.Color }).IsUnique();
     }

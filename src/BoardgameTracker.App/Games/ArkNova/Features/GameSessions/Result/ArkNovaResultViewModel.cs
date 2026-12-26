@@ -44,10 +44,10 @@ public partial class ArkNovaResultViewModel : ObservableObject {
             ?? throw new InvalidOperationException("The completed Ark Nova GameSession does not exist.");
         ArkNovaScoringDisplayMode mode = _settingsStore.Get().ScoringDisplayMode;
         GroupName = gameSession.GroupName;
-        DurationText = gameSession.StartedAt.ToLocalTime().ToString("g") + " · "
+        DurationText = gameSession.Timing.StartedAt.ToLocalTime().ToString("g") + " · "
             + GameSessionDurationText.Format(gameSession.Timing.GetNetDuration(DateTimeOffset.UtcNow));
         Order = new(gameSession.Players.Select(player => (player.Order, player.Name)));
-        AdministrationText = GameSessionDurationText.Administration(gameSession.AdministrationDuration);
+        AdministrationText = GameSessionDurationText.Administration(gameSession.Timing.AdministrationDuration);
         Players.Clear();
 
         foreach (ArkNovaGameSessionResultPlayerData player in gameSession.Players

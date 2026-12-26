@@ -21,6 +21,8 @@ internal sealed class GameSessionPlayerConfiguration : IEntityTypeConfiguration<
             });
 
         builder.HasKey(x => new { x.GameSessionId, x.PlayerId });
+        builder.Navigation(x => x.ColorSnapshot).AutoInclude();
+        builder.Navigation(x => x.Player).AutoInclude();
         builder.Property(x => x.Order).IsRequired(false);
 
         builder.HasOne<GameSession>()
@@ -29,7 +31,7 @@ internal sealed class GameSessionPlayerConfiguration : IEntityTypeConfiguration<
             .IsRequired()
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasOne<Player>()
+        builder.HasOne(x => x.Player)
             .WithMany()
             .HasForeignKey(x => x.PlayerId)
             .IsRequired()

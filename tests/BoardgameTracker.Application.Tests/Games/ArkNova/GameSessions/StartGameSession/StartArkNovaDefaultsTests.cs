@@ -45,7 +45,7 @@ public sealed class StartArkNovaDefaultsTests
         Assert.Equal(first.Players.Select(player => player.PlayerId), group!.Players.Select(player => player.PlayerId));
         await using (var db = database.CreateDbContext())
         {
-            var session = await db.GameSessions.Include(session => session.Players).SingleAsync(Token);
+            var session = await db.GameSessions.AsTracking().Include(session => session.Players).SingleAsync(Token);
             session.BeginScoring(first.StartedAt.AddMinutes(10));
             session.Players.First().SetPlacement(1);
             session.Players.Last().SetPlacement(2);

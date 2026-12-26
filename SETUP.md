@@ -429,7 +429,7 @@ Der Runtime-Start verwendet:
 Database.EnsureCreatedAsync()
 ```
 
-Danach werden notwendige Referenzdaten idempotent ergänzt.
+Danach werden fehlende Referenzdaten ergänzt und feste app-eigene Metadaten idempotent abgeglichen.
 
 Für die aktuelle Pre-Alpha-Phase gilt:
 

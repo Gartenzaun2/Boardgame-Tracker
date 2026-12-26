@@ -7,8 +7,7 @@ using BoardgameTracker.Application.Persistence;
 namespace BoardgameTracker.Application.Games.ArkNova.Persistence.Seeding;
 
 /// <summary>
-/// Ensures the stable Ark Nova game and zoo-plan reference rows required by
-/// persisted gameSessions exist in the local development database.
+/// Synchronizes fixed game metadata and supplies missing plans and editable starter cards.
 /// </summary>
 public sealed class ArkNovaReferenceDataSeeder(string name = ArkNovaGame.Name, string badgeText = ArkNovaGame.BadgeText) : IDatabaseInitializationStep
 {
@@ -18,7 +17,7 @@ public sealed class ArkNovaReferenceDataSeeder(string name = ArkNovaGame.Name, s
     {
         ArgumentNullException.ThrowIfNull(dbContext);
 
-        Game? game = await dbContext.Games
+        Game? game = await dbContext.Games.AsTracking()
             .SingleOrDefaultAsync(game => game.Key == ArkNovaGame.Key, cancellationToken);
 
         if (game is null)
@@ -26,24 +25,16 @@ public sealed class ArkNovaReferenceDataSeeder(string name = ArkNovaGame.Name, s
         else
             game.SetMetadata(name, badgeText, ArkNovaGame.MinPlayers, ArkNovaGame.MaxPlayers);
 
-        int[] existingZooPlanNumbers = await dbContext.ArkNovaZooPlans
-            .AsNoTracking()
-            .Select(plan => plan.Number)
-            .ToArrayAsync(cancellationToken);
-
-        HashSet<int> existingNumbers = [.. existingZooPlanNumbers];
-
+        HashSet<int> existingNumbers = await dbContext.ArkNovaZooPlans.Select(plan => plan.Number)
+            .ToHashSetAsync(cancellationToken);
         foreach (ArkNovaZooPlanOption option in ArkNovaZooPlanCatalog.All)
         {
-            if (existingNumbers.Contains(option.Number))
-            {
-                continue;
-            }
-
-            dbContext.ArkNovaZooPlans.Add(new ArkNovaZooPlan(option.Number));
+            if (!existingNumbers.Contains(option.Number))
+                dbContext.ArkNovaZooPlans.Add(new ArkNovaZooPlan(option.Number));
         }
 
-        Guid[] existingCards = await dbContext.ArkNovaSpecialCards.Select(c => c.Id).ToArrayAsync(cancellationToken);
+        // Symbols and archive state belong to the user after initial creation.
+        HashSet<Guid> existingCards = await dbContext.ArkNovaSpecialCards.Select(c => c.Id).ToHashSetAsync(cancellationToken);
         foreach (ArkNovaSpecialCard card in ArkNovaSpecialCardDefaults.Create())
         {
             if (!existingCards.Contains(card.Id))

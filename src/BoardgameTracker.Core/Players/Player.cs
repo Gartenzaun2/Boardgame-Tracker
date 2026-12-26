@@ -4,8 +4,11 @@ namespace BoardgameTracker.Core.Players;
 /// <summary>
 /// Aggregate root for a reusable player or guest referenced by groups and game gameSessions.
 /// </summary>
-public sealed class Player
+public sealed class Player : Entity<Guid>
 {
+    protected override Guid? Identity
+        => Id != Guid.Empty ? Id : null;
+
     private Player()
     {
     }

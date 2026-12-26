@@ -21,7 +21,7 @@ public sealed class ArkNovaPreparationTests
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await using (var db = database.CreateDbContext())
         {
-            Group group = await db.Groups.SingleAsync(Token);
+            Group group = await db.Groups.AsTracking().SingleAsync(Token);
             group.SetArchived(true);
             await db.SaveChangesAsync(Token);
         }
@@ -34,7 +34,7 @@ public sealed class ArkNovaPreparationTests
 
         await using (var db = database.CreateDbContext())
         {
-            Group group = await db.Groups.SingleAsync(Token);
+            Group group = await db.Groups.AsTracking().SingleAsync(Token);
             group.SetArchived(false);
             await db.SaveChangesAsync(Token);
         }
@@ -85,12 +85,12 @@ public sealed class ArkNovaPreparationTests
         await new StartArkNovaGameSessionUseCase(database).StartAsync(command, Token);
         await using (var db = database.CreateDbContext())
         {
-            var session = await db.GameSessions.Include(session => session.Players).SingleAsync(Token);
+            var session = await db.GameSessions.AsTracking().SingleAsync(Token);
             session.Players.Single(player => player.PlayerId == database.First.Id).SetPlacement(1);
             session.Players.Single(player => player.PlayerId == database.Second.Id).SetPlacement(2);
             session.BeginScoring(DateTimeOffset.UtcNow.AddHours(-1));
             session.Complete(DateTimeOffset.UtcNow);
-            var colors = await db.GroupGamePlayerColors.ToArrayAsync(Token);
+            var colors = await db.GroupGamePlayerColors.AsTracking().ToArrayAsync(Token);
             colors.Single(player => player.PlayerId == database.First.Id).SetDefaultColor(PlayerColor.Yellow);
             db.GroupGamePlayerColors.Remove(colors.Single(player => player.PlayerId == database.Second.Id));
             await db.SaveChangesAsync(Token);

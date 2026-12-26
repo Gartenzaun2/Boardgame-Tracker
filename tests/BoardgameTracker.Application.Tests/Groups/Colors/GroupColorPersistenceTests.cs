@@ -147,7 +147,7 @@ public sealed class GroupColorPersistenceTests
         await using Fixture fixture = await Fixture.CreateAsync();
         await using (BoardgameTrackerDbContext db = fixture.CreateDbContext())
         {
-            (await db.Groups.SingleAsync(Token)).SetArchived(archived);
+            (await db.Groups.AsTracking().SingleAsync(Token)).SetArchived(archived);
             await db.SaveChangesAsync(Token);
         }
         await new ReuseGroupUseCase(fixture).ReuseGroupAsync(new(fixture.Group.Id,

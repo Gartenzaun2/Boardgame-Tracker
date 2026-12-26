@@ -18,41 +18,34 @@ public sealed class ManualScoringUseCase(IDbContextFactory<BoardgameTrackerDbCon
         await transaction.CommitAsync(cancellationToken);
     }
 
-    internal sealed record Context(GameSession Session, ManualGameSession Detail, Dictionary<Guid, ManualGameSessionPlayer> Points) {
-        public ScoringRulesSnapshot Rules => Detail.ScoringRulesSnapshot;
-    }
-    internal static async Task<Context> LoadAsync(BoardgameTrackerDbContext db, Guid id, CancellationToken token) {
-        ManualGameSession detail = await db.ManualGameSessions.SingleOrDefaultAsync(session => session.GameSessionId == id, token)
+    internal static async Task<ManualGameSession> LoadAsync(BoardgameTrackerDbContext db, Guid id, CancellationToken token) {
+        return await db.ManualGameSessions.AsTracking().IgnoreAutoIncludes()
+            .Include(detail => detail.Session).ThenInclude(session => session.Players).ThenInclude(player => player.Manual)
+            .SingleOrDefaultAsync(detail => detail.GameSessionId == id, token)
             ?? throw new InvalidOperationException("Manual session not found.");
-        GameSession session = await db.GameSessions.Include(session => session.Players).SingleAsync(session => session.Id == id, token);
-        Dictionary<Guid, ManualGameSessionPlayer> points = await db.ManualGameSessionPlayers.Where(player => player.GameSessionId == id)
-            .ToDictionaryAsync(player => player.PlayerId, token);
-        return new(session, detail, points);
     }
-    internal static void ApplyDraft(BoardgameTrackerDbContext db, Context context, IReadOnlyList<ManualScoreInput> input, bool? cooperativeWon = null, int? sharedPoints = null) {
+    internal static void ApplyDraft(BoardgameTrackerDbContext db, ManualGameSession context, IReadOnlyList<ManualScoreInput> input, bool? cooperativeWon = null, int? sharedPoints = null) {
         ArgumentNullException.ThrowIfNull(input);
         if (input.Count != context.Session.Players.Count
             || !input.Select(player => player.PlayerId).ToHashSet().SetEquals(context.Session.Players.Select(player => player.PlayerId)))
             throw new ArgumentException("The draft must contain exactly the persisted participants.", nameof(input));
-        bool changedPoints = input.Any(player => player.Points != context.Points.GetValueOrDefault(player.PlayerId)?.Points);
-        ManualScoreInput[] values = context.Rules.PointsResultMode != ManualPointsResultMode.Manual && changedPoints
+        bool changedPoints = input.Any(value => value.Points != context.Session.Players.Single(p => p.PlayerId == value.PlayerId).Manual?.Points);
+        ManualScoreInput[] values = context.ScoringRulesSnapshot.PointsResultMode != ManualPointsResultMode.Manual && changedPoints
             ? input.Select(player => player with { Placement = null }).ToArray() : input.ToArray();
-        ManualScoringRules.ValidateDraft(context.Rules, values, cooperativeWon, sharedPoints);
-        context.Detail.SetResult(cooperativeWon, sharedPoints);
+        ManualScoringRules.ValidateDraft(context.ScoringRulesSnapshot, values, cooperativeWon, sharedPoints);
+        context.SetResult(cooperativeWon, sharedPoints);
         foreach (ManualScoreInput value in values) {
-            context.Session.Players.Single(player => player.PlayerId == value.PlayerId).SetPlacement(value.Placement);
-            if (context.Points.TryGetValue(value.PlayerId, out ManualGameSessionPlayer? points))
+            GameSessionPlayer participant = context.Session.Players.Single(player => player.PlayerId == value.PlayerId);
+            participant.SetPlacement(value.Placement);
+            if (participant.Manual is { } points)
                 points.SetPoints(value.Points);
-            else if (value.Points.HasValue) {
-                points = new(context.Session.Id, value.PlayerId, value.Points);
-                db.ManualGameSessionPlayers.Add(points);
-                context.Points.Add(value.PlayerId, points);
-            }
+            else if (value.Points.HasValue)
+                db.ManualGameSessionPlayers.Add(new(context.Session.Id, value.PlayerId, value.Points));
         }
     }
-    internal static ManualScoreInput[] ReadValues(Context context)
+    internal static ManualScoreInput[] ReadValues(ManualGameSession context)
         => context.Session.Players.Select(player =>
-        new ManualScoreInput(player.PlayerId, context.Points.GetValueOrDefault(player.PlayerId)?.Points, player.Placement)).ToArray();
+        new ManualScoreInput(player.PlayerId, player.Manual?.Points, player.Placement)).ToArray();
 }
 
 public sealed class CompleteManualGameSessionUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory) {
@@ -67,7 +60,7 @@ public sealed class CompleteManualGameSessionUseCase(IDbContextFactory<Boardgame
             throw new InvalidOperationException("Only scoring sessions can be completed.");
         if (values is not null)
             ManualScoringUseCase.ApplyDraft(db, context, values, cooperativeWon, sharedPoints);
-        IReadOnlyDictionary<Guid, int?> placements = ManualScoringRules.ResolveFinal(context.Rules, ManualScoringUseCase.ReadValues(context), context.Detail.CooperativeWon, context.Detail.SharedPoints);
+        IReadOnlyDictionary<Guid, int?> placements = ManualScoringRules.ResolveFinal(context.ScoringRulesSnapshot, ManualScoringUseCase.ReadValues(context), context.CooperativeWon, context.SharedPoints);
         foreach (GameSessionPlayer player in context.Session.Players)
             player.SetPlacement(placements[player.PlayerId]);
         context.Session.Complete(DateTimeOffset.UtcNow);

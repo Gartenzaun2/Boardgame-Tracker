@@ -74,7 +74,7 @@ public static class ImportPlanner
                     do
                     {
                         string tail = suffix == 1 ? " Import" : $" Import {suffix}";
-                        name = basis[..Math.Min(basis.Length, 100 - tail.Length)] + tail;
+                        name = basis[..Math.Min(basis.Length, EntityName.MaximumLength - tail.Length)] + tail;
                         suffix++;
                     } while (names.Contains(name));
                 }

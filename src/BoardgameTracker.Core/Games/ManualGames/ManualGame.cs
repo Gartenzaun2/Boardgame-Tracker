@@ -25,7 +25,10 @@ public sealed record ManualGameOptions(
 }
 
 /// <summary>One manual game's capture configuration; shared metadata remains on Game.</summary>
-public sealed class ManualGame {
+public sealed class ManualGame : Entity<Guid> {
+    protected override Guid? Identity
+        => GameId != Guid.Empty ? GameId : null;
+
     private ManualGame() { }
 
     public ManualGame(Game game, ManualGameOptions options) {
@@ -33,6 +36,7 @@ public sealed class ManualGame {
         if (!MatchesKey(game.Key))
             throw new ArgumentException("A manual game must use the reserved key namespace.", nameof(game));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(game.MaxPlayers, 12);
+        Game = game;
         GameId = game.Id;
         SetConfiguration(options);
     }
@@ -43,6 +47,8 @@ public sealed class ManualGame {
         => key.StartsWith("manual:", StringComparison.Ordinal)
         && Guid.TryParseExact(key[7..], "D", out Guid id) && id != Guid.Empty;
 
+    /// <summary>Loaded by default.</summary>
+    public Game Game { get; private set; } = null!;
     public Guid GameId { get; private set; }
     public ManualResultMode ResultMode { get; private set; }
     public ManualPointsMode PointsMode { get; private set; }

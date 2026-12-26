@@ -30,7 +30,7 @@ public partial class ManualRunningViewModel : ObservableObject {
     }
 
     private ManualRunningData? _data;
-    internal string? GameKey => _data?.GameKey;
+    internal string? GameKey => _data?.Game.Key;
     public Guid SessionId => _data?.SessionId ?? Guid.Empty;
     public ObservableCollection<ManualParticipantViewModel> Players { get; } = [];
     [ObservableProperty]
@@ -122,12 +122,12 @@ public partial class ManualRunningViewModel : ObservableObject {
         if (data.Status is not (GameSessionStatus.Running or GameSessionStatus.Scoring))
             throw new InvalidOperationException("The session is not open.");
         SetProperty(ref _data, data, nameof(Timing));
-        GameName = data.GameName;
-        BadgeText = data.BadgeText;
-        GroupName = data.GroupName;
+        GameName = data.Game.Name;
+        BadgeText = data.Game.BadgeText;
+        GroupName = data.Group.Name;
         Players.Clear();
-        foreach (ManualRunningPlayer player in data.Players)
-            Players.Add(new(player.PlayerId, player.Name) { Position = player.Order, Color = player.Color });
+        foreach (GameSessionPlayer player in data.Players)
+            Players.Add(new(player.PlayerId, player.Player.Name) { Position = player.Order, Color = player.ColorSnapshot?.Color });
         OnPropertyChanged(nameof(ShowEnd));
         OnPropertyChanged(nameof(IsScoring));
         OnPropertyChanged(nameof(EndText));

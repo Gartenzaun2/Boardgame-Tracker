@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Names;
 using BoardgameTracker.App.Navigation;
 using BoardgameTracker.App.Resources.Localization;
 using BoardgameTracker.Application.Games;
@@ -208,7 +209,7 @@ public partial class ManualGameEditorViewModel : ObservableObject {
 
         try {
             if (!IsSaveCompleted) {
-                if (string.IsNullOrWhiteSpace(GameName) || GameName.Trim().Length > 100 || string.IsNullOrWhiteSpace(BadgeText)
+                if (string.IsNullOrWhiteSpace(GameName) || GameName.Trim().Length > EntityName.MaximumLength || string.IsNullOrWhiteSpace(BadgeText)
                     || !int.TryParse(MinimumPlayers, out int min) || !int.TryParse(MaximumPlayers, out int max)
                     || min < 1 || max < min || max > 12) {
                     ErrorMessage = AppResources.ManualFieldsInvalid;

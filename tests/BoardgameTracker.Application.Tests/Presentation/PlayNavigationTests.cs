@@ -256,7 +256,7 @@ public sealed class PlayNavigationTests
         Assert.Equal(session.Id, (await query.ResolveAsync(settings, Token)).Resume!.GameSessionId);
         await using (BoardgameTrackerDbContext change = db.CreateDbContext())
         {
-            GameSession persisted = await change.GameSessions.SingleAsync(Token);
+            GameSession persisted = await change.GameSessions.AsTracking().SingleAsync(Token);
             persisted.BeginScoring(persisted.StartedAt);
             persisted.Complete(persisted.StartedAt);
             await change.SaveChangesAsync(Token);

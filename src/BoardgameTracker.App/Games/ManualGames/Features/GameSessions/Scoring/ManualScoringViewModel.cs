@@ -209,14 +209,14 @@ public partial class ManualScoringViewModel : ObservableObject {
                 OnPropertyChanged(nameof(ShowPlayerPoints));
                 OnPropertyChanged(nameof(ShowSharedPoints));
                 OnPropertyChanged(nameof(IsDecisionPage));
-                GameName = _data.Session.GameName;
-                BadgeText = _data.Session.BadgeText;
-                GroupName = _data.Session.GroupName;
+                GameName = _data.Session.Game.Name;
+                BadgeText = _data.Session.Game.BadgeText;
+                GroupName = _data.Session.Group.Name;
                 Players.Clear();
-                foreach (ManualRunningPlayer player in _data.Session.Players) {
+                foreach (GameSessionPlayer player in _data.Session.Players) {
                     ManualScoreInput value = _data.Values.Single(value => value.PlayerId == player.PlayerId);
-                    Players.Add(new(player.PlayerId, player.Name) {
-                        Color = player.Color, PointsText = value.Points?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+                    Players.Add(new(player.PlayerId, player.Player.Name) {
+                        Color = player.ColorSnapshot?.Color, PointsText = value.Points?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
                         Placement = value.Placement, AllowNegativePoints = Rules.AllowNegativePoints
                     });
                 }

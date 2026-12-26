@@ -13,6 +13,46 @@ public sealed class OptionalSnapshotPersistenceTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task SessionGraph_ResolvesSharedReferences_AndOnlyExplicitTrackingPersistsChanges()
+    {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        GameSession first = await database.AddSessionAsync();
+        await database.AddSessionAsync();
+        await using BoardgameTrackerDbContext db = database.CreateDbContext();
+        db.GameSessionPlayerColors.Add(new(first.Id, database.First.Id, PlayerColor.Blue));
+        await db.SaveChangesAsync(Token);
+        db.ChangeTracker.Clear();
+
+        GameSession[] sessions = await db.GameSessions.ToArrayAsync(Token);
+        Assert.Equal(2, sessions.Length);
+        Assert.Equal(database.GameId, sessions[0].Game.Id);
+        Assert.Same(sessions[0].Game, sessions[1].Game);
+        Assert.Same(sessions[0].Group, sessions[1].Group);
+        Assert.Empty(sessions[0].Group.Players);
+        GameSessionPlayer[] shared = sessions.Select(s => s.Players.Single(p => p.PlayerId == database.First.Id)).ToArray();
+        Assert.Equal(database.First, shared[0].Player);
+        Assert.Same(shared[0].Player, shared[1].Player);
+        Assert.Equal(PlayerColor.Blue, shared.Single(p => p.GameSessionId == first.Id).ColorSnapshot!.Color);
+        Assert.Null(shared.Single(p => p.GameSessionId != first.Id).ColorSnapshot);
+        Assert.Empty(db.ChangeTracker.Entries());
+        shared[0].Player.SetName("Detached");
+        Assert.Equal(0, await db.SaveChangesAsync(Token));
+
+        GameSession reduced = await db.GameSessions.IgnoreAutoIncludes().SingleAsync(s => s.Id == first.Id, Token);
+        Assert.Empty(reduced.Players);
+        Player tracked = await db.Players.AsTracking().SingleAsync(p => p.Id == database.First.Id, Token);
+        Assert.Equal(database.First.Name, tracked.Name);
+        tracked.SetName("Tracked");
+        Assert.Equal(1, await db.SaveChangesAsync(Token));
+        await using BoardgameTrackerDbContext verify = database.CreateDbContext();
+        Assert.Equal("Tracked", (await verify.Players.SingleAsync(p => p.Id == tracked.Id, Token)).Name);
+        Assert.All(db.Model.GetEntityTypes(), type => {
+            Assert.Null(type.BaseType);
+            Assert.Null(type.FindProperty("Identity"));
+        });
+    }
+
+    [Fact]
     public async Task UnorderedColorlessSession_RoundtripsWithoutCreatingOrderColorsOrChangingGroupDefaults()
     {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
@@ -103,7 +143,7 @@ public sealed class OptionalSnapshotPersistenceTests
             db.GameSessionPlayerColors.AddRange(new(first.Id, database.First.Id, PlayerColor.Blue),
                 new(second.Id, database.Second.Id, PlayerColor.Blue));
             await db.SaveChangesAsync(Token);
-            (await db.GroupGamePlayerColors.SingleAsync(color => color.GameId == database.GameId, Token)).SetDefaultColor(PlayerColor.Red);
+            (await db.GroupGamePlayerColors.AsTracking().SingleAsync(color => color.GameId == database.GameId, Token)).SetDefaultColor(PlayerColor.Red);
             await db.SaveChangesAsync(Token);
         }
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();

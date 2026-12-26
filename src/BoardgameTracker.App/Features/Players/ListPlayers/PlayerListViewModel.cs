@@ -10,10 +10,10 @@ namespace BoardgameTracker.App.Features.Players.ListPlayers;
 
 public partial class PlayerListViewModel : ObservableObject {
     private readonly ListPlayersQuery _listPlayersQuery;
-    private readonly ListManagedGroupsQuery _groupsQuery;
+    private readonly ListGroupsQuery _groupsQuery;
     private readonly ILogger<PlayerListViewModel> _logger;
 
-    public PlayerListViewModel(ListPlayersQuery listPlayersQuery, ListManagedGroupsQuery groupsQuery, ILogger<PlayerListViewModel> logger) {
+    public PlayerListViewModel(ListPlayersQuery listPlayersQuery, ListGroupsQuery groupsQuery, ILogger<PlayerListViewModel> logger) {
         _listPlayersQuery = listPlayersQuery;
         _groupsQuery = groupsQuery;
         _logger = logger;
@@ -87,7 +87,7 @@ public partial class PlayerListViewModel : ObservableObject {
                 if (!HasPlayers)
                     ShowGroups = false;
 
-                IReadOnlyList<ManagedGroup> groups = await _groupsQuery.ListAsync(IncludeArchivedGroups, cancellationToken);
+                IReadOnlyList<ManagedGroup> groups = await _groupsQuery.ListManagedGroupsAsync(IncludeArchivedGroups, cancellationToken);
                 Groups.Clear();
                 foreach (ManagedGroup group in groups)
                     Groups.Add(new(group.Id, group.Name, string.Join(" · ", group.PlayerNames), group.IsArchived));

@@ -253,7 +253,7 @@ public sealed class TransferTests
         await using Database target = await Database.CreateAsync();
         await using (BoardgameTrackerDbContext db = target.CreateDbContext())
         {
-            Game game = await db.Games.SingleAsync(Token);
+            Game game = await db.Games.AsTracking().SingleAsync(Token);
             game.SetMetadata(game.Name, game.BadgeText, minPlayers, maxPlayers);
             await db.SaveChangesAsync(Token);
         }
@@ -511,7 +511,7 @@ public sealed class TransferTests
         ImportPlan plan = ImportPlanner.Analyze(file, await target.Store.ReadSnapshotAsync(Token));
         await using (BoardgameTrackerDbContext db = target.CreateDbContext())
         {
-            (await db.ArkNovaUserContent.SingleAsync(Token)).SetName("After");
+            (await db.ArkNovaUserContent.AsTracking().SingleAsync(Token)).SetName("After");
             await db.SaveChangesAsync(Token);
         }
         await Assert.ThrowsAsync<InvalidOperationException>(() => target.Store.CommitAsync(plan, Token));

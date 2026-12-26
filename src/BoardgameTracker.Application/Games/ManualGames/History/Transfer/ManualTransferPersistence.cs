@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Names;
 using System.Text.Json;
 using BoardgameTracker.Application.History.Transfer;
 using BoardgameTracker.Application.Persistence;
@@ -16,8 +17,8 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
     private sealed record LocalManualGame(Guid Id, string Key, ManualTransferGame Data);
     private static Task<LocalManualGame[]> ReadGamesAsync(BoardgameTrackerDbContext db, CancellationToken token)
         =>
-        (from game in db.Games.AsNoTracking()
-         join manual in db.ManualGames.AsNoTracking() on game.Id equals manual.GameId
+        (from manual in db.ManualGames
+         let game = manual.Game
          orderby game.Id
          select new LocalManualGame(game.Id, game.Key, new(game.Name, game.BadgeText, game.MinPlayers, game.MaxPlayers,
              ManualTransferSchema.Wire(manual.ResultMode), ManualTransferSchema.Wire(manual.PointsMode), manual.AllowNegativePoints, manual.AllowTies,
@@ -52,7 +53,7 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
                 int suffix = 1;
                 while (names.Contains(name)) {
                     string tail = "-Importiert" + suffix++;
-                    name = source.Name.Trim()[..Math.Min(source.Name.Trim().Length, 100 - tail.Length)] + tail;
+                    name = source.Name.Trim()[..Math.Min(source.Name.Trim().Length, EntityName.MaximumLength - tail.Length)] + tail;
                 }
                 names.Add(name);
                 planned.Add(new(game.Id, null, name, source.Name));
@@ -79,12 +80,10 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
     }
 
     public async Task<IReadOnlyDictionary<Guid, JsonElement>> ExportGameSessionsAsync(BoardgameTrackerDbContext db, Guid[] gameSessionIds, CancellationToken cancellationToken) {
-        var sessions = await db.ManualGameSessions.AsNoTracking().Where(session => gameSessionIds.Contains(session.GameSessionId)).ToArrayAsync(cancellationToken);
-        var players = await (from participant in db.GameSessionPlayers.AsNoTracking()
-            join points in db.ManualGameSessionPlayers.AsNoTracking() on new { participant.GameSessionId, participant.PlayerId } equals new { points.GameSessionId, points.PlayerId } into pointRows
-            from points in pointRows.DefaultIfEmpty()
-            join color in db.GameSessionPlayerColors.AsNoTracking() on new { participant.GameSessionId, participant.PlayerId } equals new { color.GameSessionId, color.PlayerId } into colorRows
-            from color in colorRows.DefaultIfEmpty()
+        var sessions = await db.ManualGameSessions.Where(session => gameSessionIds.Contains(session.GameSessionId)).ToArrayAsync(cancellationToken);
+        var players = await (from participant in db.GameSessionPlayers
+            let points = participant.Manual
+            let color = participant.ColorSnapshot
             where gameSessionIds.Contains(participant.GameSessionId)
             select new { participant.GameSessionId, participant.PlayerId, participant.Placement, Points = points == null ? (int?)null : points.Points, Color = color == null ? (PlayerColor?)null : color.Color }).ToArrayAsync(cancellationToken);
         return sessions.ToDictionary(session => session.GameSessionId, session => {

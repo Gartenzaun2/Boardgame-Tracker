@@ -1,7 +1,7 @@
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
 using Microsoft.EntityFrameworkCore;
-using BoardgameTracker.Core.Players;
+using BoardgameTracker.Core.Groups;
 
 namespace BoardgameTracker.Application.Groups;
 
@@ -21,41 +21,23 @@ public sealed class ListGroupsQuery(
         await using BoardgameTrackerDbContext dbContext =
             await contextFactory.CreateDbContextAsync(cancellationToken);
 
-        var groups = await dbContext.Groups
-            .AsNoTracking()
-            .Where(group => !group.IsArchived && dbContext.GroupGames.Any(assignment => assignment.GroupId == group.Id && dbContext.Games.Any(game => game.Id == assignment.GameId && game.Key == gameKey)))
-            .Select(group => new { group.Id, group.Name, group.IsArchived })
-            .ToListAsync(cancellationToken);
+        Guid? gameId = await dbContext.Games.Where(game => game.Key == gameKey)
+            .Select(game => (Guid?)game.Id).SingleOrDefaultAsync(cancellationToken);
+        if (gameId is null)
+            return [];
 
+        var groups = await dbContext.Groups
+            .Where(group => !group.IsArchived && dbContext.GroupGames.Any(assignment =>
+                assignment.GroupId == group.Id && assignment.GameId == gameId.Value))
+            .Select(group => new {
+                group.Id, group.Name, group.IsArchived,
+                PlayerNames = group.Players.OrderBy(member => member.DefaultOrder).Select(member => member.Player.Name).ToArray()
+            }).ToListAsync(cancellationToken);
         Guid[] groupIds = [.. groups.Select(group => group.Id)];
         if (groupIds.Length == 0)
-        {
             return [];
-        }
 
-        Guid? gameId = await dbContext.Games
-            .AsNoTracking()
-            .Where(game => game.Key == gameKey)
-            .Select(game => (Guid?)game.Id)
-            .SingleOrDefaultAsync(cancellationToken);
-
-        var players = await (
-            from membership in dbContext.GroupPlayers.AsNoTracking()
-            where groupIds.Contains(membership.GroupId)
-            join player in dbContext.Players.AsNoTracking()
-                on membership.PlayerId equals player.Id
-            select new
-            {
-                membership.GroupId,
-                membership.DefaultOrder,
-                player.Name
-            })
-            .ToListAsync(cancellationToken);
-
-        List<GroupGameSessionDateProjection> gameSessionDates = gameId is null
-            ? []
-            : await dbContext.GameSessions
-                .AsNoTracking()
+        List<GroupGameSessionDateProjection> gameSessionDates = await dbContext.GameSessions
                 .Where(gameSession => groupIds.Contains(gameSession.GroupId)
                                   && gameSession.GameId == gameId.Value)
                 .Select(gameSession => new GroupGameSessionDateProjection(gameSession.GroupId, gameSession.StartedAt))
@@ -67,10 +49,7 @@ public sealed class ListGroupsQuery(
                 group => group.Key,
                 group => (DateTimeOffset?)group.Max(gameSession => gameSession.StartedAt));
 
-        List<GroupOpenGameSessionProjection> openGameSessions = gameId is null
-            ? []
-            : await dbContext.GameSessions
-                .AsNoTracking()
+        List<GroupOpenGameSessionProjection> openGameSessions = await dbContext.GameSessions
                 .Where(gameSession => groupIds.Contains(gameSession.GroupId)
                                   && gameSession.GameId == gameId.Value)
                 .Where(gameSession => gameSession.Status == GameSessionStatus.Running
@@ -89,21 +68,12 @@ public sealed class ListGroupsQuery(
                 group => group.Key,
                 group => group.OrderByDescending(gameSession => gameSession.ModifiedAt).First());
 
-        Dictionary<Guid, string[]> playerNamesByGroup = players
-            .GroupBy(player => player.GroupId)
-            .ToDictionary(
-                group => group.Key,
-                group => group
-                    .OrderBy(player => player.DefaultOrder)
-                    .Select(player => player.Name)
-                    .ToArray());
-
         return
         [
             .. groups
                 .Select(group =>
                 {
-                    string[] playerNames = playerNamesByGroup.GetValueOrDefault(group.Id) ?? [];
+                    string[] playerNames = group.PlayerNames;
                     GroupOpenGameSessionProjection? openGameSession = openGameSessionByGroup.GetValueOrDefault(group.Id);
 
                     return new GroupListItem(
@@ -128,11 +98,23 @@ public sealed class ListGroupsQuery(
         await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var game = await db.Games.Where(game => game.Key == gameKey)
             .Select(game => new { game.Id, game.MinPlayers, game.MaxPlayers }).SingleAsync(cancellationToken);
-        Guid gameId = game.Id;
-        Guid[] assigned = await db.GroupGames.Where(assignment => assignment.GameId == gameId).Select(assignment => assignment.GroupId).ToArrayAsync(cancellationToken);
-        IReadOnlyList<ManagedGroup> groups = await new ListManagedGroupsQuery(contextFactory).ListAsync(cancellationToken: cancellationToken);
-        return groups.Where(group => !assigned.Contains(group.Id) && group.PlayerNames.Count >= game.MinPlayers && group.PlayerNames.Count <= game.MaxPlayers).ToArray();
+        return await ProjectManagedGroups(db.Groups.Where(group => !group.IsArchived
+            && group.Players.Count >= game.MinPlayers && group.Players.Count <= game.MaxPlayers
+            && !db.GroupGames.Any(assignment => assignment.GameId == game.Id && assignment.GroupId == group.Id)))
+            .ToArrayAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<ManagedGroup>> ListManagedGroupsAsync(bool includeArchived = false, CancellationToken cancellationToken = default)
+    {
+        await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await ProjectManagedGroups(db.Groups.Where(group => includeArchived || !group.IsArchived))
+            .ToArrayAsync(cancellationToken);
+    }
+
+    private static IQueryable<ManagedGroup> ProjectManagedGroups(IQueryable<Group> groups)
+        => groups.OrderBy(group => group.Name).ThenBy(group => group.Id)
+            .Select(group => new ManagedGroup(group.Id, group.Name, group.IsArchived,
+                group.Players.OrderBy(member => member.DefaultOrder).Select(member => member.Player.Name).ToArray()));
 
     public async Task<GroupPresence> GetPresenceAsync(CancellationToken cancellationToken = default)
     {
@@ -165,3 +147,5 @@ public sealed record GroupListItem(
     Guid? OpenGameSessionId,
     GameSessionStatus? OpenGameSessionStatus,
     bool IsOpenGameSessionPaused);
+
+public sealed record ManagedGroup(Guid Id, string Name, bool IsArchived, IReadOnlyList<string> PlayerNames);

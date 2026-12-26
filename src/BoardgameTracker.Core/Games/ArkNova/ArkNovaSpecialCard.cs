@@ -1,7 +1,10 @@
 namespace BoardgameTracker.Core.Games.ArkNova;
 
-public sealed class ArkNovaSpecialCard
+public sealed class ArkNovaSpecialCard : Entity<Guid>
 {
+    protected override Guid? Identity
+        => Id != Guid.Empty ? Id : null;
+
     private ArkNovaSpecialCard() { }
     public ArkNovaSpecialCard(Guid id, ArkNovaCardSymbol? symbol1 = null,
         ArkNovaCardSymbol? symbol2 = null, ArkNovaCardSymbol? symbol3 = null)

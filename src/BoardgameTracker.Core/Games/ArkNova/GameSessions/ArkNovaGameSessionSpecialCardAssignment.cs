@@ -6,8 +6,11 @@ namespace BoardgameTracker.Core.Games.ArkNova.GameSessions;
 /// The natural identity is GameSession + Player + card, so one card may belong to several players
 /// but cannot be assigned twice to the same player.
 /// </summary>
-public sealed class ArkNovaGameSessionSpecialCardAssignment
+public sealed class ArkNovaGameSessionSpecialCardAssignment : Entity<(Guid GameSessionId, Guid PlayerId, Guid SpecialCardId)>
 {
+    protected override (Guid GameSessionId, Guid PlayerId, Guid SpecialCardId)? Identity
+        => GameSessionId != Guid.Empty && PlayerId != Guid.Empty && SpecialCardId != Guid.Empty ? (GameSessionId, PlayerId, SpecialCardId) : null;
+
     private ArkNovaGameSessionSpecialCardAssignment()
     {
     }

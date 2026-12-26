@@ -40,13 +40,13 @@ public sealed class HistoryTransferPersistence(IDbContextFactory<BoardgameTracke
     }
     private async Task<TransferSnapshot> ReadSnapshotAsync(BoardgameTrackerDbContext db, CancellationToken cancellationToken)
     {
-        LocalPlayer[] players = await db.Players.AsNoTracking().OrderBy(player => player.Id)
+        LocalPlayer[] players = await db.Players.OrderBy(player => player.Id)
             .Select(player => new LocalPlayer(player.Id, player.Name)).ToArrayAsync(cancellationToken);
-        var groups = await db.Groups.AsNoTracking().OrderBy(group => group.Id)
+        var groups = await db.Groups.OrderBy(group => group.Id)
             .Select(group => new { group.Id, group.Name }).ToArrayAsync(cancellationToken);
-        var groupPlayers = await db.GroupPlayers.AsNoTracking().OrderBy(player => player.PlayerId)
+        var groupPlayers = await db.GroupPlayers.OrderBy(player => player.PlayerId)
             .Select(player => new { player.GroupId, player.PlayerId }).ToArrayAsync(cancellationToken);
-        Guid[] ids = await db.GameSessions.AsNoTracking().OrderBy(gameSession => gameSession.Id).Select(gameSession => gameSession.Id).ToArrayAsync(cancellationToken);
+        Guid[] ids = await db.GameSessions.OrderBy(gameSession => gameSession.Id).Select(gameSession => gameSession.Id).ToArrayAsync(cancellationToken);
         Dictionary<string, JsonElement> moduleState = [];
         foreach (IGameTransferPersistence module in modules.OrderBy(module => module.GameKey, StringComparer.Ordinal))
             moduleState[module.GameKey] = await module.ReadSnapshotAsync(db, cancellationToken);
@@ -58,22 +58,22 @@ public sealed class HistoryTransferPersistence(IDbContextFactory<BoardgameTracke
         await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         Guid[] ids = gameSessionIds.Distinct().ToArray();
-        var gameSessions = await db.GameSessions.AsNoTracking().Where(gameSession => ids.Contains(gameSession.Id) && gameSession.Status == GameSessionStatus.Completed)
+        var gameSessions = await db.GameSessions.Where(gameSession => ids.Contains(gameSession.Id) && gameSession.Status == GameSessionStatus.Completed)
             .Select(gameSession => new { gameSession.Id, gameSession.GameId, gameSession.GroupId, gameSession.StartedAt,
                 gameSession.EndedAt, gameSession.ModifiedAt, gameSession.PausedDuration, gameSession.AdministrationDuration }).ToArrayAsync(cancellationToken);
         if (gameSessions.Length != ids.Length)
             throw new InvalidOperationException("HistoryChanged");
         Guid[] groupIds = gameSessions.Select(gameSession => gameSession.GroupId).Distinct().ToArray();
         Guid[] gameIds = gameSessions.Select(gameSession => gameSession.GameId).Distinct().ToArray();
-        var groups = await db.Groups.AsNoTracking().Where(group => groupIds.Contains(group.Id))
+        var groups = await db.Groups.Where(group => groupIds.Contains(group.Id))
             .Select(group => new { group.Id, group.Name, group.IsArchived }).ToArrayAsync(cancellationToken);
-        var groupPlayers = await db.GroupPlayers.AsNoTracking().Where(player => groupIds.Contains(player.GroupId))
+        var groupPlayers = await db.GroupPlayers.Where(player => groupIds.Contains(player.GroupId))
             .Select(player => new { player.GroupId, player.PlayerId, player.DefaultOrder }).ToArrayAsync(cancellationToken);
         Guid[] playerIds = groupPlayers.Select(player => player.PlayerId).Distinct().ToArray();
-        BgtPlayer[] players = await db.Players.AsNoTracking().Where(player => playerIds.Contains(player.Id))
+        BgtPlayer[] players = await db.Players.Where(player => playerIds.Contains(player.Id))
             .Select(player => new BgtPlayer(player.Id, player.Name, player.IsGuest, player.IsArchived, player.CreatedAt)).ToArrayAsync(cancellationToken);
-        var gameData = await db.Games.AsNoTracking().Where(game => gameIds.Contains(game.Id)).Select(game => new { game.Id, game.Key }).ToArrayAsync(cancellationToken);
-        var gameSessionPlayers = await db.GameSessionPlayers.AsNoTracking().Where(player => ids.Contains(player.GameSessionId))
+        var gameData = await db.Games.Where(game => gameIds.Contains(game.Id)).Select(game => new { game.Id, game.Key }).ToArrayAsync(cancellationToken);
+        var gameSessionPlayers = await db.GameSessionPlayers.Where(player => ids.Contains(player.GameSessionId))
             .Select(player => new { player.GameSessionId, player.PlayerId, player.Order, player.Placement }).ToArrayAsync(cancellationToken);
         List<BgtGame> games = [];
         List<BgtGameSession> output = [];

@@ -18,9 +18,8 @@ public sealed class OpenGameSessionQuery(
             await contextFactory.CreateDbContextAsync(cancellationToken);
 
         return await (
-            from gameSession in dbContext.GameSessions.AsNoTracking()
-            join game in dbContext.Games.AsNoTracking()
-                on gameSession.GameId equals game.Id
+            from gameSession in dbContext.GameSessions
+            let game = gameSession.Game
             where gameSession.Id == gameSessionId
                   && (gameSession.Status == GameSessionStatus.Running
                       || gameSession.Status == GameSessionStatus.Scoring)

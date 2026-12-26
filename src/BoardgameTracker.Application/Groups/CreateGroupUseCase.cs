@@ -58,7 +58,7 @@ public sealed class CreateGroupUseCase(IDbContextFactory<BoardgameTrackerDbConte
     public async Task<IReadOnlyList<SelectablePlayer>> GetSelectablePlayersAsync(CancellationToken cancellationToken = default)
     {
         await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        return await db.Players.AsNoTracking().Where(player => !player.IsArchived).OrderBy(player => player.Name)
+        return await db.Players.Where(player => !player.IsArchived).OrderBy(player => player.Name)
             .Select(player => new SelectablePlayer(player.Id, player.Name, player.IsGuest)).ToArrayAsync(cancellationToken);
     }
 }

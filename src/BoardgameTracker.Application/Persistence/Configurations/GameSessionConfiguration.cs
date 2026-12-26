@@ -16,6 +16,8 @@ internal sealed class GameSessionConfiguration : IEntityTypeConfiguration<GameSe
     {
         builder.ToTable("GameSessions");
         builder.HasKey(x => x.Id);
+        builder.Navigation(x => x.Group).AutoInclude();
+        builder.Navigation(x => x.Game).AutoInclude();
         builder.Property(x => x.Status).HasConversion<int>().IsRequired();
         builder.Property(x => x.StartedAt).IsRequired();
         builder.Property(x => x.ModifiedAt).IsRequired();
@@ -23,15 +25,15 @@ internal sealed class GameSessionConfiguration : IEntityTypeConfiguration<GameSe
         builder.Property(x => x.PausedDuration).HasConversion<long>().HasDefaultValue(TimeSpan.Zero);
 
         builder.Navigation(x => x.Players)
-            .UsePropertyAccessMode(PropertyAccessMode.Field);
+            .AutoInclude();
 
-        builder.HasOne<Game>()
+        builder.HasOne(x => x.Game)
             .WithMany()
             .HasForeignKey(x => x.GameId)
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne<Group>()
+        builder.HasOne(x => x.Group)
             .WithMany()
             .HasForeignKey(x => x.GroupId)
             .IsRequired()

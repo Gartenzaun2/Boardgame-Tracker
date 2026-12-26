@@ -164,7 +164,7 @@ public partial class HistoryPage : ContentPage {
         ExportScopeHint.IsVisible = _visibleIds.Length > visible.Length;
         ExportButton.Text = string.Format(_visibleIds.Length == 1 ? AppResources.TransferExportOne : AppResources.TransferExportMany, _visibleIds.Length);
         ExportButton.IsEnabled = HistoryExportFlow.CanExport(_visibleIds);
-        var months = visible.GroupBy(card => (card.Data.StartedAt.ToLocalTime().Year, card.Data.StartedAt.ToLocalTime().Month));
+        var months = visible.GroupBy(card => (card.Data.Timing.StartedAt.ToLocalTime().Year, card.Data.Timing.StartedAt.ToLocalTime().Month));
 
         Sessions.ItemsSource = months.Select(month => new HistoryMonth(
             new DateTime(month.Key.Year, month.Key.Month, 1).ToString("MMMM yyyy", CultureInfo.CurrentCulture),
@@ -199,14 +199,14 @@ public sealed record HistoryCard(HistoryGameSession Data, string GameName) {
     #region Localized UI Text
 
     public string Header => string.Format(AppResources.HistoryHeaderFormat, GameName,
-        Duration, Data.StartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture));
+        Duration, Data.Timing.StartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture));
 
     public string Duration {
         get {
-            if (Data.EndedAt is null)
+            if (Data.Timing.EndedAt is null)
                 return "–";
 
-            return BoardgameTracker.App.Presentation.GameSessions.GameSessionDurationText.Format(Data.Timing.GetNetDuration(Data.EndedAt.Value));
+            return BoardgameTracker.App.Presentation.GameSessions.GameSessionDurationText.Format(Data.Timing.GetNetDuration(Data.Timing.EndedAt.Value));
         }
     }
 

@@ -59,7 +59,7 @@ public sealed class ListGroupsQueryTests
         Assert.Equal(database.Group.Id, active.Id);
         Assert.False(active.IsArchived);
         Assert.Equal(new[] { database.First.Name, database.Second.Name }, active.PlayerNames);
-        IReadOnlyList<ManagedGroup> all = await new ListManagedGroupsQuery(database).ListAsync(includeArchived: true, cancellationToken: token);
+        IReadOnlyList<ManagedGroup> all = await new ListGroupsQuery(database).ListManagedGroupsAsync(includeArchived: true, cancellationToken: token);
         Assert.Equal(2, all.Count);
         Assert.Contains(all, group => group.Id == archived.Id && group.IsArchived);
     }

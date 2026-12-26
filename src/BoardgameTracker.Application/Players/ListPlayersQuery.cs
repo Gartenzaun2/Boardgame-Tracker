@@ -15,7 +15,7 @@ public sealed class ListPlayersQuery(IDbContextFactory<BoardgameTrackerDbContext
     public async Task<IReadOnlyList<PlayerListItem>> ListPlayersAsync(bool includeGuests = false, bool includeArchived = false, CancellationToken cancellationToken = default)
     {
         await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
-        List<PlayerListItem> players = await db.Players.AsNoTracking()
+        List<PlayerListItem> players = await db.Players
             .Where(player => (includeGuests || !player.IsGuest) && (includeArchived || !player.IsArchived))
             .Select(player => new PlayerListItem(player.Id, player.Name, player.IsGuest, player.IsArchived, player.CreatedAt, null, null, null, null))
             .ToListAsync(cancellationToken);
@@ -23,9 +23,9 @@ public sealed class ListPlayersQuery(IDbContextFactory<BoardgameTrackerDbContext
             return [];
 
         Guid[] ids = players.Select(player => player.PlayerId).ToArray();
-        var sessions = await (from participant in db.GameSessionPlayers.AsNoTracking()
-                              join session in db.GameSessions.AsNoTracking() on participant.GameSessionId equals session.Id
-                              join game in db.Games.AsNoTracking() on session.GameId equals game.Id
+        var sessions = await (from session in db.GameSessions
+                              from participant in session.Players
+                              let game = session.Game
                               where ids.Contains(participant.PlayerId)
                               select new { participant.PlayerId, session.Id, session.StartedAt, session.Status, game.Key }).ToListAsync(cancellationToken);
         // SQLite cannot order DateTimeOffset directly. Use the same date semantics as the group overview.

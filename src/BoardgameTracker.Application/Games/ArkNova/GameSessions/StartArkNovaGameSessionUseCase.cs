@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Games;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova;
 using BoardgameTracker.Core.Games.ArkNova.GameSessions.Setup;
@@ -35,7 +36,7 @@ public sealed class StartArkNovaGameSessionUseCase(IDbContextFactory<BoardgameTr
             throw new InvalidOperationException("The group does not exist.");
         }
 
-        if (context.IsArchived)
+        if (context.Group.IsArchived)
         {
             throw new InvalidOperationException(
                 "Archived groups cannot start a new gameSession.");
@@ -49,7 +50,7 @@ public sealed class StartArkNovaGameSessionUseCase(IDbContextFactory<BoardgameTr
 
         ArkNovaGameSessionSetup.Validate(command.Players);
 
-        HashSet<Guid> groupPlayers = [.. context.GroupPlayerIds];
+        HashSet<Guid> groupPlayers = [.. context.Group.Players.Select(member => member.PlayerId)];
         HashSet<Guid> gameSessionPlayers = [.. command.Players.Select(player => player.PlayerId)];
 
         if (!groupPlayers.SetEquals(gameSessionPlayers))
@@ -73,8 +74,8 @@ public sealed class StartArkNovaGameSessionUseCase(IDbContextFactory<BoardgameTr
 
         IReadOnlyList<Guid> playerIds = [.. command.Players.Select(player => player.PlayerId)];
         GameSession gameSession = new(
-            context.GameId,
-            command.GroupId,
+            context.Game,
+            context.Group,
             command.StartedAt,
             playerIds, preparation: command.Preparation);
 
@@ -104,18 +105,16 @@ public sealed class StartArkNovaGameSessionUseCase(IDbContextFactory<BoardgameTr
         GameSession gameSession,
         CancellationToken cancellationToken)
     {
-        Group group = await dbContext.Groups.AsNoTracking().Include(group => group.Players)
-            .SingleAsync(group => group.Id == command.GroupId, cancellationToken);
-        group.ApplyStartingOrder(gameSession);
+        Group group = gameSession.Group;
         if (gameSession.HasStartingOrder)
         {
             // Free the unique order index before applying a permutation.
             await dbContext.GroupPlayers.Where(player => player.GroupId == group.Id)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(
                     player => player.DefaultOrder, player => player.DefaultOrder + 1000), cancellationToken);
-            foreach (GroupPlayer player in group.Players)
+            foreach (GameSessionPlayer player in gameSession.Players)
                 await dbContext.GroupPlayers.Where(candidate => candidate.GroupId == group.Id && candidate.PlayerId == player.PlayerId)
-                    .ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.DefaultOrder, player.DefaultOrder), cancellationToken);
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.DefaultOrder, player.Order!.Value), cancellationToken);
         }
 
         // Replacing the optional rows permits full color swaps without invalid temporary colors.
@@ -133,60 +132,36 @@ public sealed class StartArkNovaGameSessionUseCase(IDbContextFactory<BoardgameTr
         CancellationToken cancellationToken = default)
     {
 
-        var group = await dbContext.Groups
-            .AsNoTracking()
-            .Where(candidate => candidate.Id == groupId)
-            .Select(candidate => new
-            {
-                candidate.Id,
-                candidate.IsArchived
-            })
-            .SingleOrDefaultAsync(cancellationToken);
+        Group? group = await dbContext.Groups.AsTracking().Include(candidate => candidate.Players)
+            .SingleOrDefaultAsync(candidate => candidate.Id == groupId, cancellationToken);
 
         if (group is null)
         {
             return null;
         }
 
-        Guid? gameId = await dbContext.Games
-            .AsNoTracking()
-            .Where(game => game.Key == ArkNovaGame.Key)
-            .Select(game => (Guid?)game.Id)
-            .SingleOrDefaultAsync(cancellationToken);
+        Game? game = await dbContext.Games.AsTracking()
+            .SingleOrDefaultAsync(game => game.Key == ArkNovaGame.Key, cancellationToken);
 
-        if (gameId is null)
+        if (game is null)
         {
             throw new InvalidOperationException(
                 "Ark Nova reference data is missing from the database.");
         }
 
-        Guid[] groupPlayerIds = await dbContext.GroupPlayers
-            .AsNoTracking()
-            .Where(player => player.GroupId == groupId)
-            .OrderBy(player => player.DefaultOrder)
-            .Select(player => player.PlayerId)
-            .ToArrayAsync(cancellationToken);
-
         int[] zooPlanNumbers = await dbContext.ArkNovaZooPlans
-            .AsNoTracking()
             .Select(plan => plan.Number)
             .ToArrayAsync(cancellationToken);
 
         bool hasOpenGameSession = await dbContext.GameSessions
-            .AsNoTracking()
             .AnyAsync(
-                gameSession => gameSession.GameId == gameId.Value
+                gameSession => gameSession.GameId == game.Id
                             && gameSession.GroupId == groupId
                             && (gameSession.Status == GameSessionStatus.Running
                              || gameSession.Status == GameSessionStatus.Scoring),
                 cancellationToken);
 
-        return new StartArkNovaGameSessionContext(
-            gameId.Value,
-            group.IsArchived,
-            hasOpenGameSession,
-            groupPlayerIds,
-            zooPlanNumbers.ToHashSet());
+        return new(game, group, hasOpenGameSession, zooPlanNumbers.ToHashSet());
     }
 }
 
@@ -201,14 +176,5 @@ public sealed record StartArkNovaGameSessionCommand(
     DateTimeOffset StartedAt,
     IReadOnlyList<ArkNovaGameSessionSetupPlayer> Players, PreparationTiming? Preparation = null);
 
-/// <summary>
-/// Minimal persisted context required by the start use case before it may create a
-/// gameSession. This is a use-case read model, not a domain entity and not a database
-/// model.
-/// </summary>
-public sealed record StartArkNovaGameSessionContext(
-    Guid GameId,
-    bool IsArchived,
-    bool HasOpenGameSession,
-    IReadOnlyList<Guid> GroupPlayerIds,
-    IReadOnlySet<int> AvailableZooPlanIds);
+internal sealed record StartArkNovaGameSessionContext(
+    Game Game, Group Group, bool HasOpenGameSession, IReadOnlySet<int> AvailableZooPlanIds);

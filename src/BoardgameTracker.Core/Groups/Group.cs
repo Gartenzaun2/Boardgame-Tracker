@@ -6,8 +6,11 @@ namespace BoardgameTracker.Core.Groups;
 /// <summary>
 /// Aggregate root for a fixed group composition, its default player order and lifecycle flags.
 /// </summary>
-public sealed class Group
+public sealed class Group : Entity<Guid>
 {
+    protected override Guid? Identity
+        => Id != Guid.Empty ? Id : null;
+
     private readonly List<GroupPlayer> _players = [];
 
     private Group()
@@ -32,6 +35,7 @@ public sealed class Group
 
     public bool IsArchived { get; private set; }
 
+    /// <summary>Include explicitly when membership is needed.</summary>
     public IReadOnlyCollection<GroupPlayer> Players => _players;
 
     public void SetName(string name)

@@ -17,7 +17,7 @@ public sealed class GamesQuery(IDbContextFactory<BoardgameTrackerDbContext> fact
 
     private async Task<IReadOnlyList<GameInfo>> ReadGamesAsync(string? gameKey, CancellationToken cancellationToken) {
         await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
-        var games = await db.Games.AsNoTracking().Where(game => gameKey == null || game.Key == gameKey).OrderBy(game => game.Key)
+        var games = await db.Games.Where(game => gameKey == null || game.Key == gameKey).OrderBy(game => game.Key)
             .Select(game => new {
                 game.Id, game.Key, game.Name, game.BadgeText, game.MinPlayers, game.MaxPlayers,
                 HasOpenSessions = db.GameSessions.Any(session => session.GameId == game.Id

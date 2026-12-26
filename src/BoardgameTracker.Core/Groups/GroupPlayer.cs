@@ -4,8 +4,11 @@ namespace BoardgameTracker.Core.Groups;
 /// <summary>
 /// Represents one fixed membership inside a group together with its default seating order.
 /// </summary>
-public sealed class GroupPlayer
+public sealed class GroupPlayer : Entity<(Guid GroupId, Guid PlayerId)>
 {
+    protected override (Guid GroupId, Guid PlayerId)? Identity
+        => GroupId != Guid.Empty && PlayerId != Guid.Empty ? (GroupId, PlayerId) : null;
+
     private GroupPlayer()
     {
     }
@@ -23,6 +26,8 @@ public sealed class GroupPlayer
 
     public Guid GroupId { get; private set; }
 
+    /// <summary>Loaded by default.</summary>
+    public Player Player { get; private set; } = null!;
     public Guid PlayerId { get; private set; }
 
     public int DefaultOrder { get; private set; }

@@ -1,3 +1,5 @@
+using BoardgameTracker.Core.Groups;
+using BoardgameTracker.Core.Games;
 using BoardgameTracker.Core.Players;
 namespace BoardgameTracker.Core.GameSessions;
 
@@ -5,12 +7,26 @@ namespace BoardgameTracker.Core.GameSessions;
 /// Aggregate root for a persisted game gameSession. It owns participants and protects
 /// the GameSession lifecycle from Running through Scoring to Completed.
 /// </summary>
-public sealed class GameSession
+public sealed class GameSession : Entity<Guid>
 {
+    protected override Guid? Identity
+        => Id != Guid.Empty ? Id : null;
+
     private readonly List<GameSessionPlayer> _players = [];
 
     private GameSession()
     {
+    }
+
+    /// <summary>Start from the current group, including its loaded members.</summary>
+    public GameSession(Game game, Group group, DateTimeOffset startedAt, IReadOnlyList<Guid> playerIds,
+        bool recordStartingOrder = true, PreparationTiming? preparation = null)
+        : this(game.Id, group.Id, startedAt, playerIds, recordStartingOrder: recordStartingOrder, preparation: preparation)
+    {
+        Game = game;
+        Group = group;
+        foreach (GameSessionPlayer participant in _players)
+            participant.SetPlayer(group.Players.Single(member => member.PlayerId == participant.PlayerId).Player);
     }
 
     public GameSession(
@@ -60,6 +76,10 @@ public sealed class GameSession
         }
     }
 
+    /// <summary>Loaded by default.</summary>
+    public Game Game { get; private set; } = null!;
+    /// <summary>Loaded by default.</summary>
+    public Group Group { get; private set; } = null!;
     public Guid Id { get; private set; }
     public Guid GameId { get; private set; }
     public Guid GroupId { get; private set; }
@@ -70,12 +90,13 @@ public sealed class GameSession
     public DateTimeOffset? PausedAt { get; private set; }
     public TimeSpan? AdministrationDuration { get; private set; }
     public TimeSpan PausedDuration { get; private set; }
+    /// <summary>Loaded by default. Order by the recorded position for display.</summary>
     public IReadOnlyCollection<GameSessionPlayer> Players => _players;
 
     public bool HasStartingOrder => _players.Count > 0 && _players.All(player => player.Order.HasValue);
 
     public GameSessionTiming GetTiming()
-        => new(StartedAt, EndedAt, PausedAt, PausedDuration);
+        => new(StartedAt, EndedAt, PausedAt, PausedDuration, AdministrationDuration);
 
     public void SetPaused(bool paused, DateTimeOffset modifiedAt)
     {

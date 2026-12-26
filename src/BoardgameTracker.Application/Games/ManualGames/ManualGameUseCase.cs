@@ -22,9 +22,9 @@ public sealed class ManualGameUseCase(IDbContextFactory<BoardgameTrackerDbContex
             throw new ManualGameValidationException(ManualGameError.DuplicateName);
 
         if (command.GameId is Guid id) {
-            ManualGame manual = await db.ManualGames.SingleOrDefaultAsync(game => game.GameId == id, cancellationToken)
+            ManualGame manual = await db.ManualGames.AsTracking().SingleOrDefaultAsync(game => game.GameId == id, cancellationToken)
                 ?? throw new ManualGameValidationException(ManualGameError.NotFound);
-            Game game = await db.Games.SingleAsync(game => game.Id == id, cancellationToken);
+            Game game = manual.Game;
             if (command.MaxPlayers != game.MaxPlayers)
                 throw new ManualGameValidationException(ManualGameError.MaximumLocked);
             if (await db.GroupGames.AnyAsync(assignment => assignment.GameId == id
@@ -45,8 +45,8 @@ public sealed class ManualGameUseCase(IDbContextFactory<BoardgameTrackerDbContex
 
     public async Task<ManualGameDetails?> GetAsync(string gameKey, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
-        return await (from manual in db.ManualGames.AsNoTracking()
-                      join game in db.Games.AsNoTracking() on manual.GameId equals game.Id
+        return await (from manual in db.ManualGames
+                      let game = manual.Game
                       where game.Key == gameKey
                       select new ManualGameDetails(game.Id, game.Key, game.Name, game.BadgeText, game.MinPlayers, game.MaxPlayers,
                           new ManualGameOptions(manual.ResultMode, manual.PointsMode, manual.AllowNegativePoints,
@@ -60,7 +60,7 @@ public sealed class ManualGameUseCase(IDbContextFactory<BoardgameTrackerDbContex
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken)) {
             if (!await db.ManualGames.AnyAsync(game => game.GameId == gameId, cancellationToken))
                 throw new ManualGameValidationException(ManualGameError.NotFound);
-            Game game = await db.Games.SingleAsync(game => game.Id == gameId, cancellationToken);
+            Game game = await db.Games.AsTracking().SingleAsync(game => game.Id == gameId, cancellationToken);
             if (await db.GameSessions.AnyAsync(session => session.GameId == gameId, cancellationToken))
                 throw new ManualGameValidationException(ManualGameError.HasSessions);
             gameKey = game.Key;

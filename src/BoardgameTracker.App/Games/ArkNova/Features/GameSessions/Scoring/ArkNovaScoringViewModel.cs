@@ -130,7 +130,7 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
             ArkNovaSettings settings = _settingsStore.Get();
             GameSessionId = data.GameSessionId;
             GroupName = data.GroupName;
-            DateText = data.StartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
+            DateText = data.Timing.StartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
             _cardCatalog = data.CardCatalog;
 
             Players.Clear();

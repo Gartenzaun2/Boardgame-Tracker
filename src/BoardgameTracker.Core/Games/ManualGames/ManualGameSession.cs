@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.GameSessions;
 namespace BoardgameTracker.Core.Games.ManualGames;
 
 /// <summary>Immutable scoring contract captured when a manual session starts.</summary>
@@ -11,8 +12,15 @@ public sealed record ScoringRulesSnapshot(
     }
 }
 
-public sealed class ManualGameSession {
+public sealed class ManualGameSession : Entity<Guid> {
+    protected override Guid? Identity
+        => GameSessionId != Guid.Empty ? GameSessionId : null;
+
     private ManualGameSession() { }
+    public ManualGameSession(GameSession session, ManualGame game) : this(session.Id, game) {
+        Session = session;
+    }
+
     public ManualGameSession(Guid gameSessionId, ManualGame game) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
         ArgumentNullException.ThrowIfNull(game);
@@ -38,12 +46,17 @@ public sealed class ManualGameSession {
         SharedPoints = sharedPoints;
     }
 
+    /// <summary>Loaded explicitly for module queries.</summary>
+    public GameSession Session { get; private set; } = null!;
     public Guid GameSessionId { get; private set; }
     public ScoringRulesSnapshot ScoringRulesSnapshot { get; private set; } = null!;
 }
 
 /// <summary>Optional manual points, independent of shared placements and historical participant metadata.</summary>
-public sealed class ManualGameSessionPlayer {
+public sealed class ManualGameSessionPlayer : Entity<(Guid GameSessionId, Guid PlayerId)> {
+    protected override (Guid GameSessionId, Guid PlayerId)? Identity
+        => GameSessionId != Guid.Empty && PlayerId != Guid.Empty ? (GameSessionId, PlayerId) : null;
+
     private ManualGameSessionPlayer() { }
     public ManualGameSessionPlayer(Guid gameSessionId, Guid playerId, int? points = null) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);

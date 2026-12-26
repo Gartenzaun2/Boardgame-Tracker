@@ -160,7 +160,7 @@ public sealed class GroupManagementTests
         GameSession session = await database.AddSessionAsync(scoring: true);
         await using (BoardgameTrackerDbContext db = database.CreateDbContext())
         {
-            (await db.GameSessions.SingleAsync(Token)).Complete(session.EndedAt!.Value);
+            (await db.GameSessions.AsTracking().SingleAsync(Token)).Complete(session.EndedAt!.Value);
             await db.SaveChangesAsync(Token);
         }
         await new EditGroupUseCase(database).UpdateGroupAsync(new(database.Group.Id, "Edited", true,

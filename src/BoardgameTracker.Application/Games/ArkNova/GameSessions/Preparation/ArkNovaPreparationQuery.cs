@@ -23,7 +23,6 @@ public sealed class ArkNovaPreparationQuery(
             await contextFactory.CreateDbContextAsync(cancellationToken);
 
         var group = await dbContext.Groups
-            .AsNoTracking()
             .Where(candidate => candidate.Id == groupId)
             .Select(candidate => new
             {
@@ -39,10 +38,9 @@ public sealed class ArkNovaPreparationQuery(
         }
 
         var players = await (
-            from membership in dbContext.GroupPlayers.AsNoTracking()
-            join player in dbContext.Players.AsNoTracking()
-                on membership.PlayerId equals player.Id
-            join arkNovaPlayer in dbContext.GroupGamePlayerColors.AsNoTracking().Where(color => dbContext.Games.Any(game => game.Id == color.GameId && game.Key == ArkNovaGame.Key))
+            from membership in dbContext.GroupPlayers
+            let player = membership.Player
+            join arkNovaPlayer in dbContext.GroupGamePlayerColors.Where(color => dbContext.Games.Any(game => game.Id == color.GameId && game.Key == ArkNovaGame.Key))
                 on new { membership.GroupId, membership.PlayerId }
                 equals new { arkNovaPlayer.GroupId, arkNovaPlayer.PlayerId }
                 into arkNovaPlayers
@@ -59,7 +57,6 @@ public sealed class ArkNovaPreparationQuery(
             .ToArrayAsync(cancellationToken);
 
         Guid? arkNovaGameId = await dbContext.Games
-            .AsNoTracking()
             .Where(game => game.Key == ArkNovaGame.Key)
             .Select(game => (Guid?)game.Id)
             .SingleOrDefaultAsync(cancellationToken);
@@ -72,7 +69,6 @@ public sealed class ArkNovaPreparationQuery(
             // completed gameSessions for one group is small, so load the minimal
             // projection and choose the latest gameSession on the client.
             var groupGameSessions = await dbContext.GameSessions
-                .AsNoTracking()
                 .Where(gameSession => gameSession.GroupId == groupId
                                   && gameSession.GameId == gameId
                                   && gameSession.Status == GameSessionStatus.Completed)
@@ -90,19 +86,16 @@ public sealed class ArkNovaPreparationQuery(
             if (lastGameSession is not null)
             {
                 ArkNovaPreviousPlacement[] placements = await (
-                    from gameSessionPlayer in dbContext.GameSessionPlayers.AsNoTracking()
-                    join player in dbContext.Players.AsNoTracking()
-                        on gameSessionPlayer.PlayerId equals player.Id
-                    join result in dbContext.ArkNovaGameSessionPlayers.AsNoTracking()
-                        on new { gameSessionPlayer.GameSessionId, gameSessionPlayer.PlayerId }
-                        equals new { result.GameSessionId, result.PlayerId }
-                    where gameSessionPlayer.GameSessionId == lastGameSession.Id
+                    from gameSessionPlayer in dbContext.GameSessionPlayers
+                    let player = gameSessionPlayer.Player
+                    let result = gameSessionPlayer.ArkNova
+                    where result != null && gameSessionPlayer.GameSessionId == lastGameSession.Id
                           && gameSessionPlayer.Placement != null
                     orderby gameSessionPlayer.Placement, player.Name
                     select new ArkNovaPreviousPlacement(
                         player.Id,
                         player.Name,
-                        gameSessionPlayer.Placement!.Value, result.Attractiveness, result.Conservation))
+                        gameSessionPlayer.Placement!.Value, result!.Attractiveness, result!.Conservation))
                     .ToArrayAsync(cancellationToken);
 
                 lastGameSessionData = new ArkNovaLastGameSession(

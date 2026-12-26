@@ -22,7 +22,7 @@ public sealed class ArkNovaContent(GameContentLanguagePreference preference, Ark
     public async Task<IReadOnlyList<ArkNovaSpecialCardData>> ReadCardCatalogAsync(
         BoardgameTrackerDbContext db, bool includeArchived, CancellationToken cancellationToken)
     {
-        var cards = await db.ArkNovaSpecialCards.AsNoTracking().Where(card => includeArchived || !card.IsArchived)
+        var cards = await db.ArkNovaSpecialCards.Where(card => includeArchived || !card.IsArchived)
             .Select(card => new { card.Id, card.Symbol1, card.Symbol2, card.Symbol3, card.IsArchived })
             .ToArrayAsync(cancellationToken);
         Dictionary<string, string> names = await ReadUserNamesAsync(db, ArkNovaUserContent.SpecialCard, cancellationToken);
@@ -43,7 +43,7 @@ public sealed class ArkNovaContent(GameContentLanguagePreference preference, Ark
 
     private static Task<Dictionary<string, string>> ReadUserNamesAsync(
         BoardgameTrackerDbContext db, string resourceType, CancellationToken cancellationToken)
-        => db.ArkNovaUserContent.AsNoTracking().Where(content => content.ResourceType == resourceType)
+        => db.ArkNovaUserContent.Where(content => content.ResourceType == resourceType)
             .ToDictionaryAsync(content => content.ObjectId, content => content.Name, cancellationToken);
 }
 
