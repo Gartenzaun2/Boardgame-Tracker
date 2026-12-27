@@ -212,7 +212,7 @@ Fest unten:
 
 Bei global null Spielern sind beide Aktionen deaktiviert und ein kurzer sichtbarer Hilfetext verweist auf die Spieleranlage. Bei mindestens einem Spieler, aber global null Gruppen, ist **Neue Gruppe** verfügbar und die zweite Aktion deaktiviert; ein kurzer sichtbarer Hilfetext erklärt den ersten Schritt. Existieren Gruppen, aber keine für das Spiel, erscheint nur **Keine Gruppen für dieses Spiel** ohne Onboarding-Text.
 
-**Vorhandene auswählen** öffnet einen `SelectionDialog` mit allen aktiven, dem Spiel noch nicht zugeordneten Gruppen innerhalb des Spielerlimits. Tap auf einen Eintrag stellt die Zuordnung her, schließt den Dialog und öffnet direkt die Partievorbereitung ohne zusätzliche Bestätigung. Zurück aus der Vorbereitung führt zur Gruppenübersicht; die gespeicherte Zuordnung bleibt erhalten.
+**Vorhandene auswählen** öffnet einen `SelectionDialog` mit allen aktiven, dem Spiel noch nicht zugeordneten Gruppen innerhalb des Spielerlimits. Tap auf einen Eintrag stellt die Zuordnung her, schließt den Dialog und öffnet ohne weitere Bestätigung die laufende Partie, die offene Wertung oder andernfalls die Vorbereitung. Zurück aus der Vorbereitung führt zur Gruppenübersicht; die gespeicherte Zuordnung bleibt erhalten.
 
 ## 4. Historie
 
@@ -288,7 +288,7 @@ Vorhandene Spieler werden per `SelectionDialog` gewählt, bereits enthaltene Spi
 
 Im allgemeinen Gruppenformular gibt es keine Spiel-Farbpalette.
 
-Aus **Spielen** ist das aufrufende Spiel vorausgewählt; nach Speichern öffnet direkt dessen Vorbereitung. Aus **Mitspieler** ist kein Spiel vorausgewählt; eine leere Auswahl ist erlaubt und Speichern führt zurück zur Gruppenverwaltung.
+Aus **Spielen** bleibt das aufrufende Spiel sichtbar ausgewählt. Die Entfernen-Aktion ist gesperrt und ein Hinweis erklärt die Bindung an das aufrufende Spiel. Weitere Spiele lassen sich hinzufügen und entfernen. Bei unpassender Spielerzahl bleibt die Auswahl sichtbar und die Mitgliederliste korrigierbar. Aus **Mitspieler** ist kein Spiel vorausgewählt und eine leere Auswahl ist erlaubt.
 
 ### Dublette beim Anlegen
 
@@ -318,8 +318,7 @@ die Dubletten-Auswahl ohne Speichern ab und führt zum Gruppenentwurf zurück.
 
 Das Muster gilt auch bei genau einem Treffer. Übernehmen/Reaktivieren übernimmt
 ausschließlich die ausdrücklich angetippte Gruppenidentität und setzt den
-Flow unmittelbar fort: aus **Spielen** zur Vorbereitung, aus **Mitspieler**
-zur Gruppenverwaltung. Regeln zur Beibehaltung von Name, Reihenfolge,
+Ablauf unmittelbar fort. Wie bei der Neuanlage und der zusätzlichen Gruppe führt **Spielen** direkt zur laufenden Partie oder offenen Wertung dieser Spiel-Gruppe-Kombination, sonst zur Vorbereitung. Zurück führt zur Gruppenübersicht. Aus **Mitspieler** geht es zur Gruppenverwaltung. Regeln zur Beibehaltung von Name, Reihenfolge,
 Mitgliedschaft und Spieldefaults sowie zur Vereinigung der Spielzuordnungen
 stehen in `PRODUCT_SPEC.md`.
 

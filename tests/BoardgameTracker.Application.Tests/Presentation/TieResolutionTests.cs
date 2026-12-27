@@ -42,7 +42,7 @@ public sealed class TieResolutionTests {
         var before = store.Value;
         var handler = new BoardgameTracker.App.Games.ArkNova.Navigation.ArkNovaGameSessionNavigationHandler(database.Scoring);
         Func<Task> open = fromGroup
-            ? () => handler.OpenGroupAsync(ArkNovaGame.Key, database.Session.GroupId, database.Session.Id, GameSessionStatus.Running)
+            ? () => handler.OpenGroupAsync(ArkNovaGame.Key, database.Session.GroupId, new(database.Session.Id, ArkNovaGame.Key, GameSessionStatus.Running, database.Session.ModifiedAt))
             : () => handler.OpenGameSessionAsync(database.Session.Id);
         shell.FailNextNavigation = point;
         await Assert.ThrowsAsync<InvalidOperationException>(open);
@@ -139,7 +139,7 @@ public sealed class TieResolutionTests {
     [Fact(DisplayName = "Unknown session status is rejected instead of opening scoring")]
     public async Task UnknownSessionStatusIsRejectedInsteadOfOpeningScoringAsync() {
         var handler = new BoardgameTracker.App.Games.ArkNova.Navigation.ArkNovaGameSessionNavigationHandler(null!);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.OpenGroupAsync("ark-nova", Guid.NewGuid(), Guid.NewGuid(), (GameSessionStatus)999));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.OpenGroupAsync("ark-nova", Guid.NewGuid(), new(Guid.NewGuid(), "ark-nova", (GameSessionStatus)999, DateTimeOffset.UtcNow)));
     }
 
     [Fact(DisplayName = "Moving a tied player preserves empty targets and player colors on reload")]

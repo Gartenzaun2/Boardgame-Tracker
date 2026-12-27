@@ -33,8 +33,19 @@ public partial class GamesPage : ContentPage {
         _isNavigating = true;
         try {
             await _gameCreationNavigation.NavigateToCreationAsync();
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Could not open game creation.");
+            await ShowNavigationErrorAsync(AppResources.NavigationFailed);
         } finally {
             _isNavigating = false;
+        }
+    }
+
+    private async Task ShowNavigationErrorAsync(string message) {
+        try {
+            await AppDialogPage.ShowAsync(this, AppResources.Games, message, AppResources.Ok);
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Could not show the game navigation error.");
         }
     }
 
@@ -52,7 +63,7 @@ public partial class GamesPage : ContentPage {
                 await shell.NavigateToGroupsForGameAsync(row.Key);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not open groups for the selected game.");
-            await AppDialogPage.ShowAsync(this, AppResources.Games, AppResources.OpenGroupFailed, AppResources.Ok);
+            await ShowNavigationErrorAsync(AppResources.OpenGroupFailed);
         } finally {
             _isNavigating = false;
             IsEnabled = true;

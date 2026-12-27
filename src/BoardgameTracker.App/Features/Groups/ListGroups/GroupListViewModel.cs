@@ -16,8 +16,8 @@ namespace BoardgameTracker.App.Features.Groups.ListGroups;
 /// <summary>
 /// 1. Load groups assigned to the selected game and eligible groups available for assignment.
 /// 2. Select an existing group or create a draft, preserving the selected game's context.
-/// 3. Keep successful assignments across preparation-navigation failures so retrying only
-///    opens preparation; returning later reloads the filtered lists from persisted data.
+/// 3. Keep successful assignments across navigation failures so retrying only
+///    resolves and opens the current target; returning later reloads the filtered lists from persisted data.
 /// </summary>
 public partial class GroupListViewModel : ObservableObject {
     private readonly INavigationService _navigationService;
@@ -25,14 +25,12 @@ public partial class GroupListViewModel : ObservableObject {
     private readonly AddGroupGameUseCase _addGroupGameUseCase;
     private readonly GamesQuery _gamesQuery;
     private readonly ILogger<GroupListViewModel> _logger;
-    private readonly IEnumerable<IGameSessionNavigationHandler> _handlers;
 
-    public GroupListViewModel(GroupsQuery groupsQuery, AddGroupGameUseCase addGroupGameUseCase, GamesQuery gamesQuery, ILogger<GroupListViewModel> logger, IEnumerable<IGameSessionNavigationHandler> handlers, INavigationService navigationService) {
+    public GroupListViewModel(GroupsQuery groupsQuery, AddGroupGameUseCase addGroupGameUseCase, GamesQuery gamesQuery, ILogger<GroupListViewModel> logger, INavigationService navigationService) {
         _groupsQuery = groupsQuery;
         _addGroupGameUseCase = addGroupGameUseCase;
         _gamesQuery = gamesQuery;
         _logger = logger;
-        _handlers = handlers;
         _navigationService = navigationService;
         AvailableGroups.CollectionChanged += (_, args) => {
             if (args.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Move)
@@ -177,12 +175,12 @@ public partial class GroupListViewModel : ObservableObject {
             if (!current.IsEnabled)
                 throw new InvalidOperationException("The selected game is disabled.");
             await _addGroupGameUseCase.AddGroupGameAsync(group.Id, current.Game.Id);
-            // The assignment is complete even if preparation cannot open. Retry from the
+            // The assignment is complete even if navigation fails. Retry from the
             // assigned list rather than offering an already assigned group for another write.
             AvailableGroups.Remove(group);
             await LoadAsync();
             ActiveSubdialog = GroupListSubdialog.None;
-            await _handlers.Single(handler => handler.CanHandle(SelectedGameKey)).OpenGroupAsync(SelectedGameKey, group.Id, null, null);
+            await _navigationService.OpenGroupAsync(SelectedGameKey, group.Id);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not assign and open game group.");
             ErrorMessage = UserErrorMessage.Create(AppResources.OpenGroupFailed, exception);
@@ -205,8 +203,7 @@ public partial class GroupListViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            var openGameSession = await _groupsQuery.GetOpenGameSessionAsync(SelectedGameKey, group.Id);
-            await _handlers.Single(handler => handler.CanHandle(SelectedGameKey)).OpenGroupAsync(SelectedGameKey, group.Id, openGameSession.Id, openGameSession.Status);
+            await _navigationService.OpenGroupAsync(SelectedGameKey, group.Id);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not open game group.");
             ErrorMessage = UserErrorMessage.Create(AppResources.OpenGroupFailed, exception);

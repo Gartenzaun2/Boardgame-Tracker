@@ -26,7 +26,7 @@ public sealed partial class GroupMemberDraft(Guid? playerId, string name, bool i
     }
 }
 
-public sealed class GroupGameSelection(Guid id, string name, bool isSelected, bool canRemove = true, bool isEnabled = true, int maximumPlayers = int.MaxValue, int minimumPlayers = 1) : ObservableObject {
+public sealed class GroupGameSelection(Guid id, string name, bool isSelected, bool canRemove = true, bool isEnabled = true, int maximumPlayers = int.MaxValue, int minimumPlayers = 1, bool isRequired = false) : ObservableObject {
     private bool _isSelected = isSelected;
 
     public int MaximumPlayers { get; } = maximumPlayers;
@@ -34,7 +34,7 @@ public sealed class GroupGameSelection(Guid id, string name, bool isSelected, bo
     public Guid Id { get; } = id;
     public string Name { get; } = name;
     public bool IsEnabled { get; } = isEnabled;
-    public bool CanChange { get; } = !isSelected || canRemove;
+    public bool CanChange { get; } = !isRequired && (!isSelected || canRemove);
 
     public bool IsSelected {
         get => _isSelected;
@@ -46,7 +46,7 @@ public sealed class GroupGameSelection(Guid id, string name, bool isSelected, bo
 
     #region Localized UI Text
 
-    public string LockReason => AppResources.GroupGameLocked;
+    public string LockReason => isRequired ? AppResources.RequiredGroupGame : AppResources.GroupGameLocked;
 
     #endregion
 

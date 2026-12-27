@@ -16,6 +16,9 @@ namespace BoardgameTracker.Application.Tests.Presentation;
 public sealed partial class EventBoundaryTests {
     [Theory(DisplayName = "Navigation failure logs once and permits retry")]
     [InlineData("GamesPage.xaml.cs", "OnGameTapped", "groups")]
+    [InlineData("GamesPage.xaml.cs", "OnCreateGameClicked", "create-game")]
+    [InlineData("ArkNovaSpecialCardsPage.xaml.cs", "OnNewClicked", "ArkNovaSpecialCardEditorPage")]
+    [InlineData("ArkNovaSpecialCardsPage.xaml.cs", "OnBackClicked", "..")]
     [InlineData("GroupListPage.xaml.cs", "OnCreateGroupClicked", "CreateGroupPage")]
     [InlineData("iOSThemeShellRenderer.cs", "IosTapAsync", "tab")]
     public async Task NavigationFailureLogsOncePermitsRetryAsync(string source, string action, string route) {
@@ -23,7 +26,7 @@ public sealed partial class EventBoundaryTests {
             await using SliceDatabase db = await SliceDatabase.CreateAsync();
             EditorNavigationFake navigation = new() { FailNavigation = true };
             EditorLoggerSpy<BoardgameTracker.App.Features.Groups.ListGroups.GroupListViewModel> logger = new();
-            BoardgameTracker.App.Features.Groups.ListGroups.GroupListViewModel model = new(new(db), new(db), new(db, new GameEnabledStoreFake()), logger, [], navigation);
+            BoardgameTracker.App.Features.Groups.ListGroups.GroupListViewModel model = new(new(db), new(db), new(db, new GameEnabledStoreFake()), logger, navigation);
             model.SetGameContext("ark-nova");
             await model.LoadAsync(EditorToken);
             await model.CreateGroupCommand.ExecuteAsync(null);
@@ -42,7 +45,7 @@ public sealed partial class EventBoundaryTests {
         page.Navigation.FailNavigation = true;
         await page.InvokeAsync(action);
         Assert.Same(page.Navigation.NavigationFailure, Assert.Single(page.Logger.Errors));
-        Assert.Equal(source == "GamesPage.xaml.cs" ? AppResources.OpenGroupFailed : AppResources.NavigationFailed,
+        Assert.Equal(action == "OnGameTapped" ? AppResources.OpenGroupFailed : AppResources.NavigationFailed,
             Assert.Single(page.Messages));
         page.Navigation.FailNavigation = false;
         await page.InvokeAsync(action);
@@ -207,7 +210,28 @@ public sealed partial class EventBoundaryTests {
         Assert.False(page.ViewModel.IsBusy);
     }
 
+    [Theory(DisplayName = "Concurrent editor requests open a single page")]
+    [InlineData("GamesPage.xaml.cs", "OnCreateGameClicked")]
+    [InlineData("ArkNovaSpecialCardsPage.xaml.cs", "OnNewClicked")]
+    public async Task BlockConcurrentEditorRequestsAsync(string source, string action) {
+        EventBoundaryTestHost page = Create(source);
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        page.Navigation.NavigationGate = gate.Task;
+        Task opening = page.InvokeAsync(action);
+        await page.Navigation.NavigationStarted.Task.WaitAsync(EditorToken);
+        try {
+            Task repeated = page.InvokeAsync(action);
+            Assert.True(repeated.IsCompletedSuccessfully);
+            Assert.Single(page.Navigation.Calls);
+        } finally {
+            gate.TrySetResult();
+        }
+        await opening;
+    }
+
     [Theory(DisplayName = "Error dialog failure is logged without escaping boundary")]
+    [InlineData("GamesPage.xaml.cs", "OnCreateGameClicked")]
+    [InlineData("ArkNovaSpecialCardsPage.xaml.cs", "OnNewClicked")]
     [InlineData("ArkNovaPreparationPage.xaml.cs", "OnStartClicked")]
     [InlineData("ArkNovaRunningPage.xaml.cs", "OnEndClicked")]
     [InlineData("ArkNovaScoringPage.xaml.cs", "OnBackButtonPressed")]
@@ -237,7 +261,8 @@ public sealed partial class EventBoundaryTests {
             "ArkNovaPreparationPage.xaml.cs" => ["OnStartClicked"],
             "ArkNovaRunningPage.xaml.cs" => ["OnBackClicked", "OnBackButtonPressed", "ReturnAsync", "OnEndClicked", "OnDiscardClicked", "ShowNavigationErrorAsync"],
             "ArkNovaScoringPage.xaml.cs" => ["OnBackClicked", "OnBackButtonPressed", "ReturnAsync"],
-            "GamesPage.xaml.cs" => ["OnGameTapped"],
+            "GamesPage.xaml.cs" => ["OnGameTapped", "OnCreateGameClicked", "ShowNavigationErrorAsync"],
+            "ArkNovaSpecialCardsPage.xaml.cs" => ["OnNewClicked", "OnBackClicked", "NavigateAsync"],
             "GroupListPage.xaml.cs" => ["OnCreateGroupClicked"],
             "App.xaml.cs" => ["InitializeApplicationAsync", "NavigationReady", "OpenPendingAsync"],
             "EditPlayerPage.xaml.cs" => ["OnBackButtonPressed"],
@@ -295,6 +320,7 @@ public sealed partial class EventBoundaryTests {
             public sealed class MyGamesPage;
             public sealed class LicenseListPage;
             public sealed class CreateGroupPage;
+            public sealed class ArkNovaSpecialCardEditorPage;
             """;
         string[] paths = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
         MetadataReference[] references = paths.Append(assembly.Location).Distinct()
@@ -397,6 +423,7 @@ public class EventBoundaryTestHost {
 
     public Exception DialogFailure { get; } = new InvalidOperationException("Dialog unavailable");
     protected BoundaryViewModel _viewModel => ViewModel;
+    protected BoundaryShell _gameCreationNavigation => Navigation;
     protected BoundaryLogger _logger => Logger;
     public async Task InvokeAsync(string method) {
         MethodInfo action = GetType().GetMethod(method, BindingFlags.NonPublic | BindingFlags.Instance)!;
@@ -521,6 +548,9 @@ public sealed class BoundaryShell {
 
     public void EnableNavigationMemory()
         => MemoryEnabled = true;
+
+    public Task NavigateToCreationAsync()
+        => GoToAsync("create-game", false);
 
     public Task NavigateToGroupsForGameAsync(string key)
         => GoToAsync("groups", false);

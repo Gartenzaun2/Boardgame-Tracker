@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Games;
 using BoardgameTracker.Application.Groups;
 using BoardgameTracker.Application.GameSessions;
 using BoardgameTracker.Application.Persistence;
@@ -10,6 +11,24 @@ using Microsoft.EntityFrameworkCore;
 namespace BoardgameTracker.Application.Tests.Groups;
 
 public sealed class GroupsQueryTests {
+    [Fact(DisplayName = "Open game sessions for other games or groups do not redirect selection")]
+    public async Task IgnoreUnrelatedGameSessionsAsync() {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
+        Game otherGame = new("other", "Other", "O", 1, 4);
+        Group otherGroup = new("Other group", [database.First.Id]);
+        await using BoardgameTrackerDbContext db = database.CreateDbContext();
+        db.AddRange(otherGame, otherGroup);
+        db.GameSessions.Add(new(otherGame.Id, database.Group.Id, DateTimeOffset.UtcNow, [database.First.Id, database.Second.Id]));
+        db.GameSessions.Add(new(database.GameId, otherGroup.Id, DateTimeOffset.UtcNow, [database.First.Id]));
+        await db.SaveChangesAsync(token);
+
+        GroupsQuery query = new(database);
+        Assert.Null(await query.GetOpenGameSessionAsync("ark-nova", database.Group.Id, token));
+        await db.GroupGames.ExecuteDeleteAsync(token);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => query.GetOpenGameSessionAsync("ark-nova", database.Group.Id, token));
+    }
+
     [Fact(DisplayName = "Group reload refreshes the pause indicator")]
     public async Task GroupReloadRefreshesPauseIndicatorAsync() {
         CancellationToken token = TestContext.Current.CancellationToken;

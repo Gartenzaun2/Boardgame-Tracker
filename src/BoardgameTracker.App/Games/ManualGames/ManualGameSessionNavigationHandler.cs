@@ -44,11 +44,15 @@ public sealed class ManualGameSessionNavigationHandler(ManualSessionQuery query,
     public async Task OpenGameSessionAsync(Guid gameSessionId) {
         ManualGameSession data = await query.GetAsync(gameSessionId) ?? throw new InvalidOperationException("Manual session not found.");
         string route = await ResolveRouteAsync(data);
-        if (data.Session.Status == GameSessionStatus.Running && liveGames is not null)
+        await NavigateToGameSessionAsync(gameSessionId, data.Session.Game.Key, data.Session.Status, route);
+    }
+
+    private async Task NavigateToGameSessionAsync(Guid gameSessionId, string gameKey, GameSessionStatus status, string route) {
+        if (status == GameSessionStatus.Running && liveGames != null)
             await liveGames.SelectAsync(gameSessionId);
         if (Shell.Current is AppShell shell) {
-            await shell.OpenGameSessionPageAsync(route, Parameters(gameSessionId, route), data.Session.Game.Key,
-                data.Session.Status != GameSessionStatus.Completed ? gameSessionId : null);
+            await shell.OpenGameSessionPageAsync(route, Parameters(gameSessionId, route), gameKey,
+                status != GameSessionStatus.Completed ? gameSessionId : null);
         } else
             await Shell.Current.GoToAsync(route, false, Parameters(gameSessionId, route));
     }
@@ -75,12 +79,17 @@ public sealed class ManualGameSessionNavigationHandler(ManualSessionQuery query,
         await Shell.Current.GoToAsync(route, false, Parameters(id, route));
     }
 
-    public async Task OpenGroupAsync(string gameKey, Guid groupId, Guid? openGameSessionId, GameSessionStatus? openGameSessionStatus) {
+    public async Task OpenGroupAsync(string gameKey, Guid groupId, OpenGameSession? openGameSession) {
         if (!CanHandle(gameKey))
             throw new ArgumentException("The key does not belong to ManualGames.", nameof(gameKey));
-        Guid? current = await query.FindOpenAsync(gameKey, groupId);
-        if (current is Guid id) {
-            await OpenGameSessionAsync(id);
+        if (openGameSession != null) {
+            if (openGameSession.GameKey != gameKey || !GameSessionStatusSets.Open.Contains(openGameSession.Status))
+                throw new InvalidOperationException("Invalid open game session for the selected manual game.");
+            // Only scoring needs the stored rules and inputs to select its next step.
+            if (openGameSession.Status == GameSessionStatus.Running)
+                await NavigateToGameSessionAsync(openGameSession.GameSessionId, gameKey, openGameSession.Status, nameof(ManualRunningPage));
+            else
+                await OpenGameSessionAsync(openGameSession.GameSessionId);
             return;
         }
         await Shell.Current.GoToAsync(nameof(ManualPreparationPage), false, new ShellNavigationQueryParameters {

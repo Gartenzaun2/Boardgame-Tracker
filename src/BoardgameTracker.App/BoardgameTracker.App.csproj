@@ -17,8 +17,8 @@
     <ApplicationTitle>Boardgame Tracker</ApplicationTitle>
     <ApplicationId>de.boardgametracker.app</ApplicationId>
 
-    <ApplicationDisplayVersion>0.27.4.4</ApplicationDisplayVersion>
-    <ApplicationVersion>173</ApplicationVersion>
+    <ApplicationDisplayVersion>0.27.5.0</ApplicationDisplayVersion>
+    <ApplicationVersion>174</ApplicationVersion>
 
     <NeutralLanguage>de</NeutralLanguage>
 

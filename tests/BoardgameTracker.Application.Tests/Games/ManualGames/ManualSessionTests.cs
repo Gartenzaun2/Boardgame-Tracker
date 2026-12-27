@@ -469,7 +469,7 @@ public sealed class ManualSessionTests {
         Assert.True(await running.DiscardAsync(true, Token));
         Assert.Null(running.Timing);
         Assert.Null(await fixture.Running.GetAsync(id, Token));
-        Assert.Null(await fixture.Running.FindOpenAsync(fixture.Key, fixture.GroupId, Token));
+        Assert.Null(await new GroupsQuery(fixture.Database).GetOpenGameSessionAsync(fixture.Key, fixture.GroupId, Token));
         await using BoardgameTrackerDbContext verify = fixture.Database.CreateDbContext();
         Assert.Empty(await verify.GameSessionPlayers.ToArrayAsync(Token));
         Assert.Empty(await verify.GameSessionPlayerColors.ToArrayAsync(Token));
@@ -492,7 +492,7 @@ public sealed class ManualSessionTests {
         AppShell shell = MainSectionNavigationTests.CreateShell(settings, fixture.Database);
         Shell.Current = shell;
         GroupListViewModel groups = new(new(fixture.Database), new(fixture.Database), new(fixture.Database, new GameEnabledStoreFake()),
-            NullLogger<GroupListViewModel>.Instance, [handler], new Presentation.EditorNavigationFake());
+            NullLogger<GroupListViewModel>.Instance, new ShellNavigationService([handler], new(fixture.Database)));
         groups.SetGameContext(fixture.Key);
         await groups.LoadAsync(Token);
         Assert.Equal("TAG", groups.BadgeText);
@@ -500,11 +500,13 @@ public sealed class ManualSessionTests {
         Assert.Equal("ManualPreparationPage", shell.Calls.Last().Route);
         Assert.Equal(fixture.Key, shell.Calls.Last().Parameters![NavigationParameters.GameKey]);
         Guid id = await fixture.Start.StartAsync(await fixture.CommandAsync(), Token);
-        await handler.OpenGroupAsync(fixture.Key, fixture.GroupId, null, null);
+        await groups.OpenGroupAsync(Assert.Single(groups.Groups));
         Assert.Equal("ManualRunningPage", shell.Calls.Last().Route);
         Assert.Equal(id, shell.Calls.Last().Parameters![NavigationParameters.GameSessionId]);
         await new ManualRunningGameSessionUseCase(fixture.Database).BeginScoringAsync(id, DateTimeOffset.UtcNow, Token);
         OpenGameSession open = (await new OpenGameSessionQuery(fixture.Database).GetAsync(id, Token))!;
+        await groups.OpenGroupAsync(Assert.Single(groups.Groups));
+        Assert.Equal("ManualPointsPage", shell.Calls.Last().Route);
         await handler.ResumeAsync(shell, open);
         Assert.EndsWith("/ManualPointsPage", shell.Calls.Last().Route);
         Assert.Equal(id, settings.Value.LastGameSessionId);

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using BoardgameTracker.App.Navigation;
 using BoardgameTracker.App.Presentation.Controls;
 using BoardgameTracker.App.Resources.Localization;
@@ -7,8 +8,11 @@ namespace BoardgameTracker.App.Games.ArkNova.Features.SpecialCards;
 
 public partial class ArkNovaSpecialCardsPage : ContentPage {
     private readonly ArkNovaSpecialCardsViewModel _viewModel;
+    private readonly ILogger<ArkNovaSpecialCardsPage> _logger;
     private bool _isNavigating;
-    public ArkNovaSpecialCardsPage(ArkNovaSpecialCardsViewModel viewModel) {
+
+    public ArkNovaSpecialCardsPage(ArkNovaSpecialCardsViewModel viewModel, ILogger<ArkNovaSpecialCardsPage> logger) {
+        _logger = logger;
         InitializeComponent();
         BindingContext = _viewModel = viewModel;
     }
@@ -42,6 +46,13 @@ public partial class ArkNovaSpecialCardsPage : ContentPage {
                 await Shell.Current.GoToAsync("..", false);
             else
                 await Shell.Current.GoToAsync(nameof(ArkNovaSpecialCardEditorPage), false, new ShellNavigationQueryParameters { [NavigationParameters.SpecialCardId] = id! });
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Could not navigate from special card management.");
+            try {
+                await AppDialogPage.ShowAsync(this, AppResources.SpecialCardManagementTitle, AppResources.NavigationFailed, AppResources.Ok);
+            } catch (Exception dialogException) {
+                _logger.LogError(dialogException, "Could not show the special card navigation error.");
+            }
         } finally {
             _isNavigating = false;
         }

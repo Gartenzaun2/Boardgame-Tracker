@@ -1,3 +1,5 @@
+using System.Data.Common;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using BoardgameTracker.App.Persistence.SQLite;
 using BoardgameTracker.Application.Tests.Presentation;
 using BoardgameTracker.Application.Tests.Persistence;
@@ -23,6 +25,68 @@ using Microsoft.EntityFrameworkCore;
 namespace BoardgameTracker.Application.Tests.Games.ArkNova.SpecialCards;
 
 public sealed class SpecialCardTests {
+    [Fact(DisplayName = "A failed card read blocks changes until retry restores the complete card")]
+    public async Task RetryFailedCardReadAsync() {
+        await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
+        Guid cardId = await database.Cards.CreateAsync("Original", ArkNovaCardSymbol.Africa, ArkNovaCardSymbol.Bear, null, Token);
+        await database.Cards.SetArchivedAsync(cardId, true, Token);
+        EditorNavigationFake navigation = new();
+        ArkNovaSpecialCardEditorViewModel editor = new(database.CardQuery, database.Cards, navigation, NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
+        database.ReadInterceptor = new FailedCardRead();
+        await editor.LoadAsync(cardId);
+        database.ReadInterceptor = null;
+
+        Assert.Null(editor.CardId);
+        Assert.False(editor.CanEdit);
+        Assert.True(editor.GoBackCommand.CanExecute(null));
+        editor.CardName = "Unexpected";
+        editor.OpenSymbolPickerCommand.Execute(0);
+        Assert.Equal(ArkNovaSpecialCardEditorSubdialog.None, editor.ActiveSubdialog);
+        Assert.False(editor.SaveCommand.CanExecute(null));
+        Assert.False(await editor.SaveAsync());
+        Assert.Equal(AppResources.SpecialCardOperationFailed, editor.ErrorMessage);
+        Assert.Empty(navigation.Calls);
+        ArkNovaSpecialCardData stored = Assert.Single(await database.CardQuery.ListAsync(true, Token), card => card.Card.Id == cardId);
+        Assert.Equal("Original", stored.Name);
+        Assert.True(stored.Card.IsArchived);
+        Assert.Equal(new[] { ArkNovaCardSymbol.Africa, ArkNovaCardSymbol.Bear }, stored.Symbols);
+
+        Assert.True(editor.RetryLoadCommand.CanExecute(null));
+        await editor.RetryLoadCommand.ExecuteAsync(null);
+        Assert.True(editor.CanEdit);
+        Assert.Equal(cardId, editor.CardId);
+        Assert.Equal("Original", editor.CardName);
+        Assert.True(editor.IsCardArchived);
+        Assert.Equal(new[] { ArkNovaCardSymbol.Africa, ArkNovaCardSymbol.Bear }, editor.PreviewSymbols);
+        editor.CardName = "Updated";
+        await editor.LoadAsync(cardId);
+        Assert.Equal("Updated", editor.CardName);
+        Assert.True(await editor.SaveAsync());
+        Assert.Equal("Updated", Assert.Single(await database.CardQuery.ListAsync(true, Token), card => card.Card.Id == cardId).Name);
+    }
+
+    private sealed class FailedCardRead : DbCommandInterceptor {
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+            => throw new InvalidOperationException("Card data unavailable.");
+    }
+
+    [Fact(DisplayName = "A missing card cannot be saved as a new card")]
+    public async Task RejectMissingCardAsync() {
+        await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
+        EditorNavigationFake navigation = new();
+        ArkNovaSpecialCardEditorViewModel editor = new(database.CardQuery, database.Cards, navigation, NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
+        await editor.LoadAsync(Guid.NewGuid());
+        editor.CardName = "Missing";
+        await editor.SaveCommand.ExecuteAsync(null);
+        Assert.False(editor.IsSaveCompleted);
+        Assert.False(editor.CanEdit);
+        Assert.Empty(navigation.Calls);
+        Assert.Equal(5, (await database.CardQuery.ListAsync(true, Token)).Count);
+        await editor.GoBackCommand.ExecuteAsync(null);
+        Assert.Equal("..", Assert.Single(navigation.Calls).Route);
+    }
+
     [Fact(DisplayName = "Navigation retry retains the new card and locks its inputs")]
     public async Task NavigationRetryRetainsNewCardLocksInputsAsync() {
         await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
@@ -200,11 +264,17 @@ public sealed class SpecialCardTests {
         editor.IsCardArchived = true;
         Assert.Contains(await database.CardQuery.ListAsync(cancellationToken: Token), card => card.Card.Id == id);
         await editor.LoadAsync(id);
+        Assert.True(editor.IsCardArchived);
+
+        // A fresh editor discards the previous draft and reads the persisted archive state.
+        editor = new(database.CardQuery, database.Cards, new EditorNavigationFake(), NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
+        await editor.LoadAsync(id);
         Assert.False(editor.IsCardArchived);
 
         editor.IsCardArchived = true;
         Assert.True(await editor.SaveAsync());
         Assert.DoesNotContain(await database.CardQuery.ListAsync(cancellationToken: Token), card => card.Card.Id == id);
+        editor = new(database.CardQuery, database.Cards, new EditorNavigationFake(), NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
         await editor.LoadAsync(id);
         Assert.True(editor.IsCardArchived);
         editor.IsCardArchived = false;

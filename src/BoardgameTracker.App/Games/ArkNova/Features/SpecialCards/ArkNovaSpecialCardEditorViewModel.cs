@@ -24,9 +24,13 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
         _logger = logger;
     }
 
+    // Retain the requested identity for retry without publishing a partially loaded card.
+    private Guid? _requestedCardId;
+    private bool _isInitialized;
+
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanSave), nameof(IsEditorContentEnabled), nameof(CanEdit))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(GoBackCommand))]
+    [NotifyPropertyChangedFor(nameof(CanSave), nameof(IsEditorContentEnabled), nameof(CanEdit), nameof(CanRetryLoad))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(GoBackCommand), nameof(RetryLoadCommand))]
     public partial bool IsBusy { get; private set; }
     private bool IsNotBusy => !IsBusy;
 
@@ -44,14 +48,16 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
     public bool IsEditorContentEnabled => IsNotBusy && ActiveSubdialog == ArkNovaSpecialCardEditorSubdialog.None;
-    public bool CanEdit => IsEditorContentEnabled && !IsSaveCompleted;
-    public bool CanSave => IsEditorContentEnabled && (IsSaveCompleted || !string.IsNullOrWhiteSpace(CardName) && CardName.Trim().Length <= ArkNovaUserContent.MaximumNameLength);
+    public bool CanRetryLoad => IsNotBusy && !_isInitialized && _requestedCardId != null;
+    public bool CanEdit => _isInitialized && IsEditorContentEnabled && !IsSaveCompleted;
+    public bool CanSave => _isInitialized && IsEditorContentEnabled && (IsSaveCompleted || HasValidName);
+    private bool HasValidName => !string.IsNullOrWhiteSpace(CardName) && CardName.Trim().Length <= ArkNovaUserContent.MaximumNameLength;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEditing), nameof(Title), nameof(PreviewName), nameof(PreviewSymbols))]
     public partial Guid? CardId { get; private set; }
     public bool IsEditing => CardId.HasValue;
-    public string Title => IsEditing ? AppResources.EditSpecialCard : AppResources.NewSpecialCard;
+    public string Title => IsEditing || _requestedCardId != null ? AppResources.EditSpecialCard : AppResources.NewSpecialCard;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSave), nameof(PreviewName), nameof(PreviewSymbols))]
@@ -88,33 +94,46 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
     public partial ArkNovaSpecialCardEditorSubdialog ActiveSubdialog { get; private set; }
     public ObservableCollection<ArkNovaSymbolOption> SymbolOptions { get; } = [];
 
-    public async Task LoadAsync(Guid? id) {
-        if (!IsEditorContentEnabled)
+    public async Task LoadAsync(Guid? cardId) {
+        if (!IsEditorContentEnabled || IsSaveCompleted || (_isInitialized && CardId == cardId))
             return;
 
         try {
             IsBusy = true;
+            _isInitialized = false;
+            _requestedCardId = cardId;
+            OnPropertyChanged(nameof(Title));
             ErrorMessage = null;
 
-            CardId = id;
-            IsSaveCompleted = false;
-            _symbols.Clear();
-
             ArkNovaSpecialCardData? card = null;
-            if (id.HasValue)
-                card = (await _specialCardQuery.ListAsync(true)).Single(candidate => candidate.Card.Id == id.Value);
+            if (cardId != null) {
+                IReadOnlyList<ArkNovaSpecialCardData> cards = await _specialCardQuery.ListAsync(includeArchived: true);
+                card = cards.Single(candidate => candidate.Card.Id == cardId);
+            }
+
+            CardId = cardId;
             CardName = card?.Name ?? string.Empty;
             IsCardArchived = card?.Card.IsArchived ?? false;
-            if (card is not null)
+            _symbols.Clear();
+            if (card != null)
                 _symbols.AddRange(card.Symbols);
 
             RefreshSymbols();
+            _isInitialized = true;
         } catch (Exception exception) {
-            _logger.LogError(exception, "Could not load special card {SpecialCardId}.", id);
+            _logger.LogError(exception, "Could not load special card {SpecialCardId}.", cardId);
             ErrorMessage = AppResources.SpecialCardOperationFailed;
         } finally {
             IsBusy = false;
         }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRetryLoad))]
+    private async Task RetryLoadAsync() {
+        if (!CanRetryLoad)
+            return;
+
+        await LoadAsync(_requestedCardId);
     }
 
     [RelayCommand]
@@ -137,7 +156,7 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
 
     [RelayCommand]
     public void SelectSymbol(ArkNovaSymbolOption option) {
-        if (ActiveSubdialog != ArkNovaSpecialCardEditorSubdialog.SelectSymbol || IsBusy || IsSaveCompleted
+        if (!_isInitialized || ActiveSubdialog != ArkNovaSpecialCardEditorSubdialog.SelectSymbol || IsBusy || IsSaveCompleted
             || option == null || !SymbolOptions.Any(candidate => ReferenceEquals(candidate, option)))
             return;
 
@@ -159,7 +178,7 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
     [RelayCommand(CanExecute = nameof(CanSave))]
     public async Task<bool> SaveAsync() {
         if (!CanSave) {
-            if (IsEditorContentEnabled)
+            if (CanEdit)
                 ErrorMessage = AppResources.SpecialCardNameValidation;
             return false;
         }

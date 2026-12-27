@@ -1,3 +1,4 @@
+using BoardgameTracker.Application.GameSessions;
 using BoardgameTracker.App.Features.Groups.CreateGroup;
 using BoardgameTracker.App.Features.Groups.EditGroup;
 using BoardgameTracker.App.Features.Groups.ListGroups;
@@ -15,8 +16,11 @@ namespace BoardgameTracker.Application.Tests.Presentation;
 public sealed class DialogWorkflowTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private static CreateGroupViewModel CreateDraft(SliceDatabase db, EditorNavigationFake navigation)
-        => new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
+    private static CreateGroupViewModel CreateDraft(SliceDatabase db, EditorNavigationFake navigation) {
+        CreateGroupViewModel draft = new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
+        draft.SetManagementOrigin();
+        return draft;
+    }
 
     [Fact(DisplayName = "Switching subdialogs and going back discard only new player input")]
     public async Task SwitchingSubdialogsGoingBackDiscardOnlyNewPlayerInputAsync() {
@@ -258,7 +262,7 @@ public sealed class DialogWorkflowTests {
     public async Task NavigationRetryDoesNotRepeatGroupAssignmentAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         FailingPreparationNavigationStub handler = new();
-        GroupListViewModel model = new(new(db), new(db), new(db, new GameEnabledStoreFake()), NullLogger<GroupListViewModel>.Instance, [handler], new EditorNavigationFake());
+        GroupListViewModel model = new(new(db), new(db), new(db, new GameEnabledStoreFake()), NullLogger<GroupListViewModel>.Instance, new ShellNavigationService([handler], new(db)));
         model.SetGameContext("ark-nova");
         await model.LoadAsync(Token);
         AvailableGroupRow group = Assert.Single(model.AvailableGroups);
@@ -293,7 +297,7 @@ public sealed class DialogWorkflowTests {
     public async Task SelectingExistingGroupClosesPickerBeforeNavigationAsync(bool useBack) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
-        GroupListViewModel model = new(new(db), new(db), new(db, new GameEnabledStoreFake()), NullLogger<GroupListViewModel>.Instance, [], navigation);
+        GroupListViewModel model = new(new(db), new(db), new(db, new GameEnabledStoreFake()), NullLogger<GroupListViewModel>.Instance, navigation);
         model.SetGameContext("ark-nova");
         await model.LoadAsync(Token);
         List<string?> changes = [];
@@ -394,7 +398,7 @@ public sealed class DialogWorkflowTests {
         public Task OpenGameSessionAsync(Guid gameSessionId)
             => Task.CompletedTask;
 
-        public Task OpenGroupAsync(string gameKey, Guid groupId, Guid? openGameSessionId, GameSessionStatus? status) {
+        public Task OpenGroupAsync(string gameKey, Guid groupId, OpenGameSession? openGameSession) {
             Attempts++;
             return Fail ? Task.FromException(new InvalidOperationException("Preparation unavailable")) : Task.CompletedTask;
         }

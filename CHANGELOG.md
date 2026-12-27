@@ -39,6 +39,12 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.27.5.0 – 2026-12-27
+
+- Bei der Gruppenanlage bleibt das aufrufende Spiel zugeordnet. Auch nach Übernahme oder Reaktivierung öffnet sich die bestehende Partie oder Wertung direkt.
+- Vorbereitung und Start prüfen in beiden Spielmodulen die aktuelle Gruppenzuordnung. Historische Partien bleiben unabhängig davon.
+- Fehlgeschlagene Ladevorgänge im Spezialkarteneditor sperren Änderungen. Fehler beim Öffnen der Spielanlage und bei der Navigation in der Spezialkartenverwaltung werden angezeigt.
+
 ## 0.27.4.4 – 2026-12-27
 
 - Spieleauswahl und Ermittlung des einzigen Spiels mit offenen Partien in GamesQuery zusammengeführt. Gruppen- und Spielerübersichten benennen den letzten Partiestart ausdrücklich.

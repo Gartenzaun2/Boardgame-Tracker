@@ -17,10 +17,10 @@ public partial class CreateGroupPage : ContentPage, IQueryAttributable {
     public CreateGroupViewModel ViewModel => _viewModel;
 
     public void ApplyQueryAttributes(IDictionary<string, object> query) {
-        if (query.TryGetValue(NavigationParameters.GroupManagement, out object? value) && value is true)
+        if (query.TryGetValue(NavigationParameters.GameKey, out object? key))
+            _viewModel.SetGameContext(key as string ?? string.Empty);
+        else if (query.TryGetValue(NavigationParameters.GroupManagement, out object? value) && value is true)
             _viewModel.SetManagementOrigin();
-        else if (query.TryGetValue(NavigationParameters.GameKey, out object? key) && key is string gameKey)
-            _viewModel.SetGameContext(gameKey);
     }
 
     /// <summary>MAUI shows or resumes the page; ignore its own modal dismissal so loading cannot replace in-progress form state.</summary>

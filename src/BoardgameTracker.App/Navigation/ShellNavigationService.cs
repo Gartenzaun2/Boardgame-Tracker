@@ -1,3 +1,5 @@
+using BoardgameTracker.Application.Groups;
+using BoardgameTracker.Application.GameSessions;
 using BoardgameTracker.App.Features.Groups.EditGroup;
 using BoardgameTracker.App.Features.Players.EditPlayer;
 using BoardgameTracker.App.Features.Groups.CreateGroup;
@@ -7,9 +9,11 @@ namespace BoardgameTracker.App.Navigation;
 
 /// <summary>Adapts ViewModel navigation requests to the active MAUI AppShell.</summary>
 public sealed class ShellNavigationService : INavigationService {
+    private readonly GroupsQuery _groupsQuery;
     private readonly IEnumerable<IGameSessionNavigationHandler> _gameSessionNavigationHandlers;
 
-    public ShellNavigationService(IEnumerable<IGameSessionNavigationHandler> gameSessionNavigationHandlers) {
+    public ShellNavigationService(IEnumerable<IGameSessionNavigationHandler> gameSessionNavigationHandlers, GroupsQuery groupsQuery) {
+        _groupsQuery = groupsQuery;
         _gameSessionNavigationHandlers = gameSessionNavigationHandlers;
     }
 
@@ -20,6 +24,12 @@ public sealed class ShellNavigationService : INavigationService {
 
     public Task NavigateToMainSectionAsync(AppMainSection section)
         => AppShell.CurrentInstance.NavigateToMainSectionAsync(section);
+
+    public async Task OpenGroupAsync(string gameKey, Guid groupId) {
+        IGameSessionNavigationHandler handler = _gameSessionNavigationHandlers.Single(handler => handler.CanHandle(gameKey));
+        OpenGameSession? openGameSession = await _groupsQuery.GetOpenGameSessionAsync(gameKey, groupId);
+        await handler.OpenGroupAsync(gameKey, groupId, openGameSession);
+    }
 
     public Task OpenPlayerCreationAsync()
         => AppShell.CurrentInstance.GoToAsync(nameof(EditPlayerPage), false,
@@ -51,9 +61,9 @@ public sealed class ShellNavigationService : INavigationService {
             return;
         }
 
-        IGameSessionNavigationHandler handler = _gameSessionNavigationHandlers.Single(handler => handler.CanHandle(outcome.GameKey));
-        await handler.OpenGroupAsync(outcome.GameKey, outcome.GroupId, null, null);
-        // Remove only this completed draft, and only after preparation opened successfully.
+        await OpenGroupAsync(outcome.GameKey, outcome.GroupId);
+
+        // Remove only this draft after the module has opened its destination.
         var navigation = AppShell.CurrentInstance.CurrentItem.CurrentItem.Navigation;
         foreach (Page page in navigation.NavigationStack.Where(page =>
             page is CreateGroupPage creation && ReferenceEquals(creation.ViewModel, draft)

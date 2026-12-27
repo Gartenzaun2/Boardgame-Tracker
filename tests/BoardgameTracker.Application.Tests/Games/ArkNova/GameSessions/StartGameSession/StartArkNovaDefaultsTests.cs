@@ -30,7 +30,7 @@ public sealed class StartArkNovaDefaultsTests {
 
     [Fact(DisplayName = "Consecutive starts update defaults and keep both historical snapshots")]
     public async Task ConsecutiveStartsUpdateDefaultsAndKeepBothHistoricalSnapshotsAsync() {
-        await using var database = await SliceDatabase.CreateAsync();
+        await using var database = await SliceDatabase.CreateAsync(assignGame: true);
         await SeedColorsAsync(database);
         StartArkNovaGameSessionUseCase useCase = new(database);
         var first = Command(database);
@@ -90,7 +90,7 @@ public sealed class StartArkNovaDefaultsTests {
     [InlineData(false)]
     [InlineData(true)]
     public async Task StartCreatesMissingDefaultsAndUpdatesExistingOnesAsync(bool partialDefaults) {
-        await using var database = await SliceDatabase.CreateAsync();
+        await using var database = await SliceDatabase.CreateAsync(assignGame: true);
         if (partialDefaults) {
             await using var db = database.CreateDbContext();
             db.GroupGamePlayerColors.Add(new(database.Group.Id, database.GameId, database.First.Id, PlayerColor.Blue));
@@ -101,6 +101,21 @@ public sealed class StartArkNovaDefaultsTests {
         await AssertDefaultsAsync(database, command);
     }
 
+    [Fact(DisplayName = "Removing the assignment after preparation blocks start without changing defaults")]
+    public async Task RejectRemovedAssignmentAsync() {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
+        await SeedColorsAsync(database);
+        ArkNovaPreparationQuery preparation = new(database, TestGameContent.Create());
+        Assert.NotNull(await preparation.GetPreparationAsync(database.Group.Id, Token));
+        StartArkNovaGameSessionCommand command = Command(database);
+        await using (var db = database.CreateDbContext())
+            Assert.Equal(1, await db.GroupGames.ExecuteDeleteAsync(Token));
+
+        Assert.Null(await preparation.GetPreparationAsync(database.Group.Id, Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new StartArkNovaGameSessionUseCase(database).StartAsync(command, Token));
+        await AssertUnchangedAsync(database);
+    }
+
     [Theory(DisplayName = "Invalid start keeps defaults and session inventory")]
     [InlineData("colors")]
     [InlineData("invalidColor")]
@@ -109,7 +124,7 @@ public sealed class StartArkNovaDefaultsTests {
     [InlineData("duplicatePlayer")]
     [InlineData("count")]
     public async Task InvalidStartKeepsDefaultsAndSessionInventoryAsync(string reason) {
-        await using var database = await SliceDatabase.CreateAsync();
+        await using var database = await SliceDatabase.CreateAsync(assignGame: true);
         await SeedColorsAsync(database);
         var command = Command(database);
         var player = command.Players[0];
@@ -129,7 +144,7 @@ public sealed class StartArkNovaDefaultsTests {
     [InlineData(false)]
     [InlineData(true)]
     public async Task PersistFailureRollsBackAllWritesAndAllowsRetryAsync(bool existingDefaults) {
-        await using var database = await SliceDatabase.CreateAsync();
+        await using var database = await SliceDatabase.CreateAsync(assignGame: true);
         if (existingDefaults)
             await SeedColorsAsync(database);
         await using (var db = database.CreateDbContext()) {

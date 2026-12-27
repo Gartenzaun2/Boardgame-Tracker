@@ -23,7 +23,7 @@ public sealed class ManualScoringNavigationCollection;
 
 [Collection("Manual scoring navigation")]
 public sealed class ManualScoringTests {
-    [Theory(DisplayName = "Cooperative results survive resume and correction")]
+    [Theory(DisplayName = "Cooperative results survive resume and correction after removing the assignment")]
     [InlineData(ManualPointsMode.None, false)]
     [InlineData(ManualPointsMode.None, true)]
     [InlineData(ManualPointsMode.Shared, false)]
@@ -49,6 +49,9 @@ public sealed class ManualScoringTests {
         Assert.True(model.CanSubmit);
         Assert.Equal(AppResources.CompleteScoring, model.PrimaryText);
         Assert.Equal(ManualSubmitResult.Completed, await model.SubmitAsync(Token));
+        // Historical correction must not depend on the current group assignment.
+        await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext())
+            Assert.Equal(1, await db.GroupGames.ExecuteDeleteAsync(Token));
         ManualGameSession completed = (await fixture.Query.GetAsync(fixture.Id, Token))!;
         Assert.Equal(GameSessionStatus.Completed, completed.Session.Status);
         Assert.Equal(ManualResultMode.Cooperative, completed.ScoringRulesSnapshot.ResultMode);

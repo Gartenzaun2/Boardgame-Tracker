@@ -561,6 +561,8 @@ public static class AppResources {
     public static string PhotoValuesInvalid => GetString(nameof(PhotoValuesInvalid));
     public static string Participants => GetString(nameof(Participants));
     public static string ChooseGames => GetString(nameof(ChooseGames));
+    public static string RequiredGroupGame => GetString(nameof(RequiredGroupGame));
+    public static string GroupGameUnavailable => GetString(nameof(GroupGameUnavailable));
     public static string GroupGameLocked => GetString(nameof(GroupGameLocked));
     public static string GroupArchiveLocked => GetString(nameof(GroupArchiveLocked));
     public static string DuplicateGroupTitle => GetString(nameof(DuplicateGroupTitle));

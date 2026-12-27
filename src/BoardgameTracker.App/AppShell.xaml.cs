@@ -215,7 +215,11 @@ public partial class AppShell : Shell {
         void RememberDestination() {
             _gameSessionCallerSection = CurrentItem.CurrentItem;
             IReadOnlyList<Page> stack = _gameSessionCallerSection.Navigation.NavigationStack;
-            _gameSessionCaller = _gameSessionCallerSection == section && stack.Contains(caller) ? caller : stack[0];
+            // The completed draft and duplicate pages are removed after navigation succeeds.
+            if (caller is CreateGroupPage or DuplicateGroupPage)
+                _gameSessionCaller = stack.OfType<GroupListPage>().LastOrDefault() ?? stack[0];
+            else
+                _gameSessionCaller = _gameSessionCallerSection == section && stack.Contains(caller) ? caller : stack[0];
             AppNavigationSettings current = _navigationSettingsStore.Get();
             _navigationSettingsStore.Save(current with {
                 SelectedGameKey = gameKey,

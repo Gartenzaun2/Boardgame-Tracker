@@ -68,7 +68,7 @@ Die Spieleübersicht sortiert zunächst Spiele mit offener Session/Wertung, dann
 
 Die Gruppenübersicht eines Spiels zeigt nur **aktive und diesem Spiel zugeordnete** Gruppen. Sie sortiert zuerst Gruppen mit offener Session/Wertung dieser Spiel-Gruppe-Kombination, dann nach der zuletzt gestarteten Partie in diesem Spiel; Gruppen ohne entsprechende Partie folgen zuletzt. Tap auf eine Gruppe setzt die offene Partie/Wertung fort oder öffnet die Vorbereitung.
 
-Unten stehen **Neue Gruppe** (links, Secondary) und **Vorhandene auswählen** (rechts, Primary). Die zweite Aktion öffnet eine Auswahl aktiver, dem Spiel noch nicht zugeordneter Gruppen innerhalb seines Spielerlimits. Tap fügt die Spielzuordnung hinzu und öffnet **ohne weitere Bestätigung direkt die Vorbereitung**. Ein Abbruch der Vorbereitung entfernt die bereits gespeicherte Zuordnung nicht. Sind keine geeigneten Gruppen vorhanden, ist diese Aktion deaktiviert.
+Unten stehen **Neue Gruppe** (links, Secondary) und **Vorhandene auswählen** (rechts, Primary). Die zweite Aktion öffnet eine Auswahl aktiver, dem Spiel noch nicht zugeordneter Gruppen innerhalb seines Spielerlimits. Tap speichert die Zuordnung und folgt ohne weitere Bestätigung demselben Ziel wie die Auswahl einer zugeordneten Gruppe. Ein Abbruch der Vorbereitung entfernt die bereits gespeicherte Zuordnung nicht. Sind keine geeigneten Gruppen vorhanden, ist diese Aktion deaktiviert.
 
 Echte globale Leerzustände dürfen einen kurzen sichtbaren Einstiegshinweis haben:
 - bei null Spielern verweist er auf die Spieleranlage; Gruppenaktionen bleiben deaktiviert;
@@ -82,7 +82,9 @@ Unter **Mitspieler** werden die beiden Segmente **Spieler** und **Gruppen** verw
 
 Das Gruppenformular enthält in dieser Reihenfolge: **Name → feste Mitglieder mit Reihenfolge → vorhandene/neue Spieler hinzufügen → Spielezuordnungen**. Neue Spieler können im selben Entwurf mit Name und Gaststatus ergänzt werden. Bereits enthaltene Spieler werden nicht erneut angeboten. Spielauswahlen bieten nur Spiele für die aktuelle Mitgliederzahl an. Wird ein bereits gewähltes Spiel durch zusätzliche Mitglieder ungeeignet, bleibt die Auswahl sichtbar und der ungültige Entwurf wird mit lokalisierter Fehlermeldung vom Speichern ausgeschlossen.
 
-Aus **Spielen → Spiel → Neue Gruppe** ist das aktuelle Spiel vorausgewählt. Nach Speichern oder Übernehmen einer vorhandenen Gruppe öffnet direkt die Vorbereitung dieses Spiels. Aus **Mitspieler → Gruppen** ist keine Spielzuordnung vorausgewählt und eine Gruppe ohne Zuordnung zulässig; nach Speichern/Übernehmen erfolgt die Rückkehr zur Gruppenverwaltung.
+Aus **Spielen → Spiel → Neue Gruppe** bleibt das aufrufende Spiel bis zum Abschluss der Anlage verbindlich ausgewählt. Weitere Spiele sind frei wählbar. Bei unpassender Mitgliederzahl bleibt die Auswahl erhalten und der Entwurf muss vor dem Speichern korrigiert werden. Spätere Änderungen an einer bestehenden Gruppe folgen den üblichen Zuordnungsregeln. Aus **Mitspieler → Gruppen** ist keine Zuordnung vorgegeben oder erforderlich. Nach dem Speichern, Übernehmen oder Reaktivieren geht es dort zurück zur Gruppenverwaltung.
+
+Im Spielkontext gilt für Auswahl, Neuanlage, zusätzliche Gruppe, Übernahme und Reaktivierung dasselbe Ziel. Für genau dieses Spiel und diese Gruppe wird eine laufende Partie (Running) fortgesetzt oder die offene Wertung (Scoring) geöffnet. Nur ohne offene Partie folgt die Vorbereitung. Bei einem Fehler nach dem Speichern wird nur der Übergang mit aktuellem Ziel wiederholt.
 
 Bei Dublette gibt es eine eigene, abbrechbare Auswahl: **Gruppe übernehmen**, bei archivierter Gruppe **Gruppe reaktivieren**, jeweils als gleichwertige Secondary-Aktion, oder **Neue Gruppe anlegen** als Secondary. Die Übernahme verwirft den neuen Entwurfsnamen und behält die bereits gespeicherte globale Reihenfolge.
 
@@ -103,6 +105,8 @@ Farben gehören nicht zum allgemeinen Spielerprofil und werden nicht in **Mitspi
 UI-Verhalten: [UI_DESIGN_GUIDE.md](UI_DESIGN_GUIDE.md). Datenmodell: [DATA_MODEL.md](DATA_MODEL.md).
 
 ## 9. Partielebenszyklus
+
+Eine neue Partie setzt bei der Vorbereitung und erneut beim Start eine aktive, dem Spiel aktuell zugeordnete Gruppe innerhalb der Spielergrenzen voraus. Historische Partien bleiben unabhängig von heutigen Zuordnungen lesbar, korrigierbar und importierbar.
 
 Eine neue Partie beginnt als nicht persistierter spielabhängiger Entwurf. Erst beim Start entsteht die `GameSession`. Der Entwurf enthält optional eine gemeinsame Zeitmessung; er ist keine offene Session.
 

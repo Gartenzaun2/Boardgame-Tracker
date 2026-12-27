@@ -37,6 +37,7 @@ public sealed class GroupManagementViewModelTests {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
         CreateGroupViewModel model = new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
+        model.SetManagementOrigin();
         await model.LoadAsync(Token);
         model.GroupName = "Gespeicherte Gruppe";
         model.AddExistingPlayerCommand.Execute(model.AvailablePlayers.Single(player => player.Id == db.First.Id));
@@ -101,6 +102,45 @@ public sealed class GroupManagementViewModelTests {
         vm.AddExistingPlayerCommand.Execute(vm.AvailablePlayers.Single(player => player.Id == id));
     }
 
+    [Theory(DisplayName = "Missing and unknown origins cannot save a management draft")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("missing")]
+    public async Task RejectInvalidGroupOriginAsync(string? gameKey) {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        EditorNavigationFake navigation = new();
+        CreateGroupViewModel draft = new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
+        if (gameKey != null)
+            draft.SetGameContext(gameKey);
+        await draft.LoadAsync(Token);
+        draft.GroupName = "Invalid";
+        draft.NewPlayerName = "New";
+        draft.AddNewPlayerCommand.Execute(null);
+        await draft.SaveCommand.ExecuteAsync(null);
+        Assert.False(draft.CanEdit);
+        Assert.False(draft.SaveCommand.CanExecute(null));
+        Assert.Equal(AppResources.GroupGameUnavailable, draft.ErrorMessage);
+        Assert.Empty(navigation.GroupOutcomes);
+    }
+
+    [Fact(DisplayName = "Only the calling game is locked during group creation")]
+    public async Task ChangeOptionalGameAsync() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
+            seed.Games.Add(new("other", "Other", "O", 1, 4));
+            await seed.SaveChangesAsync(Token);
+        }
+        CreateGroupViewModel draft = Draft(db, management: false);
+        await draft.LoadAsync(Token);
+        AddExisting(draft, db.First.Id);
+        GroupGameSelection optional = Assert.Single(draft.AvailableGames);
+        draft.AddGameCommand.Execute(optional);
+        Assert.True(optional.IsSelected);
+        draft.RemoveGameCommand.Execute(optional);
+        Assert.False(optional.IsSelected);
+        Assert.Equal(db.GameId, Assert.Single(draft.SelectedGames).Id);
+    }
+
     [Fact(DisplayName = "Growing membership filters games and blocks invalid selections")]
     public async Task GrowingMembershipFiltersGamesBlocksInvalidSelectionsAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
@@ -120,11 +160,16 @@ public sealed class GroupManagementViewModelTests {
             Assert.Equal(2, await verify.Players.CountAsync(Token));
             Assert.Single(await verify.Groups.ToArrayAsync(Token));
         }
-        vm.RemoveGameCommand.Execute(vm.SelectedGames.Single());
+        GroupGameSelection required = Assert.Single(vm.SelectedGames);
+        Assert.False(required.CanChange);
+        Assert.Equal(AppResources.RequiredGroupGame, required.LockReason);
+        vm.RemoveGameCommand.Execute(required);
+        required.IsSelected = false;
+        Assert.Same(required, Assert.Single(vm.SelectedGames));
         Assert.Empty(vm.AvailableGames);
         vm.RemovePlayerCommand.Execute(vm.Players.Last());
-        Assert.Single(vm.AvailableGames);
-        vm.AddGameCommand.Execute(vm.AvailableGames.Single());
+        Assert.False(vm.HasError);
+        Assert.Same(required, Assert.Single(vm.SelectedGames));
         await vm.SaveCommand.ExecuteAsync(null);
         Assert.False(vm.HasError);
         await using BoardgameTrackerDbContext saved = db.CreateDbContext();
@@ -140,6 +185,7 @@ public sealed class GroupManagementViewModelTests {
         await setGameEnabledUseCase.SetEnabledAsync("ark-nova", false, Token);
         EditorNavigationFake navigation = new();
         CreateGroupViewModel draft = new(new(db), new(db), new(db), new(db), new(db, store), navigation, NullLogger<CreateGroupViewModel>.Instance);
+        draft.SetManagementOrigin();
         await draft.LoadAsync(Token);
         Assert.Empty(draft.Games);
         EditGroupViewModel editor = new(new(db), new(db), new(db, store), new EditorNavigationFake(), NullLogger<EditGroupViewModel>.Instance);
@@ -270,6 +316,7 @@ public sealed class GroupManagementViewModelTests {
         await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             seed.AddRange(target, other);
             seed.GroupGames.Add(GroupGame.Create(target, other));
+            seed.GroupGamePlayerColors.Add(new(target.Id, other.Id, db.Second.Id, PlayerColor.Blue));
             await seed.SaveChangesAsync(Token);
         }
         EditorNavigationFake navigation = new();
@@ -295,6 +342,8 @@ public sealed class GroupManagementViewModelTests {
         Assert.Equal("Target", group.Name);
         Assert.Equal(db.Second.Id, group.Players.Single(player => player.DefaultOrder == 1).PlayerId);
         Assert.Equal(2, await verify.GroupGames.CountAsync(game => game.GroupId == target.Id, Token));
+        Assert.Equal(PlayerColor.Blue, (await verify.GroupGamePlayerColors.SingleAsync(color =>
+            color.GroupId == target.Id && color.GameId == other.Id && color.PlayerId == db.Second.Id, Token)).DefaultColor);
         Assert.Equal(2, await verify.Groups.CountAsync(Token));
         Assert.Equal(2, await verify.Players.CountAsync(Token));
     }

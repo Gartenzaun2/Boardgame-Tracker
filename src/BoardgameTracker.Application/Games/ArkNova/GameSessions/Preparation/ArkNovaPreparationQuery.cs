@@ -1,3 +1,5 @@
+using BoardgameTracker.Application.GameSessions;
+using BoardgameTracker.Core.Games;
 using BoardgameTracker.Core.Groups;
 using BoardgameTracker.Application.Games.ArkNova.Content;
 using BoardgameTracker.Application.Persistence;
@@ -21,67 +23,55 @@ public sealed class ArkNovaPreparationQuery {
         _content = content;
     }
 
-    public async Task<ArkNovaPreparationData?> GetPreparationAsync(
-        Guid groupId,
-        CancellationToken cancellationToken = default) {
-        await using BoardgameTrackerDbContext dbContext =
-            await _contextFactory.CreateDbContextAsync(cancellationToken);
-
-        Group? group = await dbContext.Groups.Include(candidate => candidate.Players.OrderBy(member => member.DefaultOrder))
-            .SingleOrDefaultAsync(candidate => candidate.Id == groupId, cancellationToken);
-        if (group is null)
+    public async Task<ArkNovaPreparationData?> GetPreparationAsync(Guid groupId, CancellationToken cancellationToken = default) {
+        await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        Game? game = await dbContext.Games.SingleOrDefaultAsync(game => game.Key == ArkNovaGame.Key, cancellationToken);
+        if (game == null)
             return null;
 
-        Guid? arkNovaGameId = await dbContext.Games
-            .Where(game => game.Key == ArkNovaGame.Key)
-            .Select(game => (Guid?)game.Id)
-            .SingleOrDefaultAsync(cancellationToken);
+        Group? group = await GameSessionStartGroup.FindAsync(dbContext, dbContext.Groups, game, groupId, cancellationToken);
+        if (group == null)
+            return null;
 
-        Dictionary<Guid, PlayerColor> colors = [];
         ArkNovaLastGameSession? lastGameSessionData = null;
+        Dictionary<Guid, PlayerColor> colors = await dbContext.GroupGamePlayerColors
+            .Where(color => color.GroupId == groupId && color.GameId == game.Id)
+            .ToDictionaryAsync(color => color.PlayerId, color => color.DefaultColor, cancellationToken);
 
-        if (arkNovaGameId is Guid gameId) {
-            colors = await dbContext.GroupGamePlayerColors
-                .Where(color => color.GroupId == groupId && color.GameId == gameId)
-                .ToDictionaryAsync(color => color.PlayerId, color => color.DefaultColor, cancellationToken);
-            // SQLite cannot translate ORDER BY for DateTimeOffset. The number of
-            // completed gameSessions for one group is small, so load the minimal
-            // projection and choose the latest gameSession on the client.
-            var groupGameSessions = await dbContext.GameSessions
-                .Where(gameSession => gameSession.GroupId == groupId
-                                  && gameSession.GameId == gameId
-                                  && gameSession.Status == GameSessionStatus.Completed)
-                .Select(gameSession => new {
-                    gameSession.Id,
-                    gameSession.StartedAt
-                })
+        // SQLite cannot sort DateTimeOffset by instant. Compare only the projected starts in memory.
+        var groupGameSessions = await dbContext.GameSessions
+            .Where(gameSession => gameSession.GroupId == groupId
+                              && gameSession.GameId == game.Id
+                              && gameSession.Status == GameSessionStatus.Completed)
+            .Select(gameSession => new {
+                gameSession.Id,
+                gameSession.StartedAt
+            })
+            .ToArrayAsync(cancellationToken);
+
+        var lastGameSession = groupGameSessions
+            .OrderByDescending(gameSession => gameSession.StartedAt)
+            .FirstOrDefault();
+
+        if (lastGameSession is not null) {
+            ArkNovaPreviousPlacement[] placements = await (
+                from gameSessionPlayer in dbContext.GameSessionPlayers
+                let player = gameSessionPlayer.Player
+                let result = gameSessionPlayer.ArkNova
+                where result != null && gameSessionPlayer.GameSessionId == lastGameSession.Id
+                      && gameSessionPlayer.Placement != null
+                orderby gameSessionPlayer.Placement, player.Name
+                select new ArkNovaPreviousPlacement(
+                    player.Id,
+                    player.Name,
+                    gameSessionPlayer.Placement!.Value, result!.Attractiveness, result!.Conservation))
                 .ToArrayAsync(cancellationToken);
 
-            var lastGameSession = groupGameSessions
-                .OrderByDescending(gameSession => gameSession.StartedAt)
-                .FirstOrDefault();
-
-            if (lastGameSession is not null) {
-                ArkNovaPreviousPlacement[] placements = await (
-                    from gameSessionPlayer in dbContext.GameSessionPlayers
-                    let player = gameSessionPlayer.Player
-                    let result = gameSessionPlayer.ArkNova
-                    where result != null && gameSessionPlayer.GameSessionId == lastGameSession.Id
-                          && gameSessionPlayer.Placement != null
-                    orderby gameSessionPlayer.Placement, player.Name
-                    select new ArkNovaPreviousPlacement(
-                        player.Id,
-                        player.Name,
-                        gameSessionPlayer.Placement!.Value, result!.Attractiveness, result!.Conservation))
-                    .ToArrayAsync(cancellationToken);
-
-                lastGameSessionData = new ArkNovaLastGameSession(
-                    lastGameSession.StartedAt,
-                    placements);
-            }
+            lastGameSessionData = new(lastGameSession.StartedAt, placements);
         }
 
-        return new(group, colors, lastGameSessionData, await _content.ReadZooPlanNamesAsync(dbContext, cancellationToken));
+        IReadOnlyDictionary<int, string> zooPlanNames = await _content.ReadZooPlanNamesAsync(dbContext, cancellationToken);
+        return new(group, colors, lastGameSessionData, zooPlanNames);
     }
 }
 

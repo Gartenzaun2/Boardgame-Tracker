@@ -271,7 +271,7 @@
     <value>Noch keine</value>
   </data>
   <data name="GroupNotFoundForPreparation" xml:space="preserve">
-    <value>Die Gruppe wurde nicht gefunden.</value>
+    <value>Für diese Gruppe ist keine neue Partie möglich. Prüfe die Spielzuordnung, die Mitgliederzahl und offene Partien.</value>
   </data>
   <data name="ArchivedGroupCannotStart" xml:space="preserve">
     <value>Archivierte Gruppen können keine neue Partie starten.</value>
@@ -898,6 +898,8 @@ Lokale Stammdaten bleiben bei Zuordnungen erhalten.</value>
   <data name="PhotoDatasetFailed" xml:space="preserve"><value>Die Bilderkennungsdaten konnten nicht verarbeitet werden. Bitte erneut versuchen.</value></data>
   <data name="Participants" xml:space="preserve"><value>Mitspieler</value></data>
   <data name="ChooseGames" xml:space="preserve"><value>Spiele auswählen</value></data>
+  <data name="RequiredGroupGame" xml:space="preserve"><value>Du legst die Gruppe für dieses Spiel an. Die Zuordnung kannst du später in der Gruppenverwaltung ändern.</value></data>
+  <data name="GroupGameUnavailable" xml:space="preserve"><value>Das aufrufende Spiel ist nicht verfügbar. Bitte öffne die Gruppenanlage erneut.</value></data>
   <data name="GroupGameLocked" xml:space="preserve"><value>Diese Zuordnung bleibt bestehen, solange eine Partie oder Wertung offen ist.</value></data>
   <data name="GroupArchiveLocked" xml:space="preserve"><value>Archivieren ist erst möglich, wenn alle Partien und Wertungen dieser Gruppe abgeschlossen sind.</value></data>
   <data name="DuplicateGroupTitle" xml:space="preserve"><value>Gruppe bereits vorhanden</value></data>

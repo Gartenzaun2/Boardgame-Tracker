@@ -1,3 +1,4 @@
+using BoardgameTracker.Application.GameSessions;
 using BoardgameTracker.Core.Games;
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
@@ -62,7 +63,7 @@ public sealed class GroupsQuery {
     }
 
     /// <summary>Rechecks the assignment before navigation, even when no game session is open.</summary>
-    public async Task<(Guid? Id, GameSessionStatus? Status)> GetOpenGameSessionAsync(string gameKey, Guid groupId, CancellationToken cancellationToken = default) {
+    public async Task<OpenGameSession?> GetOpenGameSessionAsync(string gameKey, Guid groupId, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         bool isAssigned = await db.Groups.AnyAsync(group => group.Id == groupId && !group.IsArchived
             && db.GroupGames.Any(groupGame => groupGame.GroupId == group.Id
@@ -70,13 +71,12 @@ public sealed class GroupsQuery {
         if (!isAssigned)
             throw new InvalidOperationException("The selected group is unavailable for this game.");
 
-        var openGameSessions = await db.GameSessions
+        OpenGameSession[] openGameSessions = await db.GameSessions
             .Where(gameSession => gameSession.GroupId == groupId && gameSession.Game.Key == gameKey
                 && GameSessionStatusSets.Open.Contains(gameSession.Status))
-            .Select(gameSession => new { gameSession.Id, gameSession.Status, gameSession.ModifiedAt })
+            .Select(gameSession => new OpenGameSession(gameSession.Id, gameKey, gameSession.Status, gameSession.ModifiedAt))
             .ToArrayAsync(cancellationToken);
-        var latest = openGameSessions.MaxBy(gameSession => gameSession.ModifiedAt);
-        return (latest?.Id, latest?.Status);
+        return openGameSessions.MaxBy(gameSession => gameSession.ModifiedAt);
     }
 
     public async Task<IReadOnlyList<Group>> ListAvailableForGameAsync(Game game, CancellationToken cancellationToken = default) {

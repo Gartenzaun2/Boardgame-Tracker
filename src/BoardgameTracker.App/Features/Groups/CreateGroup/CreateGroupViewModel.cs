@@ -57,7 +57,9 @@ public partial class CreateGroupViewModel : ObservableObject {
     /// concurrent loads; remembering a successful initial load prevents replacing the draft later.
     /// </summary>
     private bool _isInitialLoadCompleted;
+    private bool _fromManagement;
     private string? _gameKey;
+    private GroupGameSelection? _requiredGame;
 
     /// <summary>
     /// Retains the persisted identity and origin across navigation failures. Retrying departure
@@ -81,10 +83,10 @@ public partial class CreateGroupViewModel : ObservableObject {
     private bool IsNotBusy => !IsBusy;
 
     public bool IsSaveCompleted => _savedOutcome is not null;
-    public bool CanEdit => IsNotBusy && !IsSaveCompleted;
+    public bool CanEdit => _isInitialLoadCompleted && IsNotBusy && !IsSaveCompleted;
 
     private bool CanSave()
-        => IsNotBusy && (IsSaveCompleted || !string.IsNullOrWhiteSpace(GroupName) && Players.Count > 0);
+        => IsNotBusy && (IsSaveCompleted || _isInitialLoadCompleted && !string.IsNullOrWhiteSpace(GroupName) && Players.Count > 0);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
@@ -124,11 +126,21 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     #endregion
 
-    public void SetManagementOrigin()
-        => _gameKey = null;
+    public void SetManagementOrigin() {
+        if (IsBusy || _isInitialLoadCompleted)
+            return;
 
-    public void SetGameContext(string gameKey)
-        => _gameKey = gameKey;
+        _fromManagement = true;
+        _gameKey = null;
+    }
+
+    public void SetGameContext(string gameKey) {
+        if (IsBusy || _isInitialLoadCompleted)
+            return;
+
+        _fromManagement = false;
+        _gameKey = gameKey;
+    }
 
     public async Task LoadAsync(CancellationToken cancellationToken = default) {
         if (!IsNotBusy || _isInitialLoadCompleted)
@@ -139,11 +151,21 @@ public partial class CreateGroupViewModel : ObservableObject {
             ErrorMessage = null;
 
             IReadOnlyList<GameEnablement> games = await _gamesQuery.ListEnabledAsync(cancellationToken);
-            string? selectedGameKey = _gameKey;
             Games.Clear();
-            foreach (GameEnablement game in games)
-                Games.Add(new(game.Game.Id, game.Game.Name, game.Game.Key == selectedGameKey, maximumPlayers: game.Game.MaxPlayers, minimumPlayers: game.Game.MinPlayers));
+            _requiredGame = null;
+            foreach (GameEnablement game in games) {
+                bool isRequired = !_fromManagement && game.Game.Key == _gameKey;
+                GroupGameSelection selection = new(game.Game.Id, game.Game.Name, isSelected: isRequired,
+                    maximumPlayers: game.Game.MaxPlayers, minimumPlayers: game.Game.MinPlayers, isRequired: isRequired);
+                Games.Add(selection);
+                if (isRequired)
+                    _requiredGame = selection;
+            }
             RefreshGameSelectionBindings();
+            if (!_fromManagement && _requiredGame == null) {
+                ErrorMessage = AppResources.GroupGameUnavailable;
+                return;
+            }
 
             IReadOnlyList<Player> players = await _playersQuery.ListSelectableForGroupAsync(cancellationToken);
 
@@ -314,6 +336,10 @@ public partial class CreateGroupViewModel : ObservableObject {
                 await CompleteSaveAsync(_savedOutcome.GroupId, _savedOutcome.FromDuplicates);
                 return;
             }
+            if (!_fromManagement && (_requiredGame == null || !_requiredGame.IsSelected || !Games.Contains(_requiredGame))) {
+                ErrorMessage = AppResources.GroupGameUnavailable;
+                return;
+            }
             if (Games.Any(game => game.IsSelected && !game.SupportsPlayerCount(Players.Count))) {
                 ErrorMessage = AppResources.GroupPlayerLimitExceeded;
                 return;
@@ -347,7 +373,7 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private async Task ReuseDuplicateAsync(DuplicateGroupRow? row) {
-        if (IsBusy || _pendingCommand == null || row == null || row.Id == Guid.Empty
+        if (IsBusy || !_isDuplicateSelectionOpen || _pendingCommand == null || row == null || row.Id == Guid.Empty
             || !Duplicates.Any(candidate => ReferenceEquals(candidate, row)))
             return;
 
@@ -374,7 +400,7 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private async Task CreateAdditionalGroupAsync() {
-        if (IsBusy || _pendingCommand is null)
+        if (IsBusy || !_isDuplicateSelectionOpen || _pendingCommand == null)
             return;
 
         IsBusy = true;

@@ -1,3 +1,4 @@
+using BoardgameTracker.Application.GameSessions;
 using BoardgameTracker.App.Features.Groups.CreateGroup;
 using BoardgameTracker.App.Features.Groups.ListGroups;
 using BoardgameTracker.App.Features.Players.EditPlayer;
@@ -28,8 +29,8 @@ public sealed class PlayNavigationTests {
         public Task OpenGameSessionAsync(Guid gameSessionId)
             => Task.CompletedTask;
 
-        public Task OpenGroupAsync(string gameKey, Guid groupId, Guid? session, GameSessionStatus? status) {
-            Opened.Add((groupId, session));
+        public Task OpenGroupAsync(string gameKey, Guid groupId, OpenGameSession? openGameSession) {
+            Opened.Add((groupId, openGameSession?.GameSessionId));
             return Task.CompletedTask;
         }
     }
@@ -124,7 +125,7 @@ public sealed class PlayNavigationTests {
     public async Task OpeningPreparationPersistsAssignmentEvenOnCancellationAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         Handler handler = new("ark-nova");
-        GroupListViewModel vm = new(new(db), new(db), new(db, new GameEnabledStoreFake()), NullLogger<GroupListViewModel>.Instance, [handler], new EditorNavigationFake());
+        GroupListViewModel vm = new(new(db), new(db), new(db, new GameEnabledStoreFake()), NullLogger<GroupListViewModel>.Instance, new ShellNavigationService([handler], new(db)));
         vm.SetGameContext(handler.GameKey);
         await vm.LoadAsync(Token);
         Assert.Empty(vm.Groups);
@@ -148,7 +149,7 @@ public sealed class PlayNavigationTests {
         foreach (bool playOrigin in new[] { false, true }) {
             await using SliceDatabase db = await SliceDatabase.CreateAsync(archived: action == 2);
             EditorNavigationFake navigation = new();
-        CreateGroupViewModel vm = new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
+            CreateGroupViewModel vm = new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
             if (playOrigin)
                 vm.SetGameContext("ark-nova");
             else

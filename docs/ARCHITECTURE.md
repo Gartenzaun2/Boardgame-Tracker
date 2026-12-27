@@ -182,6 +182,12 @@ Application verwendet EF Core direkt.
 - Allgemeine EF-Konfiguration: `Application/Persistence`.
 - Spielkonfiguration: `Application/Games/<GameName>/Persistence`.
 
+Die Vorbereitung prüft die Startvoraussetzungen aus dem [Datenmodell](DATA_MODEL.md).
+Der Start-Use-Case prüft sie einschließlich der Sperre durch offene Partien
+erneut im eigenen Schreibkontext innerhalb der Transaktion, bevor er Defaults
+oder Partiedaten schreibt. Die gemeinsame Prüfung verwendet den übergebenen
+Kontext. Modulspezifische Regeln bleiben beim jeweiligen Spiel.
+
 ### Entity-basierte Datenverträge
 
 Queries geben standardmäßig die benötigten Entities mit ihren Navigationen zurück.
@@ -331,6 +337,14 @@ Die verbindliche Content-Fallbackkette steht in
 Spielziele über registrierte Handler auflösen (Modulgrenzen: Abschnitt 8).
 Shell-Parameter verwenden zentrale Konstanten in
 `App/Navigation/NavigationParameters.cs`.
+
+Bei Gruppenauswahl und nach abgeschlossener Gruppenanlage einschließlich
+Übernahme und Reaktivierung prüft der gemeinsame Navigationsdienst über
+`GroupsQuery.GetOpenGameSessionAsync` die aktuelle Zuordnung und ermittelt
+die offene Partie für Spiel und Gruppe. Er übergibt dem zuständigen Modul
+entweder das Ziel Vorbereitung oder die ID und den Status der offenen Partie.
+Das Modul wählt die konkrete Seite und gegebenenfalls den Wertungsschritt.
+Ein erneuter Navigationsversuch ermittelt das Ziel neu und wiederholt keinen Write.
 
 #### ViewModel-Navigation über einen gemeinsamen Vertrag
 

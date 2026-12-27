@@ -63,6 +63,7 @@
                 <VerticalStackLayout Grid.Row="1" Spacing="8">
                     <Label Text="{x:Static res:AppResources.EditorSavedHint}" IsVisible="{Binding IsSaveCompleted}" />
                     <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="{DynamicResource Danger}" />
+                    <Button Text="{x:Static res:AppResources.Retry}" IsVisible="{Binding CanRetryLoad}" Command="{Binding RetryLoadCommand}" Style="{StaticResource SecondaryActionButton}" />
                     <Button Text="{Binding SaveText}" Style="{StaticResource PrimaryCompactButton}" Command="{Binding SaveCommand}" />
                 </VerticalStackLayout>
             </Grid>

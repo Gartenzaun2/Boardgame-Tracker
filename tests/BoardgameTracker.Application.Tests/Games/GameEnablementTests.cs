@@ -80,7 +80,7 @@ public sealed class GameEnablementTests {
         public Task OpenGameSessionAsync(Guid gameSessionId)
             => Task.CompletedTask;
 
-        public Task OpenGroupAsync(string gameKey, Guid groupId, Guid? openGameSessionId, GameSessionStatus? openGameSessionStatus)
+        public Task OpenGroupAsync(string gameKey, Guid groupId, OpenGameSession? openGameSession)
             => Task.CompletedTask;
     }
 

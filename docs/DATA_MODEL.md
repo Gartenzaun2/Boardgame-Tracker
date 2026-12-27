@@ -78,7 +78,7 @@ Invarianten:
 - Archivierung von `Group` nur, wenn in **keinem** Spiel eine `GameSession` dieser Gruppe `Running` oder `Scoring` ist;
 - Entfernen von `GroupGame` nur, wenn für genau dieses Paar keine offene `GameSession` existiert.
 
-`GroupPlayer` hat PK `(GroupId, PlayerId)`; `(GroupId, DefaultOrder)` ist eindeutig. `GroupGame` hat PK `(GroupId, GameId)`, verweist auf bestehende `Group` und `Game` und speichert ausschließlich die **aktuelle** Zuordnung zur Spielen-Auswahl. Eine historische `GameSession` erfordert **keine** gegenwärtige `GroupGame`-Zuordnung; Entfernen ändert ihre Referenzen nicht.
+`GroupPlayer` hat PK `(GroupId, PlayerId)`; `(GroupId, DefaultOrder)` ist eindeutig. `GroupGame` hat PK `(GroupId, GameId)`, verweist auf bestehende `Group` und `Game` und speichert ausschließlich die **aktuelle** Zuordnung zur Spielen-Auswahl. Für eine neue Partie müssen die Zuordnung, eine aktive Gruppe und die zulässige Spielerzahl bei der Vorbereitung und erneut innerhalb der Starttransaktion vorliegen. Eine historische `GameSession` erfordert **keine** gegenwärtige `GroupGame`-Zuordnung; Entfernen ändert ihre Referenzen nicht. Auch Korrektur und Import historischer Partien benötigen diese Zuordnung nicht. Es gibt keinen Fremdschlüssel von `GameSession` auf `GroupGame`.
 
 Bewusst doppelte Gruppen mit identischer Mitgliedermenge sind zulässig. Die Dublettenerkennung beim Anlegen ist daher kein Unique-Constraint für die Spielermenge.
 

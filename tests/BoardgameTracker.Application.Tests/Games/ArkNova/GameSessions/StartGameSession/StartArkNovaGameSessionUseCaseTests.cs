@@ -15,7 +15,7 @@ public sealed class StartArkNovaGameSessionUseCaseTests {
 
     [Fact(DisplayName = "Starting persists the game and Ark Nova snapshots")]
     public async Task StartingPersistsGameArkNovaSnapshotsAsync() {
-        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         Guid id = await new StartArkNovaGameSessionUseCase(database).StartAsync(Command(database), Token);
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         GameSession saved = await db.GameSessions.Include(session => session.Players).SingleAsync(Token);
@@ -31,10 +31,11 @@ public sealed class StartArkNovaGameSessionUseCaseTests {
     [Theory(DisplayName = "Invalid stored setup prevents all start writes")]
     [InlineData("membership")]
     [InlineData("archived")]
+    [InlineData("unassigned")]
     [InlineData("plan")]
     [InlineData("open")]
     public async Task InvalidStoredSetupPreventsAllStartWritesAsync(string reason) {
-        await using SliceDatabase database = await SliceDatabase.CreateAsync(archived: reason == "archived");
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(archived: reason == "archived", assignGame: reason != "unassigned");
         StartArkNovaGameSessionCommand command = Command(database);
         if (reason == "membership")
             command = command with { Players = [new(Guid.NewGuid(), PlayerColor.Blue, 1), command.Players[1]] };

@@ -103,6 +103,8 @@ Info bei Spielmaterial: „Betrifft nur sprachabhängiges Spielmaterial. Die App
 
 ## 10. Spezialkartenverwaltung
 
+Der Spezialkarteneditor gibt Eingaben und Speichern erst nach vollständiger Initialisierung frei. Bei einem Ladefehler zeigt er einen Hinweis. Zurück und ein erneuter Ladeversuch bleiben möglich. Ein fehlender Datensatz öffnet keine Neuanlage. Erneutes Anzeigen erhält ungespeicherte Eingaben und nach einem Navigationsfehler die bereits gespeicherte Karte.
+
 Sowohl Spezialkartenübersicht als auch Spezialkarteneditor verwenden den gemeinsamen Unterseitenheader mit **Arche Nova**-Badge.
 
 Liste: Header Zurück · **Spezialkarten** · Info; darunter **Archivierte anzeigen**, scrollbare Kartenliste und unten **Spezialkarte anlegen**. Eintrag zeigt 0–3 Symbole in Reihenfolge, Name, optional **Archiviert** und direkt das Bearbeiten-Icon. Keine Lösch-/Archivaktion in der Liste.

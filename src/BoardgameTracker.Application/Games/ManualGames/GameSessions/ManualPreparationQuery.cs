@@ -1,6 +1,6 @@
+using BoardgameTracker.Application.GameSessions;
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
-using BoardgameTracker.Core.Games;
 using BoardgameTracker.Core.Games.ManualGames;
 using BoardgameTracker.Core.Groups;
 using BoardgameTracker.Core.Players;
@@ -47,18 +47,8 @@ public sealed class ManualPreparationQuery {
         IQueryable<Group> groups = forStart ? db.Groups.AsTracking() : db.Groups;
         ManualGame config = await games.SingleOrDefaultAsync(manual => manual.Game.Key == gameKey, token)
             ?? throw new InvalidOperationException("Manual game configuration is missing.");
-        Game game = config.Game;
-        Group group = await groups.Include(group => group.Players.OrderBy(member => member.DefaultOrder)).SingleOrDefaultAsync(group => group.Id == groupId, token)
-            ?? throw new InvalidOperationException("The selected group does not exist.");
-        if (group.IsArchived)
-            throw new InvalidOperationException("An archived group cannot start a session.");
-        if (!await db.GroupGames.AnyAsync(assignment => assignment.GameId == game.Id && assignment.GroupId == groupId, token))
-            throw new InvalidOperationException("The group is not assigned to the selected game.");
-        if (!game.SupportsPlayerCount(group.Players.Count))
-            throw new InvalidOperationException("The complete group membership is outside the game's player limits.");
-        if (await db.GameSessions.AnyAsync(session => session.GameId == game.Id && session.GroupId == groupId
-            && GameSessionStatusSets.Open.Contains(session.Status), token))
-            throw new InvalidOperationException("This game and group already have an open session.");
+        Group group = await GameSessionStartGroup.FindAsync(db, groups, config.Game, groupId, token)
+            ?? throw new InvalidOperationException("The selected group is unavailable for a new game session.");
         return new(config, group);
     }
 }

@@ -13,12 +13,15 @@ public partial class ArkNovaSpecialCardEditorPage : ContentPage, IQueryAttributa
     public ArkNovaSpecialCardEditorViewModel ViewModel => _viewModel;
 
     public void ApplyQueryAttributes(IDictionary<string, object> query) {
-        _specialCardId = null;
-        if (query.TryGetValue(NavigationParameters.SpecialCardId, out object? value) && value is not null) {
-            if (value is not Guid id || id == Guid.Empty)
-                throw new InvalidOperationException("Invalid special-card navigation ID.");
-            _specialCardId = id;
-        }
+        if (!query.TryGetValue(NavigationParameters.SpecialCardId, out object? value))
+            return;
+
+        // Only an explicit null requests creation. Malformed edit arguments must fail the load.
+        _specialCardId = value switch {
+            null => null,
+            Guid cardId => cardId,
+            _ => Guid.Empty
+        };
     }
 
     /// <summary>A committed card stays locked if departure failed. Reloading would turn a retry into another edit.</summary>

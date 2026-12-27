@@ -1,4 +1,4 @@
-using BoardgameTracker.Core.GameSessions;
+using BoardgameTracker.Application.GameSessions;
 
 namespace BoardgameTracker.App.Navigation;
 
@@ -6,5 +6,6 @@ namespace BoardgameTracker.App.Navigation;
 public interface IGameSessionNavigationHandler {
     bool CanHandle(string gameKey);
     Task OpenGameSessionAsync(Guid gameSessionId);
-    Task OpenGroupAsync(string gameKey, Guid groupId, Guid? openGameSessionId, GameSessionStatus? openGameSessionStatus);
+    /// <summary>A null target requests preparation. Otherwise route the supplied game session to its current stage.</summary>
+    Task OpenGroupAsync(string gameKey, Guid groupId, OpenGameSession? openGameSession);
 }

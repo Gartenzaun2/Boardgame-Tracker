@@ -35,7 +35,7 @@ internal sealed class SliceDatabase : IDbContextFactory<BoardgameTrackerDbContex
     public BoardgameTrackerDbContext CreateDbContext()
         => new(new DbContextOptionsBuilder<BoardgameTrackerDbContext>().UseTestSqlite(_connection).Options);
 
-    public static async Task<SliceDatabase> CreateAsync(bool archived = false) {
+    public static async Task<SliceDatabase> CreateAsync(bool archived = false, bool assignGame = false) {
         SliceDatabase database = new();
         await database._connection.OpenAsync(Token);
         await new DatabaseInitializer(database, [new ArkNovaReferenceDataSeeder()]).InitializeAsync(Token);
@@ -44,6 +44,10 @@ internal sealed class SliceDatabase : IDbContextFactory<BoardgameTrackerDbContex
         database.Group = new("Freitag", [database.First.Id, database.Second.Id]);
         database.Group.IsArchived = archived;
         db.AddRange(database.First, database.Second, database.Group);
+        if (assignGame) {
+            var game = await db.Games.SingleAsync(game => game.Id == database.GameId, Token);
+            db.GroupGames.Add(GroupGame.Create(database.Group, game));
+        }
         await db.SaveChangesAsync(Token);
         return database;
     }

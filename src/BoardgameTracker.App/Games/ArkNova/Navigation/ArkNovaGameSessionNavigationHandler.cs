@@ -25,11 +25,13 @@ public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaGameSessionResult
         await NavigateToGameSessionAsync(Shell.Current, gameSessionId, status);
     }
 
-    public async Task OpenGroupAsync(string gameKey, Guid groupId, Guid? openGameSessionId, GameSessionStatus? openGameSessionStatus) {
-        if (openGameSessionId is Guid gameSessionId) {
-            if (openGameSessionStatus is not (GameSessionStatus.Running or GameSessionStatus.Scoring))
-                throw new InvalidOperationException($"Unsupported open GameSession status '{openGameSessionStatus}'.");
-            await NavigateToGameSessionAsync(Shell.Current, gameSessionId, openGameSessionStatus.Value);
+    public async Task OpenGroupAsync(string gameKey, Guid groupId, OpenGameSession? openGameSession) {
+        if (!CanHandle(gameKey))
+            throw new ArgumentException("The selected game is not Ark Nova.", nameof(gameKey));
+        if (openGameSession != null) {
+            if (openGameSession.GameKey != gameKey || !GameSessionStatusSets.Open.Contains(openGameSession.Status))
+                throw new InvalidOperationException("Invalid open game session for Ark Nova.");
+            await NavigateToGameSessionAsync(Shell.Current, openGameSession.GameSessionId, openGameSession.Status);
             return;
         }
         await Shell.Current.GoToAsync(nameof(ArkNovaPreparationPage), false, new ShellNavigationQueryParameters {

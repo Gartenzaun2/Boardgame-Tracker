@@ -16,7 +16,7 @@ public sealed class ArkNovaPreparationTests {
 
     [Fact(DisplayName = "Unarchiving permits preparation to retry")]
     public async Task UnarchivingPermitsPreparationRetryAsync() {
-        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         await using (var db = database.CreateDbContext()) {
             Group group = await db.Groups.AsTracking().SingleAsync(Token);
             group.IsArchived = true;
@@ -43,7 +43,7 @@ public sealed class ArkNovaPreparationTests {
 
     [Fact(DisplayName = "A failed reload locks stale inputs until retry succeeds")]
     public async Task AFailedReloadLocksStaleInputsUntilRetrySucceedsAsync() {
-        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         ArkNovaPreparationViewModel vm = Create(database);
         await vm.LoadAsync(database.Group.Id, Token);
         Choose(vm, 0, 1);
@@ -73,7 +73,7 @@ public sealed class ArkNovaPreparationTests {
 
     [Fact(DisplayName = "Preparation uses group defaults instead of historical order and colors")]
     public async Task PreparationUsesGroupDefaultsInsteadHistoricalOrderColorsAsync() {
-        await using var database = await SliceDatabase.CreateAsync();
+        await using var database = await SliceDatabase.CreateAsync(assignGame: true);
         var command = new StartArkNovaGameSessionCommand(database.Group.Id, DateTimeOffset.UtcNow.AddHours(-2),
             [new(database.First.Id, PlayerColor.Red, 1), new(database.Second.Id, PlayerColor.Black, 3)]);
         await new StartArkNovaGameSessionUseCase(database).StartAsync(command, Token);
@@ -101,7 +101,7 @@ public sealed class ArkNovaPreparationTests {
     [InlineData(false)]
     [InlineData(true)]
     public async Task FillingMissingColorsProtectsLaterValidDefaultsAsync(bool invalid) {
-        await using var database = await SliceDatabase.CreateAsync();
+        await using var database = await SliceDatabase.CreateAsync(assignGame: true);
         await using (var db = database.CreateDbContext()) {
             db.GroupGamePlayerColors.Add(new(database.Group.Id, database.GameId, database.Second.Id, PlayerColor.Blue));
             if (invalid) {
@@ -119,7 +119,7 @@ public sealed class ArkNovaPreparationTests {
 
     [Fact(DisplayName = "Cancelling preparation discards validated plan and color changes")]
     public async Task CancellingPreparationDiscardsValidatedPlanColorChangesAsync() {
-        await using var database = await SliceDatabase.CreateAsync();
+        await using var database = await SliceDatabase.CreateAsync(assignGame: true);
         var vm = Create(database);
         await vm.LoadAsync(database.Group.Id, Token);
         vm.RotateOrder();
@@ -159,7 +159,7 @@ public sealed class ArkNovaPreparationTests {
 
     [Fact(DisplayName = "Random starts preserve cyclic order after manual moves")]
     public async Task RandomStartsPreserveCyclicOrderAfterManualMovesAsync() {
-        await using var database = await SliceDatabase.CreateAsync();
+        await using var database = await SliceDatabase.CreateAsync(assignGame: true);
         var vm = Create(database);
         await vm.LoadAsync(database.Group.Id, Token);
         vm.Players.Add(new(Guid.NewGuid(), "Clara", 3, PlayerColor.Red));
@@ -183,7 +183,7 @@ public sealed class ArkNovaPreparationTests {
 
     [Fact(DisplayName = "Preparation reuses the order and colors from the last start")]
     public async Task PreparationReusesOrderColorsFromLastStartAsync() {
-        await using var database = await SliceDatabase.CreateAsync();
+        await using var database = await SliceDatabase.CreateAsync(assignGame: true);
         var vm = Create(database);
         await vm.LoadAsync(database.Group.Id, Token);
         vm.Clock.StartOrResetCommand.Execute(null);
@@ -203,6 +203,14 @@ public sealed class ArkNovaPreparationTests {
         var session = await saved.GameSessions.SingleAsync(Token);
         Assert.Equal(started.Timing.StartedAt, session.StartedAt);
         Assert.Equal(session.ModifiedAt - session.StartedAt, session.AdministrationDuration);
+        await using (var finish = database.CreateDbContext()) {
+            var running = await finish.GameSessions.AsTracking().SingleAsync(Token);
+            running.BeginScoring(running.StartedAt.AddMinutes(10));
+            foreach (var player in running.Players)
+                player.Placement = 1;
+            running.Complete(running.StartedAt.AddMinutes(11));
+            await finish.SaveChangesAsync(Token);
+        }
         var next = Create(database);
         await next.LoadAsync(database.Group.Id, Token);
         Assert.Equal(vm.Players.Select(player => player.PlayerId), next.Players.Select(player => player.PlayerId));
@@ -221,7 +229,7 @@ public sealed class ArkNovaPreparationTests {
     [InlineData(16, "ark_zoo_plan_0.png", "0")]
     [InlineData(17, "ark_zoo_plan_a.png", "A")]
     public async Task ManualPlanSelectionChangesOnlyTargetMarksDuplicatesAsync(int number, string icon, string label) {
-        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         ArkNovaPreparationViewModel vm = Create(database);
         await vm.LoadAsync(database.Group.Id, Token);
         Assert.All(vm.Players, player => {
@@ -265,7 +273,7 @@ public sealed class ArkNovaPreparationTests {
     [InlineData(16)]
     [InlineData(17)]
     public async Task RepeatedPlansReopenWithOnlySelectedPlanAsync(int number) {
-        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         ArkNovaPreparationViewModel vm = Create(database);
         await vm.LoadAsync(database.Group.Id, Token);
         Choose(vm, 0, number);
@@ -286,7 +294,7 @@ public sealed class ArkNovaPreparationTests {
 
     [Fact(DisplayName = "Drawing replaces manual choices and locks further selection")]
     public async Task DrawingReplacesManualChoicesLocksFurtherSelectionAsync() {
-        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         ArkNovaPreparationViewModel vm = Create(database);
         await vm.LoadAsync(database.Group.Id, Token);
         Choose(vm, 0, 17);
@@ -330,7 +338,7 @@ public sealed class ArkNovaPreparationTests {
 
     [Fact(DisplayName = "The initial draw notifies bindings to hide manual actions")]
     public async Task TheInitialDrawNotifiesBindingsHideManualActionsAsync() {
-        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         ArkNovaPreparationViewModel vm = Create(database);
         await vm.LoadAsync(database.Group.Id, Token);
         Dictionary<Guid, bool> visibleButtons = vm.Players.ToDictionary(player => player.PlayerId, player => player.CanChooseManualZooPlan);

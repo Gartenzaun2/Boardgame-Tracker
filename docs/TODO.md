@@ -118,15 +118,8 @@ gespeicherte Nutzerauswahlen erhalten.
 
 ## Architektur
 
-### Spielbezogene Einstiege in Editoren
+### Löschen manueller Spiele
 
-- In `GamesPage.OnCreateGameClicked` öffnet der registrierte
-  `IGameCreationNavigation` das Anlegen eines Spiels. In
-  `ArkNovaSpecialCardsPage.NavigateAsync` liegen die modulinternen Routen für
-  Anlage und Bearbeitung. Beide Pages sperren konkurrierende Navigation,
-  zeigen bei einem Fehler dieser Aufrufe aber keine eigene Fehlermeldung.
-  Bei der nächsten Bearbeitung Fehler am jeweiligen Einstieg behandeln und
-  die Zuständigkeit für den Modulaufruf prüfen. Spielrouten im Modul belassen.
 - `ManualGameEditorPage` koordiniert vor und nach dem Löschen Bestätigung und
   mögliche Bereinigungswarnung. Bei Änderungen am Löschablauf die Reihenfolge
   einschließlich Zurück-Navigation nach der Warnung separat testen.

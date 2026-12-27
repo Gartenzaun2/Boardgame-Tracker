@@ -19,6 +19,9 @@ public interface INavigationService {
     /// <summary>Selects a main section using the application's existing navigation behavior.</summary>
     Task NavigateToMainSectionAsync(AppMainSection section);
 
+    /// <summary>Rechecks the assignment and opens preparation or the current game session for this pair.</summary>
+    Task OpenGroupAsync(string gameKey, Guid groupId);
+
     Task OpenPlayerCreationAsync();
     Task OpenPlayerEditorAsync(Guid playerId);
     Task OpenGroupEditorAsync(Guid groupId);
