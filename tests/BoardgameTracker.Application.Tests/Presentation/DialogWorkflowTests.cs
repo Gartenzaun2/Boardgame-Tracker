@@ -18,7 +18,7 @@ public sealed class DialogWorkflowTests {
 
     private static CreateGroupViewModel CreateDraft(SliceDatabase db, EditorNavigationFake navigation) {
         CreateGroupViewModel draft = new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
-        draft.SetManagementOrigin();
+        draft.SetGroupManagementOrigin();
         return draft;
     }
 

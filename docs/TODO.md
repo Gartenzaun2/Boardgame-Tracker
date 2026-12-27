@@ -118,12 +118,6 @@ gespeicherte Nutzerauswahlen erhalten.
 
 ## Architektur
 
-### Löschen manueller Spiele
-
-- `ManualGameEditorPage` koordiniert vor und nach dem Löschen Bestätigung und
-  mögliche Bereinigungswarnung. Bei Änderungen am Löschablauf die Reihenfolge
-  einschließlich Zurück-Navigation nach der Warnung separat testen.
-
 ### Verbleibende Stil- und Plattformprüfungen
 
 - In `LiveGameSwitch` und `ArkNovaScoringViewModel.CompleteText` die verschachtelte

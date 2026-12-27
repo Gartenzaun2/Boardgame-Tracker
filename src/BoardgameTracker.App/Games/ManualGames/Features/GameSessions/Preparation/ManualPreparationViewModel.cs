@@ -91,9 +91,9 @@ public partial class ManualPreparationViewModel : ObservableObject {
             BadgeText = data.Configuration.Game.BadgeText;
             GroupName = data.Group.Name;
             CapturePlayerOrder = data.Configuration.CapturePlayerOrder;
-            LastDate = data.LastSession?.Session.StartedAt.ToLocalTime().ToString("d", CultureInfo.CurrentCulture) ?? AppResources.NoPreviousGameSession;
-            LastSessionText = FormatLastSession(data.LastSession);
-            LastSessionHasWinners = HasWinnerResult(data.LastSession);
+            LastDate = data.LastGameSession?.Session.StartedAt.ToLocalTime().ToString("d", CultureInfo.CurrentCulture) ?? AppResources.NoPreviousGameSession;
+            LastSessionText = FormatLastSession(data.LastGameSession);
+            LastSessionHasWinners = HasWinnerResult(data.LastGameSession);
             GroupPlayer[] ordered = data.Configuration.CapturePlayerOrder ? data.Group.Players.OrderBy(player => player.DefaultOrder).ToArray()
                 : data.Group.Players.OrderBy(player => player.Player.Name, StringComparer.CurrentCulture).ToArray();
             Dictionary<Guid, PlayerColor> assigned = [];

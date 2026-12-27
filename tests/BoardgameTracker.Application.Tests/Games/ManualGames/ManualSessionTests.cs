@@ -137,44 +137,56 @@ public sealed class ManualSessionTests {
         Assert.Equal(order, resumed.OrderedParticipants().All(player => player.Order.HasValue));
     }
 
+    public enum StartFailure {
+        MissingGame,
+        WrongModule,
+        MissingGroup,
+        ArchivedGroup,
+        UnassignedGroup,
+        BelowMinimum,
+        AboveMaximum,
+        Running,
+        Scoring
+    }
+
     [Theory(DisplayName = "Preparation and start recheck persisted preconditions")]
-    [InlineData("missing-game")]
-    [InlineData("wrong-module")]
-    [InlineData("missing-group")]
-    [InlineData("archived")]
-    [InlineData("unassigned")]
-    [InlineData("below-minimum")]
-    [InlineData("above-maximum")]
-    [InlineData("running")]
-    [InlineData("scoring")]
-    public async Task PreparationAndStartRecheckPersistedPreconditionsAsync(string invalid) {
+    [InlineData(StartFailure.MissingGame)]
+    [InlineData(StartFailure.WrongModule)]
+    [InlineData(StartFailure.MissingGroup)]
+    [InlineData(StartFailure.ArchivedGroup)]
+    [InlineData(StartFailure.UnassignedGroup)]
+    [InlineData(StartFailure.BelowMinimum)]
+    [InlineData(StartFailure.AboveMaximum)]
+    [InlineData(StartFailure.Running)]
+    [InlineData(StartFailure.Scoring)]
+    public async Task PreparationAndStartRecheckPersistedPreconditionsAsync(StartFailure failure) {
         await using Fixture fixture = await Fixture.CreateAsync();
         StartManualGameSessionCommand command = await fixture.CommandAsync();
         await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext()) {
-            if (invalid == "missing-game")
+            if (failure == StartFailure.MissingGame)
                 command = command with { GameKey = ManualGame.CreateKey() };
-            if (invalid == "wrong-module")
+            if (failure == StartFailure.WrongModule)
                 command = command with { GameKey = "ark-nova" };
-            if (invalid == "missing-group")
+            if (failure == StartFailure.MissingGroup)
                 command = command with { GroupId = Guid.NewGuid() };
-            if (invalid == "archived")
+            if (failure == StartFailure.ArchivedGroup)
                 (await db.Groups.AsTracking().SingleAsync(Token)).IsArchived = true;
-            if (invalid == "unassigned")
+            if (failure == StartFailure.UnassignedGroup)
                 await db.GroupGames.ExecuteDeleteAsync(Token);
-            if (invalid is "below-minimum" or "above-maximum") {
+            if (failure is StartFailure.BelowMinimum or StartFailure.AboveMaximum) {
                 var game = await db.Games.AsTracking().SingleAsync(game => game.Id == fixture.GameId, Token);
-                game.SetMetadata(game.Name, game.BadgeText, invalid == "below-minimum" ? 3 : 1, invalid == "above-maximum" ? 1 : 12);
+                game.SetMetadata(game.Name, game.BadgeText, failure == StartFailure.BelowMinimum ? 3 : 1, failure == StartFailure.AboveMaximum ? 1 : 12);
             }
-            if (invalid is "running" or "scoring") {
-                GameSession session = new(fixture.GameId, fixture.GroupId, DateTimeOffset.UtcNow, [fixture.Database.First.Id, fixture.Database.Second.Id]);
-                if (invalid == "scoring")
-                    session.BeginScoring(session.StartedAt);
-                db.GameSessions.Add(session);
+            if (failure is StartFailure.Running or StartFailure.Scoring) {
+                GameSession gameSession = new(fixture.GameId, fixture.GroupId, DateTimeOffset.UtcNow, [fixture.Database.First.Id, fixture.Database.Second.Id]);
+                if (failure == StartFailure.Scoring)
+                    gameSession.BeginScoring(gameSession.StartedAt);
+                db.GameSessions.Add(gameSession);
             }
             await db.SaveChangesAsync(Token);
         }
-        await Assert.ThrowsAnyAsync<InvalidOperationException>(() => fixture.Query.GetAsync(command.GameKey, command.GroupId, Token));
-        await Assert.ThrowsAnyAsync<InvalidOperationException>(() => fixture.Start.StartAsync(command, Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Query.GetAsync(command.GameKey, command.GroupId, Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Start.StartAsync(command, Token));
         await using BoardgameTrackerDbContext verify = fixture.Database.CreateDbContext();
         Assert.Empty(await verify.ManualGameSessions.ToArrayAsync(Token));
         Assert.Empty(await verify.GameSessionPlayerColors.ToArrayAsync(Token));
@@ -367,13 +379,13 @@ public sealed class ManualSessionTests {
             await db.SaveChangesAsync(Token);
         }
         ManualPreparationData data = await fixture.Query.GetAsync(fixture.Key, fixture.GroupId, Token);
-        Assert.Equal(date, data.LastSession!.Session.StartedAt);
-        string text = ManualPreparationViewModel.FormatLastSession(data.LastSession);
+        Assert.Equal(date, data.LastGameSession!.Session.StartedAt);
+        string text = ManualPreparationViewModel.FormatLastSession(data.LastGameSession);
         if (result == "places") {
             Assert.Contains("1. Anna", text);
             Assert.Contains("2. Ben", text);
         }
-        Assert.Equal(result == "winners", ManualPreparationViewModel.HasWinnerResult(data.LastSession));
+        Assert.Equal(result == "winners", ManualPreparationViewModel.HasWinnerResult(data.LastGameSession));
         if (result == "winners") {
             Assert.Contains("Anna", text);
             Assert.DoesNotContain("Ben", text);

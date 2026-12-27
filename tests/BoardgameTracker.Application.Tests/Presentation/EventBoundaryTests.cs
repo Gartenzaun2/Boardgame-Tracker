@@ -262,12 +262,12 @@ public sealed partial class EventBoundaryTests {
             "ArkNovaRunningPage.xaml.cs" => ["OnBackClicked", "OnBackButtonPressed", "ReturnAsync", "OnEndClicked", "OnDiscardClicked", "ShowNavigationErrorAsync"],
             "ArkNovaScoringPage.xaml.cs" => ["OnBackClicked", "OnBackButtonPressed", "ReturnAsync"],
             "GamesPage.xaml.cs" => ["OnGameTapped", "OnCreateGameClicked", "ShowNavigationErrorAsync"],
-            "ArkNovaSpecialCardsPage.xaml.cs" => ["OnNewClicked", "OnBackClicked", "NavigateAsync"],
+            "ArkNovaSpecialCardsPage.xaml.cs" => ["OnNewClicked", "OnBackClicked", "NavigateAsync", "ShowNavigationErrorAsync"],
             "GroupListPage.xaml.cs" => ["OnCreateGroupClicked"],
             "App.xaml.cs" => ["InitializeApplicationAsync", "NavigationReady", "OpenPendingAsync"],
             "EditPlayerPage.xaml.cs" => ["OnBackButtonPressed"],
             "EditGroupPage.xaml.cs" => ["OnBackButtonPressed"],
-            "ManualGameEditorPage.xaml.cs" => ["OnResultModeClicked", "OnResultModeInfoClicked"],
+            "ManualGameEditorPage.xaml.cs" => ["OnResultModeClicked", "OnResultModeInfoClicked", "OnDeleteClicked"],
             _ => ["OnMyGamesClicked", "OnLicensesClicked", "ShowNavigationErrorAsync"]
         };
         IEnumerable<string> fields = root.DescendantNodes().OfType<FieldDeclarationSyntax>()
@@ -368,6 +368,7 @@ public class EventBoundaryTestHost {
     public List<string> Messages { get; } = [];
     public int ConfirmationCalls { get; set; }
 
+    public Func<(string Title, string Message, string Accept, string? Cancel, bool Destructive), Task<bool>>? ShowDialogAsync { get; set; }
     public bool ConfirmDiscard { get; set; } = true;
 
     public bool FailErrorDialog { get; set; }
@@ -603,6 +604,8 @@ public static class BoundaryDialogs {
 
     public static Task<bool> ShowAsync(object owner, string title, string message, string accept, string? cancel = null, bool destructive = false) {
         EventBoundaryTestHost page = (EventBoundaryTestHost)owner;
+        if (page.ShowDialogAsync != null)
+            return page.ShowDialogAsync((title, message, accept, cancel, destructive));
         if (cancel is not null) {
             page.ConfirmationCalls++;
             return Task.FromResult(page.ConfirmDiscard);

@@ -1,4 +1,4 @@
-using BoardgameTracker.Application.GameSessions;
+using BoardgameTracker.Application.Groups;
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ManualGames;
@@ -12,47 +12,51 @@ namespace BoardgameTracker.Application.Games.ManualGames.GameSessions;
 public sealed class ManualPreparationQuery {
     private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
 
-    public ManualPreparationQuery(IDbContextFactory<BoardgameTrackerDbContext> factory) {
-        _contextFactory = factory;
+    public ManualPreparationQuery(IDbContextFactory<BoardgameTrackerDbContext> contextFactory) {
+        _contextFactory = contextFactory;
     }
 
     public async Task<ManualPreparationData> GetAsync(string gameKey, Guid groupId, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        ManualPreparationContext context = await LoadContextAsync(db, gameKey, groupId, cancellationToken);
+        (ManualGame configuration, Group group) = await LoadEligibleGameAndGroupAsync(db, gameKey, groupId, trackChanges: false, cancellationToken);
+
         Dictionary<Guid, PlayerColor> colors = await db.GroupGamePlayerColors
-            .Where(color => color.GroupId == groupId && color.GameId == context.Configuration.GameId)
+            .Where(color => color.GroupId == groupId && color.GameId == configuration.GameId)
             .ToDictionaryAsync(color => color.PlayerId, color => color.DefaultColor, cancellationToken);
+
+        // SQLite cannot order DateTimeOffset values by instant. Compare the projected starts in memory.
         var completed = await db.GameSessions
-            .Where(session => session.GameId == context.Configuration.Game.Id && session.GroupId == groupId && session.Status == GameSessionStatus.Completed)
-            .Select(session => new { session.Id, session.StartedAt }).ToArrayAsync(cancellationToken);
-        var last = completed.OrderByDescending(session => session.StartedAt).ThenBy(session => session.Id).FirstOrDefault();
-        ManualGameSession? lastSession = null;
+            .Where(gameSession => gameSession.GameId == configuration.GameId && gameSession.GroupId == groupId && gameSession.Status == GameSessionStatus.Completed)
+            .Select(gameSession => new { gameSession.Id, gameSession.StartedAt }).ToArrayAsync(cancellationToken);
+        var last = completed.OrderByDescending(gameSession => gameSession.StartedAt).ThenBy(gameSession => gameSession.Id).FirstOrDefault();
+
+        ManualGameSession? lastGameSession = null;
         if (last != null)
-            lastSession = await db.ManualGameSessions.IgnoreAutoIncludes()
-                .Include(detail => detail.Session).ThenInclude(session => session.Players).ThenInclude(player => player.Player)
-                .Include(detail => detail.Session).ThenInclude(session => session.Players).ThenInclude(player => player.Manual)
+            lastGameSession = await db.ManualGameSessions.IgnoreAutoIncludes()
+                .Include(detail => detail.Session).ThenInclude(gameSession => gameSession.Players).ThenInclude(player => player.Player)
+                .Include(detail => detail.Session).ThenInclude(gameSession => gameSession.Players).ThenInclude(player => player.Manual)
                 .SingleAsync(detail => detail.GameSessionId == last.Id, cancellationToken);
 
-        return new(context.Configuration, context.Group, colors, lastSession);
+        return new(configuration, group, colors, lastGameSession);
     }
 
-    // Both preparation and start validate against the complete, current persisted membership.
-    internal static async Task<ManualPreparationContext> LoadContextAsync(BoardgameTrackerDbContext db, string gameKey,
-        Guid groupId, CancellationToken token, bool forStart = false) {
+    /// <summary>Loads the current manual rules and eligible roster together. Throws if either is unavailable.</summary>
+    internal static async Task<(ManualGame Configuration, Group Group)> LoadEligibleGameAndGroupAsync(
+        BoardgameTrackerDbContext db, string gameKey, Guid groupId, bool trackChanges, CancellationToken cancellationToken) {
         ArgumentException.ThrowIfNullOrWhiteSpace(gameKey);
         ArgumentOutOfRangeException.ThrowIfEqual(groupId, Guid.Empty);
         if (!ManualGame.MatchesKey(gameKey))
             throw new InvalidOperationException("The selected game does not belong to ManualGames.");
-        IQueryable<ManualGame> games = forStart ? db.ManualGames.AsTracking() : db.ManualGames;
-        IQueryable<Group> groups = forStart ? db.Groups.AsTracking() : db.Groups;
-        ManualGame config = await games.SingleOrDefaultAsync(manual => manual.Game.Key == gameKey, token)
+
+        IQueryable<ManualGame> games = trackChanges ? db.ManualGames.AsTracking() : db.ManualGames;
+        ManualGame configuration = await games.SingleOrDefaultAsync(manual => manual.Game.Key == gameKey, cancellationToken)
             ?? throw new InvalidOperationException("Manual game configuration is missing.");
-        Group group = await GameSessionStartGroup.FindAsync(db, groups, config.Game, groupId, token)
+        Group group = await GroupsQuery.FindEligibleForGameSessionStartAsync(db, configuration.Game, groupId, trackChanges, cancellationToken)
             ?? throw new InvalidOperationException("The selected group is unavailable for a new game session.");
-        return new(config, group);
+        return (configuration, group);
     }
 }
 
-internal sealed record ManualPreparationContext(ManualGame Configuration, Group Group);
+/// <summary>LastGameSession is the most recently started completed game session for this game and group.</summary>
 public sealed record ManualPreparationData(ManualGame Configuration, Group Group,
-    IReadOnlyDictionary<Guid, PlayerColor> DefaultColors, ManualGameSession? LastSession);
+    IReadOnlyDictionary<Guid, PlayerColor> DefaultColors, ManualGameSession? LastGameSession);

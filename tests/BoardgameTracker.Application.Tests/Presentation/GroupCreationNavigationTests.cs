@@ -48,7 +48,7 @@ public sealed class GroupCreationNavigationTests {
         ArkNovaGameSessionNavigationHandler handler = new(new(db, TestGameContent.Create()));
         ShellNavigationService navigation = new([handler], new(db));
         CreateGroupViewModel draft = Draft(db, navigation);
-        draft.SetGameContext("ark-nova");
+        draft.SetCallingGame("ark-nova");
         await draft.LoadAsync(token);
         draft.GroupName = "Ignored";
         foreach (SelectablePlayer player in draft.AvailablePlayers.ToArray())
@@ -78,7 +78,7 @@ public sealed class GroupCreationNavigationTests {
         ArkNovaGameSessionNavigationHandler handler = new(new(db, TestGameContent.Create()));
         ShellNavigationService navigation = new([handler], new(db));
         CreateGroupViewModel draft = Draft(db, navigation);
-        draft.SetGameContext("ark-nova");
+        draft.SetCallingGame("ark-nova");
         await draft.LoadAsync(token);
         draft.GroupName = "New group";
         draft.AddExistingPlayerCommand.Execute(draft.AvailablePlayers.Single(player => player.Id == db.First.Id));

@@ -343,6 +343,103 @@ public sealed class ManualGameUseCaseTests {
         Assert.False(await verify.Games.AnyAsync(game => game.Id == id, Token));
     }
 
+    [Theory(DisplayName = "Only confirmed manual deletion removes the game and leaves the editor")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OnlyConfirmedDeletionRemovesGameAndLeavesEditorAsync(bool confirm) {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        FailingEnabledStoreStub store = new();
+        EditorNavigationFake navigation = new();
+        (Guid gameId, EventBoundaryTestHost page) = await OpenDeletionEditorAsync(db, store, navigation);
+        ManualGameEditorViewModel editor = page.ManualEditor!;
+        await using BoardgameTrackerDbContext verify = db.CreateDbContext();
+        TaskCompletionSource<bool> confirmation = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource shown = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        List<(string Title, string Message, string Accept, string? Cancel, bool Destructive)> dialogs = [];
+        page.ShowDialogAsync = dialog => {
+            dialogs.Add(dialog);
+            shown.TrySetResult();
+            return confirmation.Task;
+        };
+
+        Task deletion = page.InvokeAsync("OnDeleteClicked");
+        try {
+            await shown.Task.WaitAsync(TimeSpan.FromSeconds(5), Token);
+            Assert.True(editor.IsModalDialogOpen);
+            Assert.False(editor.CanInteract);
+            Assert.Equal((AppResources.DeleteManualGame, AppResources.DeleteManualGameQuestion, AppResources.DeleteManualGame, AppResources.Cancel, true), Assert.Single(dialogs));
+            await page.InvokeAsync("OnDeleteClicked").WaitAsync(TimeSpan.FromSeconds(5), Token);
+            Assert.True(await verify.Games.AnyAsync(game => game.Id == gameId, Token));
+            Assert.Empty(navigation.Calls);
+        } finally {
+            confirmation.SetResult(confirm);
+        }
+        await deletion;
+        Assert.Single(dialogs);
+        Assert.False(editor.IsModalDialogOpen);
+        Assert.False(editor.HasError);
+        Assert.Equal(confirm, editor.IsSaveCompleted);
+        Assert.Equal(confirm ? 1 : 0, store.RemovalAttempts);
+        Assert.Equal(!confirm, await verify.Games.AnyAsync(game => game.Id == gameId, Token));
+        if (confirm)
+            Assert.Equal("..", Assert.Single(navigation.Calls).Route);
+        else
+            Assert.Empty(navigation.Calls);
+    }
+
+    [Fact(DisplayName = "Cleanup warning blocks departure after committed manual deletion")]
+    public async Task CleanupWarningBlocksDepartureAfterCommittedDeletionAsync() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        FailingEnabledStoreStub store = new();
+        EditorNavigationFake navigation = new();
+        (Guid gameId, EventBoundaryTestHost page) = await OpenDeletionEditorAsync(db, store, navigation);
+        ManualGameEditorViewModel editor = page.ManualEditor!;
+        store.FailNextRemoval = true;
+        TaskCompletionSource<bool> warning = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource shown = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        List<(string Title, string Message, string Accept, string? Cancel, bool Destructive)> dialogs = [];
+        page.ShowDialogAsync = dialog => {
+            dialogs.Add(dialog);
+            if (dialog.Destructive)
+                return Task.FromResult(true);
+
+            shown.TrySetResult();
+            return warning.Task;
+        };
+
+        Task deletion = page.InvokeAsync("OnDeleteClicked");
+        try {
+            await shown.Task.WaitAsync(TimeSpan.FromSeconds(5), Token);
+            Assert.Equal(2, dialogs.Count);
+            Assert.Equal(AppResources.DeleteManualGameQuestion, dialogs[0].Message);
+            Assert.Equal((AppResources.DeleteManualGame, AppResources.ManualPreferenceCleanupFailed, AppResources.Ok, (string?)null, false), dialogs[1]);
+            Assert.True(editor.IsModalDialogOpen);
+            Assert.True(editor.IsSaveCompleted);
+            await using BoardgameTrackerDbContext verify = db.CreateDbContext();
+            Assert.False(await verify.Games.AnyAsync(game => game.Id == gameId, Token));
+            await editor.GoBackCommand.ExecuteAsync(null);
+            Assert.Empty(navigation.Calls);
+        } finally {
+            warning.SetResult(true);
+        }
+        await deletion;
+        Assert.False(editor.IsModalDialogOpen);
+        Assert.False(editor.HasError);
+        Assert.Equal(1, store.RemovalAttempts);
+        Assert.Equal("..", Assert.Single(navigation.Calls).Route);
+    }
+
+    private static async Task<(Guid GameId, EventBoundaryTestHost Page)> OpenDeletionEditorAsync(SliceDatabase db, FailingEnabledStoreStub store, EditorNavigationFake navigation) {
+        ManualGameUseCase useCase = new(db, store);
+        Guid gameId = await useCase.SaveAsync(Command(), Token);
+        await using BoardgameTrackerDbContext seed = db.CreateDbContext();
+        string key = await seed.Games.Where(game => game.Id == gameId).Select(game => game.Key).SingleAsync(Token);
+        store.SetEnabled(key, false);
+        ManualGameEditorViewModel editor = new(new(db, store), useCase, new(db, store), navigation, NullLogger<ManualGameEditorViewModel>.Instance);
+        await editor.LoadAsync(key, Token);
+        return (gameId, EventBoundaryTests.Create("ManualGameEditorPage.xaml.cs", manualEditor: editor));
+    }
+
     private sealed class FailingEnabledStoreStub : IGameEnabledStore {
         private readonly GameEnabledStoreFake _store = new();
         public bool FailNextRemoval { get; set; }

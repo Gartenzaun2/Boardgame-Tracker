@@ -9,7 +9,7 @@
     x:DataType="vm:ArkNovaSpecialCardEditorViewModel" Shell.NavBarIsVisible="False">
     <Grid>
         <!-- Keep modal and busy layers outside the content they disable. -->
-        <Grid x:Name="PageContent" RowDefinitions="Auto,*" RowSpacing="16" IsEnabled="{Binding IsEditorContentEnabled}">
+        <Grid x:Name="PageContent" RowDefinitions="Auto,*" RowSpacing="16" IsEnabled="{Binding CanInteract}">
             <VerticalStackLayout Spacing="8">
                 <header:AppPageHeader x:Name="PageHeader"
                     Title="{Binding Title}"

@@ -27,13 +27,15 @@ public sealed partial class GroupMemberDraft(Guid? playerId, string name, bool i
 }
 
 public sealed class GroupGameSelection(Guid id, string name, bool isSelected, bool canRemove = true, bool isEnabled = true, int maximumPlayers = int.MaxValue, int minimumPlayers = 1, bool isRequired = false) : ObservableObject {
-    private bool _isSelected = isSelected;
+    private bool _isSelected = isRequired || isSelected;
 
     public int MaximumPlayers { get; } = maximumPlayers;
     public int MinimumPlayers { get; } = minimumPlayers;
     public Guid Id { get; } = id;
     public string Name { get; } = name;
     public bool IsEnabled { get; } = isEnabled;
+
+    /// <summary>Only the calling game and persisted assignments with open game sessions stay locked across draft changes.</summary>
     public bool CanChange { get; } = !isRequired && (!isSelected || canRemove);
 
     public bool IsSelected {

@@ -140,48 +140,57 @@ public sealed class PlayNavigationTests {
         Assert.False(vm.CanChoose);
     }
 
+    public enum GroupSaveAction {
+        Create,
+        Reuse,
+        Reactivate,
+        CreateAdditional
+    }
+
     [Theory(DisplayName = "Group save uses actual identity and explicit origin for every action")]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    public async Task GroupSaveUsesActualIdentityAndExplicitOriginForEveryActionAsync(int action) {
-        foreach (bool playOrigin in new[] { false, true }) {
-            await using SliceDatabase db = await SliceDatabase.CreateAsync(archived: action == 2);
-            EditorNavigationFake navigation = new();
-            CreateGroupViewModel vm = new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
-            if (playOrigin)
-                vm.SetGameContext("ark-nova");
-            else
-                vm.SetManagementOrigin();
-            await vm.LoadAsync(Token);
-            vm.GroupName = "New identity";
-            vm.AddExistingPlayerCommand.Execute(vm.AvailablePlayers.Single(player => player.Id == db.First.Id));
-            if (action != 0)
-                vm.AddExistingPlayerCommand.Execute(vm.AvailablePlayers.Single(player => player.Id == db.Second.Id));
-            GroupSaveOutcome? saved = null;
-            navigation.OnGroupCreationCompleted = outcome => {
-                saved = outcome;
-                return Task.CompletedTask;
-            };
-            await vm.SaveCommand.ExecuteAsync(null);
-            if (action is 1 or 2)
-                await vm.ReuseDuplicateCommand.ExecuteAsync(Assert.Single(vm.Duplicates));
-            if (action == 3)
-                await vm.CreateAdditionalGroupCommand.ExecuteAsync(null);
-            Assert.False(vm.HasError);
-            Assert.NotNull(saved);
-            Assert.Equal(playOrigin ? "ark-nova" : null, saved.GameKey);
-            Assert.Equal(action != 0, saved.FromDuplicates);
-            if (action is 1 or 2)
-                Assert.Equal(db.Group.Id, saved.GroupId);
-            else
-                Assert.NotEqual(db.Group.Id, saved.GroupId);
-            await using BoardgameTrackerDbContext verify = db.CreateDbContext();
-            Group group = await verify.Groups.SingleAsync(group => group.Id == saved.GroupId, Token);
-            Assert.Equal(action is 1 or 2 ? db.Group.Name : "New identity", group.Name);
-            Assert.Equal(playOrigin ? 1 : 0, await verify.GroupGames.CountAsync(assignment => assignment.GroupId == saved.GroupId, Token));
-        }
+    [InlineData(GroupSaveAction.Create, false)]
+    [InlineData(GroupSaveAction.Create, true)]
+    [InlineData(GroupSaveAction.Reuse, false)]
+    [InlineData(GroupSaveAction.Reuse, true)]
+    [InlineData(GroupSaveAction.Reactivate, false)]
+    [InlineData(GroupSaveAction.Reactivate, true)]
+    [InlineData(GroupSaveAction.CreateAdditional, false)]
+    [InlineData(GroupSaveAction.CreateAdditional, true)]
+    public async Task GroupSaveUsesActualIdentityAndExplicitOriginForEveryActionAsync(GroupSaveAction action, bool playOrigin) {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync(archived: action == GroupSaveAction.Reactivate);
+        EditorNavigationFake navigation = new();
+        CreateGroupViewModel vm = new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
+        if (playOrigin)
+            vm.SetCallingGame("ark-nova");
+        else
+            vm.SetGroupManagementOrigin();
+        await vm.LoadAsync(Token);
+        vm.GroupName = "New identity";
+        vm.AddExistingPlayerCommand.Execute(vm.AvailablePlayers.Single(player => player.Id == db.First.Id));
+        if (action != GroupSaveAction.Create)
+            vm.AddExistingPlayerCommand.Execute(vm.AvailablePlayers.Single(player => player.Id == db.Second.Id));
+        GroupSaveOutcome? saved = null;
+        navigation.OnGroupCreationCompleted = outcome => {
+            saved = outcome;
+            return Task.CompletedTask;
+        };
+        await vm.SaveCommand.ExecuteAsync(null);
+        if (action is GroupSaveAction.Reuse or GroupSaveAction.Reactivate)
+            await vm.ReuseDuplicateCommand.ExecuteAsync(Assert.Single(vm.Duplicates));
+        if (action == GroupSaveAction.CreateAdditional)
+            await vm.CreateAdditionalGroupCommand.ExecuteAsync(null);
+        Assert.False(vm.HasError);
+        Assert.NotNull(saved);
+        Assert.Equal(playOrigin ? "ark-nova" : null, saved.GameKey);
+        Assert.Equal(action != GroupSaveAction.Create, saved.FromDuplicates);
+        if (action is GroupSaveAction.Reuse or GroupSaveAction.Reactivate)
+            Assert.Equal(db.Group.Id, saved.GroupId);
+        else
+            Assert.NotEqual(db.Group.Id, saved.GroupId);
+        await using BoardgameTrackerDbContext verify = db.CreateDbContext();
+        Group group = await verify.Groups.SingleAsync(group => group.Id == saved.GroupId, Token);
+        Assert.Equal(action is GroupSaveAction.Reuse or GroupSaveAction.Reactivate ? db.Group.Name : "New identity", group.Name);
+        Assert.Equal(playOrigin ? 1 : 0, await verify.GroupGames.CountAsync(assignment => assignment.GroupId == saved.GroupId, Token));
     }
 
     [Fact(DisplayName = "Retrying group navigation preserves identity and skips the write")]
@@ -189,7 +198,7 @@ public sealed class PlayNavigationTests {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
         CreateGroupViewModel vm = new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
-        vm.SetGameContext("ark-nova");
+        vm.SetCallingGame("ark-nova");
         await vm.LoadAsync(Token);
         vm.GroupName = "One save only";
         vm.NewPlayerName = "Guest";

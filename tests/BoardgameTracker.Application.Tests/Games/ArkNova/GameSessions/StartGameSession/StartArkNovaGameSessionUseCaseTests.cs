@@ -28,27 +28,35 @@ public sealed class StartArkNovaGameSessionUseCaseTests {
         Assert.Equal(4, (await db.ArkNovaGameSessionPlayers.SingleAsync(player => player.PlayerId == database.Second.Id, Token)).SelectedZooPlanNumber);
     }
 
+    public enum StartFailure {
+        DifferentPlayers,
+        ArchivedGroup,
+        UnassignedGroup,
+        MissingZooPlan,
+        OpenGameSession
+    }
+
     [Theory(DisplayName = "Invalid stored setup prevents all start writes")]
-    [InlineData("membership")]
-    [InlineData("archived")]
-    [InlineData("unassigned")]
-    [InlineData("plan")]
-    [InlineData("open")]
-    public async Task InvalidStoredSetupPreventsAllStartWritesAsync(string reason) {
-        await using SliceDatabase database = await SliceDatabase.CreateAsync(archived: reason == "archived", assignGame: reason != "unassigned");
+    [InlineData(StartFailure.DifferentPlayers)]
+    [InlineData(StartFailure.ArchivedGroup)]
+    [InlineData(StartFailure.UnassignedGroup)]
+    [InlineData(StartFailure.MissingZooPlan)]
+    [InlineData(StartFailure.OpenGameSession)]
+    public async Task InvalidStoredSetupPreventsAllStartWritesAsync(StartFailure reason) {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(archived: reason == StartFailure.ArchivedGroup, assignGame: reason != StartFailure.UnassignedGroup);
         StartArkNovaGameSessionCommand command = Command(database);
-        if (reason == "membership")
+        if (reason == StartFailure.DifferentPlayers)
             command = command with { Players = [new(Guid.NewGuid(), PlayerColor.Blue, 1), command.Players[1]] };
-        if (reason == "plan") {
+        if (reason == StartFailure.MissingZooPlan) {
             await using BoardgameTrackerDbContext missingPlan = database.CreateDbContext();
             await missingPlan.ArkNovaZooPlans.Where(plan => plan.Number == 2).ExecuteDeleteAsync(Token);
             command = command with { Players = [new(database.First.Id, PlayerColor.Blue, 2), command.Players[1]] };
         }
-        if (reason == "open")
+        if (reason == StartFailure.OpenGameSession)
             await database.AddSessionAsync();
         await Assert.ThrowsAsync<InvalidOperationException>(() => new StartArkNovaGameSessionUseCase(database).StartAsync(command, Token));
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
-        Assert.Equal(reason == "open" ? 1 : 0, await db.GameSessions.CountAsync(Token));
+        Assert.Equal(reason == StartFailure.OpenGameSession ? 1 : 0, await db.GameSessions.CountAsync(Token));
         Assert.Empty(await db.ArkNovaGameSessionPlayers.ToArrayAsync(Token));
     }
 }

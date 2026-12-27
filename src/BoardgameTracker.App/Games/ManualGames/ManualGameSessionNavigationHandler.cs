@@ -31,16 +31,19 @@ public sealed class ManualGameSessionNavigationHandler(ManualSessionQuery query,
             await complete.CompleteAsync(data.GameSessionId);
             return nameof(ManualResultPage);
         }
-        ManualDecision decision = ManualScoringRules.GetDecision(rules, data.GetScoreInputs());
-        return rules.ResultMode == ManualResultMode.Cooperative || rules.PointsMode == ManualPointsMode.PerPlayer && (data.GetScoreInputs().Any(player => player.Points is null) || decision.Kind == ManualDecisionKind.None)
-            ? PointsRoute : DecisionRoute;
+        ManualScoreInput[] inputs = data.GetScoreInputs();
+        ManualDecision decision = ManualScoringRules.GetDecision(rules, inputs);
+        bool needsPoints = rules.PointsMode == ManualPointsMode.PerPlayer
+            && (inputs.Any(player => player.Points is null) || decision.Kind == ManualDecisionKind.None);
+        return rules.ResultMode == ManualResultMode.Cooperative || needsPoints ? PointsRoute : DecisionRoute;
     }
 
     private static ShellNavigationQueryParameters Parameters(Guid id, string route)
         => new() {
-        [NavigationParameters.GameSessionId] = id,
-        [PointsStepParameter] = route == PointsRoute
-    };
+            [NavigationParameters.GameSessionId] = id,
+            [PointsStepParameter] = route == PointsRoute
+        };
+
     public async Task OpenGameSessionAsync(Guid gameSessionId) {
         ManualGameSession data = await query.GetAsync(gameSessionId) ?? throw new InvalidOperationException("Manual session not found.");
         string route = await ResolveRouteAsync(data);

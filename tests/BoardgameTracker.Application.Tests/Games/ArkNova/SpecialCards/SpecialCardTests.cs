@@ -39,6 +39,7 @@ public sealed class SpecialCardTests {
         Assert.Null(editor.CardId);
         Assert.False(editor.CanEdit);
         Assert.True(editor.GoBackCommand.CanExecute(null));
+        Assert.False(editor.OpenSymbolPickerCommand.CanExecute(0));
         editor.CardName = "Unexpected";
         editor.OpenSymbolPickerCommand.Execute(0);
         Assert.Equal(ArkNovaSpecialCardEditorSubdialog.None, editor.ActiveSubdialog);
@@ -53,6 +54,8 @@ public sealed class SpecialCardTests {
 
         Assert.True(editor.RetryLoadCommand.CanExecute(null));
         await editor.RetryLoadCommand.ExecuteAsync(null);
+        Assert.False(editor.RetryLoadCommand.CanExecute(null));
+        Assert.True(editor.OpenSymbolPickerCommand.CanExecute(0));
         Assert.True(editor.CanEdit);
         Assert.Equal(cardId, editor.CardId);
         Assert.Equal("Original", editor.CardName);
@@ -170,24 +173,24 @@ public sealed class SpecialCardTests {
         editor.CardName = "Modaler Entwurf";
         List<string?> notifications = [];
         editor.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
-        Assert.True(editor.IsEditorContentEnabled);
+        Assert.True(editor.CanInteract);
         Assert.True(editor.CanSave);
 
         editor.OpenSymbolPicker(0);
         Assert.Equal(ArkNovaSpecialCardEditorSubdialog.SelectSymbol, editor.ActiveSubdialog);
         Assert.False(editor.IsBusy);
-        Assert.False(editor.IsEditorContentEnabled);
+        Assert.False(editor.CanInteract);
         Assert.False(editor.CanSave);
-        Assert.Contains(nameof(editor.IsEditorContentEnabled), notifications);
+        Assert.Contains(nameof(editor.CanInteract), notifications);
         Assert.Contains(nameof(editor.CanSave), notifications);
         Assert.False(await editor.SaveAsync());
         Assert.DoesNotContain(await database.CardQuery.ListAsync(cancellationToken: Token), card => card.Name == editor.CardName);
 
         notifications.Clear();
         editor.CloseSymbolPicker();
-        Assert.True(editor.IsEditorContentEnabled);
+        Assert.True(editor.CanInteract);
         Assert.True(editor.CanSave);
-        Assert.Contains(nameof(editor.IsEditorContentEnabled), notifications);
+        Assert.Contains(nameof(editor.CanInteract), notifications);
         Assert.Contains(nameof(editor.CanSave), notifications);
 
         editor.OpenSymbolPicker(0);
@@ -197,7 +200,7 @@ public sealed class SpecialCardTests {
         editor.OpenSymbolPicker(1); // Background actions must not retarget an open picker.
         editor.SelectSymbol(editor.SymbolOptions.Single(option => option.Symbol == ArkNovaCardSymbol.Science));
         Assert.Equal(ArkNovaSpecialCardEditorSubdialog.None, editor.ActiveSubdialog);
-        Assert.True(editor.IsEditorContentEnabled);
+        Assert.True(editor.CanInteract);
         Assert.Equal(ArkNovaCardSymbol.Science, editor.PreviewSymbols.Cast<ArkNovaCardSymbol?>().ElementAtOrDefault(0));
         Assert.Null(editor.PreviewSymbols.Cast<ArkNovaCardSymbol?>().ElementAtOrDefault(1));
     }
@@ -214,7 +217,7 @@ public sealed class SpecialCardTests {
         try {
             await probe.FirstSaveStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), Token);
             Assert.True(editor.IsBusy);
-            Assert.False(editor.IsEditorContentEnabled);
+            Assert.False(editor.CanInteract);
             Assert.False(editor.CanSave);
             editor.OpenSymbolPicker(0);
             Assert.Equal(ArkNovaSpecialCardEditorSubdialog.None, editor.ActiveSubdialog);
@@ -223,7 +226,7 @@ public sealed class SpecialCardTests {
         }
         Assert.True(await save);
         Assert.False(editor.IsBusy);
-        Assert.True(editor.IsEditorContentEnabled);
+        Assert.True(editor.CanInteract);
         Assert.True(editor.CanSave);
     }
 

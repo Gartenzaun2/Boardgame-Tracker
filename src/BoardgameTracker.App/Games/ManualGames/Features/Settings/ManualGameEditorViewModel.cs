@@ -288,7 +288,7 @@ public partial class ManualGameEditorViewModel : ObservableObject {
 
     /// <returns>True when refreshed data allows deletion; false when unavailable, busy, blocked by sessions, or the check fails.</returns>
     public async Task<bool> RefreshDeleteEligibilityAsync(CancellationToken cancellationToken = default) {
-        if (!_isInitialLoadCompleted || !CanInteract || _gameKey is null)
+        if (!CanEdit || _gameKey is null)
             return false;
 
         IsBusy = true;

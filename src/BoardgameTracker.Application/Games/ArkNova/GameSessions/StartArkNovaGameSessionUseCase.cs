@@ -1,4 +1,4 @@
-using BoardgameTracker.Application.GameSessions;
+using BoardgameTracker.Application.Groups;
 using BoardgameTracker.Core.Games;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova;
@@ -24,13 +24,12 @@ public sealed class StartArkNovaGameSessionUseCase {
         ArgumentOutOfRangeException.ThrowIfEqual(command.GroupId, Guid.Empty);
         ArgumentNullException.ThrowIfNull(command.Players);
 
-        await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-
-        Game game = await dbContext.Games.AsTracking().SingleOrDefaultAsync(game => game.Key == ArkNovaGame.Key, cancellationToken)
+        Game game = await db.Games.AsTracking().SingleOrDefaultAsync(game => game.Key == ArkNovaGame.Key, cancellationToken)
             ?? throw new InvalidOperationException("Ark Nova reference data is missing from the database.");
-        Group group = await GameSessionStartGroup.FindAsync(dbContext, dbContext.Groups.AsTracking(), game, command.GroupId, cancellationToken)
+        Group group = await GroupsQuery.FindEligibleForGameSessionStartAsync(db, game, command.GroupId, trackChanges: true, cancellationToken)
             ?? throw new InvalidOperationException("The selected group is unavailable for a new game session.");
 
         ArkNovaGameSessionSetup.Validate(command.Players);
@@ -41,7 +40,7 @@ public sealed class StartArkNovaGameSessionUseCase {
         if (!groupPlayers.SetEquals(gameSessionPlayers))
             throw new InvalidOperationException("The game session players must match the fixed group membership.");
 
-        HashSet<int> availableZooPlanNumbers = await dbContext.ArkNovaZooPlans.Select(plan => plan.Number).ToHashSetAsync(cancellationToken);
+        HashSet<int> availableZooPlanNumbers = await db.ArkNovaZooPlans.Select(plan => plan.Number).ToHashSetAsync(cancellationToken);
         if (command.Players.Any(player => !availableZooPlanNumbers.Contains(player.SelectedZooPlanNumber!.Value)))
             throw new InvalidOperationException("The game session contains an unknown Ark Nova zoo plan.");
 
@@ -52,30 +51,27 @@ public sealed class StartArkNovaGameSessionUseCase {
         foreach (GameSessionPlayer gameSessionPlayer in gameSession.Players)
             gameSessionPlayer.SelectZooPlan(zooPlanNumbersByPlayerId[gameSessionPlayer.PlayerId]);
 
-        await SaveDefaultsAsync(dbContext, command, gameSession, cancellationToken);
-        dbContext.GameSessionPlayerColors.AddRange(GameSessionPlayerColor.Create(gameSession,
+        await SaveDefaultsAsync(db, command, gameSession, cancellationToken);
+        db.GameSessionPlayerColors.AddRange(GameSessionPlayerColor.Create(gameSession,
             command.Players.ToDictionary(player => player.PlayerId, player => player.Color)));
 
-        await dbContext.GameSessions.AddAsync(gameSession, cancellationToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        db.GameSessions.Add(gameSession);
+
+        await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return gameSession.Id;
     }
 
-    private static async Task SaveDefaultsAsync(
-        BoardgameTrackerDbContext dbContext,
-        StartArkNovaGameSessionCommand command,
-        GameSession gameSession,
-        CancellationToken cancellationToken) {
+    private static async Task SaveDefaultsAsync(BoardgameTrackerDbContext db, StartArkNovaGameSessionCommand command, GameSession gameSession, CancellationToken cancellationToken) {
         Group group = gameSession.Group;
         if (gameSession.HasStartingOrder) {
             // Free the unique order index before applying a permutation.
-            await dbContext.GroupPlayers.Where(player => player.GroupId == group.Id)
+            await db.GroupPlayers.Where(player => player.GroupId == group.Id)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(
                     player => player.DefaultOrder, player => player.DefaultOrder + 1000), cancellationToken);
             foreach (GameSessionPlayer player in gameSession.Players)
-                await dbContext.GroupPlayers.Where(candidate => candidate.GroupId == group.Id && candidate.PlayerId == player.PlayerId)
+                await db.GroupPlayers.Where(candidate => candidate.GroupId == group.Id && candidate.PlayerId == player.PlayerId)
                     .ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.DefaultOrder, player.Order!.Value), cancellationToken);
         }
 
@@ -83,9 +79,9 @@ public sealed class StartArkNovaGameSessionUseCase {
         // Deletion and insertion are protected by the same transaction as the session snapshots.
         IReadOnlyList<GroupGamePlayerColor> colors = GroupGamePlayerColor.Create(group, gameSession.GameId,
             command.Players.ToDictionary(player => player.PlayerId, player => player.Color));
-        await dbContext.GroupGamePlayerColors.Where(color => color.GroupId == group.Id && color.GameId == gameSession.GameId)
+        await db.GroupGamePlayerColors.Where(color => color.GroupId == group.Id && color.GameId == gameSession.GameId)
             .ExecuteDeleteAsync(cancellationToken);
-        dbContext.GroupGamePlayerColors.AddRange(colors);
+        db.GroupGamePlayerColors.AddRange(colors);
     }
 }
 

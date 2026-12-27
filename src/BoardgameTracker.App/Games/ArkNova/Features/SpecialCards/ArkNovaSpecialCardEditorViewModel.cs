@@ -24,20 +24,20 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
         _logger = logger;
     }
 
-    // Retain the requested identity for retry without publishing a partially loaded card.
+    /// <summary>Retains the retry target until loading succeeds and the editor can publish the card identity.</summary>
     private Guid? _requestedCardId;
-    private bool _isInitialized;
+    private bool _isInitialLoadCompleted;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanSave), nameof(IsEditorContentEnabled), nameof(CanEdit), nameof(CanRetryLoad))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(GoBackCommand), nameof(RetryLoadCommand))]
+    [NotifyPropertyChangedFor(nameof(CanSave), nameof(CanInteract), nameof(CanEdit), nameof(CanRetryLoad))]
+    [NotifyCanExecuteChangedFor(nameof(OpenSymbolPickerCommand), nameof(SaveCommand), nameof(GoBackCommand), nameof(RetryLoadCommand))]
     public partial bool IsBusy { get; private set; }
     private bool IsNotBusy => !IsBusy;
 
     /// <summary>Keeps the saved card frozen if navigation fails so the user can retry leaving without another write.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanEdit), nameof(CanSave), nameof(SaveText))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenSymbolPickerCommand), nameof(SaveCommand))]
     public partial bool IsSaveCompleted { get; private set; }
     public string SaveText => IsSaveCompleted ? AppResources.Done : AppResources.Save;
 
@@ -47,20 +47,20 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
-    public bool IsEditorContentEnabled => IsNotBusy && ActiveSubdialog == ArkNovaSpecialCardEditorSubdialog.None;
-    public bool CanRetryLoad => IsNotBusy && !_isInitialized && _requestedCardId != null;
-    public bool CanEdit => _isInitialized && IsEditorContentEnabled && !IsSaveCompleted;
-    public bool CanSave => _isInitialized && IsEditorContentEnabled && (IsSaveCompleted || HasValidName);
+    public bool CanInteract => IsNotBusy && ActiveSubdialog == ArkNovaSpecialCardEditorSubdialog.None;
+    public bool CanRetryLoad => IsNotBusy && !_isInitialLoadCompleted && _requestedCardId != null;
+    public bool CanEdit => _isInitialLoadCompleted && CanInteract && !IsSaveCompleted;
+    public bool CanSave => _isInitialLoadCompleted && CanInteract && (IsSaveCompleted || HasValidName);
     private bool HasValidName => !string.IsNullOrWhiteSpace(CardName) && CardName.Trim().Length <= ArkNovaUserContent.MaximumNameLength;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEditing), nameof(Title), nameof(PreviewName), nameof(PreviewSymbols))]
+    [NotifyPropertyChangedFor(nameof(IsEditing), nameof(Title))]
     public partial Guid? CardId { get; private set; }
     public bool IsEditing => CardId.HasValue;
     public string Title => IsEditing || _requestedCardId != null ? AppResources.EditSpecialCard : AppResources.NewSpecialCard;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanSave), nameof(PreviewName), nameof(PreviewSymbols))]
+    [NotifyPropertyChangedFor(nameof(CanSave), nameof(PreviewName))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial string CardName { get; set; } = string.Empty;
 
@@ -89,18 +89,18 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
     public bool CanChooseSymbol3 => _symbols.Count >= 2;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEditorContentEnabled), nameof(CanSave), nameof(CanEdit))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanSave), nameof(CanEdit))]
+    [NotifyCanExecuteChangedFor(nameof(OpenSymbolPickerCommand), nameof(SaveCommand))]
     public partial ArkNovaSpecialCardEditorSubdialog ActiveSubdialog { get; private set; }
     public ObservableCollection<ArkNovaSymbolOption> SymbolOptions { get; } = [];
 
     public async Task LoadAsync(Guid? cardId) {
-        if (!IsEditorContentEnabled || IsSaveCompleted || (_isInitialized && CardId == cardId))
+        if (!CanInteract || IsSaveCompleted || (_isInitialLoadCompleted && CardId == cardId))
             return;
 
         try {
             IsBusy = true;
-            _isInitialized = false;
+            _isInitialLoadCompleted = false;
             _requestedCardId = cardId;
             OnPropertyChanged(nameof(Title));
             ErrorMessage = null;
@@ -119,7 +119,7 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
                 _symbols.AddRange(card.Symbols);
 
             RefreshSymbols();
-            _isInitialized = true;
+            _isInitialLoadCompleted = true;
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load special card {SpecialCardId}.", cardId);
             ErrorMessage = AppResources.SpecialCardOperationFailed;
@@ -136,7 +136,7 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
         await LoadAsync(_requestedCardId);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEdit))]
     public void OpenSymbolPicker(int position) {
         if (position < 0 || position > _symbols.Count || position > 2 || !CanEdit)
             return;
@@ -156,7 +156,7 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
 
     [RelayCommand]
     public void SelectSymbol(ArkNovaSymbolOption option) {
-        if (!_isInitialized || ActiveSubdialog != ArkNovaSpecialCardEditorSubdialog.SelectSymbol || IsBusy || IsSaveCompleted
+        if (ActiveSubdialog != ArkNovaSpecialCardEditorSubdialog.SelectSymbol
             || option == null || !SymbolOptions.Any(candidate => ReferenceEquals(candidate, option)))
             return;
 
@@ -243,7 +243,7 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
         => _symbols.Count > index ? ArkNovaCardSymbolPresentation.Image(_symbols[index]) : null;
 
     private void RefreshSymbols() {
-        foreach (string property in new[] { nameof(PreviewName), nameof(PreviewSymbols), nameof(Symbol1Name), nameof(Symbol2Name), nameof(Symbol3Name),
+        foreach (string property in new[] { nameof(PreviewSymbols), nameof(Symbol1Name), nameof(Symbol2Name), nameof(Symbol3Name),
             nameof(Symbol1Image), nameof(Symbol2Image), nameof(Symbol3Image), nameof(HasSymbol1), nameof(HasSymbol2), nameof(HasSymbol3),
             nameof(CanChooseSymbol2), nameof(CanChooseSymbol3) })
             OnPropertyChanged(property);

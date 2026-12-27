@@ -26,15 +26,15 @@ public partial class ArkNovaSpecialCardsPage : ContentPage {
     }
 
     private async void OnBackClicked(object? sender, EventArgs e)
-        => await NavigateAsync(null, true);
+        => await NavigateAsync(null, back: true);
 
     private async void OnNewClicked(object? sender, EventArgs e)
-        => await NavigateAsync(null, false);
+        => await NavigateAsync(null, back: false);
 
     private async void OnEditClicked(object? sender, EventArgs e) {
         if (sender is ImageButton { CommandParameter: ArkNovaSpecialCardListItem item }
             && _viewModel.Cards.Any(card => ReferenceEquals(card, item)))
-            await NavigateAsync(item.Card.Card.Id, false);
+            await NavigateAsync(item.Card.Card.Id, back: false);
     }
 
     private async Task NavigateAsync(Guid? id, bool back) {
@@ -48,13 +48,17 @@ public partial class ArkNovaSpecialCardsPage : ContentPage {
                 await Shell.Current.GoToAsync(nameof(ArkNovaSpecialCardEditorPage), false, new ShellNavigationQueryParameters { [NavigationParameters.SpecialCardId] = id! });
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not navigate from special card management.");
-            try {
-                await AppDialogPage.ShowAsync(this, AppResources.SpecialCardManagementTitle, AppResources.NavigationFailed, AppResources.Ok);
-            } catch (Exception dialogException) {
-                _logger.LogError(dialogException, "Could not show the special card navigation error.");
-            }
+            await ShowNavigationErrorAsync();
         } finally {
             _isNavigating = false;
+        }
+    }
+
+    private async Task ShowNavigationErrorAsync() {
+        try {
+            await AppDialogPage.ShowAsync(this, AppResources.SpecialCardManagementTitle, AppResources.NavigationFailed, AppResources.Ok);
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Could not show the special card navigation error.");
         }
     }
 

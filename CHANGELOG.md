@@ -39,6 +39,11 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.27.5.1 – 2026-12-27
+
+- Beide Spielmodule nutzen für Vorbereitung und Partiestart die gemeinsame Startprüfung in `GroupsQuery`.
+- Nach dem Speichern oder Löschen eines manuellen Spiels löst ein weiterer Löschversuch keine erneute Verfügbarkeitsprüfung aus.
+
 ## 0.27.5.0 – 2026-12-27
 
 - Bei der Gruppenanlage bleibt das aufrufende Spiel zugeordnet. Auch nach Übernahme oder Reaktivierung öffnet sich die bestehende Partie oder Wertung direkt.

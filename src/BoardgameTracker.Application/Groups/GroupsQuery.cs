@@ -19,11 +19,7 @@ public sealed class GroupsQuery {
         ArgumentOutOfRangeException.ThrowIfEqual(gameId, Guid.Empty);
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        List<Group> groups = await db.Groups
-            .Where(group => !group.IsArchived && db.GroupGames.Any(groupGame =>
-                groupGame.GroupId == group.Id && groupGame.GameId == gameId))
-            .Include(group => group.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder))
-            .ToListAsync(cancellationToken);
+        List<Group> groups = await AssignedGroupsWithPlayers(db, gameId).ToListAsync(cancellationToken);
         if (groups.Count == 0)
             return [];
 
@@ -60,6 +56,23 @@ public sealed class GroupsQuery {
             .ThenByDescending(overview => overview.LastStartedAt)
             .ThenBy(overview => overview.Group.Name)
             .ToArray();
+    }
+
+    /// <summary>
+    /// Returns the active, assigned group in default player order only if the player count is valid
+    /// and this game has no open game session for the group. Start requests track the roster in
+    /// the caller's transaction. Historical game sessions are independent of current assignments.
+    /// </summary>
+    internal static async Task<Group?> FindEligibleForGameSessionStartAsync(BoardgameTrackerDbContext db, Game game, Guid groupId, bool trackChanges, CancellationToken cancellationToken) {
+        IQueryable<Group> groups = AssignedGroupsWithPlayers(db, game.Id);
+        if (trackChanges)
+            groups = groups.AsTracking();
+
+        Group? group = await groups
+            .Where(group => group.Id == groupId && !db.GameSessions.Any(gameSession => gameSession.GroupId == group.Id
+                && gameSession.GameId == game.Id && GameSessionStatusSets.Open.Contains(gameSession.Status)))
+            .SingleOrDefaultAsync(cancellationToken);
+        return group != null && game.SupportsPlayerCount(group.Players.Count) ? group : null;
     }
 
     /// <summary>Rechecks the assignment before navigation, even when no game session is open.</summary>
@@ -105,8 +118,7 @@ public sealed class GroupsQuery {
     public async Task<EditGroupDetails?> GetEditDetailsAsync(Guid groupId, CancellationToken cancellationToken = default) {
         ArgumentOutOfRangeException.ThrowIfEqual(groupId, Guid.Empty);
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        Group? group = await db.Groups
-            .Include(group => group.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder))
+        Group? group = await WithOrderedPlayers(db.Groups)
             .SingleOrDefaultAsync(group => group.Id == groupId, cancellationToken);
         if (group == null)
             return null;
@@ -145,9 +157,15 @@ public sealed class GroupsQuery {
         return await OrderedGroups(matches).ToArrayAsync(cancellationToken);
     }
 
+    private static IQueryable<Group> AssignedGroupsWithPlayers(BoardgameTrackerDbContext db, Guid gameId)
+        => WithOrderedPlayers(db.Groups.Where(group => !group.IsArchived && db.GroupGames.Any(groupGame =>
+            groupGame.GroupId == group.Id && groupGame.GameId == gameId)));
+
     private static IQueryable<Group> OrderedGroups(IQueryable<Group> groups)
-        => groups.OrderBy(group => group.Name).ThenBy(group => group.Id)
-            .Include(group => group.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder));
+        => WithOrderedPlayers(groups.OrderBy(group => group.Name).ThenBy(group => group.Id));
+
+    private static IQueryable<Group> WithOrderedPlayers(IQueryable<Group> groups)
+        => groups.Include(group => group.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder));
 }
 
 /// <summary>Distinguishes an empty database from a game with no assigned groups.</summary>

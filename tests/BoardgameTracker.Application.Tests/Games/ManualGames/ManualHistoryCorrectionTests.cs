@@ -113,7 +113,7 @@ public sealed class ManualHistoryCorrectionTests {
         Assert.Equal(correctedRanks.Count(rank => rank == 1), result.Players.Count(player => player.Placement == 1));
         if (points)
             Assert.Contains(result.Players, player => player.Points == 0 && player.HasPoints);
-        var last = (await new ManualPreparationQuery(fixture.Database).GetAsync(fixture.Key, fixture.GroupId, Token)).LastSession!;
+        var last = (await new ManualPreparationQuery(fixture.Database).GetAsync(fixture.Key, fixture.GroupId, Token)).LastGameSession!;
         Assert.All(last.Session.Players, player => Assert.Equal(values.Single(value => value.PlayerId == player.PlayerId).Points, player.Manual?.Points));
         var history = Assert.Single(await new BoardgameTracker.Application.History.CompletedGameSessionsQuery(fixture.Database).ListAsync(cancellationToken: Token));
         Assert.All(history.Players, player => Assert.Equal(values.Single(value => value.PlayerId == player.PlayerId).Placement, player.Placement));
@@ -139,7 +139,7 @@ public sealed class ManualHistoryCorrectionTests {
             (await db.ManualGames.AsTracking().SingleAsync(Token)).SetConfiguration(new((!full ? ManualResultMode.Placements : ManualResultMode.Winner), ManualPointsMode.None, false, false, ManualPointsResultMode.Manual, false, false));
             await db.SaveChangesAsync(Token);
         }
-        ManualGameSession last = (await new ManualPreparationQuery(fixture.Database).GetAsync(fixture.Key, fixture.GroupId, Token)).LastSession!;
+        ManualGameSession last = (await new ManualPreparationQuery(fixture.Database).GetAsync(fixture.Key, fixture.GroupId, Token)).LastGameSession!;
         Assert.Equal(full, last.ScoringRulesSnapshot.ResultMode == ManualResultMode.Placements);
         Assert.Equal(!full, ManualPreparationViewModel.HasWinnerResult(last));
         string text = ManualPreparationViewModel.FormatLastSession(last);

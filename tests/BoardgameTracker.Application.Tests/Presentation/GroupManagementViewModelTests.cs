@@ -37,7 +37,7 @@ public sealed class GroupManagementViewModelTests {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
         CreateGroupViewModel model = new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
-        model.SetManagementOrigin();
+        model.SetGroupManagementOrigin();
         await model.LoadAsync(Token);
         model.GroupName = "Gespeicherte Gruppe";
         model.AddExistingPlayerCommand.Execute(model.AvailablePlayers.Single(player => player.Id == db.First.Id));
@@ -92,9 +92,9 @@ public sealed class GroupManagementViewModelTests {
         navigation ??= new();
         CreateGroupViewModel vm = new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
         if (management)
-            vm.SetManagementOrigin();
+            vm.SetGroupManagementOrigin();
         else
-            vm.SetGameContext("ark-nova");
+            vm.SetCallingGame("ark-nova");
         return vm;
     }
 
@@ -111,7 +111,7 @@ public sealed class GroupManagementViewModelTests {
         EditorNavigationFake navigation = new();
         CreateGroupViewModel draft = new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
         if (gameKey != null)
-            draft.SetGameContext(gameKey);
+            draft.SetCallingGame(gameKey);
         await draft.LoadAsync(Token);
         draft.GroupName = "Invalid";
         draft.NewPlayerName = "New";
@@ -136,8 +136,10 @@ public sealed class GroupManagementViewModelTests {
         GroupGameSelection optional = Assert.Single(draft.AvailableGames);
         draft.AddGameCommand.Execute(optional);
         Assert.True(optional.IsSelected);
+        Assert.True(optional.CanChange);
         draft.RemoveGameCommand.Execute(optional);
         Assert.False(optional.IsSelected);
+        Assert.True(optional.CanChange);
         Assert.Equal(db.GameId, Assert.Single(draft.SelectedGames).Id);
     }
 
@@ -185,7 +187,7 @@ public sealed class GroupManagementViewModelTests {
         await setGameEnabledUseCase.SetEnabledAsync("ark-nova", false, Token);
         EditorNavigationFake navigation = new();
         CreateGroupViewModel draft = new(new(db), new(db), new(db), new(db), new(db, store), navigation, NullLogger<CreateGroupViewModel>.Instance);
-        draft.SetManagementOrigin();
+        draft.SetGroupManagementOrigin();
         await draft.LoadAsync(Token);
         Assert.Empty(draft.Games);
         EditGroupViewModel editor = new(new(db), new(db), new(db, store), new EditorNavigationFake(), NullLogger<EditGroupViewModel>.Instance);

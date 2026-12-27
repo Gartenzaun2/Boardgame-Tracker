@@ -57,9 +57,11 @@ public partial class CreateGroupViewModel : ObservableObject {
     /// concurrent loads; remembering a successful initial load prevents replacing the draft later.
     /// </summary>
     private bool _isInitialLoadCompleted;
-    private bool _fromManagement;
-    private string? _gameKey;
-    private GroupGameSelection? _requiredGame;
+
+    /// <summary>Only an explicit management entry permits a draft without a calling game. Missing route data must fail closed.</summary>
+    private bool _openedFromGroupManagement;
+    private string? _callingGameKey;
+    private GroupGameSelection? _requiredGameSelection;
 
     /// <summary>
     /// Retains the persisted identity and origin across navigation failures. Retrying departure
@@ -126,20 +128,20 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     #endregion
 
-    public void SetManagementOrigin() {
+    public void SetGroupManagementOrigin() {
         if (IsBusy || _isInitialLoadCompleted)
             return;
 
-        _fromManagement = true;
-        _gameKey = null;
+        _openedFromGroupManagement = true;
+        _callingGameKey = null;
     }
 
-    public void SetGameContext(string gameKey) {
+    public void SetCallingGame(string gameKey) {
         if (IsBusy || _isInitialLoadCompleted)
             return;
 
-        _fromManagement = false;
-        _gameKey = gameKey;
+        _openedFromGroupManagement = false;
+        _callingGameKey = gameKey;
     }
 
     public async Task LoadAsync(CancellationToken cancellationToken = default) {
@@ -152,17 +154,17 @@ public partial class CreateGroupViewModel : ObservableObject {
 
             IReadOnlyList<GameEnablement> games = await _gamesQuery.ListEnabledAsync(cancellationToken);
             Games.Clear();
-            _requiredGame = null;
+            _requiredGameSelection = null;
             foreach (GameEnablement game in games) {
-                bool isRequired = !_fromManagement && game.Game.Key == _gameKey;
+                bool isRequired = game.Game.Key == _callingGameKey;
                 GroupGameSelection selection = new(game.Game.Id, game.Game.Name, isSelected: isRequired,
                     maximumPlayers: game.Game.MaxPlayers, minimumPlayers: game.Game.MinPlayers, isRequired: isRequired);
                 Games.Add(selection);
                 if (isRequired)
-                    _requiredGame = selection;
+                    _requiredGameSelection = selection;
             }
             RefreshGameSelectionBindings();
-            if (!_fromManagement && _requiredGame == null) {
+            if (!_openedFromGroupManagement && _requiredGameSelection == null) {
                 ErrorMessage = AppResources.GroupGameUnavailable;
                 return;
             }
@@ -336,7 +338,7 @@ public partial class CreateGroupViewModel : ObservableObject {
                 await CompleteSaveAsync(_savedOutcome.GroupId, _savedOutcome.FromDuplicates);
                 return;
             }
-            if (!_fromManagement && (_requiredGame == null || !_requiredGame.IsSelected || !Games.Contains(_requiredGame))) {
+            if (!_openedFromGroupManagement && (_requiredGameSelection == null || !Games.Contains(_requiredGameSelection))) {
                 ErrorMessage = AppResources.GroupGameUnavailable;
                 return;
             }
@@ -423,7 +425,7 @@ public partial class CreateGroupViewModel : ObservableObject {
     }
 
     private async Task CompleteSaveAsync(Guid groupId, bool fromDuplicates) {
-        _savedOutcome ??= new(groupId, _gameKey, fromDuplicates && _isDuplicateSelectionOpen);
+        _savedOutcome ??= new(groupId, _callingGameKey, fromDuplicates && _isDuplicateSelectionOpen);
         OnPropertyChanged(nameof(IsSaveCompleted));
         OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(SaveText));

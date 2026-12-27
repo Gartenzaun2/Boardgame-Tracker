@@ -116,27 +116,37 @@ public sealed class StartArkNovaDefaultsTests {
         await AssertUnchangedAsync(database);
     }
 
+    public enum InvalidSetup {
+        DuplicateColor,
+        InvalidColor,
+        MissingZooPlan,
+        DifferentPlayers,
+        DuplicatePlayer,
+        NoPlayers
+    }
+
     [Theory(DisplayName = "Invalid start keeps defaults and session inventory")]
-    [InlineData("colors")]
-    [InlineData("invalidColor")]
-    [InlineData("selection")]
-    [InlineData("membership")]
-    [InlineData("duplicatePlayer")]
-    [InlineData("count")]
-    public async Task InvalidStartKeepsDefaultsAndSessionInventoryAsync(string reason) {
-        await using var database = await SliceDatabase.CreateAsync(assignGame: true);
+    [InlineData(InvalidSetup.DuplicateColor, typeof(InvalidOperationException))]
+    [InlineData(InvalidSetup.InvalidColor, typeof(ArgumentOutOfRangeException))]
+    [InlineData(InvalidSetup.MissingZooPlan, typeof(InvalidOperationException))]
+    [InlineData(InvalidSetup.DifferentPlayers, typeof(InvalidOperationException))]
+    [InlineData(InvalidSetup.DuplicatePlayer, typeof(ArgumentException))]
+    [InlineData(InvalidSetup.NoPlayers, typeof(ArgumentException))]
+    public async Task InvalidStartKeepsDefaultsAndSessionInventoryAsync(InvalidSetup reason, Type expectedException) {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         await SeedColorsAsync(database);
-        var command = Command(database);
-        var player = command.Players[0];
+        StartArkNovaGameSessionCommand command = Command(database);
+        ArkNovaGameSessionSetupPlayer player = command.Players[0];
         command = reason switch {
-            "colors" => command with { Players = [player with { Color = PlayerColor.Red }, command.Players[1]] },
-            "invalidColor" => command with { Players = [player with { Color = PlayerColor.Green }, command.Players[1]] },
-            "selection" => command with { Players = [player with { SelectedZooPlanNumber = null }, command.Players[1]] },
-            "membership" => command with { Players = [player with { PlayerId = Guid.NewGuid() }, command.Players[1]] },
-            "duplicatePlayer" => command with { Players = [player, command.Players[1] with { PlayerId = player.PlayerId }] },
-            _ => command with { Players = [] }
+            InvalidSetup.DuplicateColor => command with { Players = [player with { Color = PlayerColor.Red }, command.Players[1]] },
+            InvalidSetup.InvalidColor => command with { Players = [player with { Color = PlayerColor.Green }, command.Players[1]] },
+            InvalidSetup.MissingZooPlan => command with { Players = [player with { SelectedZooPlanNumber = null }, command.Players[1]] },
+            InvalidSetup.DifferentPlayers => command with { Players = [player with { PlayerId = Guid.NewGuid() }, command.Players[1]] },
+            InvalidSetup.DuplicatePlayer => command with { Players = [player, command.Players[1] with { PlayerId = player.PlayerId }] },
+            InvalidSetup.NoPlayers => command with { Players = [] },
+            _ => throw new ArgumentOutOfRangeException(nameof(reason))
         };
-        await Assert.ThrowsAnyAsync<Exception>(() => new StartArkNovaGameSessionUseCase(database).StartAsync(command, Token));
+        await Assert.ThrowsAsync(expectedException, () => new StartArkNovaGameSessionUseCase(database).StartAsync(command, Token));
         await AssertUnchangedAsync(database);
     }
 
