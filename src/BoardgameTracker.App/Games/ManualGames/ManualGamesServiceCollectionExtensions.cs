@@ -39,7 +39,7 @@ public static class ManualGamesServiceCollectionExtensions {
         services.AddTransient<ManualRunningViewModel>();
         services.AddTransient<ManualRunningPage>();
         services.AddTransient<IGameSessionNavigationHandler, ManualGameSessionNavigationHandler>();
-        services.AddSingleton<IGameSessionResumeHandler, ManualGameSessionNavigationHandler>();
+        services.AddTransient<IGameSessionResumeHandler, ManualGameSessionNavigationHandler>();
         Routing.RegisterRoute(nameof(ManualPreparationPage), typeof(ManualPreparationPage));
         Routing.RegisterRoute(nameof(ManualRunningPage), typeof(ManualRunningPage));
         services.AddTransient<ManualGameEditorViewModel>();

@@ -39,6 +39,11 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.27.5.2 – 2026-12-27
+
+- Die Spielerübersicht lädt nur Spielerprofile. Der bisherige Datenvertrag für die letzte Partie pro Spieler entfällt.
+- Zustandslose Abfragen und Navigationshandler werden transient registriert. Die Live-Spielanzeige nutzt weiterhin ihren gemeinsamen Koordinator und Einstellungsspeicher.
+
 ## 0.27.5.1 – 2026-12-27
 
 - Beide Spielmodule nutzen für Vorbereitung und Partiestart die gemeinsame Startprüfung in `GroupsQuery`.

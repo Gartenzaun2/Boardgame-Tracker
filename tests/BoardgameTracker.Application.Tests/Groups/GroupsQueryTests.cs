@@ -24,9 +24,9 @@ public sealed class GroupsQueryTests {
         await db.SaveChangesAsync(token);
 
         GroupsQuery query = new(database);
-        Assert.Null(await query.GetOpenGameSessionAsync("ark-nova", database.Group.Id, token));
+        Assert.Null(await query.FindLatestOpenGameSessionForAssignedGroupAsync("ark-nova", database.Group.Id, token));
         await db.GroupGames.ExecuteDeleteAsync(token);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => query.GetOpenGameSessionAsync("ark-nova", database.Group.Id, token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => query.FindLatestOpenGameSessionForAssignedGroupAsync("ark-nova", database.Group.Id, token));
     }
 
     [Fact(DisplayName = "Group reload refreshes the pause indicator")]

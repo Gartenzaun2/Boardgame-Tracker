@@ -86,16 +86,17 @@ public static class MauiProgram {
         builder.Services.AddSingleton<LiveGameCoordinator>();
         builder.Services.AddTransient<LiveGameNavigation>();
 
-        builder.Services.AddSingleton<GroupsQuery>();
-        builder.Services.AddSingleton<GamesQuery>();
+        // App, Shell and cached pages may retain their injected stateless queries.
+        builder.Services.AddTransient<GroupsQuery>();
+        builder.Services.AddTransient<GamesQuery>();
         builder.Services.AddSingleton<IGameEnabledStore>(_ => new MauiGameEnabledStore(Preferences.Default));
         builder.Services.AddTransient<SetGameEnabledUseCase>();
         builder.Services.AddTransient<MyGamesViewModel>();
         builder.Services.AddTransient<MyGamesPage>();
-        builder.Services.AddSingleton<StartupNavigationQuery>();
+        builder.Services.AddTransient<StartupNavigationQuery>();
         builder.Services.AddTransient<GamesViewModel>();
         builder.Services.AddTransient<CreatePlayerUseCase>();
-        builder.Services.AddSingleton<PlayersQuery>();
+        builder.Services.AddTransient<PlayersQuery>();
         builder.Services.AddTransient<EditPlayerUseCase>();
         builder.Services.AddTransient<PlayerListViewModel>();
         builder.Services.AddTransient<PlayerListPage>();
@@ -115,7 +116,7 @@ public static class MauiProgram {
         builder.Services.AddTransient<GroupListPage>();
         builder.Services.AddSingleton<GamesPage>();
         builder.Services.AddSingleton<HistoryPage>();
-        builder.Services.AddSingleton<CompletedGameSessionsQuery>();
+        builder.Services.AddTransient<CompletedGameSessionsQuery>();
         builder.Services.AddSingleton<AppSettingsPage>();
         builder.Services.AddSingleton<ILicenseAssetReader, MauiLicenseAssetReader>();
         builder.Services.AddSingleton<LicenseTextService>();

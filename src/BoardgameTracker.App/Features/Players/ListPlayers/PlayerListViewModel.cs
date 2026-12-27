@@ -145,8 +145,8 @@ public partial class PlayerListViewModel : ObservableObject {
                 _isReloadRequested = false;
                 ErrorMessage = null;
 
-                IReadOnlyList<PlayerGameSessionOverview> rows = await _playersQuery.ListWithLatestGameSessionAsync(IncludeGuests, IncludeArchived, cancellationToken);
-                HasPlayers = rows.Count > 0 || await _playersQuery.HasPlayersAsync(cancellationToken);
+                IReadOnlyList<Player> players = await _playersQuery.ListAsync(IncludeGuests, IncludeArchived, cancellationToken);
+                HasPlayers = players.Count > 0 || await _playersQuery.HasPlayersAsync(cancellationToken);
                 if (!HasPlayers)
                     ShowGroups = false;
 
@@ -156,8 +156,8 @@ public partial class PlayerListViewModel : ObservableObject {
                     Groups.Add(new(group.Id, group.Name, string.Join(" · ", group.Players.Select(groupPlayer => groupPlayer.Player.Name)), group.IsArchived));
 
                 Players.Clear();
-                foreach (PlayerGameSessionOverview row in rows)
-                    Players.Add(new(row.Player));
+                foreach (Player player in players)
+                    Players.Add(new(player));
             } while (_isReloadRequested && !cancellationToken.IsCancellationRequested);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load players.");

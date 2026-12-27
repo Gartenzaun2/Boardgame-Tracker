@@ -11,7 +11,6 @@ using BoardgameTracker.Core.Games;
 using BoardgameTracker.Core.Groups;
 using BoardgameTracker.Core.Players;
 using BoardgameTracker.Application.Persistence;
-using BoardgameTracker.Application.GameSessions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -29,16 +28,16 @@ public sealed class PlayerManagementTests {
     public async Task FilterPlayersAsync(bool guests, bool archived, params string[] expectedNames) {
         await using Database database = await Database.CreateAsync();
 
-        IReadOnlyList<PlayerGameSessionOverview> rows = await database.Query.ListWithLatestGameSessionAsync(guests, archived, Token);
+        IReadOnlyList<Player> players = await database.Query.ListAsync(guests, archived, Token);
 
-        Assert.Equal(expectedNames, rows.Select(row => row.Player.Name));
-        Assert.Contains(rows, row => row.Player.Id == database.Players[0].Id);
-        Assert.Equal(guests && archived, rows.Any(row => row.Player.Id == database.Players[4].Id));
-        Assert.All(rows, row => {
+        Assert.Equal(expectedNames, players.Select(player => player.Name));
+        Assert.Contains(players, player => player.Id == database.Players[0].Id);
+        Assert.Equal(guests && archived, players.Any(player => player.Id == database.Players[4].Id));
+        Assert.All(players, player => {
             if (!guests)
-                Assert.False(row.Player.IsGuest);
+                Assert.False(player.IsGuest);
             if (!archived)
-                Assert.False(row.Player.IsArchived);
+                Assert.False(player.IsArchived);
         });
     }
 
@@ -58,28 +57,16 @@ public sealed class PlayerManagementTests {
         Assert.Null(await database.Query.GetAsync(Guid.NewGuid(), Token));
     }
 
-    [Theory(DisplayName = "Player lists use the latest start across game states")]
-    [InlineData(GameSessionStatus.Running, true)]
-    [InlineData(GameSessionStatus.Scoring, true)]
-    [InlineData(GameSessionStatus.Completed, false)]
-    public async Task PlayerListsUseLatestStartAcrossGameStatesAsync(GameSessionStatus latestStatus, bool isOpen) {
-        DateTimeOffset before = DateTimeOffset.UtcNow;
-        await using Database database = await Database.CreateAsync(latestStatus);
-        DateTimeOffset after = DateTimeOffset.UtcNow;
-        IReadOnlyList<PlayerGameSessionOverview> rows = await database.Query.ListWithLatestGameSessionAsync(cancellationToken: Token);
-        PlayerGameSessionOverview player = rows.Single(row => row.Player.Id == database.Players[0].Id);
-        Assert.Equal(database.Players[0].CreatedAt, player.Player.CreatedAt);
-        Assert.InRange(player.Player.CreatedAt, before, after);
-        Assert.Equal(database.Latest.Id, player.LastGameSessionId);
-        Assert.Equal(database.Latest.StartedAt, player.LastStartedAt);
-        Assert.Equal("test-game", player.LastGameKey);
-        Assert.Equal(latestStatus, player.LastGameSessionStatus);
-        Assert.Equal(isOpen, player.LastGameSessionStatus is GameSessionStatus.Running or GameSessionStatus.Scoring);
-        PlayerGameSessionOverview unused = rows.Single(row => row.Player.Id == database.Players[1].Id);
-        Assert.Null(unused.LastGameSessionId);
-        Assert.Null(unused.LastGameKey);
-        Assert.Null(unused.LastStartedAt);
-        Assert.Null(unused.LastGameSessionStatus);
+    [Fact(DisplayName = "Player list returns profiles with and without game sessions")]
+    public async Task ListReturnsProfilesWithAndWithoutGameSessionsAsync() {
+        await using Database database = await Database.CreateAsync();
+
+        IReadOnlyList<Player> players = await database.Query.ListAsync(cancellationToken: Token);
+
+        Assert.Collection(players,
+            player => Assert.Equal(database.Players[0].CreatedAt, player.CreatedAt),
+            player => Assert.Equal(database.Players[1].CreatedAt, player.CreatedAt));
+        Assert.Equal(database.Players.Take(2).Select(player => player.Id), players.Select(player => player.Id));
         Assert.Null(typeof(PlayerListViewModel).GetMethod("OpenLastGameSessionAsync"));
     }
 
@@ -162,14 +149,13 @@ public sealed class PlayerManagementTests {
     private sealed class Database : IDbContextFactory<BoardgameTrackerDbContext>, IAsyncDisposable {
         private readonly SqliteConnection _connection = new("Data Source=:memory:");
         public Player[] Players { get; } = [new("Anna"), new("No games"), new("Guest", true), new("Archived"), new("Archived guest", true)];
-        public GameSession Latest { get; private set; } = null!;
 
         public PlayersQuery Query => new(this);
         public EditPlayerUseCase Edit => new(this);
         public BoardgameTrackerDbContext CreateDbContext()
             => new(new DbContextOptionsBuilder<BoardgameTrackerDbContext>().UseTestSqlite(_connection).Options);
 
-        public static async Task<Database> CreateAsync(GameSessionStatus latestStatus = GameSessionStatus.Scoring) {
+        public static async Task<Database> CreateAsync() {
             Database database = new();
             await database._connection.OpenAsync(Token);
             await using BoardgameTrackerDbContext db = database.CreateDbContext();
@@ -185,8 +171,7 @@ public sealed class PlayerManagementTests {
                 (GameSessionStatus.Running, 2),
                 (GameSessionStatus.Scoring, 3)
             ];
-            foreach ((GameSessionStatus status, int originalDay) in starts) {
-                int day = status == latestStatus ? 4 : originalDay;
+            foreach ((GameSessionStatus status, int day) in starts) {
                 DateTimeOffset start = new(2026, 10, day, 12, 0, 0, TimeSpan.Zero);
                 GameSession session = new(game.Id, group.Id, start, [database.Players[0].Id, database.Players[3].Id]);
                 if (status != GameSessionStatus.Running)
@@ -197,8 +182,6 @@ public sealed class PlayerManagementTests {
                     session.Complete(start.AddHours(2));
                 }
                 db.Add(session);
-                if (status == latestStatus)
-                    database.Latest = session;
             }
             await db.SaveChangesAsync(Token);
             return database;

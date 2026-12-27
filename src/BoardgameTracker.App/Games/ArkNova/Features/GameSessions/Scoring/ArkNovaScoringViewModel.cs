@@ -77,7 +77,15 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
     public partial ArkNovaScoringMode Mode { get; private set; }
     public bool IsHistorical => Mode == ArkNovaScoringMode.HistoryCorrection;
     public bool IsLiveScoring => !IsHistorical;
-    public string CompleteText => IsSaveCompleted ? AppResources.Done : IsHistorical ? AppResources.SaveCorrection : AppResources.CompleteScoring;
+    public string CompleteText {
+        get {
+            if (IsSaveCompleted)
+                return AppResources.Done;
+
+            return IsHistorical ? AppResources.SaveCorrection : AppResources.CompleteScoring;
+        }
+    }
+
     public string DeleteText => IsHistorical ? AppResources.DeleteGameSession : AppResources.Discard;
 
     public ArkNovaHistoryCorrectionDraft? Draft { get; private set; }

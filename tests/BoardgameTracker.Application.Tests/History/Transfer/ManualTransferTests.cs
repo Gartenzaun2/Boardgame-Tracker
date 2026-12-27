@@ -27,7 +27,7 @@ public sealed class ManualTransferTests {
     [Theory(DisplayName = "Cooperative transfer preserves outcome and points without ranks")]
     [MemberData(nameof(CooperativeTransfers))]
     public async Task CooperativeTransferPreservesOutcomePointsWithoutRanksAsync(string mode, bool won, int points) {
-        BgtFile input = File("none", false);
+        BgtFile input = File("none", false, firstRank: null, secondRank: null);
         BgtGameSession session = input.GameSessions[0];
         ManualTransferSession data = new("cooperative", mode, won, mode == "shared" ? points : null,
             input.Players.Select(player => new ManualTransferPlayer(player.Id, mode == "perPlayer" ? points : null, null)).ToArray());
@@ -107,13 +107,12 @@ public sealed class ManualTransferTests {
     private static ManualTransferGame Config(string name = "Manual")
         => new(name, "TAG", 1, 12, "none", "none", false, false, "manual", false, false);
 
-    private static BgtFile File(string kind = "placements", bool points = true, bool colors = true, bool order = true, bool allFirst = false, string name = "Manual") {
+    private static BgtFile File(string kind = "placements", bool points = true, bool colors = true, bool order = true, int? firstRank = 1, int? secondRank = 2, string name = "Manual") {
         BgtPlayer[] players = [new(Guid.NewGuid(), "P1", false, false, DateTimeOffset.UtcNow), new(Guid.NewGuid(), "P2", false, false, DateTimeOffset.UtcNow)];
         BgtGroup group = new(Guid.NewGuid(), "Imported group", false, false, players.Select((player, index) => new BgtGroupPlayer(player.Id, index + 1)).ToArray());
         BgtGame game = new(Guid.NewGuid(), ManualGame.CreateKey(), 1, Json(Config(name)));
         BgtGameSession session = new(Guid.NewGuid(), game.Id, group.Id, DateTimeOffset.UtcNow.AddHours(-3), DateTimeOffset.UtcNow.AddHours(-2), DateTimeOffset.UtcNow.AddHours(-1),
-            players.Select((player, index) => new BgtGameSessionPlayer(player.Id, order ? index + 1 : null,
-                kind == "none" ? null : allFirst || index == 0 ? 1 : kind == "winner" ? null : 2)).ToArray(),
+            [new(players[0].Id, order ? 1 : null, firstRank), new(players[1].Id, order ? 2 : null, secondRank)],
             Json(new ManualTransferSession(kind, points ? "perPlayer" : "none", null, null, players.Select((player, index) => new ManualTransferPlayer(player.Id, points ? -index : null, colors ? (PlayerColor)(index + 1) : null)).ToArray())));
         return new(1, "test", DateTimeOffset.UtcNow, [game], players, [group], [session]);
     }
@@ -123,14 +122,14 @@ public sealed class ManualTransferTests {
         .AnalyzeAsync(new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(file, BgtFormat.JsonOptions)), Token);
 
     [Theory(DisplayName = "Historical forms survive transfer despite configuration changes")]
-    [InlineData("none", false, false, false)]
-    [InlineData("none", true, true, true)]
-    [InlineData("winner", false, true, false)]
-    [InlineData("winner", true, false, true)]
-    [InlineData("placements", false, false, true)]
-    [InlineData("placements", true, true, true)]
-    public async Task HistoricalFormsSurviveTransferDespiteConfigurationChangesAsync(string kind, bool points, bool colors, bool order) {
-        BgtFile input = File(kind, points, colors, order);
+    [InlineData("none", false, false, false, null, null)]
+    [InlineData("none", true, true, true, null, null)]
+    [InlineData("winner", false, true, false, 1, null)]
+    [InlineData("winner", true, false, true, 1, null)]
+    [InlineData("placements", false, false, true, 1, 2)]
+    [InlineData("placements", true, true, true, 1, 2)]
+    public async Task HistoricalFormsSurviveTransferDespiteConfigurationChangesAsync(string kind, bool points, bool colors, bool order, int? firstRank, int? secondRank) {
+        BgtFile input = File(kind, points, colors, order, firstRank, secondRank);
         await using SliceDatabase source = await SliceDatabase.CreateAsync();
         ImportPlan plan = await AnalyzeAsync(source, input);
         Assert.True(plan.CanCommit);
@@ -169,7 +168,7 @@ public sealed class ManualTransferTests {
     [InlineData("winner", false)]
     [InlineData("placements", true)]
     public async Task MatchingCorrectionPreserveAllFirstResultKindAsync(string kind, bool full) {
-        BgtFile file = File(kind, allFirst: true);
+        BgtFile file = File(kind, firstRank: 1, secondRank: 1);
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         Guid local = await new ManualGameUseCase(db, new GameEnabledStoreFake()).SaveAsync(new(null, "MANUAL", "LOCAL", 1, 1, new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual)), Token);
         ImportPlan unresolved = await AnalyzeAsync(db, file);
@@ -397,7 +396,7 @@ public sealed class ManualTransferTests {
     [Fact(DisplayName = "Mixed imports preserve module boundaries and prune unused dependencies")]
     public async Task MixedImportsPreserveModuleBoundariesPruneUnusedDependenciesAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        BgtFile manual = File("winner", allFirst: true);
+        BgtFile manual = File("winner", firstRank: 1, secondRank: 1);
         BgtGame other = new(Guid.NewGuid(), ManualGame.CreateKey(), 1, Json(Config("Other")));
         BgtGame ark = new(Guid.NewGuid(), "ark-nova", 3, Json(new ArkNovaTransferReferences([])));
         BgtGameSession arkSession = manual.GameSessions[0] with {
@@ -430,7 +429,7 @@ public sealed class ManualTransferTests {
     [Fact(DisplayName = "Changed matches require reanalysis and preserve removed links")]
     public async Task ChangedMatchesRequireReanalysisPreserveRemovedLinksAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        BgtFile source = File("none", colors: false, order: false);
+        BgtFile source = File("none", colors: false, order: false, firstRank: null, secondRank: null);
         source = source with {
             Players = [source.Players[0] with { Name = db.First.Name }, source.Players[1] with { Name = db.Second.Name }],
             Groups = [source.Groups[0] with { Name = db.Group.Name }]

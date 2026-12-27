@@ -62,13 +62,20 @@ public sealed class LiveGameSwitch : VerticalStackLayout {
         IsVisible = Global || (_game is not null && (_session is null || (_session != Guid.Empty && settings.CanEditSession)));
         bool locked = !Global && !settings.Global;
         _refreshing = true;
-        _toggle.IsToggled = Global ? settings.Global : _session is null ? settings.Game : settings.Session;
+        if (Global)
+            _toggle.IsToggled = settings.Global;
+        else
+            _toggle.IsToggled = _session is null ? settings.Game : settings.Session;
         _refreshing = false;
         _toggle.IsEnabled = !locked;
-        _hint.Text = locked ? AppResources.LiveGameGlobalOff
-            : !_host.Available ? AppResources.LiveGameUnavailable
-            : _session is Guid id && _preferences.Selection is { Started: false } pending && pending.SessionId == id && settings.Enabled
-                ? AppResources.LiveGamePending : null;
+        if (locked)
+            _hint.Text = AppResources.LiveGameGlobalOff;
+        else if (!_host.Available)
+            _hint.Text = AppResources.LiveGameUnavailable;
+        else if (_session is Guid id && _preferences.Selection is { Started: false } pending && pending.SessionId == id && settings.Enabled)
+            _hint.Text = AppResources.LiveGamePending;
+        else
+            _hint.Text = null;
         _hint.IsVisible = _hint.Text is not null;
     }
 

@@ -8,19 +8,18 @@ public sealed class ManualHistoricalResultTests {
         => points.Select((value, index) => new ManualScoreInput(Guid.NewGuid(), value, places[index])).ToArray();
 
     [Theory(DisplayName = "Historical modes retain recorded negatives and ties")]
-    [InlineData(ManualResultMode.None, ManualPointsMode.None)]
-    [InlineData(ManualResultMode.None, ManualPointsMode.PerPlayer)]
-    [InlineData(ManualResultMode.Cooperative, ManualPointsMode.None)]
-    [InlineData(ManualResultMode.Cooperative, ManualPointsMode.PerPlayer)]
-    [InlineData(ManualResultMode.Cooperative, ManualPointsMode.Shared)]
-    [InlineData(ManualResultMode.Winner, ManualPointsMode.None)]
-    [InlineData(ManualResultMode.Winner, ManualPointsMode.PerPlayer)]
-    [InlineData(ManualResultMode.Placements, ManualPointsMode.None)]
-    [InlineData(ManualResultMode.Placements, ManualPointsMode.PerPlayer)]
-    public void HistoricalModesRetainRecordedNegativesTies(ManualResultMode result, ManualPointsMode points) {
+    [InlineData(ManualResultMode.None, ManualPointsMode.None, null, null, null)]
+    [InlineData(ManualResultMode.None, ManualPointsMode.PerPlayer, null, null, null)]
+    [InlineData(ManualResultMode.Cooperative, ManualPointsMode.None, null, null, null)]
+    [InlineData(ManualResultMode.Cooperative, ManualPointsMode.PerPlayer, null, null, null)]
+    [InlineData(ManualResultMode.Cooperative, ManualPointsMode.Shared, null, null, null)]
+    [InlineData(ManualResultMode.Winner, ManualPointsMode.None, 1, null, 1)]
+    [InlineData(ManualResultMode.Winner, ManualPointsMode.PerPlayer, 1, null, 1)]
+    [InlineData(ManualResultMode.Placements, ManualPointsMode.None, 1, 3, 3)]
+    [InlineData(ManualResultMode.Placements, ManualPointsMode.PerPlayer, 1, 3, 3)]
+    public void HistoricalModesRetainRecordedNegativesTies(ManualResultMode result, ManualPointsMode points, int? firstRank, int? secondRank, int? thirdRank) {
         ScoringRulesSnapshot snapshot = new(result, points, false, false, ManualPointsResultMode.Manual);
-        int?[] ranks = result == ManualResultMode.Winner ? [1, null, 1] : result == ManualResultMode.Placements ? [1, 3, 3] : [null, null, null];
-        ManualScoreInput[] values = Values(points == ManualPointsMode.PerPlayer ? [0, -2, int.MinValue] : [null, null, null], ranks);
+        ManualScoreInput[] values = Values(points == ManualPointsMode.PerPlayer ? [0, -2, int.MinValue] : [null, null, null], [firstRank, secondRank, thirdRank]);
         bool? won = result == ManualResultMode.Cooperative ? false : null;
         int? shared = points == ManualPointsMode.Shared ? -2 : null;
         ManualHistoricalResult form = ManualHistoricalResult.FromValues(values, snapshot, won, shared);

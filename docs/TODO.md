@@ -118,15 +118,8 @@ gespeicherte Nutzerauswahlen erhalten.
 
 ## Architektur
 
-### Verbleibende Stil- und Plattformprüfungen
+### Verbleibende Plattformprüfungen
 
-- In `LiveGameSwitch` und `ArkNovaScoringViewModel.CompleteText` die verschachtelte
-  Wertauswahl bei der nächsten Bearbeitung entflechten. Die Priorität von
-  globaler Einstellung, Spiel und Partie bzw. abgeschlossenem Speichern und
-  historischer Korrektur muss erhalten bleiben.
-- In `ManualHistoricalResultTests` und `ManualTransferTests` die verbleibenden verschachtelten Fallunterscheidungen
-  für Ränge durch explizite Falldaten ersetzen. Die
-  resultierenden Kombinationen einschließlich fehlender Platzierungen erhalten.
 - Android `ThemeShellRenderer.MainTabRenderer` (CS9107) prüft den Shell-Kontext
   beim Tab-Tap. Klären, ob der Basistyp den benötigten Kontext bereits zugänglich
   macht. Beim iOS-`NumberWheelHandler` (CS8601) die mögliche Nullrückgabe der

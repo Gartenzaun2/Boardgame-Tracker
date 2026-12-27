@@ -481,7 +481,7 @@ public sealed class ManualSessionTests {
         Assert.True(await running.DiscardAsync(true, Token));
         Assert.Null(running.Timing);
         Assert.Null(await fixture.Running.GetAsync(id, Token));
-        Assert.Null(await new GroupsQuery(fixture.Database).GetOpenGameSessionAsync(fixture.Key, fixture.GroupId, Token));
+        Assert.Null(await new GroupsQuery(fixture.Database).FindLatestOpenGameSessionForAssignedGroupAsync(fixture.Key, fixture.GroupId, Token));
         await using BoardgameTrackerDbContext verify = fixture.Database.CreateDbContext();
         Assert.Empty(await verify.GameSessionPlayers.ToArrayAsync(Token));
         Assert.Empty(await verify.GameSessionPlayerColors.ToArrayAsync(Token));

@@ -40,6 +40,7 @@ public static class ArkNovaServiceCollectionExtensions {
         services.AddSingleton<IGameTransferSchema, ArkNovaTransferSchema>();
         services.AddSingleton<IGameTransferPersistence, ArkNovaTransferPersistence>();
         services.AddTransient<IGameSessionNavigationHandler, ArkNovaGameSessionNavigationHandler>();
+        services.AddTransient<IGameSessionResumeHandler, ArkNovaGameSessionNavigationHandler>();
         services.AddTransient<IGameSettingsNavigation, ArkNovaSettingsNavigation>();
         services.AddSingleton<IDatabaseInitializationStep>(_ => new ArkNovaReferenceDataSeeder(ArkNovaGameSessionNavigationHandler.GameDisplayName, ArkNovaGameSessionNavigationHandler.GameBadgeText));
         services.AddSingleton(ArkNovaPlayerColors.Rules);
@@ -88,7 +89,6 @@ public static class ArkNovaServiceCollectionExtensions {
         services.AddTransient<ArkNovaSettingsPage>();
         services.AddTransient<ArkNovaPhotoDatasetPage>();
 
-        services.AddSingleton<IGameSessionResumeHandler, ArkNovaGameSessionNavigationHandler>();
         ArkNovaRoutes.Register();
 
         return services;

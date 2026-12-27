@@ -27,7 +27,7 @@ public sealed class ShellNavigationService : INavigationService {
 
     public async Task OpenGroupAsync(string gameKey, Guid groupId) {
         IGameSessionNavigationHandler handler = _gameSessionNavigationHandlers.Single(handler => handler.CanHandle(gameKey));
-        OpenGameSession? openGameSession = await _groupsQuery.GetOpenGameSessionAsync(gameKey, groupId);
+        OpenGameSession? openGameSession = await _groupsQuery.FindLatestOpenGameSessionForAssignedGroupAsync(gameKey, groupId);
         await handler.OpenGroupAsync(gameKey, groupId, openGameSession);
     }
 
