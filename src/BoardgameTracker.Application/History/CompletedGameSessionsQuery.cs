@@ -4,11 +4,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.History;
 
-public sealed class CompletedGameSessionsQuery(IDbContextFactory<BoardgameTrackerDbContext> factory)
-{
-    public async Task<IReadOnlyList<HistoryGameSession>> ListAsync(string? gameKey = null, Guid? groupId = null, CancellationToken cancellationToken = default)
-    {
-        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+/// <summary>Builds history rows from recorded results and current player and group names.</summary>
+public sealed class CompletedGameSessionsQuery {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+
+    public CompletedGameSessionsQuery(IDbContextFactory<BoardgameTrackerDbContext> factory) {
+        _contextFactory = factory;
+    }
+
+    public async Task<IReadOnlyList<HistoryGameSession>> ListAsync(string? gameKey = null, Guid? groupId = null, CancellationToken cancellationToken = default) {
+        await using var db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         var sessions = await db.GameSessions
             .Where(s => s.Status == GameSessionStatus.Completed && (gameKey == null || s.Game.Key == gameKey)
                 && (groupId == null || s.GroupId == groupId))

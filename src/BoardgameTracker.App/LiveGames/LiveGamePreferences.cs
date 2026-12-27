@@ -17,11 +17,17 @@ public sealed class LiveGamePreferences(IPreferences preferences) {
     private const string DisabledKey = "LiveGames.DisabledSessions";
 
     public bool Global => preferences.Get(GlobalKey, true);
-    public bool Game(string key) => preferences.Get("LiveGames.Game." + key, true);
-    public LiveGameSettings Get(string gameKey, Guid id) => new(Global, Game(gameKey), !Disabled.Contains(id));
+    public bool Game(string key)
+        => preferences.Get("LiveGames.Game." + key, true);
 
-    internal void SetGlobal(bool enabled) => preferences.Set(GlobalKey, enabled);
-    internal void SetGame(string key, bool enabled) => preferences.Set("LiveGames.Game." + key, enabled);
+    public LiveGameSettings Get(string gameKey, Guid id)
+        => new(Global, Game(gameKey), !Disabled.Contains(id));
+
+    internal void SetGlobal(bool enabled)
+        => preferences.Set(GlobalKey, enabled);
+
+    internal void SetGame(string key, bool enabled)
+        => preferences.Set("LiveGames.Game." + key, enabled);
 
     internal IEnumerable<Guid> Disabled {
         get {

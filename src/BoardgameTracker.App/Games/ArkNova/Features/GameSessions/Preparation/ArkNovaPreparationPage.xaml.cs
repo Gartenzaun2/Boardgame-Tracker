@@ -50,9 +50,8 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable, I
         if (AppDialogPage.IsOpen(this))
             return;
 
-        if (_groupId != Guid.Empty && _viewModel.GroupId != _groupId) {
+        if (_groupId != Guid.Empty && _viewModel.GroupId != _groupId)
             await _viewModel.LoadAsync(_groupId);
-        }
     }
 
     protected override void OnDisappearing() {
@@ -69,7 +68,6 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable, I
         if (!_viewModel.IsBusy && _viewModel.ActiveSubdialog == ArkNovaPreparationSubdialog.None)
             await Shell.Current.GoToAsync("..", false);
     }
-
 
     /// <summary>Handles system back by closing zoo-plan selection before allowing MAUI to leave preparation.</summary>
     protected override bool OnBackButtonPressed() {

@@ -9,6 +9,7 @@ using BoardgameTracker.Core.Games.ManualGames;
 
 namespace BoardgameTracker.App.Games.ManualGames;
 
+/// <summary>Resolves dynamic manual game keys and restores the correct preparation, running or scoring route.</summary>
 public sealed class ManualGameSessionNavigationHandler(ManualSessionQuery query,
     CompleteManualGameSessionUseCase complete,
     BoardgameTracker.App.LiveGames.LiveGameCoordinator? liveGames = null) : IGameSessionNavigationHandler, IGameSessionResumeHandler {
@@ -34,6 +35,7 @@ public sealed class ManualGameSessionNavigationHandler(ManualSessionQuery query,
         return rules.ResultMode == ManualResultMode.Cooperative || rules.PointsMode == ManualPointsMode.PerPlayer && (data.GetScoreInputs().Any(player => player.Points is null) || decision.Kind == ManualDecisionKind.None)
             ? PointsRoute : DecisionRoute;
     }
+
     private static ShellNavigationQueryParameters Parameters(Guid id, string route)
         => new() {
         [NavigationParameters.GameSessionId] = id,
@@ -50,6 +52,7 @@ public sealed class ManualGameSessionNavigationHandler(ManualSessionQuery query,
         } else
             await Shell.Current.GoToAsync(route, false, Parameters(gameSessionId, route));
     }
+
     public async Task OpenCorrectionAsync(Guid gameSessionId) {
         ManualGameSession data = await query.GetAsync(gameSessionId) ?? throw new InvalidOperationException("Manual session not found.");
         if (data.Session.Status != GameSessionStatus.Completed
@@ -71,6 +74,7 @@ public sealed class ManualGameSessionNavigationHandler(ManualSessionQuery query,
         string route = await ResolveRouteAsync(data);
         await Shell.Current.GoToAsync(route, false, Parameters(id, route));
     }
+
     public async Task OpenGroupAsync(string gameKey, Guid groupId, Guid? openGameSessionId, GameSessionStatus? openGameSessionStatus) {
         if (!CanHandle(gameKey))
             throw new ArgumentException("The key does not belong to ManualGames.", nameof(gameKey));
@@ -83,6 +87,7 @@ public sealed class ManualGameSessionNavigationHandler(ManualSessionQuery query,
             [NavigationParameters.GameKey] = gameKey, [NavigationParameters.GroupId] = groupId
         });
     }
+
     public async Task ResumeAsync(AppShell shell, OpenGameSession gameSession) {
         if (!CanHandle(gameSession.GameKey) || gameSession.Status is not (GameSessionStatus.Running or GameSessionStatus.Scoring))
             return;

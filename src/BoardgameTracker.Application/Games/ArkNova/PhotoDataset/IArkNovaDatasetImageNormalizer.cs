@@ -1,8 +1,7 @@
 namespace BoardgameTracker.Application.Games.ArkNova.PhotoDataset;
 
 /// <summary>Creates an independent, oriented, metadata-free JPEG and hashes its normalized pixels.</summary>
-public interface IArkNovaDatasetImageNormalizer
-{
+public interface IArkNovaDatasetImageNormalizer {
     Task<ArkNovaDatasetImage> NormalizeAsync(byte[] image, CancellationToken cancellationToken = default);
 }
 

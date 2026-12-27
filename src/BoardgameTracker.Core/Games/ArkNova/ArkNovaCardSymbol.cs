@@ -1,7 +1,6 @@
 namespace BoardgameTracker.Core.Games.ArkNova;
 
-public enum ArkNovaCardSymbol
-{
+public enum ArkNovaCardSymbol {
     Africa = 1,
     America = 2,
     Asia = 3,

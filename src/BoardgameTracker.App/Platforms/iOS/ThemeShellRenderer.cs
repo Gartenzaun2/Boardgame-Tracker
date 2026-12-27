@@ -61,11 +61,13 @@ public sealed class ThemeShellRenderer : ShellRenderer {
             base.SetAppearance(controller, appearance);
             Apply(controller);
         }
+
         /// <summary>UIKit/Shell updates tab layout; recalculate the selection image using the current native width.</summary>
         public override void UpdateLayout(UITabBarController controller) {
             base.UpdateLayout(controller);
             Apply(controller);
         }
+
         private static void Apply(UITabBarController controller) {
             ConnectTabTaps(controller);
             var bar = controller.TabBar;

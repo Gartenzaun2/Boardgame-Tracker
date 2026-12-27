@@ -33,10 +33,8 @@ using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Games.ArkNova;
 
-public static class ArkNovaServiceCollectionExtensions
-{
-    public static IServiceCollection AddArkNova(this IServiceCollection services)
-    {
+public static class ArkNovaServiceCollectionExtensions {
+    public static IServiceCollection AddArkNova(this IServiceCollection services) {
         services.AddSingleton(ArkNovaContentCatalog.LoadBuiltIn());
         services.AddSingleton<ArkNovaContent>();
         services.AddSingleton<IGameTransferSchema, ArkNovaTransferSchema>();
@@ -50,13 +48,13 @@ public static class ArkNovaServiceCollectionExtensions
         services.AddTransient<StartArkNovaGameSessionUseCase>();
         services.AddTransient<ArkNovaRunningGameSessionQuery>();
         services.AddTransient<ArkNovaGameSessionResultQuery>();
+        services.AddTransient<ArkNovaScoringQuery>();
         services.AddTransient<ArkNovaScoringUseCase>();
         services.AddSingleton(provider => new ArkNovaPhotoDataset(
             MauiArkNovaDatasetImageNormalizer.GetLocalDirectory(), new MauiArkNovaDatasetImageNormalizer(),
             AppInfo.Current.VersionString, provider.GetRequiredService<ILogger<ArkNovaPhotoDataset>>(),
             MauiArkNovaDatasetImageNormalizer.ExcludeFromBackup));
-        services.AddSingleton<IArkNovaVisionEngine>(_ => new NativeArkNovaVisionEngine(async name =>
-        {
+        services.AddSingleton<IArkNovaVisionEngine>(_ => new NativeArkNovaVisionEngine(async name => {
             using Stream input = await FileSystem.OpenAppPackageFileAsync(name);
             using MemoryStream output = new();
             await input.CopyToAsync(output);
@@ -80,6 +78,7 @@ public static class ArkNovaServiceCollectionExtensions
         services.AddTransient<ArkNovaTieResolutionPage>();
         services.AddTransient<ArkNovaResultViewModel>();
         services.AddTransient<ArkNovaResultPage>();
+        services.AddTransient<ArkNovaSpecialCardQuery>();
         services.AddTransient<ArkNovaSpecialCardUseCase>();
         services.AddTransient<ArkNovaSpecialCardsViewModel>();
         services.AddTransient<ArkNovaSpecialCardsPage>();

@@ -7,14 +7,12 @@ using BoardgameTracker.Core.Games.ArkNova;
 
 namespace BoardgameTracker.Application.Tests.Presentation;
 
-public sealed class MainSectionNavigationTests
-{
-    [Theory]
+public sealed class MainSectionNavigationTests {
+    [Theory(DisplayName = "Failed tab tap preserves session caller and settings")]
     [InlineData(AppMainSection.Play)]
     [InlineData(AppMainSection.History)]
     [InlineData(AppMainSection.Participants)]
-    public async Task FailedTabTap_PreservesSessionCallerAndSettings(AppMainSection target)
-    {
+    public async Task FailedTabTapPreservesSessionCallerAndSettingsAsync(AppMainSection target) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         var (shell, store, caller) = await CreateSessionContextAsync(database);
         AppNavigationSettings before = store.Value;
@@ -27,9 +25,8 @@ public sealed class MainSectionNavigationTests
         Assert.Same(caller, shell.CurrentItem.CurrentItem.Navigation.NavigationStack[^1]);
     }
 
-    [Fact]
-    public async Task FailedTabTap_RetryResetsRootAndReplacesPreviousCaller()
-    {
+    [Fact(DisplayName = "Failed tab tap retry resets root and replaces previous caller")]
+    public async Task FailedTabTapRetryResetsRootAndReplacesPreviousCallerAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         var (shell, store, _) = await CreateSessionContextAsync(database);
         Tab target = shell.CurrentItem.Items.Single(tab => tab.Route == "HistoryPage");
@@ -44,9 +41,8 @@ public sealed class MainSectionNavigationTests
         Assert.Single(target.Navigation.NavigationStack);
     }
 
-    [Fact]
-    public async Task TabNavigationErrorAfterArrival_RecordsReachedRootWithoutRollback()
-    {
+    [Fact(DisplayName = "A late navigation error keeps the reached tab active")]
+    public async Task ALateNavigationErrorKeepsReachedTabActiveAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         var (shell, store, _) = await CreateSessionContextAsync(database);
         shell.FailNextNavigation = NavigationFailurePoint.After;
@@ -57,26 +53,22 @@ public sealed class MainSectionNavigationTests
         Assert.Null(store.Value.LastGameSessionId);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Failed game switch records only the context actually reached")]
     [InlineData(NavigationFailurePoint.Before)]
     [InlineData(NavigationFailurePoint.AfterRoot)]
     [InlineData(NavigationFailurePoint.After)]
-    public async Task FailedGameSwitch_RecordsOnlyTheContextActuallyReached(NavigationFailurePoint point)
-    {
+    public async Task FailedGameSwitchRecordsOnlyTheContextActuallyReachedAsync(NavigationFailurePoint point) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         var (shell, store, caller) = await CreateSessionContextAsync(database);
         AppNavigationSettings before = store.Value;
         string otherGame = "manual:" + Guid.NewGuid().ToString();
         shell.FailNextNavigation = point;
         await Assert.ThrowsAsync<InvalidOperationException>(() => shell.NavigateToGroupsForGameAsync(otherGame));
-        if (point == NavigationFailurePoint.Before)
-        {
+        if (point == NavigationFailurePoint.Before) {
             Assert.Equal(before, store.Value);
             await shell.ReturnToGameSessionCallerAsync();
             Assert.Same(caller, shell.CurrentItem.CurrentItem.Navigation.NavigationStack[^1]);
-        }
-        else
-        {
+        } else {
             Assert.Equal(AppMainSection.Play, store.Value.LastMainSection);
             Assert.Null(store.Value.LastGameSessionId);
             Assert.Equal(point == NavigationFailurePoint.After ? otherGame : before.SelectedGameKey, store.Value.SelectedGameKey);
@@ -90,19 +82,17 @@ public sealed class MainSectionNavigationTests
             shell.CurrentItem.CurrentItem.Navigation.NavigationStack[^1]).GameKey);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Return retry keeps the caller after intermediate pages are removed")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task FailedReturn_RetryUsesRetainedCallerAfterIntermediatePagesWereRemoved(bool callerRemoved)
-    {
+    public async Task ReturnRetryKeepsCallerAfterIntermediatePagesAreRemovedAsync(bool callerRemoved) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         var (shell, store, caller) = await CreateSessionContextAsync(database);
         await shell.GoToAsync("Scoring");
         await shell.GoToAsync("PlayerScoring");
         var navigation = shell.CurrentItem.CurrentItem.Navigation;
         Page visible = navigation.NavigationStack[^1];
-        if (callerRemoved)
-        {
+        if (callerRemoved) {
             navigation.RemovePage(caller);
             caller = navigation.NavigationStack[0];
         }
@@ -117,9 +107,8 @@ public sealed class MainSectionNavigationTests
         Assert.Null(store.Value.LastGameSessionId);
     }
 
-    [Fact]
-    public async Task ReturnErrorAfterPop_EndsResumeAtTheReachedCaller()
-    {
+    [Fact(DisplayName = "A late pop error ends resume at the reached caller")]
+    public async Task ALatePopErrorEndsResumeAtReachedCallerAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         var (shell, store, caller) = await CreateSessionContextAsync(database);
         shell.FailNextNavigation = NavigationFailurePoint.After;
@@ -129,8 +118,7 @@ public sealed class MainSectionNavigationTests
         Assert.Equal(AppMainSection.Settings, store.Value.LastMainSection);
     }
 
-    private static async Task<(AppShell Shell, SettingsStore Store, Page Caller)> CreateSessionContextAsync(SliceDatabase database)
-    {
+    private static async Task<(AppShell Shell, SettingsStore Store, Page Caller)> CreateSessionContextAsync(SliceDatabase database) {
         SettingsStore store = new();
         AppShell shell = CreateShell(store, database);
         await shell.NavigateToMainSectionAsync(AppMainSection.Settings);
@@ -142,27 +130,28 @@ public sealed class MainSectionNavigationTests
         return (shell, store, caller);
     }
 
-    internal sealed class SettingsStore : IAppNavigationSettingsStore
-    {
+    internal sealed class SettingsStore : IAppNavigationSettingsStore {
         public AppNavigationSettings Value { get; set; } = AppNavigationSettings.Default with { SelectedGameKey = ArkNovaGame.Key };
-        public AppNavigationSettings Get() => Value;
-        public void Save(AppNavigationSettings settings) => Value = settings;
+
+        public AppNavigationSettings Get()
+            => Value;
+
+        public void Save(AppNavigationSettings settings)
+            => Value = settings;
     }
 
-    internal static AppShell CreateShell(SettingsStore store, IDbContextFactory<BoardgameTrackerDbContext> factory)
-    {
-        AppShell shell = new(new(), new(), new(), new(), store, new(factory, new(factory, new TestGameEnabledStore())));
+    internal static AppShell CreateShell(SettingsStore store, IDbContextFactory<BoardgameTrackerDbContext> factory) {
+        AppShell shell = new(new(), new(), new(), new(), store, new(factory, new(factory, new GameEnabledStoreFake())));
         shell.EnableNavigationMemory();
         return shell;
     }
 
-    [Theory]
+    [Theory(DisplayName = "Explicit tab tap and reselection open root and remember section")]
     [InlineData(AppMainSection.Play, "GamesPage")]
     [InlineData(AppMainSection.History, "HistoryPage")]
     [InlineData(AppMainSection.Settings, "AppSettingsPage")]
     [InlineData(AppMainSection.Participants, "PlayerListPage")]
-    public async Task ExplicitTabTapAndReselectionOpenRootAndRememberSection(AppMainSection section, string root)
-    {
+    public async Task ExplicitTabTapAndReselectionOpenRootAndRememberSectionAsync(AppMainSection section, string root) {
         SettingsStore store = new();
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         AppShell shell = CreateShell(store, database);
@@ -185,8 +174,8 @@ public sealed class MainSectionNavigationTests
         public bool HasDraft => true;
     }
 
-    [Fact]
-    public async Task ReturningToPlayKeepsDraftUntilReselection() {
+    [Fact(DisplayName = "Returning to play keeps draft until reselection")]
+    public async Task ReturningToPlayKeepsDraftUntilReselectionAsync() {
         SettingsStore store = new();
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         AppShell shell = CreateShell(store, database);
@@ -201,9 +190,8 @@ public sealed class MainSectionNavigationTests
         Assert.Single(play.Navigation.NavigationStack);
     }
 
-    [Fact]
-    public async Task NavigatedOnExistingSubpageRemembersActualTab()
-    {
+    [Fact(DisplayName = "Navigated on existing subpage remembers actual tab")]
+    public async Task NavigatedOnExistingSubpageRemembersActualTabAsync() {
         SettingsStore store = new();
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         AppShell shell = CreateShell(store, database);
@@ -215,9 +203,8 @@ public sealed class MainSectionNavigationTests
         Assert.Equal(AppMainSection.History, store.Value.LastMainSection);
     }
 
-    [Fact]
-    public async Task PushingOpenSessionRetainsResumeTargetButRootTapClearsIt()
-    {
+    [Fact(DisplayName = "Opening a game preserves resume until the root is selected")]
+    public async Task OpeningGamePreservesResumeUntilRootIsSelectedAsync() {
         SettingsStore store = new();
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         AppShell shell = CreateShell(store, database);
@@ -230,12 +217,11 @@ public sealed class MainSectionNavigationTests
         Assert.Null(store.Value.LastGameSessionId);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Session transitions return to actual caller")]
     [InlineData(AppMainSection.Play)]
     [InlineData(AppMainSection.History)]
     [InlineData(AppMainSection.Settings)]
-    public async Task SessionTransitionsReturnToActualCaller(AppMainSection section)
-    {
+    public async Task SessionTransitionsReturnToActualCallerAsync(AppMainSection section) {
         SettingsStore store = new();
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         AppShell shell = CreateShell(store, database);
@@ -267,9 +253,8 @@ public sealed class MainSectionNavigationTests
         Assert.Equal(ArkNovaGame.Key, store.Value.SelectedGameKey);
     }
 
-    [Fact]
-    public async Task ReturningWithoutLeavingCallerDoesNotRemoveIt()
-    {
+    [Fact(DisplayName = "Returning without leaving caller does not remove it")]
+    public async Task ReturningWithoutLeavingCallerDoesNotRemoveItAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         AppShell shell = CreateShell(new SettingsStore(), database);
         await shell.NavigateToMainSectionAsync(AppMainSection.Settings);
@@ -280,9 +265,8 @@ public sealed class MainSectionNavigationTests
         Assert.Same(caller, shell.CurrentItem.CurrentItem.Navigation.NavigationStack[^1]);
     }
 
-    [Fact]
-    public async Task MainTabTapOverridesSessionCaller()
-    {
+    [Fact(DisplayName = "Main tab tap overrides session caller")]
+    public async Task MainTabTapOverridesSessionCallerAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         AppShell shell = CreateShell(new SettingsStore(), database);
         await shell.NavigateToMainSectionAsync(AppMainSection.Settings);
@@ -296,9 +280,8 @@ public sealed class MainSectionNavigationTests
         Assert.Single(shell.CurrentItem.CurrentItem.Navigation.NavigationStack);
     }
 
-    [Fact]
-    public async Task RestoringSectionDoesNotOverwriteRememberedSection()
-    {
+    [Fact(DisplayName = "Restoring section does not overwrite remembered section")]
+    public async Task RestoringSectionDoesNotOverwriteRememberedSectionAsync() {
         SettingsStore store = new();
         store.Value = store.Value with { LastMainSection = AppMainSection.Settings };
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
@@ -306,9 +289,9 @@ public sealed class MainSectionNavigationTests
         await shell.NavigateToMainSectionAsync(AppMainSection.Play, remember: false);
         Assert.Equal(AppMainSection.Settings, store.Value.LastMainSection);
     }
-    [Fact]
-    public async Task ModuleSettingsEntryOpensItsOwnRoute()
-    {
+
+    [Fact(DisplayName = "Module settings entry opens its own route")]
+    public async Task ModuleSettingsEntryOpensItsOwnRouteAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         var shell = CreateShell(new(), database);
         Shell.Current = shell;

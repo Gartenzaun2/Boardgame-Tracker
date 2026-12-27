@@ -21,6 +21,7 @@
                 <Setter Property="TextColor" Value="{DynamicResource TextPrimary}" />
             </Style>
 
+            <!-- Action buttons and disabled states -->
             <Style x:Key="CompactActionButton" TargetType="Button">
                 <Setter Property="BackgroundColor" Value="Transparent" />
                 <Setter Property="BorderColor" Value="{DynamicResource Outline}" />
@@ -97,6 +98,7 @@
             </Style>
 
 
+            <!-- Icon actions and header touch targets -->
             <Style x:Key="IconButton" TargetType="ImageButton">
                 <Setter Property="BackgroundColor" Value="Transparent" />
                 <Setter Property="presentation:IconTint.Color" Value="{DynamicResource TextPrimary}" />
@@ -151,6 +153,7 @@
                 </Setter>
             </Style>
 
+            <!-- Cards and player color overrides -->
             <Style x:Key="CardBorder" TargetType="Border">
                 <Setter Property="BackgroundColor" Value="{DynamicResource CardSurface}" />
                 <Setter Property="Stroke" Value="{DynamicResource CardOutline}" />
@@ -203,6 +206,7 @@
                 </Style.Triggers>
             </Style>
 
+            <!-- Selection dialogs and default input controls -->
             <Style x:Key="SelectionDialog" TargetType="Border" BasedOn="{StaticResource CardBorder}">
                 <Setter Property="Stroke" Value="{DynamicResource Outline}" />
                 <Setter Property="BackgroundColor" Value="{DynamicResource AppBackground}" />
@@ -233,6 +237,7 @@
                 <Setter Property="AutomationProperties.IsInAccessibleTree" Value="False" />
                 <Setter Property="presentation:IconTint.Color" Value="{DynamicResource TextPrimary}" />
             </Style>
+            <!-- Settings rows, lookups and explanations -->
             <Style x:Key="SettingsPageBody" TargetType="Grid">
                 <Setter Property="Padding" Value="20,0,20,22" />
             </Style>

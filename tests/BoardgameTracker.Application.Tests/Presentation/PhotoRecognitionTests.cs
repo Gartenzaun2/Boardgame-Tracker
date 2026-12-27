@@ -10,16 +10,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Tests.Presentation;
 
-public sealed class PhotoRecognitionTests
-{
+public sealed class PhotoRecognitionTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Theory]
+    [Theory(DisplayName = "Camera and picker use the same frozen analyzer")]
     [InlineData(ArkNovaPhotoSource.Camera)]
     [InlineData(ArkNovaPhotoSource.Library)]
-    public async Task CameraAndPickerUseTheSameFrozenAnalyzer(ArkNovaPhotoSource source)
-    {
-        Input input = new(); Engine engine = new();
+    public async Task CameraAndPickerUseTheSameFrozenAnalyzerAsync(ArkNovaPhotoSource source) {
+        Input input = new();
+        Engine engine = new();
         ArkNovaPhotoReviewFlow flow = new(input, new(engine));
         ArkNovaPhotoRecognitionResult? result = await flow.AnalyzeAsync(source, Token);
         Assert.Equal(source, input.Source);
@@ -30,35 +29,32 @@ public sealed class PhotoRecognitionTests
         Assert.Equal("Uncertain", result.Colors["red"].Tracks["conservation"].Confidence);
     }
 
-    [Fact]
-    public async Task PickerCancellationDoesNotAnalyzeOrCreateAProposal()
-    {
+    [Fact(DisplayName = "Picker cancellation does not analyze or create aproposal")]
+    public async Task PickerCancellationDoesNotAnalyzeOrCreateAProposalAsync() {
         Engine engine = new();
         ArkNovaPhotoReviewFlow flow = new(new Input { Cancel = true }, new(engine));
         Assert.Null(await flow.AnalyzeAsync(ArkNovaPhotoSource.Library, Token));
         Assert.Equal(0, engine.Calls);
     }
 
-    [Fact]
-    public async Task FailedRegistrationDoesNotExposeSyntheticScores()
-    {
+    [Fact(DisplayName = "Failed registration does not expose synthetic scores")]
+    public async Task FailedRegistrationDoesNotExposeSyntheticScoresAsync() {
         Engine engine = new() { Registered = false };
         ArkNovaPhotoRecognitionResult result = await new ArkNovaPhotoRecognition(engine).AnalyzeAsync(new byte[] { 1 }, Token);
         Assert.False(result.Registration.Success);
         Assert.Empty(result.Colors);
     }
 
-    [Fact]
-    public async Task EditableProposalCannotAutosaveAndConfirmationPersistsTheCorrection()
-    {
+    [Fact(DisplayName = "Photo proposals stay local until confirmation")]
+    public async Task PhotoProposalsStayLocalUntilConfirmationAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         var session = await database.AddSessionAsync(scoring: true);
-        await using (var context = database.CreateDbContext())
-        {
+        await using (var context = database.CreateDbContext()) {
             ArkNovaGameSessionPlayer player = new(session.Id, database.First.Id, 1);
             context.GameSessionPlayerColors.Add(new(session.Id, database.First.Id, PlayerColor.Red));
             player.SetScoreValues(70, 20, 8);
-            context.Add(player); await context.SaveChangesAsync(Token);
+            context.Add(player);
+            await context.SaveChangesAsync(Token);
         }
         ArkNovaPhotoRecognitionResult result = await new ArkNovaPhotoRecognition(new Engine()).AnalyzeAsync(new byte[] { 1 }, Token);
         ArkNovaPhotoReviewPlayer review = new(database.First.Id, "Anna", 70, 20, 8, true, result.Colors["red"]);
@@ -74,19 +70,19 @@ public sealed class PhotoRecognitionTests
             Assert.Equal(67, (await context.ArkNovaGameSessionPlayers.SingleAsync(Token)).Attractiveness);
     }
 
-    [Fact]
-    public async Task InvalidConfirmedPlayerRollsBackTheWholeBatch()
-    {
+    [Fact(DisplayName = "Invalid confirmed player rolls back the whole batch")]
+    public async Task InvalidConfirmedPlayerRollsBackTheWholeBatchAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         var session = await database.AddSessionAsync(scoring: true);
-        await using (var context = database.CreateDbContext())
-        {
+        await using (var context = database.CreateDbContext()) {
             ArkNovaGameSessionPlayer first = new(session.Id, database.First.Id, 1);
             context.GameSessionPlayerColors.Add(new(session.Id, database.First.Id, PlayerColor.Red));
             ArkNovaGameSessionPlayer second = new(session.Id, database.Second.Id, 2);
             context.GameSessionPlayerColors.Add(new(session.Id, database.Second.Id, PlayerColor.Blue));
-            first.SetScoreValues(70, 20, 8); second.SetScoreValues(60, 19, 7);
-            context.AddRange(first, second); await context.SaveChangesAsync(Token);
+            first.SetScoreValues(70, 20, 8);
+            second.SetScoreValues(60, 19, 7);
+            context.AddRange(first, second);
+            await context.SaveChangesAsync(Token);
         }
         ArkNovaScoringUseCase useCase = new(database);
         await Assert.ThrowsAnyAsync<ArgumentException>(() => useCase.SaveConfirmedPhotoScoresAsync(session.Id,
@@ -95,12 +91,11 @@ public sealed class PhotoRecognitionTests
         Assert.Equal(70, (await check.ArkNovaGameSessionPlayers.SingleAsync(player => player.PlayerId == database.First.Id, Token)).Attractiveness);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Unknown confidence appears uncertain")]
     [InlineData("High", "High", "✓ Sicher")]
     [InlineData("Medium", "Medium", "! Prüfen")]
     [InlineData("unexpected", "Uncertain", "? Unsicher")]
-    public void PresentationPreservesKnownConfidenceAndTreatsUnknownAsUncertain(string input, string expected, string status)
-    {
+    public void UnknownConfidenceAppearsUncertain(string input, string expected, string status) {
         FieldPrediction prediction = new(63, input, input, null, null, .9, .3, .4, .5, 1, 1, .4, [], 64, .1, 0, 0);
         ArkNovaPhotoReviewPlayer review = new(Guid.NewGuid(), "Anna", null, null, null, true, new(new() { ["attractiveness"] = prediction }));
         Assert.Equal(expected, review.AttractivenessConfidence);
@@ -109,26 +104,24 @@ public sealed class PhotoRecognitionTests
         Assert.False(review.TryRead(out _));
     }
 
-    private sealed class Input : IArkNovaPhotoInput
-    {
+    private sealed class Input : IArkNovaPhotoInput {
         public bool Cancel { get; init; }
         public ArkNovaPhotoSource Source { get; private set; }
-        public Task<byte[]?> ReadAsync(ArkNovaPhotoSource source, CancellationToken cancellationToken = default)
-        {
+
+        public Task<byte[]?> ReadAsync(ArkNovaPhotoSource source, CancellationToken cancellationToken = default) {
             Source = source;
             return Task.FromResult(Cancel ? null : new byte[] { 1, 2, 3 });
         }
     }
-    private sealed class Engine : IArkNovaVisionEngine
-    {
+
+    private sealed class Engine : IArkNovaVisionEngine {
         public int Calls { get; private set; }
+
         public bool Registered { get; init; } = true;
-        public Task<ArkNovaVisionEvidence> AnalyzeAsync(ReadOnlyMemory<byte> image, CancellationToken cancellationToken = default)
-        {
+        public Task<ArkNovaVisionEvidence> AnalyzeAsync(ReadOnlyMemory<byte> image, CancellationToken cancellationToken = default) {
             Calls++;
             List<RankingObservation> fields = [];
-            foreach ((string track, int value) in new[] { ("attractiveness", 63), ("conservation", 21), ("reputation", 11) })
-            {
+            foreach ((string track, int value) in new[] { ("attractiveness", 63), ("conservation", 21), ("reputation", 11) }) {
                 fields.Add(new("red", track, value, .4, .5, .5, .5, .5, 1, 1, .4, .5, .5));
                 fields.Add(new("red", track, value+1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0));
             }

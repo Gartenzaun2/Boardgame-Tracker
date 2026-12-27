@@ -18,7 +18,7 @@ namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Running;
 
 /// <summary>
 /// Holds UI state for a persisted running Ark Nova GameSession and invokes lifecycle
-/// actions such as ending or discarding the gameSession.
+/// actions such as ending or discarding the game session.
 /// </summary>
 public partial class ArkNovaRunningViewModel : ObservableObject {
     private readonly ArkNovaRunningGameSessionQuery _runningGameSessionQuery;

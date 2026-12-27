@@ -25,9 +25,8 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
         base.OnAppearing();
         if (AppDialogPage.IsOpen(this))
             return;
-        if (_gameSessionId != Guid.Empty && _viewModel.IsIdle) {
+        if (_gameSessionId != Guid.Empty && _viewModel.IsIdle)
             await _viewModel.LoadAsync(_gameSessionId);
-        }
     }
 
     private async void OnPlayerTapped(object? sender, TappedEventArgs e) {
@@ -51,9 +50,8 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
         _viewModel.IsSaving = true;
         try {
             if (e.Parameter is not ArkNovaSpecialCardOptionViewModel option || !_viewModel.SpecialCardOptions.Contains(option)
-                || _viewModel.SpecialCardTargetPlayerId is not Guid playerId) {
+                || _viewModel.SpecialCardTargetPlayerId is not Guid playerId)
                 return;
-            }
 
             if (option.IsAssignedToTarget) {
                 await _viewModel.RemoveSpecialCardAsync(playerId, option.Card.Card.Id);
@@ -107,9 +105,8 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
             _viewModel.IsHistorical ? AppResources.DeleteGameSession : AppResources.Discard,
             AppResources.Cancel, destructive: true);
 
-            if (confirmed && await _viewModel.DiscardAsync()) {
+            if (confirmed && await _viewModel.DiscardAsync())
                 await AppShell.CurrentInstance.ReturnToGameSessionCallerAsync();
-            }
         } finally {
             _viewModel.IsSaving = false;
         }

@@ -10,10 +10,8 @@ namespace BoardgameTracker.Application.Persistence.Configurations;
 /// <summary>
 /// Maps the GameSession aggregate root, lifecycle fields and owned player relationship to the relational model.
 /// </summary>
-internal sealed class GameSessionConfiguration : IEntityTypeConfiguration<GameSession>
-{
-    public void Configure(EntityTypeBuilder<GameSession> builder)
-    {
+internal sealed class GameSessionConfiguration : IEntityTypeConfiguration<GameSession> {
+    public void Configure(EntityTypeBuilder<GameSession> builder) {
         builder.ToTable("GameSessions");
         builder.HasKey(x => x.Id);
         builder.Navigation(x => x.Group).AutoInclude();

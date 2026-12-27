@@ -4,10 +4,11 @@ using BoardgameTracker.Core.Games.ManualGames;
 namespace BoardgameTracker.Core.Tests.Games.ManualGames;
 
 public sealed class ManualGameTests {
-    private static Game Game(int min = 1, int max = 12) => new(ManualGame.CreateKey(), " Name ", " Tag ", min, max);
+    private static Game Game(int min = 1, int max = 12)
+        => new(ManualGame.CreateKey(), " Name ", " Tag ", min, max);
 
-    [Fact]
-    public void Defaults_ArePlacementsPerPlayerNegativeTiesAndHighest() {
+    [Fact(DisplayName = "Defaults allow negative points and ties with highest score first")]
+    public void DefaultsAllowNegativePointsTiesWithHighestScoreFirst() {
         ManualGame manual = new(Game(), new());
         Assert.Equal(ManualResultMode.Placements, manual.ResultMode);
         Assert.Equal(ManualPointsMode.PerPlayer, manual.PointsMode);
@@ -25,9 +26,9 @@ public sealed class ManualGameTests {
                     yield return [result, points, derivation];
     }
 
-    [Theory]
+    [Theory(DisplayName = "Shared points require cooperation and dependent settings normalize")]
     [MemberData(nameof(Modes))]
-    public void Configuration_RejectsSharedNonCooperativeAndNormalizesDependencies(ManualResultMode result, ManualPointsMode points, ManualPointsResultMode derivation) {
+    public void SharedPointsRequireCooperationDependentSettingsNormalize(ManualResultMode result, ManualPointsMode points, ManualPointsResultMode derivation) {
         ManualGameOptions options = new(result, points, true, true, derivation, true, true);
         if (points == ManualPointsMode.Shared && result != ManualResultMode.Cooperative) {
             Assert.Throws<ArgumentException>(() => new ManualGame(Game(), options));
@@ -43,8 +44,8 @@ public sealed class ManualGameTests {
         Assert.True(manual.CapturePlayerOrder && manual.CapturePlayerColors);
     }
 
-    [Fact]
-    public void InvalidConfiguration_DoesNotChangePreviousValues() {
+    [Fact(DisplayName = "Invalid configuration does not change previous values")]
+    public void InvalidConfigurationDoesNotChangePreviousValues() {
         ManualGame manual = new(Game(), new());
         Assert.Throws<ArgumentException>(() => manual.SetConfiguration(new((ManualResultMode)99)));
         Assert.Throws<ArgumentException>(() => manual.SetConfiguration(new(PointsMode: (ManualPointsMode)99)));
@@ -56,8 +57,8 @@ public sealed class ManualGameTests {
         Assert.Throws<ArgumentException>(() => new ManualGame(new("integrated", "Name", "N", 1, 4), new()));
     }
 
-    [Fact]
-    public void Metadata_KeepsIdentityKeyAndMaximum() {
+    [Fact(DisplayName = "Metadata keeps identity key and maximum")]
+    public void MetadataKeepsIdentityKeyAndMaximum() {
         Game game = Game();
         Guid id = game.Id;
         string key = game.Key;
@@ -74,10 +75,11 @@ public sealed class ManualGameTests {
         Assert.Equal(12, game.MaxPlayers);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Key namespace rejects invalid keys")]
     [InlineData("manual:")]
     [InlineData("manual:00000000-0000-0000-0000-000000000000")]
     [InlineData("manual:invalid")]
     [InlineData("ark-nova")]
-    public void KeyNamespace_RejectsInvalidKeys(string key) => Assert.False(ManualGame.MatchesKey(key));
+    public void KeyNamespaceRejectsInvalidKeys(string key)
+        => Assert.False(ManualGame.MatchesKey(key));
 }

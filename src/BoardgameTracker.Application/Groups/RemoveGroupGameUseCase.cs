@@ -4,17 +4,22 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Groups;
 
-public sealed class RemoveGroupGameUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory)
-{
-    public async Task RemoveGroupGameAsync(Guid groupId, Guid gameId, CancellationToken cancellationToken = default)
-    {
+/// <summary>Removes a current assignment only when no open game still needs it. Completed results keep their own snapshots.</summary>
+public sealed class RemoveGroupGameUseCase {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+
+    public RemoveGroupGameUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory) {
+        _contextFactory = contextFactory;
+    }
+
+    public async Task RemoveGroupGameAsync(Guid groupId, Guid gameId, CancellationToken cancellationToken = default) {
         ArgumentOutOfRangeException.ThrowIfEqual(groupId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(gameId, Guid.Empty);
-        await using BoardgameTrackerDbContext dbContext = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
         // Check current sessions inside the transaction that removes the assignment.
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         if (await dbContext.GameSessions.AnyAsync(session => session.GroupId == groupId && session.GameId == gameId
-            && (session.Status == GameSessionStatus.Running || session.Status == GameSessionStatus.Scoring), cancellationToken))
+            && GameSessionStatusSets.Open.Contains(session.Status), cancellationToken))
             throw new InvalidOperationException("A group game assignment with an open game session cannot be removed.");
 
         await dbContext.GroupGames.Where(assignment => assignment.GroupId == groupId && assignment.GameId == gameId)

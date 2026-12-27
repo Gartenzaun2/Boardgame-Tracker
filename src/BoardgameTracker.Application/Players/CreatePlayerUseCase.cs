@@ -4,12 +4,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Players;
 
-public sealed class CreatePlayerUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory)
-{
-    public async Task<CreatePlayerResult> CreatePlayerAsync(string name, bool isGuest, CancellationToken cancellationToken = default)
-    {
+/// <summary>Records whether this was the first player in the same transaction as creation so startup can choose the next screen.</summary>
+public sealed class CreatePlayerUseCase {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+
+    public CreatePlayerUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory) {
+        _contextFactory = factory;
+    }
+
+    public async Task<CreatePlayerResult> CreatePlayerAsync(string name, bool isGuest, CancellationToken cancellationToken = default) {
         Player player = new(name, isGuest);
-        await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         bool isFirst = !await db.Players.AnyAsync(cancellationToken);
         db.Players.Add(player);

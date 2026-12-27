@@ -2,12 +2,10 @@ using BoardgameTracker.Core.Games.ManualGames;
 
 namespace BoardgameTracker.Core.GameSessions;
 
-public sealed partial class GameSessionPlayer
-{
-    public void SetManualPoints(int? points)
-    {
+public sealed partial class GameSessionPlayer {
+    public void SetManualPoints(int? points) {
         if (Manual is not null)
-            Manual.SetPoints(points);
+            Manual.Points = points;
         else if (points.HasValue)
             Manual = new(GameSessionId, PlayerId, points);
     }

@@ -14,13 +14,13 @@ namespace BoardgameTracker.Application.Tests.Games.ArkNova.SpecialCards;
 public sealed class ArkNovaScoringAndFilterTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public async Task SpecialCards_FilterChangeDuringReadPublishesLatestSelection() {
+    [Fact(DisplayName = "Card filtering publishes the latest selection after a pending read")]
+    public async Task CardFilteringPublishesLatestSelectionAfterPendingReadAsync() {
         await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
         await database.Cards.SetArchivedAsync(ArkNovaSpecialCardDefaults.SunBear, true, Token);
         CardReadProbe read = new();
         database.ReadInterceptor = read;
-        ArkNovaSpecialCardsViewModel vm = new(database.Cards, NullLogger<ArkNovaSpecialCardsViewModel>.Instance);
+        ArkNovaSpecialCardsViewModel vm = new(database.CardQuery, NullLogger<ArkNovaSpecialCardsViewModel>.Instance);
 
         Task load = vm.LoadAsync();
         await read.Started.Task.WaitAsync(Token);
@@ -37,14 +37,14 @@ public sealed class ArkNovaScoringAndFilterTests {
         Assert.Contains(vm.Cards, item => item.Card.Card.Id == ArkNovaSpecialCardDefaults.SunBear && item.IsArchived);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Retrying navigation after scoring skips the completed write")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Scoring_DepartureRetryDoesNotRepeatCompletionWrite(bool historical) {
+    public async Task RetryingNavigationAfterScoringSkipsCompletedWriteAsync(bool historical) {
         await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
         GameSession session = await database.AddSessionAsync(historical);
-        ArkNovaScoringViewModel vm = new(new(database), database.Scoring, new(database, database.Scoring),
-            new ScoringSettings(), new(null!, null!), NullLogger<ArkNovaScoringViewModel>.Instance);
+        ArkNovaScoringViewModel vm = new(new(database), new(database), database.Scoring, new(database),
+            new ScoringSettingsStub(), new(null!, null!), NullLogger<ArkNovaScoringViewModel>.Instance);
         await vm.LoadAsync(session.Id, Token);
         Assert.True(vm.CanComplete);
         Assert.Equal(historical, vm.IsHistorical);
@@ -95,7 +95,7 @@ public sealed class ArkNovaScoringAndFilterTests {
         Assert.Equal(GameSessionStatus.Completed, (await database.Scoring.LoadGameSessionResultAsync(session.Id, Token))!.Session.Status);
     }
 
-    private sealed class ScoringSettings : IArkNovaSettingsStore {
+    private sealed class ScoringSettingsStub : IArkNovaSettingsStore {
         public ArkNovaSettings Get()
             => ArkNovaSettings.Default;
 

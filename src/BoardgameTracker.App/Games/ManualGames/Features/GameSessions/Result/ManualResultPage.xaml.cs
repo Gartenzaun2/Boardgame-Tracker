@@ -24,6 +24,7 @@ public partial class ManualResultPage : ContentPage, IQueryAttributable {
             _id = id;
     }
 
+    /// <summary>Reload the recorded values after returning from the correction form.</summary>
     protected override async void OnAppearing() {
         base.OnAppearing();
         await _viewModel.LoadAsync(_id);

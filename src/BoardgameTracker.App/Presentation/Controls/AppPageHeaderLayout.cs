@@ -11,6 +11,7 @@ public sealed class AppPageHeaderLayout : Layout {
         get => (AppPageHeaderVariant)GetValue(VariantProperty);
         set => SetValue(VariantProperty, value);
     }
+
     /// <summary>MAUI requests the layout manager; use the shared header geometry so title anchors do not depend on touch-target bounds.</summary>
     protected override ILayoutManager CreateLayoutManager()
         => new HeaderLayoutManager(this);
@@ -59,6 +60,7 @@ public sealed class AppPageHeaderLayout : Layout {
             }
             return new(bounds.Width, frame.Height);
         }
+
         private static Size MeasureVisible(IView view, double width)
             => view.Visibility == Visibility.Collapsed
             ? Size.Zero : view.Measure(width, double.PositiveInfinity);

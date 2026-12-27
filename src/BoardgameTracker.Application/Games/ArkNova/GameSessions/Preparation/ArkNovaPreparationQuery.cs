@@ -10,18 +10,22 @@ using BoardgameTracker.Core.Players;
 namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.Preparation;
 
 /// <summary>
-/// EF Core projection for Ark Nova preparation data, including group defaults and the last completed gameSession.
+/// EF Core projection for Ark Nova preparation data, including group defaults and the last completed game session.
 /// </summary>
-public sealed class ArkNovaPreparationQuery(
-    IDbContextFactory<BoardgameTrackerDbContext> contextFactory,
-    ArkNovaContent content)
-{
+public sealed class ArkNovaPreparationQuery {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+    private readonly ArkNovaContent _content;
+
+    public ArkNovaPreparationQuery(IDbContextFactory<BoardgameTrackerDbContext> contextFactory, ArkNovaContent content) {
+        _contextFactory = contextFactory;
+        _content = content;
+    }
+
     public async Task<ArkNovaPreparationData?> GetPreparationAsync(
         Guid groupId,
-        CancellationToken cancellationToken = default)
-    {
+        CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext dbContext =
-            await contextFactory.CreateDbContextAsync(cancellationToken);
+            await _contextFactory.CreateDbContextAsync(cancellationToken);
 
         Group? group = await dbContext.Groups.Include(candidate => candidate.Players.OrderBy(member => member.DefaultOrder))
             .SingleOrDefaultAsync(candidate => candidate.Id == groupId, cancellationToken);
@@ -36,8 +40,7 @@ public sealed class ArkNovaPreparationQuery(
         Dictionary<Guid, PlayerColor> colors = [];
         ArkNovaLastGameSession? lastGameSessionData = null;
 
-        if (arkNovaGameId is Guid gameId)
-        {
+        if (arkNovaGameId is Guid gameId) {
             colors = await dbContext.GroupGamePlayerColors
                 .Where(color => color.GroupId == groupId && color.GameId == gameId)
                 .ToDictionaryAsync(color => color.PlayerId, color => color.DefaultColor, cancellationToken);
@@ -48,8 +51,7 @@ public sealed class ArkNovaPreparationQuery(
                 .Where(gameSession => gameSession.GroupId == groupId
                                   && gameSession.GameId == gameId
                                   && gameSession.Status == GameSessionStatus.Completed)
-                .Select(gameSession => new
-                {
+                .Select(gameSession => new {
                     gameSession.Id,
                     gameSession.StartedAt
                 })
@@ -59,8 +61,7 @@ public sealed class ArkNovaPreparationQuery(
                 .OrderByDescending(gameSession => gameSession.StartedAt)
                 .FirstOrDefault();
 
-            if (lastGameSession is not null)
-            {
+            if (lastGameSession is not null) {
                 ArkNovaPreviousPlacement[] placements = await (
                     from gameSessionPlayer in dbContext.GameSessionPlayers
                     let player = gameSessionPlayer.Player
@@ -80,7 +81,7 @@ public sealed class ArkNovaPreparationQuery(
             }
         }
 
-        return new(group, colors, lastGameSessionData, await content.ReadZooPlanNamesAsync(dbContext, cancellationToken));
+        return new(group, colors, lastGameSessionData, await _content.ReadZooPlanNamesAsync(dbContext, cancellationToken));
     }
 }
 

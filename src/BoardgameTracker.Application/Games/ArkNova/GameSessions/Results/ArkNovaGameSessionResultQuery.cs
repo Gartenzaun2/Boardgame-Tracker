@@ -10,22 +10,28 @@ using BoardgameTracker.Application.Persistence;
 
 namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 
-public sealed class ArkNovaGameSessionResultQuery(IDbContextFactory<BoardgameTrackerDbContext> contextFactory, ArkNovaContent content)
-{
-    public async Task<GameSessionStatus?> GetStatusAsync(Guid id, CancellationToken token = default)
-    {
-        await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(token);
-        return await db.GameSessions.Where(s => s.Id == id && s.Game.Key == ArkNovaGame.Key)
+/// <summary>Loads the recorded result and current card and zoo names for live scoring, history and corrections.</summary>
+public sealed class ArkNovaGameSessionResultQuery {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+    private readonly ArkNovaContent _content;
+
+    public ArkNovaGameSessionResultQuery(IDbContextFactory<BoardgameTrackerDbContext> contextFactory, ArkNovaContent content) {
+        _contextFactory = contextFactory;
+        _content = content;
+    }
+
+    public async Task<GameSessionStatus?> GetStatusAsync(Guid gameSessionId, CancellationToken token = default) {
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(token);
+        return await db.GameSessions.Where(s => s.Id == gameSessionId && s.Game.Key == ArkNovaGame.Key)
             .Select(s => (GameSessionStatus?)s.Status).SingleOrDefaultAsync(token);
     }
 
     public async Task<ArkNovaGameSessionResultData?> LoadGameSessionResultAsync(
         Guid gameSessionId,
-        CancellationToken cancellationToken = default)
-    {
+        CancellationToken cancellationToken = default) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
         await using BoardgameTrackerDbContext dbContext =
-            await contextFactory.CreateDbContextAsync(cancellationToken);
+            await _contextFactory.CreateDbContextAsync(cancellationToken);
 
         GameSession? session = await dbContext.GameSessions
             .Include(s => s.Players.OrderBy(p => p.Order).ThenBy(p => p.Player.Name)).ThenInclude(p => p.ArkNova)
@@ -33,9 +39,9 @@ public sealed class ArkNovaGameSessionResultQuery(IDbContextFactory<BoardgameTra
         if (session is null)
             return null;
 
-        var assignments = await dbContext.ArkNovaGameSessionSpecialCardAssignments
+        ArkNovaGameSessionSpecialCardAssignment[] assignments = await dbContext.ArkNovaGameSessionSpecialCardAssignments
             .Where(card => card.GameSessionId == gameSessionId).ToArrayAsync(cancellationToken);
-        return new(session, assignments, await content.ReadZooPlanNamesAsync(dbContext, cancellationToken),
-            await content.ReadCardCatalogAsync(dbContext, true, cancellationToken));
+        return new(session, assignments, await _content.ReadZooPlanNamesAsync(dbContext, cancellationToken),
+            await _content.ReadCardCatalogAsync(dbContext, true, cancellationToken));
     }
 }

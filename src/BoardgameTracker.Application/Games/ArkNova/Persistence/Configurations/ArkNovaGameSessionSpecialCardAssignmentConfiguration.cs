@@ -8,10 +8,8 @@ using BoardgameTracker.Core.Players;
 namespace BoardgameTracker.Application.Games.ArkNova.Persistence.Configurations;
 
 internal sealed class ArkNovaGameSessionSpecialCardAssignmentConfiguration
-    : IEntityTypeConfiguration<ArkNovaGameSessionSpecialCardAssignment>
-{
-    public void Configure(EntityTypeBuilder<ArkNovaGameSessionSpecialCardAssignment> builder)
-    {
+    : IEntityTypeConfiguration<ArkNovaGameSessionSpecialCardAssignment> {
+    public void Configure(EntityTypeBuilder<ArkNovaGameSessionSpecialCardAssignment> builder) {
         builder.ToTable("ArkNovaGameSessionSpecialCardAssignments");
         builder.HasKey(x => new { x.GameSessionId, x.PlayerId, x.SpecialCardId });
         builder.HasOne<ArkNovaSpecialCard>().WithMany().HasForeignKey(x => x.SpecialCardId)

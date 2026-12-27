@@ -4,13 +4,11 @@ using BoardgameTracker.Core.Players;
 
 namespace BoardgameTracker.Core.Tests.Games.ArkNova.GameSessions.Setup;
 
-public sealed class ArkNovaGameSessionSetupTests
-{
-    [Theory]
+public sealed class ArkNovaGameSessionSetupTests {
+    [Theory(DisplayName = "Accepts a supported player count")]
     [InlineData(1)]
     [InlineData(4)]
-    public void Validate_WithValidPlayerCount_DoesNotThrow(int playerCount)
-    {
+    public void AcceptsSupportedPlayerCount(int playerCount) {
         PlayerColor[] colors = [PlayerColor.Blue, PlayerColor.Red, PlayerColor.Yellow, PlayerColor.Black];
         ArkNovaGameSessionSetupPlayer[] players = [.. Enumerable.Range(0, playerCount)
             .Select(index => new ArkNovaGameSessionSetupPlayer(
@@ -19,11 +17,10 @@ public sealed class ArkNovaGameSessionSetupTests
         ArkNovaGameSessionSetup.Validate(players);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Rejects an unsupported player count")]
     [InlineData(0)]
     [InlineData(5)]
-    public void Validate_WithInvalidPlayerCount_Throws(int playerCount)
-    {
+    public void RejectsUnsupportedPlayerCount(int playerCount) {
         ArkNovaGameSessionSetupPlayer[] players = [.. Enumerable.Range(0, playerCount)
             .Select(index => new ArkNovaGameSessionSetupPlayer(
                 Guid.NewGuid(), PlayerColor.Blue, index * 2 + 1))];
@@ -33,9 +30,8 @@ public sealed class ArkNovaGameSessionSetupTests
         Assert.Equal("players", exception.ParamName);
     }
 
-    [Fact]
-    public void Validate_WithValidSetup_DoesNotThrow()
-    {
+    [Fact(DisplayName = "Accepts a complete Ark Nova setup")]
+    public void AcceptsCompleteArkNovaSetup() {
         ArkNovaGameSessionSetup.Validate(
         [
             new(Guid.NewGuid(), PlayerColor.Blue, 1),
@@ -43,9 +39,8 @@ public sealed class ArkNovaGameSessionSetupTests
         ]);
     }
 
-    [Fact]
-    public void Validate_WithDuplicateColors_Throws()
-    {
+    [Fact(DisplayName = "Rejects duplicate setup colors")]
+    public void RejectsDuplicateSetupColors() {
         Assert.Throws<InvalidOperationException>(() => ArkNovaGameSessionSetup.Validate(
         [
             new(Guid.NewGuid(), PlayerColor.Blue, 1),
@@ -53,13 +48,12 @@ public sealed class ArkNovaGameSessionSetupTests
         ]));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Accepts repeated zoo plans")]
     [InlineData(1)]
     [InlineData(15)]
     [InlineData(16)]
     [InlineData(17)]
-    public void Validate_WithRepeatedSelectedPlan_DoesNotThrow(int number)
-    {
+    public void AcceptsRepeatedZooPlans(int number) {
         ArkNovaGameSessionSetup.Validate(
         [
             new(Guid.NewGuid(), PlayerColor.Blue, number),
@@ -67,12 +61,11 @@ public sealed class ArkNovaGameSessionSetupTests
         ]);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Rejects an unknown zoo plan")]
     [InlineData(-1)]
     [InlineData(0)]
     [InlineData(18)]
-    public void Validate_WithUnknownSelectedPlan_Throws(int number)
-    {
+    public void RejectsUnknownZooPlan(int number) {
         Assert.Throws<ArgumentOutOfRangeException>(() => ArkNovaGameSessionSetup.Validate(
             [new(Guid.NewGuid(), PlayerColor.Blue, number)]));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ArkNovaZooPlan(number));
@@ -80,30 +73,27 @@ public sealed class ArkNovaGameSessionSetupTests
             Guid.NewGuid(), Guid.NewGuid(), number));
     }
 
-    [Fact]
-    public void Validate_WithoutSelectedZooPlan_Throws()
-    {
+    [Fact(DisplayName = "Requires a selected zoo plan")]
+    public void RequiresSelectedZooPlan() {
         Assert.Throws<InvalidOperationException>(() => ArkNovaGameSessionSetup.Validate(
         [
             new(Guid.NewGuid(), PlayerColor.Blue, null)
         ]));
     }
 
-    [Fact]
-    public void Validate_WithUndefinedPlayerColor_Throws()
-    {
+    [Fact(DisplayName = "Rejects undefined player colors")]
+    public void RejectsUndefinedPlayerColors() {
         Assert.Throws<ArgumentOutOfRangeException>(() => ArkNovaGameSessionSetup.Validate(
         [
             new(Guid.NewGuid(), (PlayerColor)999, 1)
         ]));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Rejects colors outside the Ark Nova palette")]
     [InlineData(PlayerColor.Green)]
     [InlineData(PlayerColor.White)]
     [InlineData(PlayerColor.Orange)]
-    public void Validate_WithGeneralColorOutsideArkNovaPalette_Throws(PlayerColor color)
-    {
+    public void RejectsColorsOutsideArkNovaPalette(PlayerColor color) {
         Assert.Throws<ArgumentOutOfRangeException>(() => ArkNovaGameSessionSetup.Validate(
             [new(Guid.NewGuid(), color, 1)]));
     }

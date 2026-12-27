@@ -6,27 +6,27 @@ using BoardgameTracker.Application.Tests.Persistence;
 
 namespace BoardgameTracker.Application.Tests.Presentation {
     public sealed class SharedPresentationTests {
-        [Theory]
+        [Theory(DisplayName = "Bool negation inverts both binding directions")]
         [InlineData(true, false)]
         [InlineData(false, true)]
-        public void BoolNegation_InvertsBothBindingDirections(bool input, bool expected) {
+        public void BoolNegationInvertsBothBindingDirections(bool input, bool expected) {
             BoolNegationConverter converter = new();
             Assert.Equal(expected, converter.Convert(input, typeof(bool), null, CultureInfo.InvariantCulture));
             Assert.Equal(expected, converter.ConvertBack(input, typeof(bool), null, CultureInfo.InvariantCulture));
         }
 
-        [Theory]
+        [Theory(DisplayName = "Bool negation unsupported values leave target unset")]
         [InlineData(null)]
         [InlineData("true")]
         [InlineData(1)]
-        public void BoolNegation_UnsupportedValuesLeaveTargetUnset(object? input) {
+        public void BoolNegationUnsupportedValuesLeaveTargetUnset(object? input) {
             BoolNegationConverter converter = new();
             Assert.Same(BindableProperty.UnsetValue, converter.Convert(input, typeof(bool), null, CultureInfo.InvariantCulture));
             Assert.Same(BindableProperty.UnsetValue, converter.ConvertBack(input, typeof(bool), null, CultureInfo.InvariantCulture));
         }
 
-        [Fact]
-        public async Task CurrentInstance_TracksActiveShellWithoutCaching() {
+        [Fact(DisplayName = "Current instance tracks active shell without caching")]
+        public async Task CurrentInstanceTracksActiveShellWithoutCachingAsync() {
             await using SliceDatabase database = await SliceDatabase.CreateAsync();
             Shell previous = Shell.Current;
             try {
@@ -37,29 +37,27 @@ namespace BoardgameTracker.Application.Tests.Presentation {
                 AppShell second = MainSectionNavigationTests.CreateShell(new(), database);
                 Shell.Current = second;
                 Assert.Same(second, AppShell.CurrentInstance);
-            }
-            finally {
+            } finally {
                 Shell.Current = previous;
             }
         }
 
-        [Theory]
+        [Theory(DisplayName = "Current instance rejects missing or other shell")]
         [InlineData(false)]
         [InlineData(true)]
-        public void CurrentInstance_RejectsMissingOrOtherShell(bool useOtherShell) {
+        public void CurrentInstanceRejectsMissingOrOtherShell(bool useOtherShell) {
             Shell previous = Shell.Current;
             try {
                 Shell.Current = useOtherShell ? new Shell() : null!;
                 InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => AppShell.CurrentInstance);
                 Assert.Equal("The current Shell is not an AppShell.", error.Message);
-            }
-            finally {
+            } finally {
                 Shell.Current = previous;
             }
         }
 
-        [Fact]
-        public void SharedNegationResource_BindsOriginalObservableStates() {
+        [Fact(DisplayName = "Shared negation resource binds original observable states")]
+        public void SharedNegationResourceBindsOriginalObservableStates() {
             using Stream appStream = typeof(SharedPresentationTests).Assembly.GetManifestResourceStream("ThemeContract.App.xaml")!;
             XDocument app = XDocument.Load(appStream);
             Assert.Single(app.Descendants(), element => element.Name.LocalName == "BoolNegationConverter"

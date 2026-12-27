@@ -3,7 +3,7 @@ using BoardgameTracker.Core.GameSessions;
 namespace BoardgameTracker.Core.Tests;
 
 public sealed class PreparationTimingTests {
-    [Fact]
+    [Fact(DisplayName = "Start closes only outstanding pause and preserves snapshot")]
     public void StartClosesOnlyOutstandingPauseAndPreservesSnapshot() {
         DateTimeOffset start = DateTimeOffset.UnixEpoch;
         PreparationTiming draft = new PreparationTiming(start)

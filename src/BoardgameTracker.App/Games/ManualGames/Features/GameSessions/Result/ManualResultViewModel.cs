@@ -19,6 +19,8 @@ public sealed class ManualResultPlayerViewModel(Guid id, string name) : ManualPa
     public bool IsWinner => !FullPlacements && Placement == 1;
     public bool HasPlacement => !string.IsNullOrEmpty(PlacementText);
 }
+
+/// <summary>Presents the recorded result form independently of later configuration changes.</summary>
 public partial class ManualResultViewModel : ObservableObject {
     private readonly ManualSessionQuery _scoringQuery;
     private readonly ILogger<ManualResultViewModel> _logger;
@@ -34,11 +36,13 @@ public partial class ManualResultViewModel : ObservableObject {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCooperativeResult))]
     public partial string CooperativeResultText { get; private set; } = string.Empty;
+
     public bool HasCooperativeResult => !string.IsNullOrEmpty(CooperativeResultText);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSharedPoints))]
     public partial string SharedPointsText { get; private set; } = string.Empty;
+
     public bool HasSharedPoints => !string.IsNullOrEmpty(SharedPointsText);
 
     public ObservableCollection<ManualResultPlayerViewModel> Players { get; } = [];
@@ -67,6 +71,7 @@ public partial class ManualResultViewModel : ObservableObject {
 
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
+
     public async Task LoadAsync(Guid id, CancellationToken token = default) {
         if (IsBusy)
             return;
@@ -96,9 +101,8 @@ public partial class ManualResultViewModel : ObservableObject {
                 _logger.LogWarning(exception, "Historical ManualGames result cannot be corrected because its recorded form is incomplete.");
             }
             Players.Clear();
-            foreach (GameSessionPlayer player in data.OrderedParticipants().OrderBy(player => player.Placement ?? int.MaxValue)) {
+            foreach (GameSessionPlayer player in data.OrderedParticipants().OrderBy(player => player.Placement ?? int.MaxValue))
                 Players.Add(new(player.PlayerId, player.Player.Name) { Color = player.ColorSnapshot?.Color, Points = player.Manual?.Points, Placement = player.Placement, FullPlacements = hasFullPlacements });
-            }
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load manual result.");
             ErrorMessage = AppResources.ScoringLoadFailed;

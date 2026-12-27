@@ -2,8 +2,8 @@ using BoardgameTracker.Core.Games.ArkNova;
 
 namespace BoardgameTracker.Application.Games.ArkNova.Persistence.Seeding;
 
-public static class ArkNovaSpecialCardDefaults
-{
+/// <summary>Seeds stable card identities used by transfers and translations. Repeated symbols occupy separate slots.</summary>
+public static class ArkNovaSpecialCardDefaults {
     public static readonly Guid AfricanElephant = new("a11c0001-0000-4000-8000-000000000001");
     public static readonly Guid AsianElephant = new("a11c0001-0000-4000-8000-000000000002");
     public static readonly Guid BaldEagle = new("a11c0001-0000-4000-8000-000000000003");

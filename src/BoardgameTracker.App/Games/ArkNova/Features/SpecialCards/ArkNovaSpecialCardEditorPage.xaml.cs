@@ -21,6 +21,7 @@ public partial class ArkNovaSpecialCardEditorPage : ContentPage, IQueryAttributa
         }
     }
 
+    /// <summary>A committed card stays locked if departure failed. Reloading would turn a retry into another edit.</summary>
     protected override async void OnAppearing() {
         base.OnAppearing();
         if (!_viewModel.IsSaveCompleted)

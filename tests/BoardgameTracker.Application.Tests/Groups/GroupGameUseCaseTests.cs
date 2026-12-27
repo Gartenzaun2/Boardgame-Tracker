@@ -8,17 +8,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Tests.Groups;
 
-public sealed class GroupGameUseCaseTests
-{
+public sealed class GroupGameUseCaseTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public async Task Add_IsIdempotentAndSupportsMultipleGames()
-    {
+    [Fact(DisplayName = "Add is idempotent and supports multiple games")]
+    public async Task AddIsIdempotentAndSupportsMultipleGamesAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         Game other = new("other", "other", "other", 1, 8);
-        await using (BoardgameTrackerDbContext seed = database.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext seed = database.CreateDbContext()) {
             seed.Games.Add(other);
             await seed.SaveChangesAsync(Token);
         }
@@ -30,11 +27,10 @@ public sealed class GroupGameUseCaseTests
         Assert.Equal(2, await verify.GroupGames.CountAsync(Token));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Add rejects missing references without changes")]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Add_RejectsMissingReferencesWithoutChanges(bool missingGroup)
-    {
+    public async Task AddRejectsMissingReferencesWithoutChangesAsync(bool missingGroup) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         AddGroupGameUseCase useCase = new(database);
         await Assert.ThrowsAsync<InvalidOperationException>(() => useCase.AddGroupGameAsync(
@@ -44,12 +40,11 @@ public sealed class GroupGameUseCaseTests
         Assert.Empty(await verify.GroupGames.ToArrayAsync(Token));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Remove protects open sessions and preserves history")]
     [InlineData(GameSessionStatus.Running)]
     [InlineData(GameSessionStatus.Scoring)]
     [InlineData(GameSessionStatus.Completed)]
-    public async Task Remove_ProtectsOpenSessionsAndPreservesHistory(GameSessionStatus status)
-    {
+    public async Task RemoveProtectsOpenSessionsAndPreservesHistoryAsync(GameSessionStatus status) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await new AddGroupGameUseCase(database).AddGroupGameAsync(database.Group.Id, database.GameId, Token);
         GameSession session = await AddSessionAsync(database, database.GameId, status);
@@ -73,13 +68,11 @@ public sealed class GroupGameUseCaseTests
             persisted.Players.OrderBy(player => player.Order).Select(player => (player.PlayerId, player.Order, player.Placement)));
     }
 
-    [Fact]
-    public async Task Remove_UsesExactPairAndMissingAssignmentDoesNotChangeOtherData()
-    {
+    [Fact(DisplayName = "Removal affects only the specified game and group")]
+    public async Task RemovalAffectsOnlySpecifiedGameGroupAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         Game other = new("other", "other", "other", 1, 8);
-        await using (BoardgameTrackerDbContext seed = database.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext seed = database.CreateDbContext()) {
             seed.Games.Add(other);
             seed.GroupGames.Add(GroupGame.Create(database.Group, other));
             await seed.SaveChangesAsync(Token);
@@ -95,9 +88,8 @@ public sealed class GroupGameUseCaseTests
         Assert.Single(await final.GameSessions.ToArrayAsync(Token));
     }
 
-    [Fact]
-    public async Task Persistence_RejectsDuplicateCompositeKey()
-    {
+    [Fact(DisplayName = "Persistence rejects duplicate composite key")]
+    public async Task PersistenceRejectsDuplicateCompositeKeyAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await new AddGroupGameUseCase(database).AddGroupGameAsync(database.Group.Id, database.GameId, Token);
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
@@ -106,11 +98,10 @@ public sealed class GroupGameUseCaseTests
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Token));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Persistence enforces foreign keys")]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Persistence_EnforcesForeignKeys(bool missingGroup)
-    {
+    public async Task PersistenceEnforcesForeignKeysAsync(bool missingGroup) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         Group group = missingGroup ? new("Missing", [database.First.Id]) : database.Group;
@@ -119,19 +110,17 @@ public sealed class GroupGameUseCaseTests
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Token));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Archiving rechecks other games before saving")]
     [InlineData(GameSessionStatus.Running)]
     [InlineData(GameSessionStatus.Scoring)]
     [InlineData(GameSessionStatus.Completed)]
-    public async Task Archive_ChecksOtherGamesAtSaveAndKeepsChangesAtomic(GameSessionStatus status)
-    {
+    public async Task ArchivingRechecksOtherGamesBeforeSavingAsync(GameSessionStatus status) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         EditGroupUseCase useCase = new(database);
         // Simulate an editor loaded before a session was started in another game.
-        EditGroupDetails details = (await useCase.GetAsync(database.Group.Id, cancellationToken: Token))!;
+        EditGroupDetails details = (await new GroupsQuery(database).GetAsync(database.Group.Id, cancellationToken: Token))!;
         Game other = new("other", "other", "other", 1, 8);
-        await using (BoardgameTrackerDbContext seed = database.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext seed = database.CreateDbContext()) {
             seed.Games.Add(other);
             seed.GroupGames.Add(GroupGame.Create(database.Group, other));
             await seed.SaveChangesAsync(Token);
@@ -152,8 +141,7 @@ public sealed class GroupGameUseCaseTests
         Assert.Equal(allowed ? 1 : 2, group.Players.Single(player => player.PlayerId == database.Second.Id).DefaultOrder);
     }
 
-    private static async Task<GameSession> AddSessionAsync(SliceDatabase database, Guid gameId, GameSessionStatus status)
-    {
+    private static async Task<GameSession> AddSessionAsync(SliceDatabase database, Guid gameId, GameSessionStatus status) {
         GameSession session = new(gameId, database.Group.Id, DateTimeOffset.UtcNow.AddHours(-2), [database.First.Id, database.Second.Id]);
         if (status != GameSessionStatus.Running)
             session.BeginScoring(session.StartedAt.AddHours(1));

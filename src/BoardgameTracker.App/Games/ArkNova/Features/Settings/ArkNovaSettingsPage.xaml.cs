@@ -20,6 +20,7 @@ public partial class ArkNovaSettingsPage : ContentPage {
         BindingContext = viewModel;
     }
 
+    /// <summary>Returning from an explanation dialog must preserve the current settings choices.</summary>
     protected override async void OnAppearing() {
         base.OnAppearing();
         if (AppDialogPage.IsOpen(this))

@@ -15,6 +15,7 @@
                         <Label Text="{x:Static res:AppResources.ManualSharedPointsLabel}" Style="{StaticResource SettingsItemLabel}" />
                         <Entry Text="{Binding SharedPointsText}" Keyboard="Numeric" Loaded="OnSharedPointsEntryReady" HandlerChanged="OnSharedPointsEntryReady" TextChanged="OnSharedPointsTextChanged" SemanticProperties.Description="{x:Static res:AppResources.ManualSharedPointsLabel}" />
                     </VerticalStackLayout>
+                    <!-- Individual points in roster order -->
                     <VerticalStackLayout IsVisible="{Binding ShowPlayerPoints}" BindableLayout.ItemsSource="{Binding Players}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="local:ManualScoringPlayerViewModel">
@@ -38,6 +39,7 @@
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
+                    <!-- Winner and placement decisions within the allowed ranks -->
                     <VerticalStackLayout IsVisible="{Binding IsDecisionPage}" BindableLayout.ItemsSource="{Binding DecisionPlayers}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="local:ManualScoringPlayerViewModel">
@@ -93,6 +95,7 @@
                     </VerticalStackLayout>
                 </VerticalStackLayout>
             </ScrollView>
+            <!-- Validation and navigation between scoring steps -->
             <VerticalStackLayout Grid.Row="2" Padding="20,0,20,20" Spacing="8">
                 <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="{DynamicResource Danger}" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">

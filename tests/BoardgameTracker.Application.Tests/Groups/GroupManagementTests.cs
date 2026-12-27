@@ -8,15 +8,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Tests.Groups;
 
-public sealed class GroupManagementTests
-{
+public sealed class GroupManagementTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Theory]
+    [Theory(DisplayName = "New groups accept zero or several distinct assignments")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Create_StoresNewPlayersAndZeroOrMultipleDistinctAssignments(bool withGames)
-    {
+    public async Task NewGroupsAcceptZeroOrSeveralDistinctAssignmentsAsync(bool withGames) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         Game other = await AddGameAsync(database);
         Guid[] gameIds = withGames ? [database.GameId, other.Id, database.GameId] : [];
@@ -30,12 +28,11 @@ public sealed class GroupManagementTests
         Assert.Equal(3, await verify.Players.CountAsync(Token));
         Assert.Equal(withGames ? 2 : 0, await verify.GroupGames.CountAsync(assignment => assignment.GroupId == id, Token));
         Assert.Empty(await verify.GroupGamePlayerColors.ToArrayAsync(Token));
-        Assert.Contains(await new BoardgameTracker.Application.Games.GamesQuery(database, new TestGameEnabledStore()).GetAllAsync(Token), game => game.Game.Id == other.Id && game.Game.Key == other.Key);
+        Assert.Contains(await new BoardgameTracker.Application.Games.GamesQuery(database, new GameEnabledStoreFake()).GetAllAsync(Token), game => game.Game.Id == other.Id && game.Game.Key == other.Key);
     }
 
-    [Fact]
-    public async Task Create_LateAssignmentFailureRollsBackPlayersGroupAndMemberships()
-    {
+    [Fact(DisplayName = "Failed assignments roll back new players and group membership")]
+    public async Task FailedAssignmentsRollBackNewPlayersGroupMembershipAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await using (BoardgameTrackerDbContext db = database.CreateDbContext())
             await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectAssignment BEFORE INSERT ON GroupGames BEGIN SELECT RAISE(ABORT, 'test'); END;", Token);
@@ -48,11 +45,10 @@ public sealed class GroupManagementTests
         Assert.Empty(await verify.GroupGames.ToArrayAsync(Token));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Group creation rejects missing or empty game IDs atomically")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Create_RejectsMissingOrEmptyGameIdsWithoutWrites(bool empty)
-    {
+    public async Task GroupCreationRejectsMissingOrEmptyGameIDsAtomicallyAsync(bool empty) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         CreateGroupCommand command = new("Created", [new(null, "Guest", true)], [empty ? Guid.Empty : Guid.NewGuid()]);
         if (empty)
@@ -65,18 +61,16 @@ public sealed class GroupManagementTests
         Assert.Empty(await verify.GroupGames.ToArrayAsync(Token));
     }
 
-    [Fact]
-    public async Task Duplicates_UsesExactPlayerIdsRegardlessOfOrderNameOrArchiveAndReturnsAllMatches()
-    {
+    [Fact(DisplayName = "Duplicate detection compares exact membership regardless of order")]
+    public async Task DuplicateDetectionComparesExactMembershipRegardlessOrderAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         Group duplicate = new("Different name", [database.Second.Id, database.First.Id]);
-        duplicate.SetArchived(true);
-        await using (BoardgameTrackerDbContext db = database.CreateDbContext())
-        {
+        duplicate.IsArchived = true;
+        await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
             db.Groups.AddRange(duplicate, new Group("Subset", [database.First.Id]));
             await db.SaveChangesAsync(Token);
         }
-        FindGroupDuplicatesQuery query = new(database);
+        GroupsQuery query = new(database);
         IReadOnlyList<Group> matches = await query.FindDuplicatesAsync(
             [new(database.Second.Id, "Ignored", false), new(database.First.Id, "Ignored too", false)], Token);
         Assert.Equal(2, matches.Count);
@@ -88,22 +82,20 @@ public sealed class GroupManagementTests
         Assert.Empty(await query.FindDuplicatesAsync([new(database.First.Id, "Ignored", false), new(Guid.NewGuid(), "Other", false)], Token));
     }
 
-    [Fact]
-    public async Task Create_ExplicitlyAllowsSecondGroupWithIdenticalMembership()
-    {
+    [Fact(DisplayName = "Explicit creation allows identical group membership")]
+    public async Task ExplicitCreationAllowsIdenticalGroupMembershipAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         CreateGroupPlayerInput[] players = [new(database.Second.Id, "Ben", false), new(database.First.Id, "Anna", false)];
-        Assert.Single(await new FindGroupDuplicatesQuery(database).FindDuplicatesAsync(players, Token));
+        Assert.Single(await new GroupsQuery(database).FindDuplicatesAsync(players, Token));
         Guid id = await new CreateGroupUseCase(database).CreateGroupAsync(new("Deliberate duplicate", players, []), Token);
         Assert.NotEqual(database.Group.Id, id);
-        Assert.Equal(2, (await new FindGroupDuplicatesQuery(database).FindDuplicatesAsync(players, Token)).Count);
+        Assert.Equal(2, (await new GroupsQuery(database).FindDuplicatesAsync(players, Token)).Count);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Reusing a group merges assignments and preserves identity and order")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ReuseOrReactivate_RetainsIdentityMetadataOrderAndOnlyUnionsAssignments(bool archived)
-    {
+    public async Task ReusingGroupMergesAssignmentsPreservesIdentityOrderAsync(bool archived) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync(archived: archived);
         Game other = await AddGameAsync(database);
         await new AddGroupGameUseCase(database).AddGroupGameAsync(database.Group.Id, database.GameId, Token);
@@ -123,9 +115,8 @@ public sealed class GroupManagementTests
         Assert.True(assigned.ToHashSet().SetEquals([database.GameId, other.Id]));
     }
 
-    [Fact]
-    public async Task Reuse_RequiresExplicitReactivationAndExactMembers()
-    {
+    [Fact(DisplayName = "Reuse requires explicit reactivation and exact members")]
+    public async Task ReuseRequiresExplicitReactivationAndExactMembersAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync(archived: true);
         ReuseGroupUseCase useCase = new(database);
         await Assert.ThrowsAsync<InvalidOperationException>(() => useCase.ReuseGroupAsync(
@@ -138,9 +129,8 @@ public sealed class GroupManagementTests
         Assert.Equal(2, await verify.Players.CountAsync(Token));
     }
 
-    [Fact]
-    public async Task Reactivate_AssignmentFailureRollsBackArchiveState()
-    {
+    [Fact(DisplayName = "Assignment failure restores the archived group")]
+    public async Task AssignmentFailureRestoresArchivedGroupAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync(archived: true);
         await using (BoardgameTrackerDbContext db = database.CreateDbContext())
             await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectAssignment BEFORE INSERT ON GroupGames BEGIN SELECT RAISE(ABORT, 'test'); END;", Token);
@@ -151,15 +141,13 @@ public sealed class GroupManagementTests
         Assert.Empty(await verify.GroupGames.ToArrayAsync(Token));
     }
 
-    [Fact]
-    public async Task Edit_ReplacesSelectionAndPreservesHistory()
-    {
+    [Fact(DisplayName = "Edit replaces selection and preserves history")]
+    public async Task EditReplacesSelectionAndPreservesHistoryAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         Game other = await AddGameAsync(database);
         await new AddGroupGameUseCase(database).AddGroupGameAsync(database.Group.Id, database.GameId, Token);
         GameSession session = await database.AddSessionAsync(scoring: true);
-        await using (BoardgameTrackerDbContext db = database.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
             (await db.GameSessions.AsTracking().SingleAsync(Token)).Complete(session.EndedAt!.Value);
             await db.SaveChangesAsync(Token);
         }
@@ -178,23 +166,22 @@ public sealed class GroupManagementTests
         Assert.Equal(database.First.Id, historical.Players.Single(player => player.Order == 1).PlayerId);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Editing rechecks open games and rolls back on conflict")]
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public async Task Edit_RechecksSessionsAfterReadAndRollsBackAllChanges(bool scoring, bool archive)
-    {
+    public async Task EditingRechecksOpenGamesRollsBackOnConflictAsync(bool scoring, bool archive) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         Game other = await AddGameAsync(database);
         await new AddGroupGameUseCase(database).AddGroupGameAsync(database.Group.Id, database.GameId, Token);
         EditGroupUseCase useCase = new(database);
-        EditGroupDetails before = (await useCase.GetAsync(database.Group.Id, Token))!;
+        EditGroupDetails before = (await new GroupsQuery(database).GetAsync(database.Group.Id, Token))!;
         Assert.True(before.CanArchive);
         await database.AddSessionAsync(scoring);
         await Assert.ThrowsAsync<InvalidOperationException>(() => useCase.UpdateGroupAsync(new(database.Group.Id,
             "Must roll back", archive, [database.Second.Id, database.First.Id], [other.Id]), Token));
-        EditGroupDetails after = (await useCase.GetAsync(database.Group.Id, Token))!;
+        EditGroupDetails after = (await new GroupsQuery(database).GetAsync(database.Group.Id, Token))!;
         Assert.Equal(before.Group.Name, after.Group.Name);
         Assert.False(after.Group.IsArchived);
         Assert.Equal(before.Group.Players.OrderBy(member => member.DefaultOrder).ToArray(), after.Group.Players.OrderBy(member => member.DefaultOrder).ToArray());
@@ -203,9 +190,8 @@ public sealed class GroupManagementTests
         Assert.Contains(after.Games, game => game.Game.Id == other.Id && !game.IsAssigned && game.CanRemove);
     }
 
-    [Fact]
-    public async Task Edit_LateAssignmentFailureRollsBackMetadataOrderAndRemovedAssignments()
-    {
+    [Fact(DisplayName = "Failed edits restore metadata, order and removed assignments")]
+    public async Task FailedEditsRestoreMetadataOrderRemovedAssignmentsAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         Game other = await AddGameAsync(database);
         await new AddGroupGameUseCase(database).AddGroupGameAsync(database.Group.Id, database.GameId, Token);
@@ -221,25 +207,23 @@ public sealed class GroupManagementTests
         Assert.Equal(database.GameId, (await verify.GroupGames.SingleAsync(Token)).GameId);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Editing rejects missing or empty game IDs atomically")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Edit_RejectsMissingOrEmptyGameIdsAtomically(bool empty)
-    {
+    public async Task EditingRejectsMissingOrEmptyGameIDsAtomicallyAsync(bool empty) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         EditGroupCommand command = new(database.Group.Id, "Edited", true, [database.Second.Id, database.First.Id], [empty ? Guid.Empty : Guid.NewGuid()]);
         if (empty)
             await Assert.ThrowsAsync<ArgumentException>(() => new EditGroupUseCase(database).UpdateGroupAsync(command, Token));
         else
             await Assert.ThrowsAsync<InvalidOperationException>(() => new EditGroupUseCase(database).UpdateGroupAsync(command, Token));
-        EditGroupDetails group = (await new EditGroupUseCase(database).GetAsync(database.Group.Id, Token))!;
+        EditGroupDetails group = (await new GroupsQuery(database).GetAsync(database.Group.Id, Token))!;
         Assert.Equal(database.Group.Name, group.Group.Name);
         Assert.False(group.Group.IsArchived);
         Assert.Equal(database.First.Id, group.Group.Players.OrderBy(member => member.DefaultOrder).ToArray()[0].PlayerId);
     }
 
-    private static async Task<Game> AddGameAsync(SliceDatabase database)
-    {
+    private static async Task<Game> AddGameAsync(SliceDatabase database) {
         Game game = new("other-game", "other-game", "other-game", 1, 8);
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         db.Games.Add(game);

@@ -25,15 +25,15 @@ public partial class ArkNovaRunningPage : ContentPage, IQueryAttributable {
         BindingContext = _viewModel;
     }
 
+    /// <summary>Subscribe while visible so a live display action can refresh the clock without rebuilding the roster.</summary>
     protected override async void OnAppearing() {
         base.OnAppearing();
         if (_viewModel.LiveGames is { } liveGames)
             liveGames.TimingChanged += OnTimingChanged;
         PageHeader.SetTimingPageVisible(true);
 
-        if (_gameSessionId != Guid.Empty) {
+        if (_gameSessionId != Guid.Empty)
             await _viewModel.LoadAsync(_gameSessionId);
-        }
         LiveSwitch.Configure(BoardgameTracker.Core.Games.ArkNova.ArkNovaGame.Key, _gameSessionId);
     }
 

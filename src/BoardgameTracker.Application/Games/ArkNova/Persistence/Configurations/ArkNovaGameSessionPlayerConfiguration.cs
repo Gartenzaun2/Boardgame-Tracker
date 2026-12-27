@@ -10,14 +10,11 @@ namespace BoardgameTracker.Application.Games.ArkNova.Persistence.Configurations;
 /// <summary>
 /// Maps the Ark Nova per-GameSession zoo-plan and score snapshot to the relational model.
 /// </summary>
-internal sealed class ArkNovaGameSessionPlayerConfiguration : IEntityTypeConfiguration<ArkNovaGameSessionPlayer>
-{
-    public void Configure(EntityTypeBuilder<ArkNovaGameSessionPlayer> builder)
-    {
+internal sealed class ArkNovaGameSessionPlayerConfiguration : IEntityTypeConfiguration<ArkNovaGameSessionPlayer> {
+    public void Configure(EntityTypeBuilder<ArkNovaGameSessionPlayer> builder) {
         builder.ToTable(
             "ArkNovaGameSessionPlayers",
-            table =>
-            {
+            table => {
                 table.HasCheckConstraint(
                     "CK_ArkNovaGameSessionPlayers_SelectedZooPlan_Range",
                     "SelectedZooPlanNumber >= 1 AND SelectedZooPlanNumber <= 17");
@@ -46,6 +43,5 @@ internal sealed class ArkNovaGameSessionPlayerConfiguration : IEntityTypeConfigu
             .HasForeignKey(x => x.SelectedZooPlanNumber)
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
-
     }
 }

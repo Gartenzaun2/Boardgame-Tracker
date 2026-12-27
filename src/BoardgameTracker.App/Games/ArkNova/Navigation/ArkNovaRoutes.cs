@@ -7,10 +7,8 @@ using BoardgameTracker.App.Games.ArkNova.Features.Settings;
 
 namespace BoardgameTracker.App.Games.ArkNova.Navigation;
 
-public static class ArkNovaRoutes
-{
-    public static void Register()
-    {
+public static class ArkNovaRoutes {
+    public static void Register() {
         Routing.RegisterRoute(nameof(ArkNovaPreparationPage), typeof(ArkNovaPreparationPage));
         Routing.RegisterRoute(nameof(ArkNovaRunningPage), typeof(ArkNovaRunningPage));
         Routing.RegisterRoute(nameof(ArkNovaScoringPage), typeof(ArkNovaScoringPage));

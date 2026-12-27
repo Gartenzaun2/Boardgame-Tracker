@@ -7,19 +7,20 @@ namespace BoardgameTracker.App.Features.Games.ListGames;
 
 public partial class GamesPage : ContentPage {
     private readonly GamesViewModel _viewModel;
-    private readonly IGameCreationNavigation _creation;
+    private readonly IGameCreationNavigation _gameCreationNavigation;
     private readonly ILogger<GamesPage> _logger;
 
-    public GamesPage(GamesViewModel viewModel, IGameCreationNavigation creation, ILogger<GamesPage> logger) {
+    public GamesPage(GamesViewModel viewModel, IGameCreationNavigation gameCreationNavigation, ILogger<GamesPage> logger) {
         InitializeComponent();
         _viewModel = viewModel;
-        _creation = creation;
+        _gameCreationNavigation = gameCreationNavigation;
         _logger = logger;
         BindingContext = viewModel;
     }
 
     private bool _isNavigating;
 
+    /// <summary>Refresh availability after leaving settings or creation. Dismissing an information dialog needs no reload.</summary>
     protected override async void OnAppearing() {
         base.OnAppearing();
         if (!AppDialogPage.IsOpen(this))
@@ -31,7 +32,7 @@ public partial class GamesPage : ContentPage {
             return;
         _isNavigating = true;
         try {
-            await _creation.OpenCreateAsync();
+            await _gameCreationNavigation.NavigateToCreationAsync();
         } finally {
             _isNavigating = false;
         }
@@ -41,14 +42,14 @@ public partial class GamesPage : ContentPage {
         => await AppDialogPage.ShowAsync(this, AppResources.Games, AppResources.GameCatalogHint, AppResources.Ok);
 
     private async void OnGameTapped(object? sender, TappedEventArgs e) {
-        if (_isNavigating || _viewModel.IsBusy || e.Parameter is not string key
-            || !_viewModel.Games.Any(game => game.Key == key && game.CanOpen))
+        if (_isNavigating || _viewModel.IsBusy || e.Parameter is not PlayGameRow { CanOpen: true } row
+            || !_viewModel.Games.Any(game => ReferenceEquals(game, row)))
             return;
         _isNavigating = true;
         IsEnabled = false;
         try {
             if (Shell.Current is AppShell shell)
-                await shell.NavigateToGroupsForGameAsync(key);
+                await shell.NavigateToGroupsForGameAsync(row.Key);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not open groups for the selected game.");
             await AppDialogPage.ShowAsync(this, AppResources.Games, AppResources.OpenGroupFailed, AppResources.Ok);

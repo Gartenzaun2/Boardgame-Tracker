@@ -6,14 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Tests.Persistence;
 
-public sealed class SqliteProviderTests
-{
-    [Fact]
-    public async Task HostOptions_RegisterNameCollationForCreatedAndReopenedConnections()
-    {
+public sealed class SqliteProviderTests {
+    [Fact(DisplayName = "New and reopened connections use the name collation")]
+    public async Task NewReopenedConnectionsUseNameCollationAsync() {
         CancellationToken token = TestContext.Current.CancellationToken;
-        string connectionString = new SqliteConnectionStringBuilder
-        {
+        string connectionString = new SqliteConnectionStringBuilder {
             DataSource = Guid.NewGuid().ToString(),
             Mode = SqliteOpenMode.Memory,
             Cache = SqliteCacheMode.Shared
@@ -23,14 +20,12 @@ public sealed class SqliteProviderTests
         await anchor.OpenAsync(token);
         DbContextOptionsBuilder<BoardgameTrackerDbContext> options = new();
         SqliteServiceCollectionExtensions.Configure(options, connectionString);
-        await using (BoardgameTrackerDbContext db = new(options.Options))
-        {
+        await using (BoardgameTrackerDbContext db = new(options.Options)) {
             db.Database.EnsureCreated();
             db.Players.Add(new("Änna"));
             await db.SaveChangesAsync(token);
         }
-        await using (BoardgameTrackerDbContext db = new(options.Options))
-        {
+        await using (BoardgameTrackerDbContext db = new(options.Options)) {
             await db.Database.OpenConnectionAsync(token);
             Assert.Equal("Änna", (await db.Players.SingleAsync(player => player.Name == " änNA ", token)).Name);
             db.Players.Add(new(" änNA "));

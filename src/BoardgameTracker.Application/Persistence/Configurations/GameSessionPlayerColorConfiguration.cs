@@ -4,10 +4,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BoardgameTracker.Application.Persistence.Configurations;
 
-internal sealed class GameSessionPlayerColorConfiguration : IEntityTypeConfiguration<GameSessionPlayerColor>
-{
-    public void Configure(EntityTypeBuilder<GameSessionPlayerColor> builder)
-    {
+internal sealed class GameSessionPlayerColorConfiguration : IEntityTypeConfiguration<GameSessionPlayerColor> {
+    public void Configure(EntityTypeBuilder<GameSessionPlayerColor> builder) {
         builder.ToTable("GameSessionPlayerColors", table => table.HasCheckConstraint(
             "CK_GameSessionPlayerColors_Color", "Color BETWEEN 1 AND 12"));
         builder.HasKey(color => new { color.GameSessionId, color.PlayerId });

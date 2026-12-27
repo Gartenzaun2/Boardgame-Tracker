@@ -4,10 +4,8 @@ namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.Scoring;
 /// Experimental field evidence rules, independent of image libraries and UI colors.
 /// Confidence is a heuristic category, not a calibrated probability.
 /// </summary>
-public static class ArkNovaFieldOccupancy
-{
-    public static double CalculateScore(double fullColor, double coreColor, double fullDifference, double coreDifference)
-    {
+public static class ArkNovaFieldOccupancy {
+    public static double CalculateScore(double fullColor, double coreColor, double fullDifference, double coreDifference) {
         ValidateFraction(fullColor);
         ValidateFraction(coreColor);
         ValidateFraction(fullDifference);
@@ -17,8 +15,7 @@ public static class ArkNovaFieldOccupancy
             + 0.10 * fullDifference + 0.10 * coreDifference;
     }
 
-    public static ArkNovaRecognitionConfidence ClassifyConfidence(double score, double margin, double colorFraction)
-    {
+    public static ArkNovaRecognitionConfidence ClassifyConfidence(double score, double margin, double colorFraction) {
         ValidateFraction(score);
         ValidateFraction(margin);
         ValidateFraction(colorFraction);
@@ -35,8 +32,7 @@ public static class ArkNovaFieldOccupancy
     /// </summary>
     public static bool HasConservationNeighborConflict(
         ArkNovaRecognitionConfidence confidence, double margin,
-        double predictedFraction, double neighborFraction, double parallaxAlignment)
-    {
+        double predictedFraction, double neighborFraction, double parallaxAlignment) {
         ValidateFraction(margin);
         ValidateFraction(predictedFraction);
         ValidateFraction(neighborFraction);
@@ -50,8 +46,7 @@ public static class ArkNovaFieldOccupancy
             || (neighborFraction >= 0.15 && balance >= 0.75);
     }
 
-    private static void ValidateFraction(double value)
-    {
+    private static void ValidateFraction(double value) {
         if (!double.IsFinite(value) || value < 0 || value > 1)
             throw new ArgumentOutOfRangeException(nameof(value), "Evidence fractions must be finite and between zero and one.");
     }

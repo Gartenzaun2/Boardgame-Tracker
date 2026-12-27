@@ -5,27 +5,23 @@ using BoardgameTracker.Core.Players;
 namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.Preparation;
 
 /// <summary>
-/// Creates a random, gameSession-wide unique assignment of two Ark Nova zoo plans per player for a non-persisted preparation.
+/// Creates a random, game session-wide unique assignment of two Ark Nova zoo plans per player for a non-persisted preparation.
 /// </summary>
-public static class ArkNovaPreparationDraw
-{
+public static class ArkNovaPreparationDraw {
     public static IReadOnlyList<ArkNovaZooPlanDraw> Draw(
         IReadOnlyList<Guid> playerIds,
-        Random random)
-    {
+        Random random) {
         ArgumentNullException.ThrowIfNull(playerIds);
         ArgumentNullException.ThrowIfNull(random);
 
-        if (playerIds.Count < ArkNovaGameSessionSetup.MinimumPlayerCount || playerIds.Count > ArkNovaGame.MaxPlayers)
-        {
+        if (playerIds.Count < ArkNovaGameSessionSetup.MinimumPlayerCount || playerIds.Count > ArkNovaGame.MaxPlayers) {
             throw new ArgumentException(
                 "Ark Nova preparation requires between one and four players.",
                 nameof(playerIds));
         }
 
         if (playerIds.Any(id => id == Guid.Empty)
-            || playerIds.Distinct().Count() != playerIds.Count)
-        {
+            || playerIds.Distinct().Count() != playerIds.Count) {
             throw new ArgumentException(
                 "Every player must occur exactly once.",
                 nameof(playerIds));
@@ -33,16 +29,14 @@ public static class ArkNovaPreparationDraw
 
         List<ArkNovaZooPlan> available = [.. ArkNovaZooPlanCatalog.DrawPool];
 
-        for (int index = available.Count - 1; index > 0; index--)
-        {
+        for (int index = available.Count - 1; index > 0; index--) {
             int swapIndex = random.Next(index + 1);
             (available[index], available[swapIndex]) = (available[swapIndex], available[index]);
         }
 
-        var result = new List<ArkNovaZooPlanDraw>(playerIds.Count);
+        List<ArkNovaZooPlanDraw> result = new(playerIds.Count);
 
-        for (int index = 0; index < playerIds.Count; index++)
-        {
+        for (int index = 0; index < playerIds.Count; index++) {
             int offset = index * 2;
             result.Add(new ArkNovaZooPlanDraw(
                 playerIds[index],

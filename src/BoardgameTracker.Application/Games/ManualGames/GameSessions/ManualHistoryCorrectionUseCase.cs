@@ -5,11 +5,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Games.ManualGames.GameSessions;
 
-public sealed class ManualHistoryCorrectionUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory) {
+/// <summary>Edits a completed result using its recorded result form even if the current game settings have changed.</summary>
+public sealed class ManualHistoryCorrectionUseCase {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+
+    public ManualHistoryCorrectionUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory) {
+        _contextFactory = factory;
+    }
+
     public async Task SaveCorrectionAsync(Guid gameSessionId, IReadOnlyList<ManualScoreInput> values, CancellationToken cancellationToken = default, bool? cooperativeWon = null, int? sharedPoints = null) {
-        await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var context = await ManualScoringUseCase.LoadAsync(db, gameSessionId, cancellationToken);
+        ManualGameSession context = await ManualScoringUseCase.LoadAsync(db, gameSessionId, cancellationToken);
         string key = await db.Games.Where(game => game.Id == context.Session.GameId).Select(game => game.Key).SingleAsync(cancellationToken);
         if (context.Session.Status != GameSessionStatus.Completed || !ManualGame.MatchesKey(key))
             throw new InvalidOperationException("Only completed ManualGames sessions can be corrected.");
@@ -22,9 +29,9 @@ public sealed class ManualHistoryCorrectionUseCase(IDbContextFactory<BoardgameTr
         foreach (ManualScoreInput value in values) {
             GameSessionPlayer participant = context.Session.Players.Single(p => p.PlayerId == value.PlayerId);
             if (form.HasPoints)
-                participant.Manual!.SetPoints(value.Points);
+                participant.Manual!.Points = value.Points;
             if (form.Placements != ManualHistoricalPlacements.None)
-                participant.SetPlacement(value.Placement);
+                participant.Placement = value.Placement;
         }
         context.Session.RecordHistoricalCorrection(DateTimeOffset.UtcNow);
         await db.SaveChangesAsync(cancellationToken);

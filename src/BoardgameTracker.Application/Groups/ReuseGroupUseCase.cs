@@ -5,10 +5,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Groups;
 
-public sealed class ReuseGroupUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory)
-{
-    public async Task<Guid> ReuseGroupAsync(ReuseGroupCommand command, CancellationToken cancellationToken = default)
-    {
+public sealed class ReuseGroupUseCase {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+
+    public ReuseGroupUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory) {
+        _contextFactory = contextFactory;
+    }
+
+    public async Task<Guid> ReuseGroupAsync(ReuseGroupCommand command, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentOutOfRangeException.ThrowIfEqual(command.GroupId, Guid.Empty);
         ArgumentNullException.ThrowIfNull(command.ExpectedPlayerIds);
@@ -22,7 +26,7 @@ public sealed class ReuseGroupUseCase(IDbContextFactory<BoardgameTrackerDbContex
         if (gameIds.Contains(Guid.Empty))
             throw new ArgumentException("Game IDs must not be empty.", nameof(command));
 
-        await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         Group group = await db.Groups.AsTracking().Include(group => group.Players).SingleOrDefaultAsync(group => group.Id == command.GroupId, cancellationToken)
             ?? throw new InvalidOperationException("The selected group does not exist.");
@@ -35,7 +39,7 @@ public sealed class ReuseGroupUseCase(IDbContextFactory<BoardgameTrackerDbContex
             throw new InvalidOperationException("At least one selected game does not exist.");
 
         if (command.Action == GroupReuseAction.Reactivate)
-            group.SetArchived(false);
+            group.IsArchived = false;
         Guid[] assignedIds = await db.GroupGames.Where(assignment => assignment.GroupId == group.Id)
             .Select(assignment => assignment.GameId).ToArrayAsync(cancellationToken);
         db.GroupGames.AddRange(games.Where(game => !assignedIds.Contains(game.Id))

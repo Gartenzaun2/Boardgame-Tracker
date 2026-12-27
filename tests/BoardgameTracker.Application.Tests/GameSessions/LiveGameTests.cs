@@ -19,11 +19,12 @@ public sealed class LiveGameTests {
     private readonly Adapter _adapter = new();
     private readonly MainSectionNavigationTests.SettingsStore _navigation = new();
 
-    private LiveGameCoordinator Create(SliceDatabase db) => new(new(_store), _adapter, new(db), new(db),
+    private LiveGameCoordinator Create(SliceDatabase db)
+        => new(new(_store), _adapter, new(db), new(db),
         new(db, []), _navigation, [], NullLogger<LiveGameCoordinator>.Instance);
 
-    [Fact]
-    public void DurationsUseWholeMinutesAndOnlyPositiveAdministrationIsVisible() {
+    [Fact(DisplayName = "Durations show whole minutes and omit nonpositive administration time")]
+    public void DurationsShowWholeMinutesOmitNonpositiveAdministrationTime() {
         Assert.Equal("0:00", GameSessionDurationText.Format(TimeSpan.FromSeconds(59)));
         Assert.Equal("27:03", GameSessionDurationText.Format(TimeSpan.FromMinutes(1624) - TimeSpan.FromTicks(1)));
         Assert.Empty(GameSessionDurationText.Administration(null));
@@ -31,14 +32,14 @@ public sealed class LiveGameTests {
         Assert.EndsWith("0:00", GameSessionDurationText.Administration(TimeSpan.FromTicks(1)));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Failed deactivation cannot revive actions")]
     [InlineData(0, true)]
     [InlineData(1, true)]
     [InlineData(2, true)]
     [InlineData(0, false)]
     [InlineData(1, false)]
     [InlineData(2, false)]
-    public async Task FailedDeactivationCannotReviveActions(int level, bool inspection) {
+    public async Task FailedDeactivationCannotReviveActionsAsync(int level, bool inspection) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         GameSession session = await db.AddSessionAsync();
         LiveGameCoordinator host = Create(db);
@@ -60,8 +61,8 @@ public sealed class LiveGameTests {
         Assert.False(await host.HandleAsync(old, LiveGameAction.Pause));
     }
 
-    [Fact]
-    public async Task NativeReferenceRoundTripsEveryTick() {
+    [Fact(DisplayName = "Native reference round trips every tick")]
+    public async Task NativeReferenceRoundTripsEveryTickAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         GameSession session = await db.AddSessionAsync();
         await Create(db).SelectAsync(session.Id);
@@ -76,8 +77,8 @@ public sealed class LiveGameTests {
         Assert.True(expected.ModifiedAt.EqualsExact(actual.ModifiedAt));
     }
 
-    [Fact]
-    public async Task SettingsSurviveRestartAndDoNotFollowNavigation() {
+    [Fact(DisplayName = "Settings survive restart and do not follow navigation")]
+    public async Task SettingsSurviveRestartAndDoNotFollowNavigationAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         GameSession first = await db.AddSessionAsync();
         Group other = new("Samstag", [db.First.Id, db.Second.Id]);
@@ -121,8 +122,8 @@ public sealed class LiveGameTests {
         Assert.Equal(second.GetTiming(), (await new RunningSessionQuery(db).GetAsync(second.Id, Token))!.Timing);
     }
 
-    [Fact]
-    public async Task OnlyOneCommandCommitsAndOldPauseCannotReplayAfterResume() {
+    [Fact(DisplayName = "Only one pause commits and resume invalidates old actions")]
+    public async Task OnlyOnePauseCommitsResumeInvalidatesOldActionsAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         GameSession session = await db.AddSessionAsync();
         LiveGameCoordinator host = Create(db);
@@ -153,10 +154,10 @@ public sealed class LiveGameTests {
         Assert.False((await new RunningSessionQuery(db).GetAsync(session.Id, Token))!.Timing.IsPaused);
     }
 
-    [Theory]
+    [Theory(DisplayName = "End during action cannot revive session")]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task EndDuringActionCannotReviveSession(bool scoring) {
+    public async Task EndDuringActionCannotReviveSessionAsync(bool scoring) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         GameSession session = await db.AddSessionAsync();
         LiveGameCoordinator host = Create(db);
@@ -175,8 +176,8 @@ public sealed class LiveGameTests {
         Assert.Null(new LiveGamePreferences(_store).Selection);
     }
 
-    [Fact]
-    public async Task SystemRemovalRequiresExplicitReactivationAndCleanupSurvivesProcessExit() {
+    [Fact(DisplayName = "System removal requires explicit reactivation after restart")]
+    public async Task SystemRemovalRequiresExplicitReactivationAfterRestartAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         GameSession session = await db.AddSessionAsync();
         LiveGameCoordinator host = Create(db);
@@ -200,7 +201,7 @@ public sealed class LiveGameTests {
         Assert.Empty(new LiveGamePreferences(_store).Disabled);
     }
 
-    [Fact]
+    [Fact(DisplayName = "Invalid session entries do not hide valid opt outs")]
     public void InvalidSessionEntriesDoNotHideValidOptOuts() {
         Guid first = Guid.NewGuid();
         Guid second = Guid.NewGuid();
@@ -214,8 +215,8 @@ public sealed class LiveGameTests {
         Assert.Null(preferences.Selection);
     }
 
-    [Fact]
-    public async Task TimedOutUpdatePreservesPauseAndLateReplyCannotCompleteRefresh() {
+    [Fact(DisplayName = "A late reply cannot complete a timed out refresh")]
+    public async Task ALateReplyCannotCompleteTimedOutRefreshAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         GameSession session = await db.AddSessionAsync();
         LiveGameCoordinator host = Create(db);
@@ -243,8 +244,8 @@ public sealed class LiveGameTests {
         Assert.False((await new RunningSessionQuery(db).GetAsync(session.Id, Token))!.Timing.IsPaused);
     }
 
-    [Fact]
-    public async Task UnconfirmedStartCannotReviveOldActionAfterDeactivation() {
+    [Fact(DisplayName = "Unconfirmed start cannot revive old action after deactivation")]
+    public async Task UnconfirmedStartCannotReviveOldActionAfterDeactivationAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         GameSession session = await db.AddSessionAsync();
         LiveGameCoordinator host = Create(db);
@@ -260,8 +261,8 @@ public sealed class LiveGameTests {
         Assert.False(await host.HandleAsync(old, LiveGameAction.Pause));
     }
 
-    [Fact]
-    public async Task CommittedChangeSurvivesAdapterFailureAndRejectsStaleAppClick() {
+    [Fact(DisplayName = "Adapter failure preserves the commit and stale taps are rejected")]
+    public async Task AdapterFailurePreservesCommitStaleTapsAreRejectedAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         GameSession session = await db.AddSessionAsync();
         LiveGameCoordinator host = Create(db);
@@ -277,8 +278,8 @@ public sealed class LiveGameTests {
         Assert.Equal(stale.Timing, _adapter.Current!.Reference.Timing);
     }
 
-    [Fact]
-    public async Task NativeEntryRoutesOnlyRunningSessionsAndDoesNotUseRememberedId() {
+    [Fact(DisplayName = "Native entry opens only the requested running game")]
+    public async Task NativeEntryOpensOnlyRequestedRunningGameAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         GameSession session = await db.AddSessionAsync();
         LiveGameCoordinator host = Create(db);
@@ -297,15 +298,15 @@ public sealed class LiveGameTests {
         Assert.Null(_adapter.Current);
     }
 
-    [Fact]
-    public async Task FailureToInitializeAndInterveningAppPauseRejectNativeCommand() {
+    [Fact(DisplayName = "Initialization failure or an intervening pause rejects the command")]
+    public async Task InitializationFailureOrInterveningPauseRejectsCommandAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         GameSession session = await db.AddSessionAsync();
         LiveGameCoordinator host = Create(db);
         await host.SelectAsync(session.Id);
         LiveGameDisplay first = _adapter.Current!;
         LiveGameCoordinator failing = new(new(_store), _adapter, new(db), new(db),
-            new(db, [new FailedInitialization()]), _navigation, [], NullLogger<LiveGameCoordinator>.Instance);
+            new(db, [new FailedInitializationStub()]), _navigation, [], NullLogger<LiveGameCoordinator>.Instance);
         Assert.False(await failing.HandleAsync(first.Reference, first.Action));
         _adapter.BlockNextInspection();
         Task<bool> pending = host.HandleAsync(first.Reference, first.Action);
@@ -317,14 +318,17 @@ public sealed class LiveGameTests {
         Assert.Equal(app.Timing, _adapter.Current!.Reference.Timing);
     }
 
-    private sealed class FailedInitialization : IDatabaseInitializationStep {
+    private sealed class FailedInitializationStub : IDatabaseInitializationStep {
         public Task ExecuteAsync(BoardgameTrackerDbContext dbContext, CancellationToken cancellationToken = default)
             => throw new IOException();
     }
 
     private sealed class ResumeHandler : IGameSessionResumeHandler {
         public Guid? Opened { get; private set; }
-        public bool CanHandle(string gameKey) => gameKey == ArkNovaGame.Key;
+
+        public bool CanHandle(string gameKey)
+            => gameKey == ArkNovaGame.Key;
+
         public Task ResumeAsync(AppShell shell, OpenGameSession gameSession) {
             Opened = gameSession.GameSessionId;
             return Task.CompletedTask;
@@ -334,15 +338,24 @@ public sealed class LiveGameTests {
     internal sealed class Adapter : ILiveGameAdapter {
         private TaskCompletionSource? _block;
         public LiveGameDisplay? Current { get; private set; }
+
         public bool Available { get; set; } = true;
+
         public bool FailInspection { get; set; }
+
         public bool FailEnd { get; set; }
+
         public bool LoseStartReply { get; set; }
+
         public Func<Task>? UpdateReply { get; set; }
+
         public bool FailUpdates { get; set; }
 
-        public void BlockNextInspection() => _block = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public void Release() => _block!.SetResult();
+        public void BlockNextInspection()
+            => _block = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Release()
+            => _block!.SetResult();
 
         public async Task<LiveGameStatus> InspectAsync() {
             if (_block is not null)

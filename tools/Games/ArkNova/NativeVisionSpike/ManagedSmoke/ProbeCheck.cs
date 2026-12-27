@@ -1,11 +1,9 @@
 using System.Text.Json;
 using BoardgameTracker.Tools.Games.ArkNova.NativeVisionSpike;
 
-internal static class ProbeCheck
-{
+internal static class ProbeCheck {
     // Numerical parity limits, fixed before the first native run. Not CV thresholds.
-    public static async Task<string> RunAsync(Func<string, Stream> open)
-    {
+    public static async Task<string> RunAsync(Func<string, Stream> open) {
         using Stream referenceStream = open("reference.bgr");
         using Stream photoStream = open("photo.bgr");
         ArkNovaVisionImage reference = ReadImage(referenceStream);
@@ -20,8 +18,7 @@ internal static class ProbeCheck
             throw new InvalidOperationException("Warp length differs from reference.");
         long sum = 0;
         int maximum = 0;
-        for (int index = 0; index < golden.Length; index++)
-        {
+        for (int index = 0; index < golden.Length; index++) {
             int difference = Math.Abs(golden[index] - result.WarpedBgr[index]);
             sum += difference;
             maximum = Math.Max(maximum, difference);
@@ -37,8 +34,7 @@ internal static class ProbeCheck
         return FormattableString.Invariant($"{{\"passed\":{passed.ToString().ToLowerInvariant()},\"matches\":{result.Matches},\"inliers\":{result.Inliers},\"p95\":{result.ReprojectionP95:R},\"warpMeanAbsoluteError\":{mean:R},\"warpMaxAbsoluteError\":{maximum}}}");
     }
 
-    private static ArkNovaVisionImage ReadImage(Stream stream)
-    {
+    private static ArkNovaVisionImage ReadImage(Stream stream) {
         using BinaryReader reader = new(stream, System.Text.Encoding.UTF8, leaveOpen: true);
         if (!reader.ReadBytes(4).AsSpan().SequenceEqual("ANB1"u8))
             throw new InvalidDataException("Invalid parity fixture header.");

@@ -5,11 +5,9 @@ using BoardgameTracker.Core.Players;
 
 namespace BoardgameTracker.Application.Tests.Games.ArkNova.GameSessions.Preparation;
 
-public sealed class ArkNovaPreparationDrawTests
-{
-    [Fact]
-    public void Preparation_UsesRegisteredPlayerLimit()
-    {
+public sealed class ArkNovaPreparationDrawTests {
+    [Fact(DisplayName = "Preparation uses registered player limit")]
+    public void PreparationUsesRegisteredPlayerLimit() {
         int maximumPlayers = ArkNovaGame.MaxPlayers;
         Guid[] players = [.. Enumerable.Range(0, maximumPlayers).Select(_ => Guid.NewGuid())];
         IReadOnlyList<ArkNovaZooPlanDraw> draws = ArkNovaPreparationDraw.Draw(players, new Random(12345));
@@ -26,9 +24,8 @@ public sealed class ArkNovaPreparationDrawTests
             [.. players, Guid.NewGuid()], new Random(12345)));
     }
 
-    [Fact]
-    public void Draw_AssignsTwoUniquePlansToEveryPlayer()
-    {
+    [Fact(DisplayName = "Draw assigns two unique plans to every player")]
+    public void DrawAssignsTwoUniquePlansToEveryPlayer() {
         Guid[] players = [Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()];
 
         IReadOnlyList<ArkNovaZooPlanDraw> result = ArkNovaPreparationDraw.Draw(

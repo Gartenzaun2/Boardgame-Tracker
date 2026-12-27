@@ -131,11 +131,21 @@ jeweils anhand ihrer tatsächlichen Verantwortung prüfen; Spielnavigation und
 Sonderaktionen dabei erhalten. Die abgeschlossene Pilotumstellung ist keine
 Freigabe für ein projektweites Refactoring.
 
-### Weitere bereits angesprochene Aufräumarbeiten
+### Verbleibende Stil- und Plattformprüfungen
 
-- `GamesPage`: `_creation` in einen sprechenden fachlichen Navigationsnamen ändern (Arbeitsvorschlag `_gameCreationNavigation`, `OpenCreateAsync()` → `NavigateToCreationAsync()`), sofern dies nach der Entscheidung zum zentralen Navigationsservice noch fachlich passt. Kein paralleles zweites Navigationsmuster etablieren.
-- Bei UI-Taps/Commands vorhandene gebundene Objekte über `{Binding .}` weitergeben statt IDs zu übergeben und später unnötig neu zu suchen; Prüfungen gegen fremde Objekte erhalten. Nur dort nacharbeiten, wo die aktuelle Pilotüberarbeitung es noch nicht abdeckt.
-- Kurzkommentare für tatsächlich erklärungsbedürftige Framework-Overrides (z. B. `OnAppearing` mit Modal-Guard) konsistent anwenden, keine trivialen Kommentare einführen.
+- In `LiveGameSwitch` und `ArkNovaScoringViewModel.CompleteText` die verschachtelte
+  Wertauswahl bei der nächsten Bearbeitung entflechten. Die Priorität von
+  globaler Einstellung, Spiel und Partie bzw. abgeschlossenem Speichern und
+  historischer Korrektur muss erhalten bleiben.
+- In `ManualHistoricalResultTests`, `ManualTransferTests` und
+  `PlayerManagementTests` die verbleibenden verschachtelten Fallunterscheidungen
+  für Ränge und Testzeitpunkte durch explizite Falldaten ersetzen. Die
+  resultierenden Kombinationen einschließlich fehlender Platzierungen erhalten.
+- Android `ThemeShellRenderer.MainTabRenderer` (CS9107) prüft den Shell-Kontext
+  beim Tab-Tap. Klären, ob der Basistyp den benötigten Kontext bereits zugänglich
+  macht. Beim iOS-`NumberWheelHandler` (CS8601) die mögliche Nullrückgabe der
+  Farbkonvertierung für wiederverwendete Zeilen prüfen. Die Darstellung und
+  Tab-Navigation bei der jeweiligen Plattformabnahme nachweisen.
 
 ### Ark-Nova-Buildverdrahtung in der allgemeinen App-Projektdatei
 

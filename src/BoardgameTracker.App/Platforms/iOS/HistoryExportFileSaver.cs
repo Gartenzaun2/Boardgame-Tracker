@@ -31,6 +31,7 @@ public sealed partial class HistoryExportFileSaver {
     private sealed class ExportDocumentDelegate(TaskCompletionSource<bool> completion) : UIDocumentPickerDelegate {
         public override void DidPickDocument(UIDocumentPickerViewController controller, NSUrl[] urls)
             => completion.TrySetResult(true);
+
         public override void WasCancelled(UIDocumentPickerViewController controller)
             => completion.TrySetResult(false);
     }

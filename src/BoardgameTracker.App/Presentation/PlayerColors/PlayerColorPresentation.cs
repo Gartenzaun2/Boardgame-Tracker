@@ -1,6 +1,7 @@
 using BoardgameTracker.Core.Players;
 using BoardgameTracker.App.Resources.Localization;
 using Microsoft.Maui.Graphics;
+
 namespace BoardgameTracker.App.Presentation.PlayerColors;
 
 public static class PlayerColorPresentation {
@@ -10,8 +11,10 @@ public static class PlayerColorPresentation {
     public static Color BlackBackground => GetBackground(PlayerColor.Black);
     public static Color GetBackground(PlayerColor color)
         => Color.FromArgb(PlayerColorPalette.Get(color).BackgroundHex);
+
     public static Color GetText(PlayerColor color)
         => Color.FromArgb(PlayerColorPalette.Get(color).TextHex);
+
     public static string GetName(PlayerColor color)
         => color switch {
         PlayerColor.Red => AppResources.Red,

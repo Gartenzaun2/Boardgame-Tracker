@@ -39,15 +39,13 @@ if (args.Length == 5 && args[0] == "confidence")
     return ArkNovaConfidenceBenchmark.Run(args[1], args[2], args[3], args[4]);
 
 // Explicit paths keep research input separate from the production app.
-if (args.Length < 3 || args[0] is not ("analyze" or "benchmark"))
-{
+if (args.Length < 3 || args[0] is not ("analyze" or "benchmark")) {
     Console.Error.WriteLine("Usage: analyze <assets> <photo> [report.json] | benchmark <assets> <report.json> | confidence <assets> <dataset> <calibration|holdout> <report.json> | diagnose-black <assets> <dataset> <output> | ranking <assets> <dataset> <calibration|holdout> <report.json> | ranking-debug <assets> <dataset> <output>");
     return 2;
 }
 JsonSerializerOptions jsonOptions = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 using ArkNovaPhotoAnalyzer analyzer = new(Path.GetFullPath(args[1]));
-if (args[0] == "analyze")
-{
+if (args[0] == "analyze") {
     ArkNovaRankingCapture capture = new();
     RecognitionResult raw = analyzer.Analyze(Path.GetFullPath(args[2]), rankingCapture: capture);
     Dictionary<string, ColorScores> ranked = ArkNovaRankingRules.Predict(capture.Observations, ArkNovaRankingRules.Selected);
@@ -68,19 +66,15 @@ int correct = 0;
 int total = 0;
 int wrongHigh = 0;
 int criticalHigh = 0;
-foreach (JsonProperty image in truth.RootElement.GetProperty("images").EnumerateObject())
-{
+foreach (JsonProperty image in truth.RootElement.GetProperty("images").EnumerateObject()) {
     RecognitionResult result = analyzer.Analyze(Path.Combine(args[1], image.Name));
     results[image.Name] = result;
     int imageCorrect = 0;
-    foreach (JsonProperty color in image.Value.EnumerateObject())
-    {
-        foreach (JsonProperty track in color.Value.EnumerateObject())
-        {
+    foreach (JsonProperty color in image.Value.EnumerateObject()) {
+        foreach (JsonProperty track in color.Value.EnumerateObject()) {
             FieldPrediction? prediction = result.Colors.GetValueOrDefault(color.Name)?.Tracks.GetValueOrDefault(track.Name);
             bool match = prediction?.Value == track.Value.GetInt32();
-            if (match)
-            {
+            if (match) {
                 correct++;
                 imageCorrect++;
             }
@@ -102,8 +96,7 @@ Directory.CreateDirectory(Path.GetDirectoryName(negativePath)!);
 bool blankRejected;
 bool partialRejected;
 bool emptyBoardHasNoHighScores;
-try
-{
+try {
     using Mat blank = new(600, 900, MatType.CV_8UC3, Scalar.White);
     File.WriteAllBytes(negativePath, blank.ImEncode(".png"));
     RecognitionResult blankResult = analyzer.Analyze(negativePath);
@@ -116,15 +109,12 @@ try
     File.WriteAllBytes(negativePath, partial.ImEncode(".png"));
     RecognitionResult partialResult = analyzer.Analyze(negativePath);
     partialRejected = !partialResult.Registration.Success && partialResult.Colors.Count == 0;
-}
-finally
-{
+} finally {
     File.Delete(negativePath);
 }
 bool accepted = total == 72 && correct >= 60 && criticalHigh == 0 && blankRejected && partialRejected && emptyBoardHasNoHighScores;
 Process process = Process.GetCurrentProcess();
-object report = new
-{
+object report = new {
     schemaVersion = 1, implementation = "Reconstructed .NET development spike; not the original Python pipeline",
     environment = new { os = Environment.OSVersion.ToString(), runtime = Environment.Version.ToString(),
         openCv = Cv2.GetVersionString(), processors = Environment.ProcessorCount, peakWorkingSetBytes = process.PeakWorkingSet64 },

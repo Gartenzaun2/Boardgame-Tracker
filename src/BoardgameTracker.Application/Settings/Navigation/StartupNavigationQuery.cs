@@ -4,15 +4,24 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Settings.Navigation;
 
-public sealed class StartupNavigationQuery(IDbContextFactory<BoardgameTrackerDbContext> factory, OpenGameSessionQuery sessions)
-{
-    public async Task<StartupNavigation> ResolveAsync(AppNavigationSettings settings, CancellationToken cancellationToken = default)
-    {
-        await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
+/// <summary>Routes an empty installation to player creation and checks that a remembered game can still be resumed.</summary>
+public sealed class StartupNavigationQuery {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+
+    public StartupNavigationQuery(IDbContextFactory<BoardgameTrackerDbContext> factory) {
+        _contextFactory = factory;
+    }
+
+    public async Task<StartupNavigation> ResolveAsync(AppNavigationSettings settings, CancellationToken cancellationToken = default) {
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         if (!await db.Players.AnyAsync(cancellationToken))
             return new(AppMainSection.Participants, null);
-        OpenGameSession? resume = settings.LastGameSessionId is Guid id ? await sessions.GetAsync(id, cancellationToken) : null;
+        OpenGameSession? resume = null;
+        if (settings.LastGameSessionId is Guid gameSessionId)
+            resume = await OpenGameSessionQuery.GetAsync(db, gameSessionId, cancellationToken);
+
         return new(AppMainSections.FromStoredValue((int?)settings.LastMainSection) ?? AppMainSection.Play, resume);
     }
 }
+
 public sealed record StartupNavigation(AppMainSection Section, OpenGameSession? Resume);

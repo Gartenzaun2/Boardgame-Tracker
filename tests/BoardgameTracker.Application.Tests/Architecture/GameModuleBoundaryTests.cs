@@ -3,16 +3,13 @@ using static BoardgameTracker.Application.Tests.Architecture.GameModuleBoundary;
 
 namespace BoardgameTracker.Application.Tests.Architecture;
 
-public sealed class GameModuleBoundaryTests
-{
-    [Fact]
-    public void ProductionSourcesRespectGameModuleBoundaries()
-    {
+public sealed class GameModuleBoundaryTests {
+    [Fact(DisplayName = "Production sources respect game module boundaries")]
+    public void ProductionSourcesRespectGameModuleBoundaries() {
         string root = RepositoryRoot();
         string[] projects = ["BoardgameTracker.Core", "BoardgameTracker.Application", "BoardgameTracker.App"];
         List<Source> sources = [];
-        foreach (string project in projects)
-        {
+        foreach (string project in projects) {
             string[] files = Directory.GetFiles(Path.Combine(root, "src", project), "*", SearchOption.AllDirectories)
                 .Where(path => !Path.GetRelativePath(root, path).Split(Path.DirectorySeparatorChar)
                     .Any(part => part is "obj" or "bin"))
@@ -26,7 +23,7 @@ public sealed class GameModuleBoundaryTests
         Assert.True(violations.Length == 0, string.Join(Environment.NewLine, violations));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Rejects violations with path and rule")]
     [InlineData("src/BoardgameTracker.Application/Feature.cs", "class Feature { BoardgameTracker.Core.Games.Orion.Token token; }", "concrete symbol")]
     [InlineData("src/BoardgameTracker.Core/Feature.cs", "using Alias = BoardgameTracker.Core.Games.Orion.Token; class Feature { Alias token; }", "game namespace")]
     [InlineData("src/BoardgameTracker.Core/Games/Lyra/Feature.cs", "class Feature { BoardgameTracker.Core.Games.Orion.Token token; }", "concrete symbol")]
@@ -39,16 +36,14 @@ public sealed class GameModuleBoundaryTests
     [InlineData("src/BoardgameTracker.Application/Feature.cs", "class Feature { object Read(Shared shared) => shared.Tokens; }", "concrete symbol")]
     [InlineData("src/BoardgameTracker.Application/Games/Lyra/Feature.cs", "class Feature { object Read(Shared shared) => shared.Tokens; }", "concrete symbol")]
     [InlineData("src/BoardgameTracker.App/Feature.xaml", "<Page xmlns=\"urn:test\" xmlns:game=\"clr-namespace:BoardgameTracker.App.Games.Orion\" />", "concrete XAML game reference")]
-    public void RejectsViolationsWithPathAndRule(string path, string code, string rule)
-    {
+    public void RejectsViolationsWithPathAndRule(string path, string code, string rule) {
         string[] violations = FindViolations([.. Fixture(), new Source(path, code)]);
         Assert.Contains(violations, violation => violation.Contains(path + ":", StringComparison.Ordinal)
             && violation.Contains(rule, StringComparison.Ordinal));
     }
 
-    [Fact]
-    public void AcceptsContractsRegistrationHostAssetsAndModuleOwnedPartials()
-    {
+    [Fact(DisplayName = "Accepts module contracts, assets and owned partials")]
+    public void AcceptsModuleContractsAssetsOwnedPartials() {
         Source[] sources = [.. Fixture(),
             new("src/BoardgameTracker.App/MauiProgram.cs", "using BoardgameTracker.App.Games.Orion; class Startup { void Register() { new object().AddOrion(); } }"),
             new("src/BoardgameTracker.Core/Feature.cs", "// OrionPage and Games.Orion are documentation.\nclass Feature { Shared shared; string note = \"Orion Token\"; bool Match(string gameKey, string registeredKey) => gameKey == registeredKey; }"),
@@ -57,8 +52,8 @@ public sealed class GameModuleBoundaryTests
         Assert.Empty(FindViolations(sources));
     }
 
-    private static Source[] Fixture() =>
-    [
+    private static Source[] Fixture()
+        => [
         new("src/BoardgameTracker.Core/Shared.cs", "public partial class Shared {}"),
         new("src/BoardgameTracker.Core/Games/Game.cs", "namespace BoardgameTracker.Core.Games; public class Game {}"),
         new("src/BoardgameTracker.Core/Games/Orion/Token.cs", "namespace BoardgameTracker.Core.Games.Orion; public class Token {} public static class Identity { public const string Key = \"orion\"; }"),
@@ -66,6 +61,6 @@ public sealed class GameModuleBoundaryTests
         new("src/BoardgameTracker.App/Games/Orion/Registration.cs", "namespace BoardgameTracker.App.Games.Orion; public static class Registration { public static void AddOrion(this object services) {} void Routes() { Routing.RegisterRoute(nameof(OrionPage), typeof(OrionPage)); } } public class OrionPage {}")
     ];
 
-    private static string RepositoryRoot([CallerFilePath] string sourcePath = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourcePath)!, "../../.."));
+    private static string RepositoryRoot([CallerFilePath] string sourcePath = "")
+        => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourcePath)!, "../../.."));
 }

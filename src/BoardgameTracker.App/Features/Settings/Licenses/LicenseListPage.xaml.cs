@@ -24,17 +24,18 @@ public partial class LicenseListPage : ContentPage {
     }
 
     private async void OnLicenseClicked(object? sender, EventArgs e) {
-        if (_isNavigating || _viewModel.IsBusy || sender is not Button { CommandParameter: string id })
+        if (_isNavigating || _viewModel.IsBusy || sender is not Button { CommandParameter: ThirdPartyLicense license }
+            || !_viewModel.Components.Any(component => ReferenceEquals(component, license)))
             return;
 
         _isNavigating = true;
 
         try {
             await Shell.Current.GoToAsync(nameof(LicenseDetailPage), false, new ShellNavigationQueryParameters {
-                [NavigationParameters.LicenseComponentId] = id
+                [NavigationParameters.LicenseComponentId] = license.Id
             });
         } catch (Exception exception) {
-            _logger.LogError(exception, "Could not open license detail for {ComponentId}.", id);
+            _logger.LogError(exception, "Could not open license detail for {ComponentId}.", license.Id);
             await AppDialogPage.ShowAsync(this, AppResources.OpenSourceLicenses, AppResources.LicensesLoadFailed, AppResources.Ok);
         } finally {
             _isNavigating = false;

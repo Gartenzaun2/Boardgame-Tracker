@@ -4,21 +4,18 @@ using BoardgameTracker.Core.Players;
 
 namespace BoardgameTracker.Core.Tests;
 
-public sealed class EntityTests
-{
-    private sealed class Sample(int? key) : Entity<int>
-    {
+public sealed class EntityTests {
+    private sealed class Sample(int? key) : Entity<int> {
         protected override int? Identity => key;
     }
 
-    [Fact]
-    public void Identity_DistinguishesTypeAndUnsetKeys_AndAllowsZero()
-    {
+    [Fact(DisplayName = "Identity distinguishes types and unset keys but accepts zero")]
+    public void IdentityDistinguishesTypesUnsetKeysButAcceptsZero() {
         Player first = new("A");
         Player copy = new("B", id: first.Id);
         Group group = new("Group", [first.Id], first.Id);
         HashSet<Player> players = [first];
-        first.SetName("Updated");
+        first.Name = "Updated";
         Assert.Contains(copy, players);
         Assert.True(first == copy);
         Assert.False(first.Equals(group));
@@ -28,9 +25,8 @@ public sealed class EntityTests
         Assert.Equal(new Sample(0), new Sample(0));
     }
 
-    [Fact]
-    public void CompositeKey_UsesEveryComponentAndIgnoresColor()
-    {
+    [Fact(DisplayName = "Composite key uses every component and ignores color")]
+    public void CompositeKeyUsesEveryComponentAndIgnoresColor() {
         Guid session = Guid.NewGuid();
         Guid player = Guid.NewGuid();
         Dictionary<GameSessionPlayerColor, int> values = new() {

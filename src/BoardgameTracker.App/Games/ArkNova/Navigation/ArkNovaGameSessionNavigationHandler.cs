@@ -12,38 +12,35 @@ using BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Result;
 
 namespace BoardgameTracker.App.Games.ArkNova.Navigation;
 
+/// <summary>Restores game and group context before routing an Ark Nova session to its current stage.</summary>
 public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaGameSessionResultQuery results,
-    BoardgameTracker.App.LiveGames.LiveGameCoordinator? liveGames = null) : IGameSessionNavigationHandler, IGameSessionResumeHandler
-{
+    BoardgameTracker.App.LiveGames.LiveGameCoordinator? liveGames = null) : IGameSessionNavigationHandler, IGameSessionResumeHandler {
     public string GameKey => ArkNovaGame.Key;
     public static string GameDisplayName => AppResources.ArkNova;
     public static string GameBadgeText => AppResources.ArkNova;
 
-    public async Task OpenGameSessionAsync(Guid gameSessionId)
-    {
+    public async Task OpenGameSessionAsync(Guid gameSessionId) {
         GameSessionStatus status = await results.GetStatusAsync(gameSessionId)
             ?? throw new InvalidOperationException("The game session does not exist.");
         await NavigateToGameSessionAsync(Shell.Current, gameSessionId, status);
     }
-    public async Task OpenGroupAsync(string gameKey, Guid groupId, Guid? openGameSessionId, GameSessionStatus? openGameSessionStatus)
-    {
-        if (openGameSessionId is Guid gameSessionId)
-        {
+
+    public async Task OpenGroupAsync(string gameKey, Guid groupId, Guid? openGameSessionId, GameSessionStatus? openGameSessionStatus) {
+        if (openGameSessionId is Guid gameSessionId) {
             if (openGameSessionStatus is not (GameSessionStatus.Running or GameSessionStatus.Scoring))
                 throw new InvalidOperationException($"Unsupported open GameSession status '{openGameSessionStatus}'.");
             await NavigateToGameSessionAsync(Shell.Current, gameSessionId, openGameSessionStatus.Value);
             return;
         }
-        await Shell.Current.GoToAsync(nameof(ArkNovaPreparationPage), false, new ShellNavigationQueryParameters
-        {
+        await Shell.Current.GoToAsync(nameof(ArkNovaPreparationPage), false, new ShellNavigationQueryParameters {
             [NavigationParameters.GroupId] = groupId
         });
     }
+
     public bool CanHandle(string gameKey)
         => gameKey == GameKey;
 
-    public async Task ResumeAsync(AppShell shell, OpenGameSession gameSession)
-    {
+    public async Task ResumeAsync(AppShell shell, OpenGameSession gameSession) {
         if (gameSession.Status is not (GameSessionStatus.Running or GameSessionStatus.Scoring))
             return;
         await shell.NavigateToGroupsForGameAsync(gameSession.GameKey, remember: false,
@@ -52,11 +49,9 @@ public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaGameSessionResult
             resumeGameSessionId: gameSession.GameSessionId);
     }
 
-    private async Task NavigateToGameSessionAsync(Shell shell, Guid gameSessionId, GameSessionStatus status)
-    {
+    private async Task NavigateToGameSessionAsync(Shell shell, Guid gameSessionId, GameSessionStatus status) {
         string route = GetSessionRoute(status);
-        ShellNavigationQueryParameters parameters = new()
-        {
+        ShellNavigationQueryParameters parameters = new() {
             [NavigationParameters.GameSessionId] = gameSessionId,
             [NavigationParameters.ResultIsHistorical] = status == GameSessionStatus.Completed
         };
@@ -69,8 +64,7 @@ public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaGameSessionResult
     }
 
     private static string GetSessionRoute(GameSessionStatus status)
-        => status switch
-        {
+        => status switch {
             GameSessionStatus.Running => nameof(ArkNovaRunningPage),
             GameSessionStatus.Scoring => nameof(ArkNovaScoringPage),
             GameSessionStatus.Completed => nameof(ArkNovaResultPage),

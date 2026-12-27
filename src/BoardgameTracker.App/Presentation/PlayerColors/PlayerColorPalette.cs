@@ -1,4 +1,5 @@
 using BoardgameTracker.Core.Players;
+
 namespace BoardgameTracker.App.Presentation.PlayerColors;
 
 public sealed record PlayerColorStyle(string BackgroundHex, string TextHex);

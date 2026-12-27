@@ -5,23 +5,36 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Games;
 
-public sealed class PlayOverviewQuery(IDbContextFactory<BoardgameTrackerDbContext> factory, GamesQuery gamesQuery) {
+/// <summary>Orders enabled games by open play and most recent start, including games that have never been played.</summary>
+public sealed class PlayOverviewQuery {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+    private readonly GamesQuery _gamesQuery;
+
+    public PlayOverviewQuery(IDbContextFactory<BoardgameTrackerDbContext> factory, GamesQuery gamesQuery) {
+        _contextFactory = factory;
+        _gamesQuery = gamesQuery;
+    }
+
     public async Task<string?> GetSingleOpenGameKeyAsync(CancellationToken cancellationToken = default) {
-        await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         string[] keys = await (from session in db.GameSessions
                               let game = session.Game
-                              where session.Status == GameSessionStatus.Running || session.Status == GameSessionStatus.Scoring
+                              where GameSessionStatusSets.Open.Contains(session.Status)
                               select game.Key).Distinct().Take(2).ToArrayAsync(cancellationToken);
         return keys.Length == 1 ? keys[0] : null;
     }
 
     public async Task<IReadOnlyList<PlayGame>> ListAsync(CancellationToken cancellationToken = default) {
-        await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
-        IReadOnlyList<GameInfo> games = await gamesQuery.GetEnabledAsync(cancellationToken);
-        var sessions = await db.GameSessions.Select(session => new { session.GameId, session.Status, session.StartedAt }).ToArrayAsync(cancellationToken);
-        return games.Select(game => new PlayGame(game.Game, game.HasOpenSessions,
-            sessions.Where(session => session.GameId == game.Game.Id).Select(session => (DateTimeOffset?)session.StartedAt).Max()))
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        IReadOnlyList<GameInfo> games = await _gamesQuery.ReadGamesAsync(db, null, cancellationToken);
+
+        // SQLite cannot aggregate DateTimeOffset with the required offset semantics.
+        var starts = await db.GameSessions.Select(gameSession => new { gameSession.GameId, gameSession.StartedAt }).ToArrayAsync(cancellationToken);
+        ILookup<Guid, DateTimeOffset?> startsByGameId = starts.ToLookup(row => row.GameId, row => (DateTimeOffset?)row.StartedAt);
+        return games.Where(game => game.IsEnabled)
+            .Select(game => new PlayGame(game.Game, game.HasOpenSessions, startsByGameId[game.Game.Id].Max()))
             .OrderByDescending(game => game.HasOpenSession).ThenByDescending(game => game.LastStartedAt).ThenBy(game => game.Game.Key, StringComparer.Ordinal).ToArray();
     }
 }
+
 public sealed record PlayGame(Game Game, bool HasOpenSession, DateTimeOffset? LastStartedAt);

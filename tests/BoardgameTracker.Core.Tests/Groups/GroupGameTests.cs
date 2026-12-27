@@ -3,13 +3,11 @@ using BoardgameTracker.Core.Groups;
 
 namespace BoardgameTracker.Core.Tests.Groups;
 
-public sealed class GroupGameTests
-{
-    [Theory]
+public sealed class GroupGameTests {
+    [Theory(DisplayName = "Create preserves both identities at either limit")]
     [InlineData(2)]
     [InlineData(4)]
-    public void Create_PreservesBothIdentitiesAtEitherLimit(int count)
-    {
+    public void CreatePreservesBothIdentitiesAtEitherLimit(int count) {
         Group group = new("Group", Enumerable.Range(1, count).Select(_ => Guid.NewGuid()).ToArray());
         Game game = new("test", "Test", "T", 2, 4);
         GroupGame assignment = GroupGame.Create(group, game);
@@ -17,9 +15,8 @@ public sealed class GroupGameTests
         Assert.Equal(game.Id, assignment.GameId);
     }
 
-    [Fact]
-    public void Create_RejectsOversizedGroupWithErrorDetails()
-    {
+    [Fact(DisplayName = "Create rejects oversized group with error details")]
+    public void CreateRejectsOversizedGroupWithErrorDetails() {
         Group group = new("Group", Enumerable.Range(1, 5).Select(_ => Guid.NewGuid()).ToArray());
         Game game = new("test", "Test", "T", 2, 4);
         GroupPlayerLimitExceededException exception = Assert.Throws<GroupPlayerLimitExceededException>(() => GroupGame.Create(group, game));
@@ -27,9 +24,8 @@ public sealed class GroupGameTests
         Assert.Equal(4, exception.MaximumPlayers);
     }
 
-    [Fact]
-    public void Create_RejectsUndersizedGroupWithErrorDetails()
-    {
+    [Fact(DisplayName = "Create rejects undersized group with error details")]
+    public void CreateRejectsUndersizedGroupWithErrorDetails() {
         Group group = new("Group", [Guid.NewGuid()]);
         Game game = new("test", "Test", "T", 2, 4);
         GroupPlayerMinimumNotMetException exception = Assert.Throws<GroupPlayerMinimumNotMetException>(() => GroupGame.Create(group, game));
@@ -37,23 +33,22 @@ public sealed class GroupGameTests
         Assert.Equal(2, exception.MinimumPlayers);
     }
 
-    [Fact]
-    public void Create_RejectsNullArguments()
-    {
+    [Fact(DisplayName = "Create rejects null arguments")]
+    public void CreateRejectsNullArguments() {
         Group group = new("Group", [Guid.NewGuid()]);
         Game game = new("test", "Test", "T", 1, 4);
         Assert.Throws<ArgumentNullException>(() => GroupGame.Create(null!, game));
         Assert.Throws<ArgumentNullException>(() => GroupGame.Create(group, null!));
     }
 
-    [Fact]
-    public void Create_RejectsEmptyMembership()
-    {
+    [Fact(DisplayName = "Create rejects empty membership")]
+    public void CreateRejectsEmptyMembership() {
         // Represents an entity materialized without its membership navigation.
         Group group = (Group)Activator.CreateInstance(typeof(Group), nonPublic: true)!;
         Assert.Throws<ArgumentException>(() => GroupGame.Create(group, new("test", "Test", "T", 1, 4)));
     }
 
-    [Fact]
-    public void Construction_RequiresFactory() => Assert.Empty(typeof(GroupGame).GetConstructors());
+    [Fact(DisplayName = "Construction requires factory")]
+    public void ConstructionRequiresFactory()
+        => Assert.Empty(typeof(GroupGame).GetConstructors());
 }

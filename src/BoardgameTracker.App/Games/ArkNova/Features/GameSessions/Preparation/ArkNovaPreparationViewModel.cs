@@ -21,7 +21,7 @@ namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Preparation;
 
 /// <summary>
 /// Holds the non-persisted screen state for preparing an Ark Nova GameSession and
-/// delegates persistence to the start-gameSession Application use case.
+/// delegates persistence to the start-game session Application use case.
 /// </summary>
 public partial class ArkNovaPreparationViewModel : ObservableObject {
     private static readonly PlayerColor[] AllColors = [.. ArkNovaPlayerColors.Rules.AllowedColors];
@@ -344,9 +344,8 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     private void ReplacePlayers(IReadOnlyList<ArkNovaPreparationPlayerViewModel> orderedPlayers) {
         Players.Clear();
 
-        foreach (ArkNovaPreparationPlayerViewModel player in orderedPlayers) {
+        foreach (ArkNovaPreparationPlayerViewModel player in orderedPlayers)
             Players.Add(player);
-        }
 
         RefreshPositionsAndMoveAvailability();
     }
@@ -390,6 +389,7 @@ public enum ArkNovaPreparationSubdialog {
 /// </summary>
 public partial class ArkNovaPreparationPlayerViewModel(Guid playerId, string name, int position, PlayerColor color) : ObservableObject, IPlayerHeader {
     public PreparationActions? Actions { get; internal set; }
+
     public string PositionText => Position.ToString();
     public bool HasOrder => true;
     public bool HasColor => true;
@@ -410,7 +410,6 @@ public partial class ArkNovaPreparationPlayerViewModel(Guid playerId, string nam
     [NotifyPropertyChangedFor(nameof(ColorName), nameof(ColorBrush), nameof(PlayerTextColor))]
     public partial PlayerColor Color { get; set; } = color;
 
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasZooPlans), nameof(CanChooseManualZooPlan), nameof(HasManualZooPlan), nameof(FirstPlanNumber), nameof(ZooPlanOption1IconSource), nameof(ZooPlanOption1Description))]
     public partial ArkNovaZooPlan? ZooPlanOption1 { get; private set; }
@@ -429,7 +428,6 @@ public partial class ArkNovaPreparationPlayerViewModel(Guid playerId, string nam
 
     public Microsoft.Maui.Graphics.Color ColorBrush =>
         PlayerColorPresentation.GetBackground(Color);
-
 
     public bool CanChooseManualZooPlan => !HasZooPlans && SelectedZooPlanNumber is null;
     public bool HasManualZooPlan => !HasZooPlans && SelectedZooPlanNumber is not null;

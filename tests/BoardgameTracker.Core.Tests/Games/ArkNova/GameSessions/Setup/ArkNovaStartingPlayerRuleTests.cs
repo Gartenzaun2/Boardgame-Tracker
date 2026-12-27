@@ -2,11 +2,9 @@ using BoardgameTracker.Core.Games.ArkNova.GameSessions.Setup;
 
 namespace BoardgameTracker.Core.Tests.Games.ArkNova.GameSessions.Setup;
 
-public sealed class ArkNovaStartingPlayerRuleTests
-{
-    [Fact]
-    public void SelectFromPreviousPlacements_ReturnsPlayerWithHighestPlacement()
-    {
+public sealed class ArkNovaStartingPlayerRuleTests {
+    [Fact(DisplayName = "The last ranked player starts next")]
+    public void TheLastRankedPlayerStartsNext() {
         Guid anna = Guid.NewGuid();
         Guid ben = Guid.NewGuid();
 
@@ -19,9 +17,8 @@ public sealed class ArkNovaStartingPlayerRuleTests
         Assert.Equal(ben, result);
     }
 
-    [Fact]
-    public void SelectFromPreviousPlacements_WithSharedLastPlace_UsesNameAlphabetically()
-    {
+    [Fact(DisplayName = "Names break ties for last place alphabetically")]
+    public void NamesBreakTiesLastPlaceAlphabetically() {
         Guid zoe = Guid.NewGuid();
         Guid anna = Guid.NewGuid();
         Guid ben = Guid.NewGuid();
@@ -36,9 +33,8 @@ public sealed class ArkNovaStartingPlayerRuleTests
         Assert.Equal(anna, result);
     }
 
-    [Fact]
-    public void SelectFromPreviousPlacements_WithoutPlacements_ReturnsNull()
-    {
+    [Fact(DisplayName = "No previous placements yield no starting player")]
+    public void NoPreviousPlacementsYieldNoStartingPlayer() {
         Assert.Null(ArkNovaStartingPlayerRule.SelectFromPreviousPlacements([]));
     }
 }

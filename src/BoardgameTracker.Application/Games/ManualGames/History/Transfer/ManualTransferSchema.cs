@@ -15,6 +15,7 @@ public sealed record ManualTransferGame(string Name, string BadgeText, int MinPl
         ManualTransferSchema.Parse<ManualPointsMode>(PointsMode), AllowNegativePoints, AllowTies,
         ManualTransferSchema.Parse<ManualPointsResultMode>(PointsResultMode), CapturePlayerOrder, CapturePlayerColors);
 }
+
 public sealed record ManualTransferSession(string ResultMode, string PointsMode, bool? CooperativeWon, int? SharedPoints, ManualTransferPlayer[] Players);
 public sealed record ManualTransferPlayer(Guid PlayerId, int? Points, PlayerColor? Color);
 
@@ -23,9 +24,11 @@ public sealed class ManualTransferSchema : IGameTransferSchema {
     public string GameKey => ModuleKey;
     public bool CanHandle(string key)
         => ManualGame.MatchesKey(key);
+
     public int SchemaVersion => 1;
     public static T Read<T>(JsonElement data)
         => data.Deserialize<T>(BgtFormat.JsonOptions) ?? throw new InvalidDataException("InvalidManualData");
+
     public static string Wire<T>(T value) where T : struct, Enum => JsonNamingPolicy.CamelCase.ConvertName(value.ToString());
     public static T Parse<T>(string value) where T : struct, Enum {
         foreach (T mode in Enum.GetValues<T>())
@@ -33,6 +36,7 @@ public sealed class ManualTransferSchema : IGameTransferSchema {
                 return mode;
         throw new InvalidDataException("InvalidManualMode");
     }
+
     public static ScoringRulesSnapshot ImportedSnapshot(ManualTransferSession data, IReadOnlyList<BgtGameSessionPlayer> players) {
         ManualResultMode result = Parse<ManualResultMode>(data.ResultMode);
         ManualPointsMode points = Parse<ManualPointsMode>(data.PointsMode);
@@ -42,6 +46,7 @@ public sealed class ManualTransferSchema : IGameTransferSchema {
         snapshot.Validate();
         return snapshot;
     }
+
     public void Validate(BgtGame game, IReadOnlyList<BgtGameSession> sessions) {
         ManualTransferGame data = Read<ManualTransferGame>(game.Data);
         Game metadata = new(game.Key, data.Name, data.BadgeText, data.MinPlayers, data.MaxPlayers);

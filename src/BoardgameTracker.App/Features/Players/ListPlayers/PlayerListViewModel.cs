@@ -10,12 +10,12 @@ using Microsoft.Extensions.Logging;
 namespace BoardgameTracker.App.Features.Players.ListPlayers;
 
 public partial class PlayerListViewModel : ObservableObject {
-    private readonly ListPlayersQuery _listPlayersQuery;
-    private readonly ListGroupsQuery _groupsQuery;
+    private readonly PlayersQuery _playersQuery;
+    private readonly GroupsQuery _groupsQuery;
     private readonly ILogger<PlayerListViewModel> _logger;
 
-    public PlayerListViewModel(ListPlayersQuery listPlayersQuery, ListGroupsQuery groupsQuery, ILogger<PlayerListViewModel> logger) {
-        _listPlayersQuery = listPlayersQuery;
+    public PlayerListViewModel(PlayersQuery playersQuery, GroupsQuery groupsQuery, ILogger<PlayerListViewModel> logger) {
+        _playersQuery = playersQuery;
         _groupsQuery = groupsQuery;
         _logger = logger;
     }
@@ -83,8 +83,8 @@ public partial class PlayerListViewModel : ObservableObject {
                 _isReloadRequested = false;
                 ErrorMessage = null;
 
-                IReadOnlyList<PlayerListItem> rows = await _listPlayersQuery.ListPlayersAsync(IncludeGuests, IncludeArchived, cancellationToken);
-                HasPlayers = rows.Count > 0 || await _listPlayersQuery.HasPlayersAsync(cancellationToken);
+                IReadOnlyList<PlayerListItem> rows = await _playersQuery.ListPlayersAsync(IncludeGuests, IncludeArchived, cancellationToken);
+                HasPlayers = rows.Count > 0 || await _playersQuery.HasPlayersAsync(cancellationToken);
                 if (!HasPlayers)
                     ShowGroups = false;
 

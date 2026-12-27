@@ -18,6 +18,7 @@ namespace BoardgameTracker.App.Features.Groups.EditGroup;
 ///    after navigation failure without repeating the completed write.
 /// </summary>
 public partial class EditGroupViewModel : ObservableObject {
+    private readonly GroupsQuery _groupsQuery;
     private readonly EditGroupUseCase _editGroupUseCase;
     private readonly GamesQuery _gamesQuery;
     private readonly INavigationService _navigationService;
@@ -25,8 +26,9 @@ public partial class EditGroupViewModel : ObservableObject {
 
     private readonly BoardgameTracker.App.LiveGames.LiveGameCoordinator? _liveGames;
 
-    public EditGroupViewModel(EditGroupUseCase editGroupUseCase, GamesQuery gamesQuery, INavigationService navigationService, ILogger<EditGroupViewModel> logger,
+    public EditGroupViewModel(GroupsQuery groupsQuery, EditGroupUseCase editGroupUseCase, GamesQuery gamesQuery, INavigationService navigationService, ILogger<EditGroupViewModel> logger,
         BoardgameTracker.App.LiveGames.LiveGameCoordinator? liveGames = null) {
+        _groupsQuery = groupsQuery;
         _liveGames = liveGames;
         _editGroupUseCase = editGroupUseCase;
         _gamesQuery = gamesQuery;
@@ -55,6 +57,7 @@ public partial class EditGroupViewModel : ObservableObject {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
+
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     [ObservableProperty]
@@ -99,7 +102,7 @@ public partial class EditGroupViewModel : ObservableObject {
             IsBusy = true;
             ErrorMessage = null;
 
-            EditGroupDetails? details = await _editGroupUseCase.GetAsync(groupId, cancellationToken);
+            EditGroupDetails? details = await _groupsQuery.GetAsync(groupId, cancellationToken);
 
             if (details is null) {
                 ErrorMessage = AppResources.GroupNotFound;

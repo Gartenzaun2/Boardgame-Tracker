@@ -25,6 +25,7 @@ public partial class ManualRunningPage : ContentPage, IQueryAttributable {
             _sessionId = id;
     }
 
+    /// <summary>Subscribe while visible so a live display action can refresh the clock without rebuilding the roster.</summary>
     protected override async void OnAppearing() {
         base.OnAppearing();
         if (_viewModel.LiveGames is { } liveGames)

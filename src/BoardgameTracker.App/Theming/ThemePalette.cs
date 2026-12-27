@@ -1,20 +1,18 @@
 using AppTheme = BoardgameTracker.Application.Settings.Navigation.AppTheme;
 using System.Collections.ObjectModel;
+
 namespace BoardgameTracker.App.Theming;
 
 // Pure palette data; no MAUI types so contrast and completeness can be tested.
-public static class ThemePalette
-{
+public static class ThemePalette {
     public static IReadOnlyDictionary<string, string> Get(AppTheme theme)
-        => theme switch
-    {
+        => theme switch {
         AppTheme.RoyalBlue => RoyalBlue,
         AppTheme.Dark => Dark,
         AppTheme.DarkTfm => DarkTfm,
         _ => DeepForest
     };
-    private static readonly IReadOnlyDictionary<string, string> DeepForest = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>
-    {
+    private static readonly IReadOnlyDictionary<string, string> DeepForest = new ReadOnlyDictionary<string, string>(new Dictionary<string, string> {
         ["AppBackground"] = "#E5F2EC",
         ["Surface"] = "#F7FBF9",
         ["CardSurface"] = "#D5ECF2",
@@ -46,8 +44,7 @@ public static class ThemePalette
         ["GameContextText"] = "#176B80",
         ["GameContextBorder"] = "#176B80",
     });
-    private static readonly IReadOnlyDictionary<string, string> RoyalBlue = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>
-    {
+    private static readonly IReadOnlyDictionary<string, string> RoyalBlue = new ReadOnlyDictionary<string, string>(new Dictionary<string, string> {
         ["AppBackground"] = "#F3EEE8",
         ["Surface"] = "#FCFAF7",
         ["CardSurface"] = "#E8C6BE",
@@ -79,8 +76,7 @@ public static class ThemePalette
         ["GameContextText"] = "#4B6C78",
         ["GameContextBorder"] = "#4B6C78",
     });
-    private static readonly IReadOnlyDictionary<string, string> Dark = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>
-    {
+    private static readonly IReadOnlyDictionary<string, string> Dark = new ReadOnlyDictionary<string, string>(new Dictionary<string, string> {
         ["AppBackground"] = "#101A1B",
         ["Surface"] = "#1B2B30",
         ["CardSurface"] = "#263D49",
@@ -112,8 +108,7 @@ public static class ThemePalette
         ["GameContextText"] = "#678AB8",
         ["GameContextBorder"] = "#678AB8",
     });
-    private static readonly IReadOnlyDictionary<string, string> DarkTfm = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>
-    {
+    private static readonly IReadOnlyDictionary<string, string> DarkTfm = new ReadOnlyDictionary<string, string>(new Dictionary<string, string> {
         ["AppBackground"] = "#141214",
         ["Surface"] = "#231C1D",
         ["CardSurface"] = "#482A2B",

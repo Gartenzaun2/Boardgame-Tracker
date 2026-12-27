@@ -1,10 +1,10 @@
 using BoardgameTracker.Application.Settings.Navigation;
 using BoardgameTracker.App.Theming;
+
 namespace BoardgameTracker.Application.Tests.Settings;
 
-public sealed class ThemeTests
-{
-    [Theory]
+public sealed class ThemeTests {
+    [Theory(DisplayName = "Stored selection uses default for unknown values")]
     [InlineData(null, AppTheme.Dark)]
     [InlineData(-1, AppTheme.Dark)]
     [InlineData(0, AppTheme.DeepForest)]
@@ -12,25 +12,23 @@ public sealed class ThemeTests
     [InlineData(2, AppTheme.Dark)]
     [InlineData(3, AppTheme.DarkTfm)]
     [InlineData(99, AppTheme.Dark)]
-    public void StoredSelection_UsesDefaultForUnknownValues(int? stored, AppTheme expected)
+    public void StoredSelectionUsesDefaultForUnknownValues(int? stored, AppTheme expected)
         => Assert.Equal(expected, AppThemeSelection.FromStoredValue(stored));
 
-    [Fact]
-    public void NavigationUpdates_PreserveAppearance()
-    {
+    [Fact(DisplayName = "Navigation updates preserve appearance")]
+    public void NavigationUpdatesPreserveAppearance() {
         Assert.Equal(AppTheme.Dark, AppNavigationSettings.Default.Theme);
         var settings = AppNavigationSettings.Default with { Theme = AppTheme.DeepForest };
         var updated = settings with { LastMainSection = AppMainSection.History, SelectedGameKey = "ark-nova" };
         Assert.Equal(AppTheme.DeepForest, updated.Theme);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Palettes have same roles and readable text")]
     [InlineData(AppTheme.DeepForest)]
     [InlineData(AppTheme.RoyalBlue)]
     [InlineData(AppTheme.Dark)]
     [InlineData(AppTheme.DarkTfm)]
-    public void Palettes_HaveSameRolesAndReadableText(AppTheme theme)
-    {
+    public void PalettesHaveSameRolesAndReadableText(AppTheme theme) {
         var palette = ThemePalette.Get(theme);
         Assert.Equal(ThemePalette.Get(AppTheme.DeepForest).Keys.Order(), palette.Keys.Order());
         string[] roles = ["AppBackground", "Surface", "CardSurface", "CardOutline", "SurfaceSecondary", "Primary", "PrimaryPressed", "PrimaryForeground",
@@ -52,15 +50,12 @@ public sealed class ThemeTests
         Assert.NotEqual(palette["Outline"], palette["Surface"]);
         Assert.NotEqual(palette["Surface"], palette["SurfaceSecondary"]);
         Assert.NotEqual(palette["CardSurface"], palette["CardOutline"]);
-        if (theme == AppTheme.Dark)
-        {
+        if (theme == AppTheme.Dark) {
             Assert.Equal("#222A26", palette["DisabledSurface"]);
             Assert.NotEqual(palette["Surface"], palette["DisabledSurface"]);
             Assert.NotEqual(palette["Surface"], palette["NavigationBackground"]);
             Assert.NotEqual(palette["CardSurface"], palette["NavigationBackground"]);
-        }
-        else
-        {
+        } else {
             if (theme == AppTheme.DeepForest)
                 Assert.Equal("#DAE4DF", palette["DisabledSurface"]);
             else if (theme == AppTheme.RoyalBlue)
@@ -74,13 +69,13 @@ public sealed class ThemeTests
         }
         Assert.True(Contrast(palette["GameGraphicText"], "#FFFFFF") >= 4.5);
     }
-    [Theory]
+
+    [Theory(DisplayName = "Segment states use readable paired colors without disabled fading")]
     [InlineData(AppTheme.DeepForest)]
     [InlineData(AppTheme.RoyalBlue)]
     [InlineData(AppTheme.Dark)]
     [InlineData(AppTheme.DarkTfm)]
-    public void SegmentStatesUseReadablePairedColorsWithoutDisabledFading(AppTheme theme)
-    {
+    public void SegmentStatesUseReadablePairedColorsWithoutDisabledFading(AppTheme theme) {
         var document = ReadStyles();
         var style = Assert.Single(document.Descendants(), element => (string?)element.Attribute("{http://schemas.microsoft.com/winfx/2009/xaml}Key") == "SegmentButton");
         Assert.Null(style.Attribute("BasedOn"));
@@ -93,14 +88,12 @@ public sealed class ThemeTests
         var selectedSetters = State("Selected").Descendants().Where(element => element.Name.LocalName == "Setter").ToArray();
         var disabledSetters = State("Disabled").Descendants().Where(element => element.Name.LocalName == "Setter").ToArray();
         string Value(IEnumerable<System.Xml.Linq.XElement> setters, string property) => Assert.Single(setters, setter => (string?)setter.Attribute("Property") == property).Attribute("Value")!.Value;
-        string Color(IEnumerable<System.Xml.Linq.XElement> setters, string property)
-        {
+        string Color(IEnumerable<System.Xml.Linq.XElement> setters, string property) {
             string token = Value(setters, property);
             Assert.StartsWith("{DynamicResource ", token);
             return palette[token[17..^1]];
         }
-        foreach (var state in new[] { normalSetters, selectedSetters, disabledSetters })
-        {
+        foreach (var state in new[] { normalSetters, selectedSetters, disabledSetters }) {
             Assert.Equal(new[] { "BackgroundColor", "BorderColor", "BorderWidth", "Opacity", "TextColor" }, state.Select(setter => (string?)setter.Attribute("Property")).Order());
             Assert.StartsWith("{DynamicResource ", Value(state, "BorderColor"));
             Assert.True(Contrast(Color(state, "TextColor"), Color(state, "BackgroundColor")) >= 4.5);
@@ -130,9 +123,8 @@ public sealed class ThemeTests
         Assert.All(segments, segment => Assert.Empty(segment.Elements()));
     }
 
-    [Fact]
-    public void SegmentStateChangesUseOnePathWithDisabledPriorityAndRetainSelectionBindings()
-    {
+    [Fact(DisplayName = "Disabled segment styling takes priority without losing selection")]
+    public void DisabledSegmentStylingTakesPriorityWithoutLosingSelection() {
         using StreamReader reader = new(typeof(ThemeTests).Assembly.GetManifestResourceStream("ThemeContract.SegmentButton.cs")!);
         string source = reader.ReadToEnd();
         Assert.Contains("propertyChanged: (bindable, _, _) => ((SegmentButton)bindable).ChangeVisualState()", source);
@@ -148,15 +140,13 @@ public sealed class ThemeTests
         Assert.Contains(page.Descendants(), element => (string?)element.Attribute("IsEnabled") == "{Binding IsBusy, Converter={StaticResource NegateBool}}");
     }
 
-    [Theory]
+    [Theory(DisplayName = "Active session images use readable theme tint and keep their own symbol")]
     [InlineData(AppTheme.DeepForest)]
     [InlineData(AppTheme.RoyalBlue)]
     [InlineData(AppTheme.Dark)]
     [InlineData(AppTheme.DarkTfm)]
-    public void ActiveSessionImagesUseReadableThemeTintAndKeepTheirOwnSymbol(AppTheme theme)
-    {
-        foreach (string page in new[] { "GamesPage", "GroupListPage" })
-        {
+    public void ActiveSessionImagesUseReadableThemeTintAndKeepTheirOwnSymbol(AppTheme theme) {
+        foreach (string page in new[] { "GamesPage", "GroupListPage" }) {
             var document = Presentation.AppPageHeaderTests.ReadPage(page);
             var image = Assert.Single(document.Descendants(), element => (string?)element.Attribute("Source") == "icon_active_session.png");
             Assert.Equal("{DynamicResource TextPrimary}", image.Attributes().Single(attribute => attribute.Name.LocalName == "IconTint.Color").Value);
@@ -166,9 +156,8 @@ public sealed class ThemeTests
         }
     }
 
-    [Fact]
-    public void HeaderIconStyleSeparatesTwentyFourDpArtworkFromFortyFourDpTouchArea()
-    {
+    [Fact(DisplayName = "Header icons use 24 dp artwork inside a 44 dp touch area")]
+    public void HeaderIconsUse24DpArtworkInside44DpTouchArea() {
         var style = Assert.Single(ReadStyles().Descendants(), element => (string?)element.Attribute("{http://schemas.microsoft.com/winfx/2009/xaml}Key") == "HeaderIconButton");
         string Value(string property) => Assert.Single(style.Elements(), element => (string?)element.Attribute("Property") == property).Attribute("Value")!.Value;
         Assert.Equal("{StaticResource IconButton}", (string?)style.Attribute("BasedOn"));
@@ -179,12 +168,11 @@ public sealed class ThemeTests
         Assert.Contains("{StaticResource HeaderIconButton}", Presentation.AppPageHeaderTests.ReadHeaderText());
     }
 
-    [Theory]
+    [Theory(DisplayName = "Game context uses independent matching text and border accent")]
     [InlineData(AppTheme.DeepForest, "#176B80")]
     [InlineData(AppTheme.RoyalBlue, "#4B6C78")]
     [InlineData(AppTheme.Dark, "#678AB8")]
-    public void GameContextUsesIndependentMatchingTextAndBorderAccent(AppTheme theme, string accent)
-    {
+    public void GameContextUsesIndependentMatchingTextAndBorderAccent(AppTheme theme, string accent) {
         var palette = ThemePalette.Get(theme);
         Assert.Equal(accent, palette["GameContextText"]);
         Assert.Equal(accent, palette["GameContextBorder"]);
@@ -193,7 +181,7 @@ public sealed class ThemeTests
         Assert.NotEqual(palette["NavigationSelectedText"], accent);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Dark uses approved midnight colors")]
     [InlineData("AppBackground", "#101A1B")]
     [InlineData("Surface", "#1B2B30")]
     [InlineData("CardSurface", "#263D49")]
@@ -214,7 +202,7 @@ public sealed class ThemeTests
     public void DarkUsesApprovedMidnightColors(string role, string expected)
         => Assert.Equal(expected, ThemePalette.Get(AppTheme.Dark)[role]);
 
-    [Theory]
+    [Theory(DisplayName = "Dark preserves existing special roles")]
     [InlineData("Danger", "#FFB4AB")]
     [InlineData("DangerSurface", "#5F2423")]
     [InlineData("RecognitionHigh", "#8CD9A3")]
@@ -231,22 +219,18 @@ public sealed class ThemeTests
     public void DarkPreservesExistingSpecialRoles(string role, string expected)
         => Assert.Equal(expected, ThemePalette.Get(AppTheme.Dark)[role]);
 
-    [Theory]
+    [Theory(DisplayName = "Light cards use their approved surfaces and outlines")]
     [InlineData(AppTheme.DeepForest, "#BBD4CE")]
     [InlineData(AppTheme.RoyalBlue, "#D7C9BD")]
-    public void LightCardsUseTheirApprovedSurfacesAndOutlines(AppTheme theme, string outline)
-    {
+    public void LightCardsUseTheirApprovedSurfacesAndOutlines(AppTheme theme, string outline) {
         var palette = ThemePalette.Get(theme);
         Assert.Equal(outline, palette["Outline"]);
-        if (theme == AppTheme.DeepForest)
-        {
+        if (theme == AppTheme.DeepForest) {
             Assert.Equal("#F7FBF9", palette["Surface"]);
             Assert.Equal("#D5ECF2", palette["CardSurface"]);
             Assert.Equal("#78B0BE", palette["CardOutline"]);
             Assert.NotEqual(palette["CardSurface"], palette["NavigationBackground"]);
-        }
-        else
-        {
+        } else {
             Assert.Equal("#FCFAF7", palette["Surface"]);
             Assert.Equal("#D7C9BD", palette["Outline"]);
             Assert.Equal("#E8C6BE", palette["CardSurface"]);
@@ -255,9 +239,8 @@ public sealed class ThemeTests
         }
     }
 
-    [Fact]
-    public void ThemeIdentityAndCentralCardResourcesRemainSemantic()
-    {
+    [Fact(DisplayName = "Theme identity and central card resources remain semantic")]
+    public void ThemeIdentityAndCentralCardResourcesRemainSemantic() {
         Assert.Equal(4, Enum.GetValues<AppTheme>().Length);
         Assert.Equal(3, (int)AppTheme.DarkTfm);
         Assert.Equal(2, (int)AppTheme.Dark);
@@ -272,7 +255,7 @@ public sealed class ThemeTests
         Assert.Contains(dialog.Elements(), element => (string?)element.Attribute("Property") == "Stroke" && (string?)element.Attribute("Value") == "{DynamicResource Outline}");
     }
 
-    [Theory]
+    [Theory(DisplayName = "TFM uses approved palette")]
     [InlineData("AppBackground", "#141214")]
     [InlineData("Surface", "#231C1D")]
     [InlineData("CardSurface", "#482A2B")]
@@ -303,9 +286,10 @@ public sealed class ThemeTests
     [InlineData("BusyIndicator", "#FFFFFF")]
     [InlineData("GameContextText", "#D8AA87")]
     [InlineData("GameContextBorder", "#D8AA87")]
-    public void TfmUsesApprovedPalette(string role, string color) => Assert.Equal(color, ThemePalette.Get(AppTheme.DarkTfm)[role]);
+    public void TfmUsesApprovedPalette(string role, string color)
+        => Assert.Equal(color, ThemePalette.Get(AppTheme.DarkTfm)[role]);
 
-    [Theory]
+    [Theory(DisplayName = "Light Ark Nova uses approved palette")]
     [InlineData("AppBackground", "#E5F2EC")]
     [InlineData("Surface", "#F7FBF9")]
     [InlineData("CardSurface", "#D5ECF2")]
@@ -327,9 +311,10 @@ public sealed class ThemeTests
     [InlineData("DisabledText", "#4F696B")]
     [InlineData("GameContextText", "#176B80")]
     [InlineData("GameContextBorder", "#176B80")]
-    public void LightArcheNovaUsesApprovedPalette(string role, string color) => Assert.Equal(color, ThemePalette.Get(AppTheme.DeepForest)[role]);
+    public void LightArcheNovaUsesApprovedPalette(string role, string color)
+        => Assert.Equal(color, ThemePalette.Get(AppTheme.DeepForest)[role]);
 
-    [Theory]
+    [Theory(DisplayName = "Light TFM uses approved palette")]
     [InlineData("AppBackground", "#F3EEE8")]
     [InlineData("Surface", "#FCFAF7")]
     [InlineData("CardSurface", "#E8C6BE")]
@@ -351,20 +336,17 @@ public sealed class ThemeTests
     [InlineData("DisabledText", "#625047")]
     [InlineData("GameContextText", "#4B6C78")]
     [InlineData("GameContextBorder", "#4B6C78")]
-    public void LightTfmUsesApprovedPalette(string role, string color) => Assert.Equal(color, ThemePalette.Get(AppTheme.RoyalBlue)[role]);
+    public void LightTfmUsesApprovedPalette(string role, string color)
+        => Assert.Equal(color, ThemePalette.Get(AppTheme.RoyalBlue)[role]);
 
-    private static System.Xml.Linq.XDocument ReadStyles()
-    {
+    private static System.Xml.Linq.XDocument ReadStyles() {
         using StreamReader reader = new(typeof(ThemeTests).Assembly.GetManifestResourceStream("ThemeContract.App.xaml")!);
         return System.Xml.Linq.XDocument.Parse(reader.ReadToEnd());
     }
 
-    private static double Contrast(string a, string b)
-    {
-        static double Luminance(string hex)
-        {
-            double Channel(int start)
-            {
+    private static double Contrast(string a, string b) {
+        static double Luminance(string hex) {
+            double Channel(int start) {
                 double v = Convert.ToInt32(hex.Substring(start, 2), 16) / 255.0;
                 return v <= .04045 ? v / 12.92 : Math.Pow((v + .055) / 1.055, 2.4);
             }

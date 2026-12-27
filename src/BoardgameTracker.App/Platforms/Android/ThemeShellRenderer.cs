@@ -78,7 +78,6 @@ public sealed class ThemeShellRenderer(Context context) : ShellRenderer(context)
             states.AddState([global::Android.Resource.Attribute.StateChecked], inset);
             states.AddState([], new ColorDrawable(global::Android.Graphics.Color.Transparent));
             bottomView.ItemBackground = states;
-
         }
     }
 }

@@ -9,7 +9,7 @@ namespace BoardgameTracker.Application.Tests.Presentation;
 public sealed class ManualEditorConfigurationTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Theory]
+    [Theory(DisplayName = "Context updates visible options and shared choice")]
     [InlineData(ManualResultMode.None, ManualPointsMode.None, false, false, false)]
     [InlineData(ManualResultMode.None, ManualPointsMode.PerPlayer, true, false, false)]
     [InlineData(ManualResultMode.Cooperative, ManualPointsMode.Shared, true, false, false)]
@@ -17,10 +17,10 @@ public sealed class ManualEditorConfigurationTests {
     [InlineData(ManualResultMode.Winner, ManualPointsMode.None, false, true, false)]
     [InlineData(ManualResultMode.Winner, ManualPointsMode.PerPlayer, true, true, true)]
     [InlineData(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, true, true)]
-    public async Task Context_UpdatesVisibleOptionsAndSharedChoice(ManualResultMode result, ManualPointsMode points, bool negative, bool ties, bool derivation) {
+    public async Task ContextUpdatesVisibleOptionsAndSharedChoiceAsync(ManualResultMode result, ManualPointsMode points, bool negative, bool ties, bool derivation) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        TestGameEnabledStore store = new();
-        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
+        GameEnabledStoreFake store = new();
+        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
         await editor.LoadAsync(null, Token);
         Assert.Equal(ManualResultMode.Placements, editor.ResultMode);
         Assert.Equal(ManualPointsMode.PerPlayer, editor.PointsMode);
@@ -46,8 +46,8 @@ public sealed class ManualEditorConfigurationTests {
         Assert.Contains(nameof(editor.ShowPointsResult), changes);
     }
 
-    [Fact]
-    public void Settings_UseThreeLookupsAndHideDependentRows() {
+    [Fact(DisplayName = "Settings use three lookups and hide dependent rows")]
+    public void SettingsUseThreeLookupsAndHideDependentRows() {
         XDocument page = AppPageHeaderTests.ReadPage("ManualGameEditorPage");
         Assert.Equal(3, page.Descendants().Count(element => (string?)element.Attribute("Style") == "{StaticResource SettingsLookup}"));
         foreach ((string label, string visibility) in new[] { ("AllowNegativePoints", "ShowNegativePoints"), ("AllowTies", "ShowTies"), ("ResultFromPoints", "ShowPointsResult") }) {
@@ -76,11 +76,11 @@ public sealed class ManualEditorConfigurationTests {
         }
     }
 
-    [Theory]
+    [Theory(DisplayName = "Lookups stay beside labels and allow rows to grow")]
     [InlineData("ResultModeText")]
     [InlineData("PointsModeText")]
     [InlineData("PointsResultModeText")]
-    public void Lookups_StayBesideLabelsAndAllowRowsToGrow(string binding) {
+    public void LookupsStayBesideLabelsAndAllowRowsToGrow(string binding) {
         XDocument page = AppPageHeaderTests.ReadPage("ManualGameEditorPage");
         XElement lookup = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Text") == "{Binding " + binding + "}");
         XElement host = lookup.Parent!;
@@ -102,11 +102,11 @@ public sealed class ManualEditorConfigurationTests {
         Assert.DoesNotContain(row.Descendants(), element => (string?)element.Attribute("Wrap") == "Wrap");
     }
 
-    [Fact]
-    public async Task ResultInfo_ExplainsAllModesIndependentlyAndPreservesDraft() {
+    [Fact(DisplayName = "Result information explains every mode and preserves the draft")]
+    public async Task ResultInformationExplainsEveryModePreservesDraftAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        TestGameEnabledStore store = new();
-        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
+        GameEnabledStoreFake store = new();
+        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
         await editor.LoadAsync(null, Token);
         EventBoundaryTestHost page = EventBoundaryTests.Create("ManualGameEditorPage.xaml.cs", manualEditor: editor);
         foreach (ManualResultMode mode in Enum.GetValues<ManualResultMode>()) {

@@ -10,8 +10,7 @@ public partial class ArkNovaScoringPage {
             // Shell may reapply a query without the single-use session ID on return.
             if (_gameSessionId != Guid.Empty)
                 return;
-        }
-        else if (value is Guid gameSessionId && gameSessionId != Guid.Empty) {
+        } else if (value is Guid gameSessionId && gameSessionId != Guid.Empty) {
             _gameSessionId = gameSessionId;
             return;
         }

@@ -30,6 +30,7 @@
                     <header:LiveGameSwitch x:Name="LiveSwitch" />
                     <Label x:Name="EnablementError" IsVisible="False" TextColor="{DynamicResource Danger}" />
                     <Label Text="{x:Static res:AppResources.Scoring}" Style="{StaticResource SettingsSectionTitle}" />
+                    <!-- Score display and reputation capture -->
                     <Grid ColumnDefinitions="*,Auto,Auto" Style="{StaticResource SettingsRow}">
                         <Label Text="{x:Static res:AppResources.CaptureReputation}" Style="{StaticResource SettingsItemLabel}" />
                         <ImageButton Grid.Column="1" Source="icon_info.png" Style="{StaticResource IconButton}"
@@ -50,6 +51,7 @@
                             Clicked="OnMaterialInfoClicked" SemanticProperties.Description="{x:Static res:AppResources.GameMaterialHint}"
                             ToolTipProperties.Text="{x:Static res:AppResources.GameMaterialHint}" />
                     </Grid>
+                    <!-- Content language and module tools -->
                     <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}">
                         <Label Text="{x:Static res:AppResources.ContentLanguage}" Style="{StaticResource SettingsItemLabel}" />
                         <Grid Grid.Column="1" Style="{StaticResource SettingsLookupHost}">

@@ -8,21 +8,31 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Games.ManualGames.GameSessions;
 
-public sealed class ManualPreparationQuery(IDbContextFactory<BoardgameTrackerDbContext> factory) {
+/// <summary>Combines the current roster and color defaults with the last completed result for this game and group.</summary>
+public sealed class ManualPreparationQuery {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+
+    public ManualPreparationQuery(IDbContextFactory<BoardgameTrackerDbContext> factory) {
+        _contextFactory = factory;
+    }
+
     public async Task<ManualPreparationData> GetAsync(string gameKey, Guid groupId, CancellationToken cancellationToken = default) {
-        await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         ManualPreparationContext context = await LoadContextAsync(db, gameKey, groupId, cancellationToken);
-        var colors = await db.GroupGamePlayerColors
+        Dictionary<Guid, PlayerColor> colors = await db.GroupGamePlayerColors
             .Where(color => color.GroupId == groupId && color.GameId == context.Configuration.GameId)
             .ToDictionaryAsync(color => color.PlayerId, color => color.DefaultColor, cancellationToken);
         var completed = await db.GameSessions
             .Where(session => session.GameId == context.Configuration.Game.Id && session.GroupId == groupId && session.Status == GameSessionStatus.Completed)
             .Select(session => new { session.Id, session.StartedAt }).ToArrayAsync(cancellationToken);
         var last = completed.OrderByDescending(session => session.StartedAt).ThenBy(session => session.Id).FirstOrDefault();
-        ManualGameSession? lastSession = last is null ? null : await db.ManualGameSessions.IgnoreAutoIncludes()
-            .Include(detail => detail.Session).ThenInclude(session => session.Players).ThenInclude(player => player.Player)
-            .Include(detail => detail.Session).ThenInclude(session => session.Players).ThenInclude(player => player.Manual)
-            .SingleAsync(detail => detail.GameSessionId == last.Id, cancellationToken);
+        ManualGameSession? lastSession = null;
+        if (last != null)
+            lastSession = await db.ManualGameSessions.IgnoreAutoIncludes()
+                .Include(detail => detail.Session).ThenInclude(session => session.Players).ThenInclude(player => player.Player)
+                .Include(detail => detail.Session).ThenInclude(session => session.Players).ThenInclude(player => player.Manual)
+                .SingleAsync(detail => detail.GameSessionId == last.Id, cancellationToken);
+
         return new(context.Configuration, context.Group, colors, lastSession);
     }
 
@@ -47,7 +57,7 @@ public sealed class ManualPreparationQuery(IDbContextFactory<BoardgameTrackerDbC
         if (!game.SupportsPlayerCount(group.Players.Count))
             throw new InvalidOperationException("The complete group membership is outside the game's player limits.");
         if (await db.GameSessions.AnyAsync(session => session.GameId == game.Id && session.GroupId == groupId
-            && (session.Status == GameSessionStatus.Running || session.Status == GameSessionStatus.Scoring), token))
+            && GameSessionStatusSets.Open.Contains(session.Status), token))
             throw new InvalidOperationException("This game and group already have an open session.");
         return new(config, group);
     }

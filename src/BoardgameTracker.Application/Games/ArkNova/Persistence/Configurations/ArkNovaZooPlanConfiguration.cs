@@ -8,10 +8,8 @@ namespace BoardgameTracker.Application.Games.ArkNova.Persistence.Configurations;
 /// Maps the fixed Ark Nova zoo-plan numbers used for referential integrity.
 /// </summary>
 internal sealed class ArkNovaZooPlanConfiguration
-    : IEntityTypeConfiguration<ArkNovaZooPlan>
-{
-    public void Configure(EntityTypeBuilder<ArkNovaZooPlan> builder)
-    {
+    : IEntityTypeConfiguration<ArkNovaZooPlan> {
+    public void Configure(EntityTypeBuilder<ArkNovaZooPlan> builder) {
         builder.ToTable("ArkNovaZooPlans");
         builder.HasKey(x => x.Number);
         builder.Property(x => x.Number).ValueGeneratedNever();

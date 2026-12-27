@@ -10,11 +10,11 @@ namespace BoardgameTracker.Application.Tests.Presentation;
 public sealed class AppDialogDismissalTests {
     private static readonly Lazy<Type> HarnessType = new(CompileActualCloseFlow);
 
-    [Theory]
+    [Theory(DisplayName = "Failed dismissal keeps result pending and allows retry with explicit choice")]
     [InlineData(-1)]
     [InlineData(0)]
     [InlineData(2)]
-    public async Task FailedDismissal_KeepsResultPendingAndAllowsRetryWithExplicitChoice(int result) {
+    public async Task FailedDismissalKeepsResultPendingAndAllowsRetryWithExplicitChoiceAsync(int result) {
         IDialogDismissalHarness dialog = Create();
         dialog.Navigation.Fail = true;
         await dialog.Close(result);
@@ -28,8 +28,8 @@ public sealed class AppDialogDismissalTests {
         Assert.Equal(2, dialog.Navigation.Attempts);
     }
 
-    [Fact]
-    public async Task ConcurrentDismissal_OnlyFirstExplicitActionPopsModalAndCompletesResult() {
+    [Fact(DisplayName = "Only the first dismissal closes the dialog and completes the result")]
+    public async Task OnlyFirstDismissalClosesDialogCompletesResultAsync() {
         IDialogDismissalHarness dialog = Create();
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         dialog.Navigation.Gate = release.Task;
@@ -96,8 +96,11 @@ public interface IDialogDismissalHarness {
 
 public sealed class DialogModalNavigation {
     public bool Fail { get; set; }
+
     public Task Gate { get; set; } = Task.CompletedTask;
+
     public int Attempts { get; private set; }
+
     public async Task PopModalAsync(bool animated) {
         Attempts++;
         await Gate;
@@ -108,6 +111,7 @@ public sealed class DialogModalNavigation {
 
 public sealed class DialogErrorLabel {
     public string? Text { get; set; }
+
     public bool IsVisible { get; set; }
 }
 

@@ -3,10 +3,8 @@ using BoardgameTracker.App.Resources.Localization;
 namespace BoardgameTracker.App.Games.ArkNova.PhotoRecognition;
 
 /// <summary>The system camera and system picker both produce the same orientation-aware analyzer input.</summary>
-public sealed class MauiArkNovaPhotoInput(IMediaPicker picker) : IArkNovaPhotoInput
-{
-    public async Task<byte[]?> ReadAsync(ArkNovaPhotoSource source, CancellationToken cancellationToken = default)
-    {
+public sealed class MauiArkNovaPhotoInput(IMediaPicker picker) : IArkNovaPhotoInput {
+    public async Task<byte[]?> ReadAsync(ArkNovaPhotoSource source, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
 #if ANDROID
         if (source == ArkNovaPhotoSource.Camera)
@@ -14,10 +12,8 @@ public sealed class MauiArkNovaPhotoInput(IMediaPicker picker) : IArkNovaPhotoIn
                 (Platform.CurrentActivity as MainActivity ?? throw new InvalidOperationException("Camera activity unavailable."))
                     .CaptureArkNovaPhotoAsync(cancellationToken));
 #endif
-        FileResult? selected = await MainThread.InvokeOnMainThreadAsync(async () =>
-        {
-            if (source == ArkNovaPhotoSource.Camera)
-            {
+        FileResult? selected = await MainThread.InvokeOnMainThreadAsync(async () => {
+            if (source == ArkNovaPhotoSource.Camera) {
                 if (!picker.IsCaptureSupported)
                     throw new FeatureNotSupportedException("Camera unavailable.");
                 return await picker.CapturePhotoAsync(new MediaPickerOptions { Title = AppResources.PhotoRecognition });
@@ -41,8 +37,7 @@ public sealed class MauiArkNovaPhotoInput(IMediaPicker picker) : IArkNovaPhotoIn
         if (jpeg || png)
             return bytes;
 #if IOS
-        return await MainThread.InvokeOnMainThreadAsync(() =>
-        {
+        return await MainThread.InvokeOnMainThreadAsync(() => {
             using Foundation.NSData data = Foundation.NSData.FromArray(bytes);
             using UIKit.UIImage image = UIKit.UIImage.LoadFromData(data) ?? throw new InvalidDataException("Unsupported photo.");
             using UIKit.UIGraphicsImageRendererFormat format = new() { Scale = 1 };
@@ -52,8 +47,7 @@ public sealed class MauiArkNovaPhotoInput(IMediaPicker picker) : IArkNovaPhotoIn
             return encoded.ToArray();
         });
 #elif ANDROID
-        return await Task.Run(() =>
-        {
+        return await Task.Run(() => {
             using Java.Nio.ByteBuffer data = Java.Nio.ByteBuffer.Wrap(bytes)!;
             using Android.Graphics.ImageDecoder.Source imageSource = Android.Graphics.ImageDecoder.CreateSource(data);
             using Android.Graphics.Bitmap bitmap = Android.Graphics.ImageDecoder.DecodeBitmap(imageSource);

@@ -37,5 +37,6 @@ public partial class PreparationActions(IRelayCommand? up, IRelayCommand? down, 
             .Select(color => new ColorChoice(color, new RelayCommand(() => select(color)))).ToArray();
     }
 
-    public void Close() => Choices = [];
+    public void Close()
+        => Choices = [];
 }

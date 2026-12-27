@@ -8,17 +8,15 @@ using BoardgameTracker.Application.Persistence;
 
 namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.History;
 
-public sealed class ArkNovaHistoryCorrectionUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory, ArkNovaGameSessionResultQuery resultQuery)
-{
-    public async Task<ArkNovaHistoryCorrectionDraft> LoadCorrectionDraftAsync(Guid gameSessionId, CancellationToken cancellationToken = default)
-    {
-        ArkNovaGameSessionResultData? gameSessionResult = await resultQuery.LoadGameSessionResultAsync(gameSessionId, cancellationToken);
-        if (gameSessionResult?.Session.Status != GameSessionStatus.Completed)
-            throw new InvalidOperationException("Only completed sessions can be corrected.");
-        return new(gameSessionResult);
+/// <summary>Replaces a completed result atomically and keeps resolved ties when the calculated scores have not changed.</summary>
+public sealed class ArkNovaHistoryCorrectionUseCase {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+
+    public ArkNovaHistoryCorrectionUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory) {
+        _contextFactory = contextFactory;
     }
-    public ArkNovaGameSessionCompletionPlan CreateCorrectionCompletionPlan(ArkNovaHistoryCorrectionDraft draft)
-    {
+
+    public ArkNovaGameSessionCompletionPlan CreateCorrectionCompletionPlan(ArkNovaHistoryCorrectionDraft draft) {
         if (draft.Data.Session.Status != GameSessionStatus.Completed)
             throw new InvalidOperationException("Not completed.");
         Dictionary<Guid, int> scores = draft.Data.Session.Players.ToDictionary(p => p.PlayerId, p =>
@@ -28,25 +26,23 @@ public sealed class ArkNovaHistoryCorrectionUseCase(IDbContextFactory<BoardgameT
         bool unchanged = draft.OriginalScores.All(pair => scores[pair.Key] == pair.Value);
         // Renaming a player or changing reputation/cards must not discard a saved tie decision.
         // Only changed calculated scores require new default placements.
-        if (unchanged)
-        {
+        if (unchanged) {
             Dictionary<Guid, int> savedPlacements = draft.Data.Session.Players.ToDictionary(p => p.PlayerId, p => p.Placement ?? 0);
             ArkNovaPlacementRules.ValidateResolution(scores, savedPlacements);
             return new(scores, savedPlacements, false);
         }
         return new(scores, defaultPlacements, scores.Values.Distinct().Count() != scores.Count);
     }
-    public async Task SaveCorrectionAsync(ArkNovaHistoryCorrectionDraft draft, IReadOnlyDictionary<Guid, int> placements, CancellationToken cancellationToken = default)
-    {
+
+    public async Task SaveCorrectionAsync(ArkNovaHistoryCorrectionDraft draft, IReadOnlyDictionary<Guid, int> placements, CancellationToken cancellationToken = default) {
         ArkNovaGameSessionCompletionPlan completionPlan = CreateCorrectionCompletionPlan(draft);
         ArkNovaPlacementRules.ValidateResolution(completionPlan.Scores, placements);
         await PersistCorrectionAsync(draft.Data, placements, cancellationToken);
         draft.Saved = true;
     }
     // Replace scores, placements and assignments together; incremental writes could leave a partial correction.
-    private async Task PersistCorrectionAsync(ArkNovaGameSessionResultData resultData, IReadOnlyDictionary<Guid, int> placements, CancellationToken cancellationToken = default)
-    {
-        await using BoardgameTrackerDbContext dbContext = await contextFactory.CreateDbContextAsync(cancellationToken);
+    private async Task PersistCorrectionAsync(ArkNovaGameSessionResultData resultData, IReadOnlyDictionary<Guid, int> placements, CancellationToken cancellationToken = default) {
+        await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         GameSession gameSession = await dbContext.GameSessions.AsTracking().IgnoreAutoIncludes().Include(s => s.Players)
             .ThenInclude(p => p.ArkNova).SingleAsync(s => s.Id == resultData.Session.Id && s.Game.Key == ArkNovaGame.Key, cancellationToken);
@@ -54,11 +50,10 @@ public sealed class ArkNovaHistoryCorrectionUseCase(IDbContextFactory<BoardgameT
             throw new InvalidOperationException("Only completed Ark Nova sessions can be corrected.");
         if (!gameSession.Players.Select(p => p.PlayerId).ToHashSet().SetEquals(resultData.Session.Players.Select(p => p.PlayerId)))
             throw new InvalidOperationException("Participants cannot change.");
-        foreach (GameSessionPlayer player in gameSession.Players)
-        {
+        foreach (GameSessionPlayer player in gameSession.Players) {
             ArkNovaGameSessionPlayer values = resultData.Session.Players.Single(p => p == player).ArkNova!;
             player.ArkNova!.SetScoreValues(values.Attractiveness, values.Conservation, values.Reputation);
-            player.SetPlacement(placements[player.PlayerId]);
+            player.Placement = placements[player.PlayerId];
         }
         ArkNovaGameSessionSpecialCardAssignment[] existingCards = await dbContext.ArkNovaGameSessionSpecialCardAssignments
             .Where(c => c.GameSessionId == gameSession.Id).ToArrayAsync(cancellationToken);
@@ -67,8 +62,7 @@ public sealed class ArkNovaHistoryCorrectionUseCase(IDbContextFactory<BoardgameT
         if (requestedCards.Length > 0)
             activeCards = (await dbContext.ArkNovaSpecialCards.Where(card => requestedCards.Contains(card.Id) && !card.IsArchived)
                 .Select(card => card.Id).ToArrayAsync(cancellationToken)).ToHashSet();
-        foreach (ArkNovaGameSessionSpecialCardAssignment assignment in resultData.SpecialCards)
-        {
+        foreach (ArkNovaGameSessionSpecialCardAssignment assignment in resultData.SpecialCards) {
             bool active = activeCards.Contains(assignment.SpecialCardId);
             bool retained = existingCards.Contains(assignment);
             if (!active && !retained)
@@ -81,9 +75,8 @@ public sealed class ArkNovaHistoryCorrectionUseCase(IDbContextFactory<BoardgameT
         await transaction.CommitAsync(cancellationToken);
     }
 
-    public async Task DeleteCompletedGameSessionAsync(Guid gameSessionId, CancellationToken cancellationToken = default)
-    {
-        await using BoardgameTrackerDbContext dbContext = await contextFactory.CreateDbContextAsync(cancellationToken);
+    public async Task DeleteCompletedGameSessionAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
+        await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
         GameSession gameSession = await dbContext.GameSessions.AsTracking().IgnoreAutoIncludes().SingleAsync(s => s.Id == gameSessionId && s.Game.Key == ArkNovaGame.Key, cancellationToken);
         if (gameSession.Status != GameSessionStatus.Completed)
             throw new InvalidOperationException("Only completed sessions can be deleted here.");

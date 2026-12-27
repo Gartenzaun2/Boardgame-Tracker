@@ -11,18 +11,22 @@ using BoardgameTracker.Application.Persistence;
 namespace BoardgameTracker.Application.Games.ArkNova.GameSessions;
 
 /// <summary>Validates persisted group/reference data before creating the complete session snapshot.</summary>
-public sealed class StartArkNovaGameSessionUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory)
-{
+public sealed class StartArkNovaGameSessionUseCase {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+
+    public StartArkNovaGameSessionUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory) {
+        _contextFactory = contextFactory;
+    }
+
     public async Task<Guid> StartAsync(
         StartArkNovaGameSessionCommand command,
-        CancellationToken cancellationToken = default)
-    {
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentOutOfRangeException.ThrowIfEqual(command.GroupId, Guid.Empty);
         ArgumentNullException.ThrowIfNull(command.Players);
 
         await using BoardgameTrackerDbContext dbContext =
-            await contextFactory.CreateDbContextAsync(cancellationToken);
+            await _contextFactory.CreateDbContextAsync(cancellationToken);
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
@@ -32,20 +36,16 @@ public sealed class StartArkNovaGameSessionUseCase(IDbContextFactory<BoardgameTr
             cancellationToken);
 
         if (context is null)
-        {
             throw new InvalidOperationException("The group does not exist.");
-        }
 
-        if (context.Group.IsArchived)
-        {
+        if (context.Group.IsArchived) {
             throw new InvalidOperationException(
                 "Archived groups cannot start a new gameSession.");
         }
 
-        if (context.HasOpenGameSession)
-        {
+        if (context.HasOpenGameSession) {
             throw new InvalidOperationException(
-                "An unfinished game gameSession already exists.");
+                "An unfinished game session already exists.");
         }
 
         ArkNovaGameSessionSetup.Validate(command.Players);
@@ -53,8 +53,7 @@ public sealed class StartArkNovaGameSessionUseCase(IDbContextFactory<BoardgameTr
         HashSet<Guid> groupPlayers = [.. context.Group.Players.Select(member => member.PlayerId)];
         HashSet<Guid> gameSessionPlayers = [.. command.Players.Select(player => player.PlayerId)];
 
-        if (!groupPlayers.SetEquals(gameSessionPlayers))
-        {
+        if (!groupPlayers.SetEquals(gameSessionPlayers)) {
             throw new InvalidOperationException(
                 "The gameSession players must match the fixed group membership.");
         }
@@ -66,8 +65,7 @@ public sealed class StartArkNovaGameSessionUseCase(IDbContextFactory<BoardgameTr
                 .Distinct()
         ];
 
-        if (requestedZooPlanIds.Any(id => !context.AvailableZooPlanIds.Contains(id)))
-        {
+        if (requestedZooPlanIds.Any(id => !context.AvailableZooPlanIds.Contains(id))) {
             throw new InvalidOperationException(
                 "The gameSession contains an unknown Ark Nova zoo plan.");
         }
@@ -98,11 +96,9 @@ public sealed class StartArkNovaGameSessionUseCase(IDbContextFactory<BoardgameTr
         BoardgameTrackerDbContext dbContext,
         StartArkNovaGameSessionCommand command,
         GameSession gameSession,
-        CancellationToken cancellationToken)
-    {
+        CancellationToken cancellationToken) {
         Group group = gameSession.Group;
-        if (gameSession.HasStartingOrder)
-        {
+        if (gameSession.HasStartingOrder) {
             // Free the unique order index before applying a permutation.
             await dbContext.GroupPlayers.Where(player => player.GroupId == group.Id)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(
@@ -124,22 +120,18 @@ public sealed class StartArkNovaGameSessionUseCase(IDbContextFactory<BoardgameTr
     private static async Task<StartArkNovaGameSessionContext?> LoadContextAsync(
         BoardgameTrackerDbContext dbContext,
         Guid groupId,
-        CancellationToken cancellationToken = default)
-    {
+        CancellationToken cancellationToken = default) {
 
         Group? group = await dbContext.Groups.AsTracking().Include(candidate => candidate.Players)
             .SingleOrDefaultAsync(candidate => candidate.Id == groupId, cancellationToken);
 
         if (group is null)
-        {
             return null;
-        }
 
         Game? game = await dbContext.Games.AsTracking()
             .SingleOrDefaultAsync(game => game.Key == ArkNovaGame.Key, cancellationToken);
 
-        if (game is null)
-        {
+        if (game is null) {
             throw new InvalidOperationException(
                 "Ark Nova reference data is missing from the database.");
         }
@@ -152,8 +144,7 @@ public sealed class StartArkNovaGameSessionUseCase(IDbContextFactory<BoardgameTr
             .AnyAsync(
                 gameSession => gameSession.GameId == game.Id
                             && gameSession.GroupId == groupId
-                            && (gameSession.Status == GameSessionStatus.Running
-                             || gameSession.Status == GameSessionStatus.Scoring),
+                            && GameSessionStatusSets.Open.Contains(gameSession.Status),
                 cancellationToken);
 
         return new(game, group, hasOpenGameSession, zooPlanNumbers.ToHashSet());
@@ -162,7 +153,7 @@ public sealed class StartArkNovaGameSessionUseCase(IDbContextFactory<BoardgameTr
 
 /// <summary>
 /// Describes the complete user request to turn an already prepared Ark Nova setup
-/// into a persisted running game gameSession. The player setup objects are Core types
+/// into a persisted running game session. The player setup objects are Core types
 /// because they represent the same domain setup state that Core validates; no
 /// second Application DTO is needed for identical data.
 /// </summary>

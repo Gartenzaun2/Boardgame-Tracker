@@ -9,12 +9,10 @@ namespace BoardgameTracker.Application.Games.ArkNova.Persistence.Seeding;
 /// <summary>
 /// Synchronizes fixed game metadata and supplies missing plans and editable starter cards.
 /// </summary>
-public sealed class ArkNovaReferenceDataSeeder(string name = ArkNovaGame.Name, string badgeText = ArkNovaGame.BadgeText) : IDatabaseInitializationStep
-{
+public sealed class ArkNovaReferenceDataSeeder(string name = ArkNovaGame.Name, string badgeText = ArkNovaGame.BadgeText) : IDatabaseInitializationStep {
     public async Task ExecuteAsync(
         BoardgameTrackerDbContext dbContext,
-        CancellationToken cancellationToken = default)
-    {
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(dbContext);
 
         Game? game = await dbContext.Games.AsTracking()
@@ -27,16 +25,14 @@ public sealed class ArkNovaReferenceDataSeeder(string name = ArkNovaGame.Name, s
 
         HashSet<int> existingNumbers = await dbContext.ArkNovaZooPlans.Select(plan => plan.Number)
             .ToHashSetAsync(cancellationToken);
-        foreach (ArkNovaZooPlan plan in ArkNovaZooPlanCatalog.All)
-        {
+        foreach (ArkNovaZooPlan plan in ArkNovaZooPlanCatalog.All) {
             if (!existingNumbers.Contains(plan.Number))
                 dbContext.ArkNovaZooPlans.Add(plan);
         }
 
         // Symbols and archive state belong to the user after initial creation.
         HashSet<Guid> existingCards = await dbContext.ArkNovaSpecialCards.Select(c => c.Id).ToHashSetAsync(cancellationToken);
-        foreach (ArkNovaSpecialCard card in ArkNovaSpecialCardDefaults.Create())
-        {
+        foreach (ArkNovaSpecialCard card in ArkNovaSpecialCardDefaults.Create()) {
             if (!existingCards.Contains(card.Id))
                 dbContext.ArkNovaSpecialCards.Add(card);
         }

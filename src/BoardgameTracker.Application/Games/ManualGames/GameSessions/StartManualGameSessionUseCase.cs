@@ -7,13 +7,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Games.ManualGames.GameSessions;
 
-public sealed class StartManualGameSessionUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory)
-{
-    public async Task<Guid> StartAsync(StartManualGameSessionCommand command, CancellationToken cancellationToken = default)
-    {
+/// <summary>Rechecks the group and captures the active scoring rules before saving the start and updated defaults together.</summary>
+public sealed class StartManualGameSessionUseCase {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+
+    public StartManualGameSessionUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory) {
+        _contextFactory = factory;
+    }
+
+    public async Task<Guid> StartAsync(StartManualGameSessionCommand command, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(command.Players);
-        await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         ManualPreparationContext context = await ManualPreparationQuery.LoadContextAsync(db, command.GameKey, command.GroupId, cancellationToken, forStart: true);
         ManualGame config = context.Configuration;
@@ -31,8 +36,7 @@ public sealed class StartManualGameSessionUseCase(IDbContextFactory<BoardgameTra
         GameSession session = new(config.Game, context.Group, command.StartedAt, orderedIds, recordStartingOrder: config.CapturePlayerOrder, preparation: command.Preparation);
         db.GameSessions.Add(session);
         db.ManualGameSessions.Add(new(session, config));
-        if (config.CapturePlayerOrder)
-        {
+        if (config.CapturePlayerOrder) {
             // Free the unique order index before applying a permutation, within the same transaction.
             await db.GroupPlayers.Where(player => player.GroupId == context.Group.Id)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(player => player.DefaultOrder, player => player.DefaultOrder + 1000), cancellationToken);
@@ -40,8 +44,7 @@ public sealed class StartManualGameSessionUseCase(IDbContextFactory<BoardgameTra
                 await db.GroupPlayers.Where(candidate => candidate.GroupId == context.Group.Id && candidate.PlayerId == player.PlayerId)
                     .ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.DefaultOrder, player.Order!.Value), cancellationToken);
         }
-        if (config.CapturePlayerColors)
-        {
+        if (config.CapturePlayerColors) {
             Dictionary<Guid, PlayerColor> colors = command.Players.ToDictionary(player => player.PlayerId, player => player.Color!.Value);
             db.GameSessionPlayerColors.AddRange(GameSessionPlayerColor.Create(session, colors));
             IReadOnlyList<GroupGamePlayerColor> defaults = GroupGamePlayerColor.Create(context.Group, config.GameId, colors);

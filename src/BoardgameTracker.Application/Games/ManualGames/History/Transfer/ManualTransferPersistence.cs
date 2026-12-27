@@ -13,6 +13,7 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
     public string GameKey => ManualTransferSchema.ModuleKey;
     public bool CanHandle(string key)
         => ManualGame.MatchesKey(key);
+
     public int SchemaVersion => 1;
     private sealed record LocalManualGame(Guid Id, string Key, ManualTransferGame Data);
     private static Task<LocalManualGame[]> ReadGamesAsync(BoardgameTrackerDbContext db, CancellationToken token)
@@ -80,14 +81,15 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
     }
 
     public async Task<IReadOnlyDictionary<Guid, JsonElement>> ExportGameSessionsAsync(BoardgameTrackerDbContext db, Guid[] gameSessionIds, CancellationToken cancellationToken) {
-        var sessions = await db.ManualGameSessions.Where(session => gameSessionIds.Contains(session.GameSessionId)).ToArrayAsync(cancellationToken);
+        ManualGameSession[] sessions = await db.ManualGameSessions.Where(session => gameSessionIds.Contains(session.GameSessionId)).ToArrayAsync(cancellationToken);
         var players = await (from participant in db.GameSessionPlayers
             let points = participant.Manual
             let color = participant.ColorSnapshot
             where gameSessionIds.Contains(participant.GameSessionId)
             select new { participant.GameSessionId, participant.PlayerId, participant.Placement, Points = points == null ? (int?)null : points.Points, Color = color == null ? (PlayerColor?)null : color.Color }).ToArrayAsync(cancellationToken);
+        var playersBySessionId = players.ToLookup(player => player.GameSessionId);
         return sessions.ToDictionary(session => session.GameSessionId, session => {
-            var rows = players.Where(player => player.GameSessionId == session.GameSessionId).ToArray();
+            var rows = playersBySessionId[session.GameSessionId];
             ManualHistoricalResult form = ManualHistoricalResult.FromValues(rows.Select(player => new ManualScoreInput(player.PlayerId, player.Points, player.Placement)).ToArray(), session.ScoringRulesSnapshot, session.CooperativeWon, session.SharedPoints);
             return JsonSerializer.SerializeToElement(new ManualTransferSession(ManualTransferSchema.Wire(form.ResultMode), ManualTransferSchema.Wire(form.PointsMode), session.CooperativeWon, session.SharedPoints, rows.Select(player => new ManualTransferPlayer(player.PlayerId, player.Points, player.Color)).ToArray()), BgtFormat.JsonOptions);
         });
@@ -99,7 +101,7 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
     public Task ImportAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, IReadOnlyDictionary<Guid, Guid> players, CancellationToken cancellationToken) {
         foreach (BgtGameSession session in gameSessions) {
             ManualTransferSession data = ManualTransferSchema.Read<ManualTransferSession>(session.Data);
-            ManualGameSession detail = ManualGameSession.FromImportedResult(session.Id, ManualTransferSchema.ImportedSnapshot(data, session.Players));
+            ManualGameSession detail = ManualGameSession.CreateFromImportedResult(session.Id, ManualTransferSchema.ImportedSnapshot(data, session.Players));
             detail.SetResult(data.CooperativeWon, data.SharedPoints);
             db.ManualGameSessions.Add(detail);
             foreach (ManualTransferPlayer player in data.Players) {

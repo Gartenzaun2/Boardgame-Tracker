@@ -7,8 +7,7 @@ using Microsoft.Win32.SafeHandles;
 namespace BoardgameTracker.App.Games.ArkNova.PhotoRecognition;
 
 /// <summary>One serialized native context; SafeHandle owns destruction, buffers are borrowed only while pinned.</summary>
-public sealed partial class NativeArkNovaVisionEngine(Func<string, Task<byte[]>> readAsset) : IArkNovaVisionEngine, IDisposable
-{
+public sealed partial class NativeArkNovaVisionEngine(Func<string, Task<byte[]>> readAsset) : IArkNovaVisionEngine, IDisposable {
 #if IOS
     private const string Library = "__Internal";
 #else
@@ -21,14 +20,11 @@ public sealed partial class NativeArkNovaVisionEngine(Func<string, Task<byte[]>>
     private int _fieldCount;
     private bool _disposed;
 
-    public async Task<ArkNovaVisionEvidence> AnalyzeAsync(ReadOnlyMemory<byte> image, CancellationToken cancellationToken = default)
-    {
+    public async Task<ArkNovaVisionEvidence> AnalyzeAsync(ReadOnlyMemory<byte> image, CancellationToken cancellationToken = default) {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
+        try {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_handle is null)
-            {
+            if (_handle is null) {
                 byte[] reference = await readAsset("ArkNovaVision/board_reference_master_clean.png").ConfigureAwait(false);
                 byte[] geometry = await readAsset("ArkNovaVision/scoring_regions_v2.json").ConfigureAwait(false);
                 _handle = await Task.Run(() => Create(reference, geometry), cancellationToken).ConfigureAwait(false);
@@ -36,21 +32,17 @@ public sealed partial class NativeArkNovaVisionEngine(Func<string, Task<byte[]>>
             ArkNovaVisionEvidence result = await Task.Run(() => Analyze(image), cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             return result;
-        }
-        finally
-        {
+        } finally {
             _gate.Release();
         }
     }
 
-    private unsafe EngineHandle Create(byte[] reference, byte[] geometry)
-    {
+    private unsafe EngineHandle Create(byte[] reference, byte[] geometry) {
         using JsonDocument json = JsonDocument.Parse(geometry);
         List<NativeField> fields = [];
         List<NativePoint> points = [];
         for (int track = 0; track < Tracks.Length; track++)
-            foreach (JsonElement field in json.RootElement.GetProperty("tracks").GetProperty(Tracks[track]).GetProperty("fields").EnumerateArray())
-            {
+            foreach (JsonElement field in json.RootElement.GetProperty("tracks").GetProperty(Tracks[track]).GetProperty("fields").EnumerateArray()) {
                 JsonElement polygon = field.GetProperty("polygon");
                 fields.Add(new(track, field.GetProperty("value").GetInt32(), points.Count, polygon.GetArrayLength()));
                 foreach (JsonElement point in polygon.EnumerateArray())
@@ -60,8 +52,7 @@ public sealed partial class NativeArkNovaVisionEngine(Func<string, Task<byte[]>>
         NativePoint[] pointArray = points.ToArray();
         fixed (byte* data = reference)
         fixed (NativeField* fieldData = fieldArray)
-        fixed (NativePoint* pointData = pointArray)
-        {
+        fixed (NativePoint* pointData = pointArray) {
             int status = CreateEngine(data, (ulong)reference.Length, fieldData, fieldArray.Length, pointData, pointArray.Length, out nint handle);
             if (status != 0 || handle == 0)
                 throw new InvalidOperationException($"Native Ark Nova initialization failed ({status}).");
@@ -70,12 +61,10 @@ public sealed partial class NativeArkNovaVisionEngine(Func<string, Task<byte[]>>
         }
     }
 
-    private unsafe ArkNovaVisionEvidence Analyze(ReadOnlyMemory<byte> bytes)
-    {
+    private unsafe ArkNovaVisionEvidence Analyze(ReadOnlyMemory<byte> bytes) {
         using System.Buffers.MemoryHandle memory = bytes.Pin();
         NativeEvidence[] output = new NativeEvidence[_fieldCount * 4];
-        fixed (NativeEvidence* evidence = output)
-        {
+        fixed (NativeEvidence* evidence = output) {
             int status = AnalyzeEngine(_handle!, (byte*)memory.Pointer, (ulong)bytes.Length, evidence, output.Length, out NativeResult result, null, 0);
             if (status is not (0 or 3))
                 throw new InvalidOperationException($"Native Ark Nova analysis failed ({status}).");
@@ -93,28 +82,24 @@ public sealed partial class NativeArkNovaVisionEngine(Func<string, Task<byte[]>>
         }
     }
 
-    public void Dispose()
-    {
+    public void Dispose() {
         _gate.Wait();
-        try
-        {
+        try {
             if (_disposed)
                 return;
             _disposed = true;
             _handle?.Dispose();
-        }
-        finally
-        {
+        } finally {
             _gate.Release();
         }
     }
 
-    private sealed class EngineHandle : SafeHandleZeroOrMinusOneIsInvalid
-    {
+    private sealed class EngineHandle : SafeHandleZeroOrMinusOneIsInvalid {
         public EngineHandle() : base(true) { }
-        public EngineHandle(nint value) : base(true) => SetHandle(value);
-        protected override bool ReleaseHandle()
-        {
+        public EngineHandle(nint value) : base(true)
+            => SetHandle(value);
+
+        protected override bool ReleaseHandle() {
             DestroyEngine(handle);
             return true;
         }
@@ -134,14 +119,12 @@ public sealed partial class NativeArkNovaVisionEngine(Func<string, Task<byte[]>>
     [StructLayout(LayoutKind.Sequential)]
     private readonly record struct NativeField(int Track, int Value, int FirstVertex, int VertexCount);
     [StructLayout(LayoutKind.Sequential)]
-    private struct NativeEvidence
-    {
+    private struct NativeEvidence {
         public int Color, Track, Value, Reserved;
         public double Full, Core, Difference, CoreDifference, Grown, Visibility, TrackVisibility;
     }
     [StructLayout(LayoutKind.Sequential)]
-    private struct NativeResult
-    {
+    private struct NativeResult {
         public int Success, Matches, Inliers, Width, Height, EvidenceCount;
         public double ReprojectionP95, MinimumVisibility, Spread;
         public double H00, H01, H02, H10, H11, H12, H20, H21, H22;

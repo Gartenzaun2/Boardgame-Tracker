@@ -17,13 +17,11 @@ using BoardgameTracker.App.Resources.Localization;
 
 namespace BoardgameTracker.Application.Tests.Presentation;
 
-public sealed class GroupManagementViewModelTests
-{
-    [Theory]
+public sealed class GroupManagementViewModelTests {
+    [Theory(DisplayName = "Completed group forms lock inputs and show completion")]
     [InlineData("CreateGroupPage")]
     [InlineData("ArkNovaSpecialCardEditorPage")]
-    public void SavedEditor_BindsInputLockAndVisibleCompletion(string pageName)
-    {
+    public void CompletedGroupFormsLockInputsShowCompletion(string pageName) {
         var page = AppPageHeaderTests.ReadPage(pageName);
         Assert.Contains(page.Descendants(), element => element.Name.LocalName == "ScrollView"
             && (string?)element.Attribute("IsEnabled") == "{Binding CanEdit}");
@@ -34,12 +32,11 @@ public sealed class GroupManagementViewModelTests
             && (string?)element.Attribute("Text") == "{x:Static res:AppResources.EditorSavedHint}");
     }
 
-    [Fact]
-    public async Task CreatedGroup_NavigationFailuresLockDraftAndRetryWithoutFurtherWrites()
-    {
+    [Fact(DisplayName = "Navigation failures keep the saved group locked for retry")]
+    public async Task NavigationFailuresKeepSavedGroupLockedRetryAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
-        CreateGroupViewModel model = new(new(db), new(db), new(db), new(db, new TestGameEnabledStore()), navigation, NullLogger<CreateGroupViewModel>.Instance);
+        CreateGroupViewModel model = new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
         await model.LoadAsync(Token);
         model.GroupName = "Gespeicherte Gruppe";
         model.AddExistingPlayerCommand.Execute(model.AvailablePlayers.Single(player => player.Id == db.First.Id));
@@ -48,8 +45,7 @@ public sealed class GroupManagementViewModelTests
         model.AddNewPlayerCommand.Execute(null);
         model.Games[0].IsSelected = true;
         List<Guid> completedIds = [];
-        navigation.OnGroupCreationCompleted = outcome =>
-        {
+        navigation.OnGroupCreationCompleted = outcome => {
             completedIds.Add(outcome.GroupId);
             return Task.FromException(new InvalidOperationException("Navigation failed."));
         };
@@ -66,7 +62,10 @@ public sealed class GroupManagementViewModelTests
         model.GroupName = "";
         Assert.True(model.SaveCommand.CanExecute(null));
         await model.SaveCommand.ExecuteAsync(null);
-        navigation.OnGroupCreationCompleted = outcome => { completedIds.Add(outcome.GroupId); return Task.CompletedTask; };
+        navigation.OnGroupCreationCompleted = outcome => {
+            completedIds.Add(outcome.GroupId);
+            return Task.CompletedTask;
+        };
         await model.SaveCommand.ExecuteAsync(null);
         Assert.Equal(3, completedIds.Count);
         Assert.All(completedIds, id => Assert.Equal(completedIds[0], id));
@@ -78,34 +77,37 @@ public sealed class GroupManagementViewModelTests
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
-    private sealed class Settings : IAppNavigationSettingsStore
-    {
+    private sealed class Settings : IAppNavigationSettingsStore {
         public AppNavigationSettings Value { get; set; } = AppNavigationSettings.Default;
-        public AppNavigationSettings Get() => Value;
-        public void Save(AppNavigationSettings settings) => Value = settings;
+
+        public AppNavigationSettings Get()
+            => Value;
+
+        public void Save(AppNavigationSettings settings)
+            => Value = settings;
     }
-    private static CreateGroupViewModel Draft(SliceDatabase db, bool management = true, EditorNavigationFake? navigation = null)
-    {
+
+    private static CreateGroupViewModel Draft(SliceDatabase db, bool management = true, EditorNavigationFake? navigation = null) {
         navigation ??= new();
-        CreateGroupViewModel vm = new(new(db), new(db), new(db), new(db, new TestGameEnabledStore()), navigation, NullLogger<CreateGroupViewModel>.Instance);
-        if (management) vm.SetManagementOrigin();
-        else vm.SetGameContext("ark-nova");
+        CreateGroupViewModel vm = new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
+        if (management)
+            vm.SetManagementOrigin();
+        else
+            vm.SetGameContext("ark-nova");
         return vm;
     }
-    private static void AddExisting(CreateGroupViewModel vm, Guid id)
-    {
+
+    private static void AddExisting(CreateGroupViewModel vm, Guid id) {
         vm.AddExistingPlayerCommand.Execute(vm.AvailablePlayers.Single(player => player.Id == id));
     }
 
-    [Fact]
-    public async Task GrowingDraft_FiltersGamesAndBlocksSelectedGameUntilMembershipFits()
-    {
+    [Fact(DisplayName = "Growing membership filters games and blocks invalid selections")]
+    public async Task GrowingMembershipFiltersGamesBlocksInvalidSelectionsAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         CreateGroupViewModel vm = Draft(db, management: false);
         await vm.LoadAsync(Token);
         vm.GroupName = "Large draft";
-        for (int index = 1; index <= 5; index++)
-        {
+        for (int index = 1; index <= 5; index++) {
             vm.NewPlayerName = "Draft" + index;
             vm.AddNewPlayerCommand.Execute(null);
         }
@@ -114,8 +116,7 @@ public sealed class GroupManagementViewModelTests
         Assert.True(vm.HasError);
         await vm.SaveCommand.ExecuteAsync(null);
         Assert.Equal(BoardgameTracker.App.Resources.Localization.AppResources.GroupPlayerLimitExceeded, vm.ErrorMessage);
-        await using (BoardgameTrackerDbContext verify = db.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext verify = db.CreateDbContext()) {
             Assert.Equal(2, await verify.Players.CountAsync(Token));
             Assert.Single(await verify.Groups.ToArrayAsync(Token));
         }
@@ -130,19 +131,18 @@ public sealed class GroupManagementViewModelTests
         Assert.Single(await saved.GroupGames.ToArrayAsync(Token));
     }
 
-    [Fact]
-    public async Task HiddenGameIsAbsentFromSelectionsButItsAssignmentSurvivesEditingAndReactivation()
-    {
+    [Fact(DisplayName = "Hidden games stay assigned through editing and reactivation")]
+    public async Task HiddenGamesStayAssignedThroughEditingReactivationAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         await new AddGroupGameUseCase(db).AddGroupGameAsync(db.Group.Id, db.GameId, Token);
-        TestGameEnabledStore store = new();
+        GameEnabledStoreFake store = new();
         BoardgameTracker.Application.Games.SetGameEnabledUseCase setGameEnabledUseCase = new(db, store);
         await setGameEnabledUseCase.SetEnabledAsync("ark-nova", false, Token);
         EditorNavigationFake navigation = new();
-        CreateGroupViewModel draft = new(new(db), new(db), new(db), new(db, store), navigation, NullLogger<CreateGroupViewModel>.Instance);
+        CreateGroupViewModel draft = new(new(db), new(db), new(db), new(db), new(db, store), navigation, NullLogger<CreateGroupViewModel>.Instance);
         await draft.LoadAsync(Token);
         Assert.Empty(draft.Games);
-        EditGroupViewModel editor = new(new(db), new(db, store), new EditorNavigationFake(), NullLogger<EditGroupViewModel>.Instance);
+        EditGroupViewModel editor = new(new(db), new(db), new(db, store), new EditorNavigationFake(), NullLogger<EditGroupViewModel>.Instance);
         await editor.LoadAsync(db.Group.Id, Token);
         Assert.Empty(editor.SelectedEnabledGames);
         Assert.Empty(editor.GamesAvailableToAdd);
@@ -153,19 +153,17 @@ public sealed class GroupManagementViewModelTests
         await using (BoardgameTrackerDbContext verify = db.CreateDbContext())
             Assert.Equal(db.GameId, (await verify.GroupGames.SingleAsync(Token)).GameId);
         await setGameEnabledUseCase.SetEnabledAsync("ark-nova", true, Token);
-        editor = new(new(db), new(db, store), new EditorNavigationFake(), NullLogger<EditGroupViewModel>.Instance);
+        editor = new(new(db), new(db), new(db, store), new EditorNavigationFake(), NullLogger<EditGroupViewModel>.Instance);
         await editor.LoadAsync(db.Group.Id, Token);
         Assert.Equal(db.GameId, Assert.Single(editor.SelectedEnabledGames).Id);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Group creation accepts mixed players and optional games")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Create_ExistingAndNewPlayersWithZeroOrMultipleGames(bool withGames)
-    {
+    public async Task GroupCreationAcceptsMixedPlayersOptionalGamesAsync(bool withGames) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        await using (BoardgameTrackerDbContext seed = db.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             seed.Games.Add(new Game("second-game", "second-game", "second-game", 1, 8));
             await seed.SaveChangesAsync(Token);
         }
@@ -178,11 +176,16 @@ public sealed class GroupManagementViewModelTests
         vm.NewPlayerName = "Guest";
         vm.NewPlayerIsGuest = true;
         vm.AddNewPlayerCommand.Execute(null);
-        if (withGames) foreach (GroupGameSelection game in vm.Games) game.IsSelected = true;
+        if (withGames)
+            foreach (GroupGameSelection game in vm.Games)
+            game.IsSelected = true;
         int saved = 0;
-        navigation.OnGroupCreationCompleted = duplicate => { Assert.False(duplicate.FromDuplicates); saved++; return Task.CompletedTask; };
-        await using (BoardgameTrackerDbContext verify = db.CreateDbContext())
-        {
+        navigation.OnGroupCreationCompleted = duplicate => {
+            Assert.False(duplicate.FromDuplicates);
+            saved++;
+            return Task.CompletedTask;
+        };
+        await using (BoardgameTrackerDbContext verify = db.CreateDbContext()) {
             Assert.Equal(2, await verify.Players.CountAsync(Token));
             Assert.Single(await verify.Groups.ToArrayAsync(Token));
         }
@@ -197,9 +200,8 @@ public sealed class GroupManagementViewModelTests
         Assert.Equal(withGames ? 2 : 0, await final.GroupGames.CountAsync(game => game.GroupId == group.Id, Token));
     }
 
-    [Fact]
-    public async Task CancelledDraft_DoesNotPersistAndGameContextPreselectsOnlyItsGame()
-    {
+    [Fact(DisplayName = "Cancelling preserves storage and the game context limits preselection")]
+    public async Task CancellingPreservesStorageGameContextLimitsPreselectionAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         CreateGroupViewModel vm = Draft(db, management: false);
         await vm.LoadAsync(Token);
@@ -213,19 +215,16 @@ public sealed class GroupManagementViewModelTests
         Assert.Empty(await verify.GroupGames.ToArrayAsync(Token));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Returning from sorted duplicate matches preserves the draft")]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(5)]
-    public async Task Duplicates_ShowAllInStableOrderAndBackKeepsEntireDraft(int count)
-    {
+    public async Task ReturningFromSortedDuplicateMatchesPreservesDraftAsync(int count) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        await using (BoardgameTrackerDbContext seed = db.CreateDbContext())
-        {
-            for (int index = 1; index < count; index++)
-            {
+        await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
+            for (int index = 1; index < count; index++) {
                 Group duplicate = new("Duplicate " + index, [db.Second.Id, db.First.Id]);
-                duplicate.SetArchived(true);
+                duplicate.IsArchived = true;
                 seed.Groups.Add(duplicate);
             }
             await seed.SaveChangesAsync(Token);
@@ -239,7 +238,10 @@ public sealed class GroupManagementViewModelTests
         AddExisting(vm, db.First.Id);
         vm.Games[0].IsSelected = true;
         int opened = 0;
-        navigation.OnGroupDuplicatesRequested = () => { opened++; return Task.CompletedTask; };
+        navigation.OnGroupDuplicatesRequested = () => {
+            opened++;
+            return Task.CompletedTask;
+        };
         await vm.SaveCommand.ExecuteAsync(null);
         Assert.Equal(1, opened);
         Assert.Equal(count, vm.Duplicates.Count);
@@ -257,17 +259,15 @@ public sealed class GroupManagementViewModelTests
         Assert.Empty(await verify.GroupGames.ToArrayAsync(Token));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Reuse targets the tapped group and merges assignments")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DuplicateAction_ReusesExactlyTappedIdentityAndUnionsAssignments(bool archived)
-    {
+    public async Task ReuseTargetsTappedGroupMergesAssignmentsAsync(bool archived) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         Group target = new("Target", [db.Second.Id, db.First.Id]);
-        target.SetArchived(archived);
+        target.IsArchived = archived;
         Game other = new("second-game", "second-game", "second-game", 1, 8);
-        await using (BoardgameTrackerDbContext seed = db.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             seed.AddRange(target, other);
             seed.GroupGames.Add(GroupGame.Create(target, other));
             await seed.SaveChangesAsync(Token);
@@ -281,7 +281,11 @@ public sealed class GroupManagementViewModelTests
         vm.Games.Single(game => game.Id == db.GameId).IsSelected = true;
         await vm.SaveCommand.ExecuteAsync(null);
         int saved = 0;
-        navigation.OnGroupCreationCompleted = duplicate => { Assert.True(duplicate.FromDuplicates); saved++; return Task.CompletedTask; };
+        navigation.OnGroupCreationCompleted = duplicate => {
+            Assert.True(duplicate.FromDuplicates);
+            saved++;
+            return Task.CompletedTask;
+        };
         await vm.ReuseDuplicateCommand.ExecuteAsync(vm.Duplicates.Single(row => row.Id == target.Id));
         Assert.False(vm.HasError);
         Assert.Equal(1, saved);
@@ -295,9 +299,8 @@ public sealed class GroupManagementViewModelTests
         Assert.Equal(2, await verify.Players.CountAsync(Token));
     }
 
-    [Fact]
-    public async Task DuplicateAction_CanCreateAdditionalGroupAndFailedReuseKeepsOtherCandidates()
-    {
+    [Fact(DisplayName = "Duplicate actions allow a new group and keep alternatives after failure")]
+    public async Task DuplicateActionsAllowNewGroupKeepAlternativesAfterFailureAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
         CreateGroupViewModel vm = Draft(db, navigation: navigation);
@@ -326,15 +329,14 @@ public sealed class GroupManagementViewModelTests
         Assert.Equal(db.Group.Id, (await final.Groups.SingleAsync(Token)).Id);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Group editing shows open game locks and rechecks them on save")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Editor_ShowsSessionLocksAndBackendRechecksOnSave(bool scoring)
-    {
+    public async Task GroupEditingShowsOpenGameLocksRechecksThemOnSaveAsync(bool scoring) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         await new AddGroupGameUseCase(db).AddGroupGameAsync(db.Group.Id, db.GameId, Token);
         await db.AddSessionAsync(scoring);
-        EditGroupViewModel vm = new(new(db), new(db, new TestGameEnabledStore()), new EditorNavigationFake(), NullLogger<EditGroupViewModel>.Instance);
+        EditGroupViewModel vm = new(new(db), new(db), new(db, new GameEnabledStoreFake()), new EditorNavigationFake(), NullLogger<EditGroupViewModel>.Instance);
         await vm.LoadAsync(db.Group.Id, Token);
         Assert.False(vm.CanArchiveGroup);
         Assert.True(Assert.IsType<bool>(new BoardgameTracker.App.Presentation.Converters.BoolNegationConverter()
@@ -354,12 +356,11 @@ public sealed class GroupManagementViewModelTests
         Assert.Equal(db.Group.Name, (await verify.Groups.SingleAsync(Token)).Name);
     }
 
-    [Fact]
-    public async Task Editor_ChangesSelectionAndGlobalOrderAtomically()
-    {
+    [Fact(DisplayName = "Group selection and order changes commit together")]
+    public async Task GroupSelectionOrderChangesCommitTogetherAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         await new AddGroupGameUseCase(db).AddGroupGameAsync(db.Group.Id, db.GameId, Token);
-        EditGroupViewModel vm = new(new(db), new(db, new TestGameEnabledStore()), new EditorNavigationFake(), NullLogger<EditGroupViewModel>.Instance);
+        EditGroupViewModel vm = new(new(db), new(db), new(db, new GameEnabledStoreFake()), new EditorNavigationFake(), NullLogger<EditGroupViewModel>.Instance);
         await vm.LoadAsync(db.Group.Id, Token);
         vm.GroupName = "Edited";
         vm.RemoveGameCommand.Execute(vm.GameSelections[0]);
@@ -372,11 +373,11 @@ public sealed class GroupManagementViewModelTests
         Assert.Equal(db.Second.Id, (await verify.GroupPlayers.SingleAsync(player => player.DefaultOrder == 1, Token)).PlayerId);
     }
 
-    [Fact]
-    public async Task Editor_RejectsForeignGameAndPlayerInstances() {
+    [Fact(DisplayName = "Editor rejects foreign game and player instances")]
+    public async Task EditorRejectsForeignGameAndPlayerInstancesAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         await new AddGroupGameUseCase(db).AddGroupGameAsync(db.Group.Id, db.GameId, Token);
-        EditGroupViewModel editor = new(new(db), new(db, new TestGameEnabledStore()), new EditorNavigationFake(), NullLogger<EditGroupViewModel>.Instance);
+        EditGroupViewModel editor = new(new(db), new(db), new(db, new GameEnabledStoreFake()), new EditorNavigationFake(), NullLogger<EditGroupViewModel>.Instance);
         await editor.LoadAsync(db.Group.Id, Token);
         GroupGameSelection ownedGame = Assert.Single(editor.GameSelections);
         GroupGameSelection foreignSelected = new(ownedGame.Id, ownedGame.Name, true);
@@ -397,11 +398,10 @@ public sealed class GroupManagementViewModelTests
         Assert.Equal(new[] { 1, 2 }, editor.Players.Select(player => player.Position));
     }
 
-    [Fact]
-    public async Task PlayerCreationAndManagementSwitching_DoNotWriteBeforeSave()
-    {
+    [Fact(DisplayName = "Player creation and management switching do not write before save")]
+    public async Task PlayerCreationAndManagementSwitchingDoNotWriteBeforeSaveAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        EditPlayerViewModel editor = new(new(db), new(db), new EditorNavigationFake(), NullLogger<EditPlayerViewModel>.Instance);
+        EditPlayerViewModel editor = new(new(db), new(db), new(db), new EditorNavigationFake(), NullLogger<EditPlayerViewModel>.Instance);
         editor.InitializeNew();
         editor.PlayerName = "Guest";
         editor.IsPlayerGuest = true;
@@ -421,9 +421,8 @@ public sealed class GroupManagementViewModelTests
         Assert.Null(typeof(ManagedGroupRow).GetProperty("LastPlayedAt"));
     }
 
-    [Fact]
-    public async Task OverlayCancelAndDraftActions_KeepFormAndDoNotPersistPlayers()
-    {
+    [Fact(DisplayName = "Overlay cancellation preserves the form without persisting players")]
+    public async Task OverlayCancellationPreservesFormWithoutPersistingPlayersAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         var vm = Draft(db);
         await vm.LoadAsync(Token);
@@ -464,11 +463,10 @@ public sealed class GroupManagementViewModelTests
         Assert.Single(await verify.Groups.ToArrayAsync(Token));
     }
 
-    [Fact]
-    public async Task StandalonePlayer_AddAnotherResetsOnlyAfterSuccessfulSave()
-    {
+    [Fact(DisplayName = "Standalone player add another resets only after successful save")]
+    public async Task StandalonePlayerAddAnotherResetsOnlyAfterSuccessfulSaveAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        var vm = new EditPlayerViewModel(new(db), new(db), new EditorNavigationFake(), NullLogger<EditPlayerViewModel>.Instance);
+        EditPlayerViewModel vm = new(new(db), new(db), new(db), new EditorNavigationFake(), NullLogger<EditPlayerViewModel>.Instance);
         vm.InitializeNew();
         vm.PlayerName = "First new";
         vm.IsPlayerGuest = true;
@@ -497,11 +495,10 @@ public sealed class GroupManagementViewModelTests
         Assert.False((await verify.Players.SingleAsync(player => player.Name == "Second new", Token)).IsGuest);
     }
 
-    [Theory]
+    [Theory(DisplayName = "The group form shows selections first and respects membership rules")]
     [InlineData("Create")]
     [InlineData("Edit")]
-    public void GroupForm_ListsSelectionsBeforeAddActionsAndKeepsMembershipRules(string kind)
-    {
+    public void TheGroupFormShowsSelectionsFirstRespectsMembershipRules(string kind) {
         var assembly = typeof(GroupManagementViewModelTests).Assembly;
         using StreamReader reader = new(assembly.GetManifestResourceStream("GeneralGroupFeature." + kind + "GroupPage.xaml")!);
         var document = System.Xml.Linq.XDocument.Parse(reader.ReadToEnd());
@@ -513,24 +510,20 @@ public sealed class GroupManagementViewModelTests
         Assert.DoesNotContain(elements, element => element.Name.LocalName == "CheckBox");
         Assert.Contains(elements, element => (string?)element.Attribute("IsEnabled") == "{Binding CanMoveUp}");
         Assert.Contains(elements, element => (string?)element.Attribute("IsEnabled") == "{Binding CanMoveDown}");
-        if (kind == "Create")
-        {
+        if (kind == "Create") {
             int addPlayer = Array.FindIndex(elements, element => (string?)element.Attribute("Command") == "{Binding ChooseExistingPlayerCommand}");
             Assert.True(addPlayer > members && addPlayer < games);
             var entry = Assert.Single(elements, element => (string?)element.Attribute("Text") == "{Binding NewPlayerName}");
             Assert.Contains(entry.Ancestors(), element => (string?)element.Attribute("IsVisible") == "{Binding ActiveSubdialog, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static local:GroupCreationSubdialog.CreatePlayer}}");
-        }
-        else
-        {
+        } else {
             Assert.DoesNotContain(elements, element => ((string?)element.Attribute("Command"))?.Contains("RemovePlayerCommand", StringComparison.Ordinal) == true);
             Assert.DoesNotContain(elements, element => (string?)element.Attribute("Clicked") == "OnChooseExistingPlayerClicked");
             Assert.Contains(elements, element => (string?)element.Attribute("IsEnabled") == "{Binding CanArchiveGroup}");
         }
     }
 
-    [Fact]
-    public void PlayerCreationActionsAreSeparateFromExistingPlayerSave()
-    {
+    [Fact(DisplayName = "Player creation actions are separate from existing player save")]
+    public void PlayerCreationActionsAreSeparateFromExistingPlayerSave() {
         using StreamReader reader = new(typeof(GroupManagementViewModelTests).Assembly.GetManifestResourceStream("UxContract.EditPlayerPage.xaml")!);
         var document = System.Xml.Linq.XDocument.Parse(reader.ReadToEnd());
         var add = Assert.Single(document.Descendants(), element => (string?)element.Attribute("Command") == "{Binding SaveAndAddAnotherCommand}");

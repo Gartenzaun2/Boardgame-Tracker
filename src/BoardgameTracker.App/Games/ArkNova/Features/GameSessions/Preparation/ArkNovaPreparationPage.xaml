@@ -45,6 +45,7 @@
                             <ImageButton Source="icon_dice.png" Style="{StaticResource IconButton}" FlexLayout.Shrink="0" Clicked="OnRandomStartClicked"
                                 SemanticProperties.Description="{x:Static res:AppResources.DetermineStartingPlayer}" />
                         </FlexLayout>
+                        <!-- Player order, colors and zoo plan choices -->
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Players}" Spacing="0">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="local:ArkNovaPreparationPlayerViewModel">
@@ -57,6 +58,7 @@
                                             <header:PlayerHeader />
                                             <Button Style="{StaticResource SecondaryActionButton}" IsVisible="{Binding CanChooseManualZooPlan}" Text="{x:Static res:AppResources.ChooseZooPlan}"
                                                 Command="{Binding Source={x:Reference Page}, Path=ViewModel.OpenZooPlanPickerCommand, x:DataType=local:ArkNovaPreparationPage}" CommandParameter="{Binding .}" />
+                                            <!-- Single selected plan and its assignment indicator -->
                                             <Grid ColumnDefinitions="*,2*,*" ColumnSpacing="4" IsVisible="{Binding HasManualZooPlan}">
                                                 <Border Grid.Column="1" Padding="4" BackgroundColor="#BFFFFFFF"
                                                     Stroke="{DynamicResource SelectedBorder}" StrokeThickness="3" StrokeShape="RoundRectangle 10"
@@ -76,6 +78,7 @@
                                                     </Grid>
                                                 </Border>
                                             </Grid>
+                                            <!-- Two alternatives from the draw -->
                                             <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding HasZooPlans}">
                                                 <Border
                                                     Padding="4"

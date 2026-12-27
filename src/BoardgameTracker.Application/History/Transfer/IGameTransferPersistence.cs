@@ -2,10 +2,10 @@ using BoardgameTracker.Application.Persistence;
 using System.Text.Json;
 using BoardgameTracker.Core.Games;
 using Microsoft.EntityFrameworkCore;
+
 namespace BoardgameTracker.Application.History.Transfer;
 
-public interface IGameTransferPersistence
-{
+public interface IGameTransferPersistence {
     string GameKey { get; }
     bool CanHandle(string gameKey)
         => gameKey == GameKey;

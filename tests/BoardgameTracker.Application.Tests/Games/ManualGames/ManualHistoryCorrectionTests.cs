@@ -25,12 +25,18 @@ public sealed class ManualHistoryCorrectionTests {
         public ManualSessionQuery Query => new(Database);
         public ManualHistoryCorrectionUseCase Correction => new(Database);
         public ManualGameSessionNavigationHandler Handler => new(Query, new(Database));
-        public ManualScoringViewModel Editor() => new(Query, new(Database), new(Database), new(Database), NullLogger<ManualScoringViewModel>.Instance, Correction);
-        public ManualResultViewModel Result() => new(Query, NullLogger<ManualResultViewModel>.Instance);
-        public ManualScoreInput[] Values(int?[] points, int?[] placements) => Players.Select((id, index) => new ManualScoreInput(id, points[index], placements[index])).ToArray();
+        public ManualScoringViewModel Editor()
+            => new(Query, new(Database), new(Database), new(Database), NullLogger<ManualScoringViewModel>.Instance, Correction);
+
+        public ManualResultViewModel Result()
+            => new(Query, NullLogger<ManualResultViewModel>.Instance);
+
+        public ManualScoreInput[] Values(int?[] points, int?[] placements)
+            => Players.Select((id, index) => new ManualScoreInput(id, points[index], placements[index])).ToArray();
+
         public static async Task<Fixture> CreateAsync(int?[] points, int?[] placements, ManualGameOptions? snapshotOptions = null, GameSessionStatus status = GameSessionStatus.Completed) {
             SliceDatabase database = await SliceDatabase.CreateAsync();
-            Guid gameId = await new ManualGameUseCase(database, new TestGameEnabledStore()).SaveAsync(new(null, "Manual", "TAG", 1, 12, (snapshotOptions ?? new()) with {
+            Guid gameId = await new ManualGameUseCase(database, new GameEnabledStoreFake()).SaveAsync(new(null, "Manual", "TAG", 1, 12, (snapshotOptions ?? new()) with {
                 ResultMode = placements.All(rank => rank is null) ? ManualResultMode.None
                     : placements.Any(rank => rank > 1) ? ManualResultMode.Placements
                     : snapshotOptions?.ResultMode == ManualResultMode.Placements && placements.All(rank => rank == 1) ? ManualResultMode.Placements : ManualResultMode.Winner,
@@ -51,7 +57,7 @@ public sealed class ManualHistoryCorrectionTests {
             ManualGame config = await db.ManualGames.SingleAsync(Token);
             db.AddRange(session, new ManualGameSession(session, config));
             for (int index = 0; index < players.Length; index++) {
-                session.Players.Single(player => player.PlayerId == players[index]).SetPlacement(placements[index]);
+                session.Players.Single(player => player.PlayerId == players[index]).Placement = placements[index];
                 if (points[index].HasValue)
                     db.ManualGameSessionPlayers.Add(new(session.Id, players[index], points[index]));
                 db.GameSessionPlayerColors.Add(new(session.Id, players[index], (PlayerColor)(index + 1)));
@@ -60,16 +66,18 @@ public sealed class ManualHistoryCorrectionTests {
             await db.SaveChangesAsync(Token);
             return new(database, session.Id, gameId, key, groupId, players);
         }
-        public ValueTask DisposeAsync() => Database.DisposeAsync();
+
+        public ValueTask DisposeAsync()
+            => Database.DisposeAsync();
     }
 
-    [Theory]
+    [Theory(DisplayName = "Correction preserves the recorded form despite disabled settings")]
     [InlineData(true, ManualHistoricalPlacements.None)]
     [InlineData(false, ManualHistoricalPlacements.Winners)]
     [InlineData(false, ManualHistoricalPlacements.Full)]
     [InlineData(true, ManualHistoricalPlacements.Winners)]
     [InlineData(true, ManualHistoricalPlacements.Full)]
-    public async Task Correction_PreservesRecordedFormAndMetadataEvenWithAllSettingsDisabled(bool points, ManualHistoricalPlacements placements) {
+    public async Task CorrectionPreservesRecordedFormDespiteDisabledSettingsAsync(bool points, ManualHistoricalPlacements placements) {
         int?[] ranks = placements switch { ManualHistoricalPlacements.Winners => [1, 1, null, null], ManualHistoricalPlacements.Full => [1, 1, 3, 4], _ => [null, null, null, null] };
         await using Fixture fixture = await Fixture.CreateAsync(points ? [0, -2, 7, 4] : [null, null, null, null], ranks,
             new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, true, ManualPointsResultMode.Lowest, true, true));
@@ -111,10 +119,10 @@ public sealed class ManualHistoryCorrectionTests {
         Assert.All(history.Players, player => Assert.Equal(values.Single(value => value.PlayerId == player.PlayerId).Placement, player.Placement));
     }
 
-    [Theory]
+    [Theory(DisplayName = "All first places retain the result mode across editing")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AllFirstPlaces_KeepSnapshotDisambiguationAcrossEditorSaveAndResult(bool full) {
+    public async Task AllFirstPlacesRetainResultModeAcrossEditingAsync(bool full) {
         await using Fixture fixture = await Fixture.CreateAsync([null, null, null], [1, 1, 1], new((full ? ManualResultMode.Placements : ManualResultMode.Winner), ManualPointsMode.None, false, false, ManualPointsResultMode.Manual, false, false));
         ManualScoringViewModel editor = fixture.Editor();
         await editor.LoadCorrectionAsync(fixture.Id, Token);
@@ -136,13 +144,14 @@ public sealed class ManualHistoryCorrectionTests {
         Assert.Equal(!full, ManualPreparationViewModel.HasWinnerResult(last));
         string text = ManualPreparationViewModel.FormatLastSession(last);
         Assert.Contains(full ? "1. P1" : "P1", text);
-        if (!full) Assert.DoesNotContain("1.", text.Split(" · ", 2)[1]);
+        if (!full)
+            Assert.DoesNotContain("1.", text.Split(" · ", 2)[1]);
         Assert.Equal(full ? ManualHistoricalPlacements.Full : ManualHistoricalPlacements.Winners,
             ManualHistoricalResult.FromValues((await fixture.Query.GetAsync(fixture.Id, Token))!.GetScoreInputs(), (await fixture.Query.GetAsync(fixture.Id, Token))!.ScoringRulesSnapshot).Placements);
     }
 
-    [Fact]
-    public async Task AutomaticHistory_UsesAnUnsavedManualDraftAndNeverRecalculatesRanksFromPointChanges() {
+    [Fact(DisplayName = "Historical points edits leave recorded ranks unchanged")]
+    public async Task HistoricalPointsEditsLeaveRecordedRanksUnchangedAsync() {
         await using Fixture fixture = await Fixture.CreateAsync([10, 2], [1, 2], new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, false, false, ManualPointsResultMode.Highest, false, false));
         ManualGameSession before = (await fixture.Query.GetAsync(fixture.Id, Token))!;
         ManualScoringViewModel editor = fixture.Editor();
@@ -176,25 +185,26 @@ public sealed class ManualHistoryCorrectionTests {
         Assert.Equal(fixture.Values([-50, 100], [2, 1]), (await fixture.Query.GetAsync(fixture.Id, Token))!.GetScoreInputs());
     }
 
-    [Theory]
+    [Theory(DisplayName = "History sorts recorded ranks and preserves missing places")]
     [InlineData("points")]
     [InlineData("none")]
     [InlineData("winners")]
     [InlineData("ties")]
-    public async Task History_PreservesMissingPlacesAndSortsOnlyRecordedRanks(string form) {
+    public async Task HistorySortsRecordedRanksPreservesMissingPlacesAsync(string form) {
         int?[] ranks = form switch { "winners" => [null, 1, null], "ties" => [3, 1, 1], _ => [null, null, null] };
         await using Fixture fixture = await Fixture.CreateAsync(form == "points" ? [0, -2, 10] : [null, null, null], ranks);
         var card = Assert.Single(await new BoardgameTracker.Application.History.CompletedGameSessionsQuery(fixture.Database).ListAsync(cancellationToken: Token));
         Assert.All(card.Players, player => Assert.Equal(ranks[Array.IndexOf(fixture.Players, player.PlayerId)], player.Placement));
         Assert.Equal(ranks.OrderBy(rank => rank ?? int.MaxValue), card.Players.Select(player => player.Placement));
         Assert.DoesNotContain(card.Players, player => player.Placement == 0);
-        if (form == "winners") Assert.Equal(fixture.Players[1], card.Players[0].PlayerId);
+        if (form == "winners")
+            Assert.Equal(fixture.Players[1], card.Players[0].PlayerId);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Cancelling either correction step discards the draft")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CancelCorrection_FromEitherStepDropsDraftWithoutPersisting(bool secondStep) {
+    public async Task CancellingEitherCorrectionStepDiscardsDraftAsync(bool secondStep) {
         await using Fixture fixture = await Fixture.CreateAsync([0, 2], [1, null]);
         ManualScoringViewModel editor = fixture.Editor();
         await editor.LoadCorrectionAsync(fixture.Id, Token);
@@ -215,13 +225,13 @@ public sealed class ManualHistoryCorrectionTests {
         Assert.True(editor.IsPointsPage);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Invalid correction leaves saved values unchanged")]
     [InlineData("missing-points")]
     [InlineData("missing-rank")]
     [InlineData("out-of-range-rank")]
     [InlineData("foreign-player")]
     [InlineData("duplicate-player")]
-    public async Task InvalidCorrection_LeavesSavedValuesUnchanged(string invalid) {
+    public async Task InvalidCorrectionLeavesSavedValuesUnchangedAsync(string invalid) {
         await using Fixture fixture = await Fixture.CreateAsync([0, -1], [1, 2]);
         ManualScoreInput[] original = fixture.Values([0, -1], [1, 2]);
         ManualScoreInput[] values = fixture.Values([20, 10], [2, 1]);
@@ -236,11 +246,11 @@ public sealed class ManualHistoryCorrectionTests {
         Assert.Equal(original, (await fixture.Query.GetAsync(fixture.Id, Token))!.GetScoreInputs());
     }
 
-    [Theory]
+    [Theory(DisplayName = "Invalid integer draft cannot save and can be abandoned")]
     [InlineData("")]
     [InlineData("1.5")]
     [InlineData("2147483648")]
-    public async Task InvalidIntegerDraft_CannotSaveAndCanBeAbandoned(string text) {
+    public async Task InvalidIntegerDraftCannotSaveAndCanBeAbandonedAsync(string text) {
         await using Fixture fixture = await Fixture.CreateAsync([0, 2], [null, null]);
         ManualScoringViewModel editor = fixture.Editor();
         await editor.LoadCorrectionAsync(fixture.Id, Token);
@@ -251,8 +261,8 @@ public sealed class ManualHistoryCorrectionTests {
         Assert.Equal(fixture.Values([0, 2], [null, null]), (await fixture.Query.GetAsync(fixture.Id, Token))!.GetScoreInputs());
     }
 
-    [Fact]
-    public async Task MissingAndNonManualSessions_CannotBeCorrected() {
+    [Fact(DisplayName = "Missing and non manual sessions cannot be corrected")]
+    public async Task MissingAndNonManualSessionsCannotBeCorrectedAsync() {
         await using Fixture fixture = await Fixture.CreateAsync([0, 2], [null, null]);
         await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Correction.SaveCorrectionAsync(Guid.NewGuid(), fixture.Values([1, 2], [null, null]), Token));
         await using BoardgameTrackerDbContext db = fixture.Database.CreateDbContext();
@@ -265,10 +275,10 @@ public sealed class ManualHistoryCorrectionTests {
             [new(fixture.Database.First.Id, 1, 1), new(fixture.Database.Second.Id, 2, 2)], Token));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Open sessions cannot enter or save historical correction")]
     [InlineData(GameSessionStatus.Running)]
     [InlineData(GameSessionStatus.Scoring)]
-    public async Task OpenSessions_CannotEnterOrSaveHistoricalCorrection(GameSessionStatus status) {
+    public async Task OpenSessionsCannotEnterOrSaveHistoricalCorrectionAsync(GameSessionStatus status) {
         await using Fixture fixture = await Fixture.CreateAsync([0, 1], [1, 2], status: status);
         await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Correction.SaveCorrectionAsync(fixture.Id, fixture.Values([2, 3], [2, 1]), Token));
         ManualResultViewModel result = fixture.Result();
@@ -277,8 +287,8 @@ public sealed class ManualHistoryCorrectionTests {
         await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Handler.OpenCorrectionAsync(fixture.Id));
     }
 
-    [Fact]
-    public async Task EmptyResult_HasNoEditorAndCannotAcquireNewValues() {
+    [Fact(DisplayName = "Empty result has no editor and cannot acquire new values")]
+    public async Task EmptyResultHasNoEditorAndCannotAcquireNewValuesAsync() {
         await using Fixture fixture = await Fixture.CreateAsync([null, null], [null, null]);
         ManualResultViewModel result = fixture.Result();
         await result.LoadAsync(fixture.Id, Token);
@@ -289,8 +299,8 @@ public sealed class ManualHistoryCorrectionTests {
         Assert.Empty(await db.ManualGameSessionPlayers.ToArrayAsync(Token));
     }
 
-    [Fact]
-    public async Task Failure_RollsBackAllChangesAndRetainsTheDraftForRetryWithoutChangingOtherSessions() {
+    [Fact(DisplayName = "Failed corrections preserve the draft and roll back all writes")]
+    public async Task FailedCorrectionsPreserveDraftRollBackAllWritesAsync() {
         await using Fixture fixture = await Fixture.CreateAsync([0, -1], [1, 2]);
         ManualGameSession original = (await fixture.Query.GetAsync(fixture.Id, Token))!;
         Guid otherId;
@@ -322,13 +332,16 @@ public sealed class ManualHistoryCorrectionTests {
             await db.Database.ExecuteSqlRawAsync("DROP TRIGGER RejectCorrection;", Token);
         }
         Assert.Equal(ManualSubmitResult.Completed, await editor.SubmitAsync(Token));
-        Assert.All((await fixture.Query.GetAsync(otherId, Token))!.GetScoreInputs(), player => { Assert.Equal(123, player.Points); Assert.Null(player.Placement); });
+        Assert.All((await fixture.Query.GetAsync(otherId, Token))!.GetScoreInputs(), player => {
+            Assert.Equal(123, player.Points);
+            Assert.Null(player.Placement);
+        });
     }
 
-    [Theory]
+    [Theory(DisplayName = "Leaving correction restores the result and history caller")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CancelOrSave_ReturnsToTheSameResultAndPreservesTheHistoryCaller(bool save) {
+    public async Task LeavingCorrectionRestoresResultHistoryCallerAsync(bool save) {
         await using Fixture fixture = await Fixture.CreateAsync([0, 2], [null, null]);
         MainSectionNavigationTests.SettingsStore settings = new();
         AppShell shell = MainSectionNavigationTests.CreateShell(settings, fixture.Database);

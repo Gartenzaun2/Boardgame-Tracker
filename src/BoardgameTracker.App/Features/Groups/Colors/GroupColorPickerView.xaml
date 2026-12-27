@@ -6,6 +6,7 @@
     <Grid BackgroundColor="{DynamicResource ModalOverlay}" Padding="18">
         <Border Style="{StaticResource SelectionDialog}">
             <VerticalStackLayout Spacing="12">
+                <!-- Selected game and player -->
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                     <ImageButton Source="icon_back.png" Style="{StaticResource IconButton}" Command="{Binding CloseCommand}"
                         SemanticProperties.Description="{x:Static res:AppResources.Back}"
@@ -16,6 +17,7 @@
                     </VerticalStackLayout>
                 </Grid>
                 <BoxView Style="{StaticResource HeaderDivider}" />
+                <!-- Available colors and the current selection -->
                 <CollectionView ItemsSource="{Binding Options}" SelectionMode="None" HeightRequest="280" BackgroundColor="{DynamicResource AppBackground}">
                     <CollectionView.ItemsLayout>
                         <LinearItemsLayout Orientation="Vertical" ItemSpacing="7" />

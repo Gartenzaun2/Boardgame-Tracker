@@ -11,12 +11,14 @@ using Microsoft.Extensions.Logging;
 namespace BoardgameTracker.App.Features.Players.EditPlayer;
 
 public partial class EditPlayerViewModel : ObservableObject {
+    private readonly PlayersQuery _playersQuery;
     private readonly EditPlayerUseCase _editPlayerUseCase;
     private readonly CreatePlayerUseCase _createPlayerUseCase;
     private readonly INavigationService _navigationService;
     private readonly ILogger<EditPlayerViewModel> _logger;
 
-    public EditPlayerViewModel(EditPlayerUseCase editPlayerUseCase, CreatePlayerUseCase createPlayerUseCase, INavigationService navigationService, ILogger<EditPlayerViewModel> logger) {
+    public EditPlayerViewModel(PlayersQuery playersQuery, EditPlayerUseCase editPlayerUseCase, CreatePlayerUseCase createPlayerUseCase, INavigationService navigationService, ILogger<EditPlayerViewModel> logger) {
+        _playersQuery = playersQuery;
         _editPlayerUseCase = editPlayerUseCase;
         _createPlayerUseCase = createPlayerUseCase;
         _navigationService = navigationService;
@@ -96,7 +98,7 @@ public partial class EditPlayerViewModel : ObservableObject {
             IsBusy = true;
             ErrorMessage = null;
 
-            Player player = await _editPlayerUseCase.GetAsync(playerId, cancellationToken) ?? throw new InvalidOperationException("The player does not exist.");
+            Player player = await _playersQuery.GetAsync(playerId, cancellationToken) ?? throw new InvalidOperationException("The player does not exist.");
             PlayerName = player.Name;
             IsPlayerArchived = player.IsArchived;
             IsCreateMode = false;

@@ -2,16 +2,14 @@ using BoardgameTracker.App.Games.ArkNova.PhotoRecognition;
 
 namespace BoardgameTracker.Application.Tests.Presentation;
 
-public sealed class MauiArkNovaPhotoInputTests
-{
+public sealed class MauiArkNovaPhotoInputTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private static readonly byte[] Jpeg = [0xff, 0xd8, 0xff, 1];
 
-    [Theory]
+    [Theory(DisplayName = "Library reads close the stream before releasing the result")]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task LibraryRead_ReturnsPhotoAndClosesStreamBeforeOptionalResult(bool disposable)
-    {
+    public async Task LibraryReadsCloseStreamBeforeReleasingResultAsync(bool disposable) {
         List<string> events = [];
         using TrackedStream stream = new(Jpeg, events);
         FileResult result = CreateResult(disposable, () => Task.FromResult<Stream>(stream), events);
@@ -26,11 +24,10 @@ public sealed class MauiArkNovaPhotoInputTests
         Assert.Equal(1, picker.SelectionLimit);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Library read failure propagates and releases owned resources")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task LibraryReadFailure_PropagatesAndReleasesOwnedResources(bool failsWhileReading)
-    {
+    public async Task LibraryReadFailurePropagatesAndReleasesOwnedResourcesAsync(bool failsWhileReading) {
         List<string> events = [];
         IOException failure = new("Photo read failed.");
         using TrackedStream stream = new(Jpeg, events) { ReadFailure = failure };
@@ -44,14 +41,12 @@ public sealed class MauiArkNovaPhotoInputTests
         Assert.Equal(failsWhileReading ? ["stream", "result"] : new[] { "result" }, events);
     }
 
-    [Fact]
-    public async Task CancellationAfterSelection_ReleasesResultWithoutOpeningStream()
-    {
+    [Fact(DisplayName = "Cancellation after selection releases result without opening stream")]
+    public async Task CancellationAfterSelectionReleasesResultWithoutOpeningStreamAsync() {
         List<string> events = [];
         using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(Token);
         int opens = 0;
-        DisposableResult result = new(() =>
-        {
+        DisposableResult result = new(() => {
             opens++;
             return Task.FromResult<Stream>(Stream.Null);
         }, events);
@@ -64,11 +59,10 @@ public sealed class MauiArkNovaPhotoInputTests
         Assert.Equal(new[] { "result" }, events);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Pending read keeps result alive until success or cancellation")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task PendingRead_KeepsResultAliveUntilSuccessOrCancellation(bool cancel)
-    {
+    public async Task PendingReadKeepsResultAliveUntilSuccessOrCancellationAsync(bool cancel) {
         List<string> events = [];
         using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(Token);
         using TrackedStream stream = new(Jpeg, events) { PauseRead = true };
@@ -79,13 +73,10 @@ public sealed class MauiArkNovaPhotoInputTests
         Assert.False(read.IsCompleted);
         Assert.Empty(events);
 
-        if (cancel)
-        {
+        if (cancel) {
             cancellation.Cancel();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => read);
-        }
-        else
-        {
+        } else {
             stream.ContinueRead.SetResult();
             Assert.Equal(Jpeg, await read);
         }
@@ -93,9 +84,8 @@ public sealed class MauiArkNovaPhotoInputTests
         Assert.Equal(new[] { "stream", "result" }, events);
     }
 
-    [Fact]
-    public async Task UnsupportedEncoding_ClosesStreamAndReleasesResultOnProcessingFailure()
-    {
+    [Fact(DisplayName = "Unsupported images release the stream and picker result")]
+    public async Task UnsupportedImagesReleaseStreamPickerResultAsync() {
         List<string> events = [];
         using TrackedStream stream = new([1, 2, 3], events);
         DisposableResult result = new(() => Task.FromResult<Stream>(stream), events);
@@ -108,9 +98,8 @@ public sealed class MauiArkNovaPhotoInputTests
         Assert.Equal(new[] { "stream", "result" }, events);
     }
 
-    [Fact]
-    public async Task CameraRead_PreservesCapturePathAndDoesNotDisposeForeignPickerResult()
-    {
+    [Fact(DisplayName = "Camera capture preserves the path and leaves external results open")]
+    public async Task CameraCapturePreservesPathLeavesExternalResultsOpenAsync() {
         List<string> events = [];
         using TrackedStream stream = new(Jpeg, events);
         DisposableResult result = new(() => Task.FromResult<Stream>(stream), events);
@@ -123,35 +112,36 @@ public sealed class MauiArkNovaPhotoInputTests
         Assert.Equal(0, picker.LibraryCalls);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Cancelled selection returns no photo")]
     [InlineData(ArkNovaPhotoSource.Library)]
     [InlineData(ArkNovaPhotoSource.Camera)]
-    public async Task CancelledSelection_ReturnsNoPhoto(ArkNovaPhotoSource source)
+    public async Task CancelledSelectionReturnsNoPhotoAsync(ArkNovaPhotoSource source)
         => Assert.Null(await new MauiArkNovaPhotoInput(new Picker(null)).ReadAsync(source, Token));
 
     private static FileResult CreateResult(bool disposable, Func<Task<Stream>> open, List<string> events)
         => disposable ? new DisposableResult(open, events) : new FileResult(open);
 
-    private sealed class DisposableResult(Func<Task<Stream>> open, List<string> events) : FileResult(open), IDisposable
-    {
-        public void Dispose() => events.Add("result");
+    private sealed class DisposableResult(Func<Task<Stream>> open, List<string> events) : FileResult(open), IDisposable {
+        public void Dispose()
+            => events.Add("result");
     }
 
-    private sealed class Picker(FileResult? result) : IMediaPicker
-    {
+    private sealed class Picker(FileResult? result) : IMediaPicker {
         public bool IsCaptureSupported => true;
         public Action? Selected { get; init; }
         public int LibraryCalls { get; private set; }
+
         public int CameraCalls { get; private set; }
+
         public int SelectionLimit { get; private set; }
-        public Task<FileResult?> CapturePhotoAsync(MediaPickerOptions options)
-        {
+
+        public Task<FileResult?> CapturePhotoAsync(MediaPickerOptions options) {
             CameraCalls++;
             Selected?.Invoke();
             return Task.FromResult(result);
         }
-        public Task<List<FileResult>> PickPhotosAsync(MediaPickerOptions options)
-        {
+
+        public Task<List<FileResult>> PickPhotosAsync(MediaPickerOptions options) {
             LibraryCalls++;
             SelectionLimit = options.SelectionLimit;
             Selected?.Invoke();
@@ -159,14 +149,12 @@ public sealed class MauiArkNovaPhotoInputTests
         }
     }
 
-    private sealed class TrackedStream(byte[] bytes, List<string> events) : MemoryStream(bytes)
-    {
+    private sealed class TrackedStream(byte[] bytes, List<string> events) : MemoryStream(bytes) {
         public Exception? ReadFailure { get; init; }
         public bool PauseRead { get; init; }
         public TaskCompletionSource ReadStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource ContinueRead { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public override async Task CopyToAsync(Stream destination, int bufferSize, CancellationToken cancellationToken)
-        {
+        public override async Task CopyToAsync(Stream destination, int bufferSize, CancellationToken cancellationToken) {
             ReadStarted.TrySetResult();
             if (PauseRead)
                 await ContinueRead.Task.WaitAsync(cancellationToken);
@@ -174,8 +162,8 @@ public sealed class MauiArkNovaPhotoInputTests
                 throw ReadFailure;
             await base.CopyToAsync(destination, bufferSize, cancellationToken);
         }
-        protected override void Dispose(bool disposing)
-        {
+
+        protected override void Dispose(bool disposing) {
             events.Add("stream");
             base.Dispose(disposing);
         }

@@ -3,16 +3,14 @@ using OpenCvSharp;
 
 namespace BoardgameTracker.Tools.Games.ArkNova.PhotoRecognition;
 
-internal sealed class ArkNovaRankingCapture(string? diagnosticDirectory = null, RankingVariant diagnosticVariant = RankingVariant.Baseline)
-{
+internal sealed class ArkNovaRankingCapture(string? diagnosticDirectory = null, RankingVariant diagnosticVariant = RankingVariant.Baseline) {
     public List<RankingObservation> Observations { get; } = [];
     public Action<ArkNovaBlackDiagnostics.Frame>? FrameObserver { get; init; }
     // Synchronous read-only observer; the analyzer owns the borrowed matrix.
     public Action<Mat>? RegistrationObserver { get; init; }
 
     public void Capture(ArkNovaBlackDiagnostics.Frame frame, CaptureField[] fields, Mat[] masks, Mat[] relaxed,
-        Dictionary<string, double> trackVisibility)
-    {
+        Dictionary<string, double> trackVisibility) {
         FrameObserver?.Invoke(frame);
         using Mat seed = Mat.Zeros(frame.Strict.Size(), MatType.CV_8UC1);
         using Mat allowed = Mat.Zeros(frame.Strict.Size(), MatType.CV_8UC1);
@@ -23,8 +21,7 @@ internal sealed class ArkNovaRankingCapture(string? diagnosticDirectory = null, 
         int height = seed.Rows;
         int width = seed.Cols;
         for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
-            {
+            for (int x = 0; x < width; x++) {
                 if (frame.Validity.At<byte>(y + frame.Origin.Y, x + frame.Origin.X) == 0)
                     continue;
                 Vec3b pixel = frame.Lab.At<Vec3b>(y, x);
@@ -45,11 +42,9 @@ internal sealed class ArkNovaRankingCapture(string? diagnosticDirectory = null, 
             }
         using Mat relative = ArkNovaPhotoAnalyzer.GrowMask(seed, allowed);
         string[] colors = ["red", "blue", "yellow", "black"];
-        for (int index = 0; index < colors.Length; index++)
-        {
+        for (int index = 0; index < colors.Length; index++) {
             using Mat grown = ArkNovaPhotoAnalyzer.GrowMask(masks[index], relaxed[index]);
-            foreach (CaptureField field in fields)
-            {
+            foreach (CaptureField field in fields) {
                 double full = Fraction(masks[index], field, frame.Origin);
                 double core = Fraction(masks[index], field, frame.Origin, true);
                 double grownFraction = Fraction(grown, field, frame.Origin);
@@ -65,21 +60,18 @@ internal sealed class ArkNovaRankingCapture(string? diagnosticDirectory = null, 
             WriteImages(frame, fields, relative);
     }
 
-    private void WriteImages(ArkNovaBlackDiagnostics.Frame frame, CaptureField[] fields, Mat relative)
-    {
+    private void WriteImages(ArkNovaBlackDiagnostics.Frame frame, CaptureField[] fields, Mat relative) {
         Directory.CreateDirectory(diagnosticDirectory!);
         bool useRelative = diagnosticVariant.HasFlag(RankingVariant.B_RelativeBlack);
         RankingObservation[] conservation = Observations.Where(field => field.Color == "black" && field.Track == "conservation").ToArray();
         RankingResult before = ArkNovaRankingRules.Rank(conservation, RankingVariant.Baseline);
         RankingResult after = ArkNovaRankingRules.Rank(conservation, diagnosticVariant);
-        File.WriteAllText(Path.Combine(diagnosticDirectory!, "ranking.json"), JsonSerializer.Serialize(new
-        {
+        File.WriteAllText(Path.Combine(diagnosticDirectory!, "ranking.json"), JsonSerializer.Serialize(new {
             variant = diagnosticVariant.ToString(), before, after,
             rank20 = Array.FindIndex(after.Fields, field => field.Observation.Value == 20) + 1,
             allFields = conservation
         }, ArkNovaConfidenceBenchmark.JsonOptions));
-        foreach (int value in new[] { 0, 20 })
-        {
+        foreach (int value in new[] { 0, 20 }) {
             CaptureField field = fields.Single(field => field.Track == "conservation" && field.Value == value);
             int left = Math.Max(frame.Origin.X, field.Bounds.X - 24);
             int top = Math.Max(frame.Origin.Y, field.Bounds.Y - 45);
@@ -88,8 +80,7 @@ internal sealed class ArkNovaRankingCapture(string? diagnosticDirectory = null, 
             using Mat canvas = new(patch.Height + 24, patch.Width * 4, MatType.CV_8UC3, Scalar.Black);
             Mat[] panels = [frame.Warped, frame.Strict, relative, useRelative ? relative : frame.Strict];
             string[] labels = ["photo", "old black", "B experiment", "selected black"];
-            for (int column = 0; column < 4; column++)
-            {
+            for (int column = 0; column < 4; column++) {
                 Rect sourceRect = column == 0 ? patch : new Rect(patch.X - frame.Origin.X, patch.Y - frame.Origin.Y, patch.Width, patch.Height);
                 using Mat source = new(panels[column], sourceRect);
                 using Mat color = new();
@@ -108,8 +99,7 @@ internal sealed class ArkNovaRankingCapture(string? diagnosticDirectory = null, 
         }
         using Mat winners = frame.Warped.Clone();
         int rank = 0;
-        foreach (RankedField ranked in after.Fields.Take(3))
-        {
+        foreach (RankedField ranked in after.Fields.Take(3)) {
             rank++;
             CaptureField field = fields.Single(field => field.Track == "conservation" && field.Value == ranked.Observation.Value);
             ArkNovaBlackDiagnostics.DrawField(winners, new(field.Value, field.Bounds, field.Mask, field.Core), default);
@@ -121,14 +111,12 @@ internal sealed class ArkNovaRankingCapture(string? diagnosticDirectory = null, 
         File.WriteAllBytes(Path.Combine(diagnosticDirectory!, "winner-top3.png"), winners.ImEncode(".png"));
     }
 
-    private static double Fraction(Mat source, CaptureField field, Point origin, bool core = false)
-    {
+    private static double Fraction(Mat source, CaptureField field, Point origin, bool core = false) {
         using Mat region = new(source, new Rect(field.Bounds.X - origin.X, field.Bounds.Y - origin.Y, field.Bounds.Width, field.Bounds.Height));
         return ArkNovaMaskFraction.ClampRoundoff(Cv2.Mean(region, core ? field.Core : field.Mask).Val0 / 255);
     }
 
-    private static Mat SmoothChannel(Mat image, int channel)
-    {
+    private static Mat SmoothChannel(Mat image, int channel) {
         using Mat extracted = new();
         Mat smoothed = new();
         Cv2.ExtractChannel(image, extracted, channel);

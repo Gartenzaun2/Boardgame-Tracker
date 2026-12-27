@@ -2,15 +2,12 @@ using OpenCvSharp;
 
 namespace BoardgameTracker.Tools.Games.ArkNova.PhotoRecognition;
 
-internal static class ArkNovaRegistrationChecks
-{
+internal static class ArkNovaRegistrationChecks {
     public static RegistrationChecks Run(ArkNovaPhotoAnalyzer analyzer, string assets, string scratchDirectory, ConfidenceVariant policy,
-        string referenceFile = "board_reference_master_clean.png")
-    {
+        string referenceFile = "board_reference_master_clean.png") {
         Directory.CreateDirectory(scratchDirectory);
         string path = Path.Combine(scratchDirectory, $"negative-{Guid.NewGuid():N}.png");
-        try
-        {
+        try {
             using Mat blank = new(600, 900, MatType.CV_8UC3, Scalar.White);
             File.WriteAllBytes(path, blank.ImEncode(".png"));
             RecognitionResult empty = analyzer.Analyze(path);
@@ -25,15 +22,12 @@ internal static class ArkNovaRegistrationChecks
             File.WriteAllBytes(path, partial.ImEncode(".png"));
             RecognitionResult partialResult = analyzer.Analyze(path);
             return new(blankRejected, !partialResult.Registration.Success && partialResult.Colors.Count == 0, referenceNoHigh);
-        }
-        finally
-        {
+        } finally {
             File.Delete(path);
         }
     }
 }
 
-internal sealed record RegistrationChecks(bool BlankRejected, bool PartialRejected, bool EmptyReferenceNoHigh)
-{
+internal sealed record RegistrationChecks(bool BlankRejected, bool PartialRejected, bool EmptyReferenceNoHigh) {
     public bool Passed => BlankRejected && PartialRejected && EmptyReferenceNoHigh;
 }

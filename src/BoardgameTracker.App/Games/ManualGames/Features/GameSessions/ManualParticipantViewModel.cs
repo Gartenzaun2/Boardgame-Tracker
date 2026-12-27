@@ -8,11 +8,13 @@ namespace BoardgameTracker.App.Games.ManualGames.Features.GameSessions;
 
 public partial class ManualParticipantViewModel(Guid playerId, string name) : ObservableObject, IPlayerHeader {
     public PreparationActions? Actions { get; internal set; }
+
     public Guid PlayerId { get; } = playerId;
     public string Name { get; } = name;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PositionText), nameof(HasOrder))]
     public partial int? Position { get; set; }
+
     public string PositionText => Position?.ToString() ?? string.Empty;
     public bool HasOrder => Position.HasValue;
     [ObservableProperty]
@@ -27,5 +29,6 @@ public partial class ManualParticipantViewModel(Guid playerId, string name) : Ob
 
     [ObservableProperty]
     public partial bool CanMoveDown { get; set; }
+
     public bool CanChooseColor { get; init; }
 }

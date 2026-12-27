@@ -44,6 +44,7 @@ public partial class ArkNovaPhotoReviewPlayer : ObservableObject {
     public partial string ConservationText { get; set; }
     [ObservableProperty]
     public partial string ReputationText { get; set; }
+
     public string AttractivenessConfidence { get; }
     public string ConservationConfidence { get; }
     public string ReputationConfidence { get; }
@@ -77,6 +78,7 @@ public partial class ArkNovaPhotoReviewPlayer : ObservableObject {
         score = new(PlayerId, attractivenessValue, conservationValue, ShowReputation ? reputationValue : _previousReputation);
         return true;
     }
+
     private static bool Read(string text, int min, int max, out int? result) {
         result = null;
         if (string.IsNullOrWhiteSpace(text))
@@ -86,6 +88,7 @@ public partial class ArkNovaPhotoReviewPlayer : ObservableObject {
         result = value;
         return true;
     }
+
     private static string Confidence(FieldPrediction? value)
         => value?.Value is not null && value.Confidence is "High" or "Medium"
         ? value.Confidence : "Uncertain";

@@ -5,11 +5,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Games.ManualGames.GameSessions;
 
-public sealed class ManualScoringUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory) {
-    public async Task SaveDraftAsync(Guid id, IReadOnlyList<ManualScoreInput> values, CancellationToken cancellationToken = default, bool? cooperativeWon = null, int? sharedPoints = null) {
-        await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
+/// <summary>Saves partial input without completing the game. Missing points remain distinct from zero.</summary>
+public sealed class ManualScoringUseCase {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+
+    public ManualScoringUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory) {
+        _contextFactory = factory;
+    }
+
+    public async Task SaveDraftAsync(Guid gameSessionId, IReadOnlyList<ManualScoreInput> values, CancellationToken cancellationToken = default, bool? cooperativeWon = null, int? sharedPoints = null) {
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var context = await LoadAsync(db, id, cancellationToken);
+        ManualGameSession context = await LoadAsync(db, gameSessionId, cancellationToken);
         if (context.Session.Status != GameSessionStatus.Scoring)
             throw new InvalidOperationException("Only scoring sessions accept draft changes.");
         ApplyDraft(context, values, cooperativeWon, sharedPoints);
@@ -18,12 +25,13 @@ public sealed class ManualScoringUseCase(IDbContextFactory<BoardgameTrackerDbCon
         await transaction.CommitAsync(cancellationToken);
     }
 
-    internal static async Task<ManualGameSession> LoadAsync(BoardgameTrackerDbContext db, Guid id, CancellationToken token) {
+    internal static async Task<ManualGameSession> LoadAsync(BoardgameTrackerDbContext db, Guid gameSessionId, CancellationToken token) {
         return await db.ManualGameSessions.AsTracking().IgnoreAutoIncludes()
             .Include(detail => detail.Session).ThenInclude(session => session.Players).ThenInclude(player => player.Manual)
-            .SingleOrDefaultAsync(detail => detail.GameSessionId == id, token)
+            .SingleOrDefaultAsync(detail => detail.GameSessionId == gameSessionId, token)
             ?? throw new InvalidOperationException("Manual session not found.");
     }
+
     internal static void ApplyDraft(ManualGameSession context, IReadOnlyList<ManualScoreInput> input, bool? cooperativeWon = null, int? sharedPoints = null) {
         ArgumentNullException.ThrowIfNull(input);
         if (input.Count != context.Session.Players.Count
@@ -36,32 +44,12 @@ public sealed class ManualScoringUseCase(IDbContextFactory<BoardgameTrackerDbCon
         context.SetResult(cooperativeWon, sharedPoints);
         foreach (ManualScoreInput value in values) {
             GameSessionPlayer participant = context.Session.Players.Single(player => player.PlayerId == value.PlayerId);
-            participant.SetPlacement(value.Placement);
+            participant.Placement = value.Placement;
             participant.SetManualPoints(value.Points);
         }
     }
+
     internal static ManualScoreInput[] ReadValues(ManualGameSession context)
         => context.Session.Players.Select(player =>
         new ManualScoreInput(player.PlayerId, player.Manual?.Points, player.Placement)).ToArray();
-}
-
-public sealed class CompleteManualGameSessionUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory) {
-    public async Task CompleteAsync(Guid id, IReadOnlyList<ManualScoreInput>? values = null, CancellationToken cancellationToken = default, bool? cooperativeWon = null, int? sharedPoints = null) {
-        await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var context = await ManualScoringUseCase.LoadAsync(db, id, cancellationToken);
-        // Retried completion never writes over the completed historical result.
-        if (context.Session.Status == GameSessionStatus.Completed)
-            return;
-        if (context.Session.Status != GameSessionStatus.Scoring)
-            throw new InvalidOperationException("Only scoring sessions can be completed.");
-        if (values is not null)
-            ManualScoringUseCase.ApplyDraft(context, values, cooperativeWon, sharedPoints);
-        IReadOnlyDictionary<Guid, int?> placements = ManualScoringRules.ResolveFinal(context.ScoringRulesSnapshot, ManualScoringUseCase.ReadValues(context), context.CooperativeWon, context.SharedPoints);
-        foreach (GameSessionPlayer player in context.Session.Players)
-            player.SetPlacement(placements[player.PlayerId]);
-        context.Session.Complete(DateTimeOffset.UtcNow);
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-    }
 }

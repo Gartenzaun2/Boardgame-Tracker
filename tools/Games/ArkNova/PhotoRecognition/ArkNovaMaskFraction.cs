@@ -1,10 +1,8 @@
 namespace BoardgameTracker.Tools.Games.ArkNova.PhotoRecognition;
 
 /// <summary>Repairs only floating-point roundoff at binary-mask fraction bounds.</summary>
-internal static class ArkNovaMaskFraction
-{
-    public static double ClampRoundoff(double fraction)
-    {
+internal static class ArkNovaMaskFraction {
+    public static double ClampRoundoff(double fraction) {
         // A byte-mask mean divided by 255 is mathematically in [0, 1]. OpenCV's
         // reciprocal multiplication can return 1.0000000000000002 for a full mask.
         // Materially invalid evidence must still fail instead of being concealed.

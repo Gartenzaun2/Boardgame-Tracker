@@ -15,8 +15,7 @@ public sealed record ArkNovaTransferGameSession(ArkNovaTransferPlayer[] Players)
 public sealed record ArkNovaTransferPlayer(Guid PlayerId, PlayerColor Color,
     int SelectedZooPlanNumber, int Attractiveness, int Conservation, int? Reputation, Guid[] SpecialCardIds);
 
-public sealed class ArkNovaTransferSchema : IGameTransferSchema
-{
+public sealed class ArkNovaTransferSchema : IGameTransferSchema {
     public string GameKey => ArkNovaGame.Key;
     public int SchemaVersion => 3;
     public bool SupportsVersion(int version)
@@ -26,8 +25,7 @@ public sealed class ArkNovaTransferSchema : IGameTransferSchema
         =>
         JsonSerializer.SerializeToElement(ReadGameSession(version, data), BgtFormat.JsonOptions);
 
-    public static ArkNovaTransferGameSession ReadGameSession(int version, JsonElement data)
-    {
+    public static ArkNovaTransferGameSession ReadGameSession(int version, JsonElement data) {
         if (version == 3) {
             ArkNovaTransferGameSession session = Read<ArkNovaTransferGameSession>(data);
             BgtFormat.CheckCollection(session.Players);
@@ -39,8 +37,7 @@ public sealed class ArkNovaTransferSchema : IGameTransferSchema
         LegacyGameSession legacy = Read<LegacyGameSession>(data);
         BgtFormat.CheckCollection(legacy.Players);
         List<int> offered = [];
-        foreach (LegacyPlayer player in legacy.Players)
-        {
+        foreach (LegacyPlayer player in legacy.Players) {
             if (player.ZooPlanOption1Number is < 1 or > 14
                 || player.ZooPlanOption2Number is < 1 or > 14
                 || player.ZooPlanOption1Number == player.ZooPlanOption2Number
@@ -64,14 +61,13 @@ public sealed class ArkNovaTransferSchema : IGameTransferSchema
         int Attractiveness, int Conservation, int? Reputation, Guid[] SpecialCardIds);
     public static T Read<T>(JsonElement data)
         => data.Deserialize<T>(BgtFormat.JsonOptions) ?? throw new InvalidDataException("InvalidGameData");
-    public void Validate(BgtGame game, IReadOnlyList<BgtGameSession> gameSessions)
-    {
+
+    public void Validate(BgtGame game, IReadOnlyList<BgtGameSession> gameSessions) {
         ArkNovaTransferReferences references = Read<ArkNovaTransferReferences>(game.Data);
         BgtFormat.CheckCollection(references.SpecialCards);
         BgtFormat.CheckIds(references.SpecialCards.Select(card => card.Id));
         HashSet<Guid> builtInIds = ArkNovaSpecialCardDefaults.Create().Select(card => card.Id).ToHashSet();
-        foreach (ArkNovaTransferCard card in references.SpecialCards)
-        {
+        foreach (ArkNovaTransferCard card in references.SpecialCards) {
             _ = new ArkNovaSpecialCard(card.Id, card.Symbol1, card.Symbol2, card.Symbol3);
             if (card.UserName is not null)
                 _ = new ArkNovaUserContent(ArkNovaUserContent.SpecialCard, card.Id.ToString(), card.UserName);
@@ -79,15 +75,13 @@ public sealed class ArkNovaTransferSchema : IGameTransferSchema
                 throw new InvalidDataException("MissingUserCardName");
         }
         HashSet<Guid> cards = references.SpecialCards.Select(card => card.Id).ToHashSet();
-        foreach (BgtGameSession gameSession in gameSessions)
-        {
+        foreach (BgtGameSession gameSession in gameSessions) {
             ArkNovaTransferGameSession data = ReadGameSession(game.SchemaVersion, gameSession.Data);
             BgtFormat.CheckIds(data.Players.Select(player => player.PlayerId));
             if (data.Players.Length > 4 || !data.Players.Select(player => player.PlayerId).ToHashSet().SetEquals(gameSession.Players.Select(player => player.PlayerId))
                 || data.Players.Select(player => player.Color).Distinct().Count() != data.Players.Length)
                 throw new InvalidDataException("InvalidArkNovaPlayers");
-            foreach (ArkNovaTransferPlayer player in data.Players)
-            {
+            foreach (ArkNovaTransferPlayer player in data.Players) {
                 if (!ArkNovaPlayerColors.Rules.Allows(player.Color))
                     throw new ArgumentOutOfRangeException(nameof(player.Color));
                 ArkNovaGameSessionPlayer domain = new(gameSession.Id, player.PlayerId,

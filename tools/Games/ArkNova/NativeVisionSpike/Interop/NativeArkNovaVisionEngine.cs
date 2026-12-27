@@ -5,16 +5,14 @@ using System.Runtime.InteropServices;
 namespace BoardgameTracker.Tools.Games.ArkNova.NativeVisionSpike;
 
 /// <summary>One synchronous native call per image pair, source-generated interop, no native-owned memory.</summary>
-public sealed partial class NativeArkNovaVisionEngine : IArkNovaVisionEngine
-{
+public sealed partial class NativeArkNovaVisionEngine : IArkNovaVisionEngine {
 #if IOS
     private const string Library = "__Internal";
 #else
     private const string Library = "arknova_vision";
 #endif
 
-    public unsafe ArkNovaRegistrationProbe ProbeRegistration(ArkNovaVisionImage reference, ArkNovaVisionImage photo)
-    {
+    public unsafe ArkNovaRegistrationProbe ProbeRegistration(ArkNovaVisionImage reference, ArkNovaVisionImage photo) {
         reference.Validate();
         photo.Validate();
         if (AbiVersion() != 1)
@@ -26,8 +24,7 @@ public sealed partial class NativeArkNovaVisionEngine : IArkNovaVisionEngine
         using MemoryHandle photoMemory = photo.Pixels.Pin();
         NativeImage referenceInput = new(referenceMemory.Pointer, reference);
         NativeImage photoInput = new(photoMemory.Pointer, photo);
-        fixed (byte* output = warp)
-        {
+        fixed (byte* output = warp) {
             ArkNovaVisionStatus status = Probe(in referenceInput, in photoInput, out NativeProbe result, output, (ulong)warp.Length);
             if (status != ArkNovaVisionStatus.Success)
                 throw new ArkNovaVisionException(status);
@@ -47,8 +44,7 @@ public sealed partial class NativeArkNovaVisionEngine : IArkNovaVisionEngine
         out NativeProbe result, byte* warp, ulong capacity);
 
     [StructLayout(LayoutKind.Sequential)]
-    private readonly unsafe struct NativeImage(void* pointer, ArkNovaVisionImage image)
-    {
+    private readonly unsafe struct NativeImage(void* pointer, ArkNovaVisionImage image) {
         public readonly void* Data = pointer;
         public readonly ulong Length = (ulong)image.Pixels.Length;
         public readonly int Width = image.Width;
@@ -58,8 +54,7 @@ public sealed partial class NativeArkNovaVisionEngine : IArkNovaVisionEngine
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct NativeProbe
-    {
+    private struct NativeProbe {
         public int Matches, Inliers, WarpWidth, WarpHeight;
         public double ReprojectionP95;
         public double H00, H01, H02, H10, H11, H12, H20, H21, H22;

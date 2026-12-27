@@ -5,8 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Persistence;
 
-public sealed partial class BoardgameTrackerDbContext
-{
+public sealed partial class BoardgameTrackerDbContext {
     public DbSet<ArkNovaUserContent> ArkNovaUserContent => Set<ArkNovaUserContent>();
     public DbSet<ArkNovaGameSessionPlayer> ArkNovaGameSessionPlayers => Set<ArkNovaGameSessionPlayer>();
     public DbSet<ArkNovaSpecialCard> ArkNovaSpecialCards => Set<ArkNovaSpecialCard>();

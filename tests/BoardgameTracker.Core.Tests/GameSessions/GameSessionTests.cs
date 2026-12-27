@@ -2,11 +2,9 @@ using BoardgameTracker.Core.GameSessions;
 
 namespace BoardgameTracker.Core.Tests.GameSessions;
 
-public sealed class GameSessionTests
-{
-    [Fact]
-    public void Complete_RequiresScoringState()
-    {
+public sealed class GameSessionTests {
+    [Fact(DisplayName = "Complete requires scoring state")]
+    public void CompleteRequiresScoringState() {
         DateTimeOffset startedAt = DateTimeOffset.UtcNow;
         GameSession gameSession = new(
             Guid.NewGuid(),
@@ -17,9 +15,8 @@ public sealed class GameSessionTests
         Assert.Throws<InvalidOperationException>(() => gameSession.Complete(startedAt.AddMinutes(1)));
     }
 
-    [Fact]
-    public void Complete_BeforeScoringEnd_Throws()
-    {
+    [Fact(DisplayName = "Completion cannot precede the end of scoring")]
+    public void CompletionCannotPrecedeEndScoring() {
         DateTimeOffset startedAt = DateTimeOffset.UtcNow;
         GameSession gameSession = new(
             Guid.NewGuid(),
@@ -32,9 +29,8 @@ public sealed class GameSessionTests
             gameSession.Complete(startedAt.AddMinutes(29)));
     }
 
-    [Fact]
-    public void BeginScoring_ThenComplete_UsesValidTransitions()
-    {
+    [Fact(DisplayName = "Scoring can transition to completion")]
+    public void ScoringCanTransitionCompletion() {
         DateTimeOffset startedAt = DateTimeOffset.UtcNow;
         GameSession gameSession = new(
             Guid.NewGuid(),

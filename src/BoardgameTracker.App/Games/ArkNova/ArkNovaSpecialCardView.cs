@@ -12,10 +12,12 @@ public sealed class ArkNovaSpecialCardView : ContentView {
         get => (string)GetValue(CardNameProperty);
         set => SetValue(CardNameProperty, value);
     }
+
     public IReadOnlyList<ArkNovaCardSymbol> Symbols {
         get => (IReadOnlyList<ArkNovaCardSymbol>)GetValue(SymbolsProperty);
         set => SetValue(SymbolsProperty, value);
     }
+
     private void Refresh() {
         HorizontalStackLayout icons = new() { Spacing = 3, VerticalOptions = LayoutOptions.Center };
         foreach (ArkNovaCardSymbol symbol in Symbols) {

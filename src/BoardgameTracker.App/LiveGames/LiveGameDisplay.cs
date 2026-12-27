@@ -34,8 +34,15 @@ public interface ILiveGameAdapter {
 }
 
 internal sealed class UnavailableLiveGameAdapter : ILiveGameAdapter {
-    public Task<LiveGameStatus> InspectAsync() => Task.FromResult(default(LiveGameStatus));
-    public Task StartAsync(LiveGameDisplay display) => Task.CompletedTask;
-    public Task UpdateAsync(LiveGameDisplay display) => Task.CompletedTask;
-    public Task EndAsync() => Task.CompletedTask;
+    public Task<LiveGameStatus> InspectAsync()
+        => Task.FromResult(default(LiveGameStatus));
+
+    public Task StartAsync(LiveGameDisplay display)
+        => Task.CompletedTask;
+
+    public Task UpdateAsync(LiveGameDisplay display)
+        => Task.CompletedTask;
+
+    public Task EndAsync()
+        => Task.CompletedTask;
 }

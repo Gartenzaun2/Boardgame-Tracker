@@ -62,8 +62,7 @@ public sealed class GameSessionAdministrationSchemaUpgrade(ILogger<GameSessionAd
 
             await transaction.CommitAsync(cancellationToken);
             logger.LogInformation("Added GameSession administration duration. Verified backup: {BackupFile}", Path.GetFileName(backupPath));
-        }
-        finally {
+        } finally {
             if (openedHere)
                 await dbContext.Database.CloseConnectionAsync();
         }
@@ -188,6 +187,7 @@ public sealed class GameSessionAdministrationSchemaUpgrade(ILogger<GameSessionAd
 
     private static string Quote(string identifier)
         => "\"" + identifier.Replace("\"", "\"\"") + "\"";
+
     private static InvalidOperationException Refused(string reason)
         => new("GameSession administration schema upgrade refused: " + reason);
 }

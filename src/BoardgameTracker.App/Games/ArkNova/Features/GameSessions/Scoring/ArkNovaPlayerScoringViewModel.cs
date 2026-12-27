@@ -14,11 +14,13 @@ using Microsoft.Extensions.Logging;
 namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring;
 
 public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
+    private readonly ArkNovaScoringQuery _scoringQuery;
     private readonly ArkNovaScoringUseCase _scoringUseCase;
     private readonly IArkNovaSettingsStore _settingsStore;
     private readonly ILogger<ArkNovaPlayerScoringViewModel> _logger;
 
-    public ArkNovaPlayerScoringViewModel(ArkNovaScoringUseCase scoringUseCase, IArkNovaSettingsStore settingsStore, ILogger<ArkNovaPlayerScoringViewModel> logger) {
+    public ArkNovaPlayerScoringViewModel(ArkNovaScoringQuery scoringQuery, ArkNovaScoringUseCase scoringUseCase, IArkNovaSettingsStore settingsStore, ILogger<ArkNovaPlayerScoringViewModel> logger) {
+        _scoringQuery = scoringQuery;
         _scoringUseCase = scoringUseCase;
         _settingsStore = settingsStore;
         _logger = logger;
@@ -60,6 +62,7 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
         get => ParseWheelValue(AttractivenessText, AttractivenessRange);
         set => AttractivenessText = value?.ToString() ?? string.Empty;
     }
+
     public bool IsAttractivenessSuggested => string.IsNullOrWhiteSpace(AttractivenessText);
     public string AttractivenessRangeText => $"{AttractivenessRange.Minimum}–{AttractivenessRange.Maximum}";
     public string AttractivenessSuggestion => AttractivenessRange.DisplayedValue(null).ToString();
@@ -70,6 +73,7 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
         get => ParseWheelValue(ConservationText, ConservationRange);
         set => ConservationText = value?.ToString() ?? string.Empty;
     }
+
     public bool IsConservationSuggested => string.IsNullOrWhiteSpace(ConservationText);
     public string ConservationRangeText => $"{ConservationRange.Minimum}–{ConservationRange.Maximum}";
     public string ConservationSuggestion => ConservationRange.DisplayedValue(null).ToString();
@@ -80,6 +84,7 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
         get => ParseWheelValue(ReputationText, ReputationRange);
         set => ReputationText = value?.ToString() ?? string.Empty;
     }
+
     public bool IsReputationSuggested => string.IsNullOrWhiteSpace(ReputationText);
     public string ReputationRangeText => $"{ReputationRange.Minimum}–{ReputationRange.Maximum}";
     public string ReputationSuggestion => ReputationRange.DisplayedValue(null).ToString();
@@ -100,14 +105,17 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
 
     [ObservableProperty]
     public partial string? ValidationMessage { get; private set; }
+
     public bool IsValid => TryReadValues(out _, out _, out _);
 
     public async Task LoadAsync(Guid gameSessionId, Guid playerId, CancellationToken cancellationToken = default) {
         _isLoading = true;
         try {
-            GameSessionPlayer? player = Draft is null
-                ? await _scoringUseCase.GetScoringPlayerAsync(gameSessionId, playerId, cancellationToken)
-                : Draft.Data.Session.Players.SingleOrDefault(x => x.PlayerId == playerId);
+            GameSessionPlayer? player;
+            if (Draft == null)
+                player = await _scoringQuery.GetScoringPlayerAsync(gameSessionId, playerId, cancellationToken);
+            else
+                player = Draft.Data.Session.Players.SingleOrDefault(gameSessionPlayer => gameSessionPlayer.PlayerId == playerId);
             if (player is null)
                 throw new InvalidOperationException("The scoring player does not exist.");
 
@@ -170,15 +178,17 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
             if (!TryReadValues(out int? attractiveness, out int? conservation, out int? reputation))
                 return;
 
-            if (Draft is not null) {
-                Draft.SetScore(PlayerId, attractiveness, conservation, reputation);
-            } else {
+            if (Draft is not null)
+                Draft.SetScore(PlayerId, attractiveness, conservation, reputation); else {
                 await _scoringUseCase.SavePlayerScoreAsync(GameSessionId, PlayerId, attractiveness, conservation, reputation, saveToken);
             }
         } finally {
             _saveGate.Release();
         }
     }
+
+    /// <summary>Tracks the latest debounced edit. Loading values must leave this task completed.</summary>
+    internal Task PendingAutosave { get; private set; } = Task.CompletedTask;
 
     private void ScheduleAutosave() {
         if (_isLoading || GameSessionId == Guid.Empty)
@@ -191,7 +201,7 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
         _autosaveCancellation?.Cancel();
         CancellationTokenSource autosaveCancellation = new();
         _autosaveCancellation = autosaveCancellation;
-        _ = AutosaveAfterDelayAsync(autosaveCancellation);
+        PendingAutosave = AutosaveAfterDelayAsync(autosaveCancellation);
     }
 
     private async Task AutosaveAfterDelayAsync(CancellationTokenSource autosaveCancellation) {
@@ -205,9 +215,8 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
             _logger.LogError(exception, "Could not autosave Ark Nova player scoring.");
             ValidationMessage = AppResources.CorrectionFailed;
         } finally {
-            if (ReferenceEquals(_autosaveCancellation, autosaveCancellation)) {
+            if (ReferenceEquals(_autosaveCancellation, autosaveCancellation))
                 _autosaveCancellation = null;
-            }
             autosaveCancellation.Dispose();
         }
     }

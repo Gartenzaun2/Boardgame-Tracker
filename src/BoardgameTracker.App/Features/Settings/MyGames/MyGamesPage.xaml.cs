@@ -13,6 +13,7 @@ public partial class MyGamesPage : ContentPage {
 
     public MyGamesViewModel ViewModel => _viewModel;
 
+    /// <summary>Reload switches after returning from module settings. A local dialog must leave the current operation alone.</summary>
     protected override async void OnAppearing() {
         base.OnAppearing();
         if (!AppDialogPage.IsOpen(this))

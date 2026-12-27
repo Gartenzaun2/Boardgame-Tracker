@@ -5,8 +5,7 @@ using Microsoft.Maui;
 namespace BoardgameTracker.App;
 
 [Register("SceneDelegate")]
-public class SceneDelegate : MauiUISceneDelegate
-{
+public class SceneDelegate : MauiUISceneDelegate {
 #if LIVE_ACTIVITY
     public override void WillConnect(UIScene scene, UISceneSession session, UISceneConnectionOptions connectionOptions) {
         Forward(connectionOptions.UrlContexts);

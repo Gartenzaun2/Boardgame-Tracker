@@ -7,17 +7,14 @@ using BoardgameTracker.Core.Groups;
 
 namespace BoardgameTracker.Application.Tests.Groups;
 
-public sealed class EditGroupUseCaseTests
-{
-    [Fact]
-    public async Task UpdateGroupAsync_ChangesNameOrderAndArchiveStateWithoutChangingPlayership()
-    {
+public sealed class EditGroupUseCaseTests {
+    [Fact(DisplayName = "Editing changes name, order and archive state while retaining members")]
+    public async Task EditingChangesNameOrderArchiveStateWhileRetainingMembersAsync() {
         Guid first = Guid.NewGuid();
         Guid second = Guid.NewGuid();
         Group group = new("Alt", [first, second]);
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
-        await using (BoardgameTrackerDbContext seed = database.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext seed = database.CreateDbContext()) {
             foreach (var member in group.Players)
                 seed.Players.Add(new Player(member.PlayerId.ToString(), false, member.PlayerId));
             seed.Groups.Add(group);
@@ -37,13 +34,11 @@ public sealed class EditGroupUseCaseTests
         Assert.Equal(2, group.Players.Single(player => player.PlayerId == first).DefaultOrder);
     }
 
-    [Fact]
-    public async Task UpdateGroupAsync_RenamesGroupWithoutArchiving()
-    {
+    [Fact(DisplayName = "Renaming leaves the group active")]
+    public async Task RenamingLeavesGroupActiveAsync() {
         Group group = new("Einmalig", [Guid.NewGuid()]);
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
-        await using (BoardgameTrackerDbContext seed = database.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext seed = database.CreateDbContext()) {
             foreach (var member in group.Players)
                 seed.Players.Add(new Player(member.PlayerId.ToString(), false, member.PlayerId));
             seed.Groups.Add(group);
@@ -60,13 +55,11 @@ public sealed class EditGroupUseCaseTests
         Assert.False(saved.IsArchived);
     }
 
-    [Fact]
-    public async Task UpdateGroupAsync_PreservesUnchangedGroup()
-    {
+    [Fact(DisplayName = "Saving an unchanged group preserves its state")]
+    public async Task SavingUnchangedGroupPreservesStateAsync() {
         Group group = new("Stammgruppe", [Guid.NewGuid()]);
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
-        await using (BoardgameTrackerDbContext seed = database.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext seed = database.CreateDbContext()) {
             foreach (var member in group.Players)
                 seed.Players.Add(new Player(member.PlayerId.ToString(), false, member.PlayerId));
             seed.Groups.Add(group);
@@ -81,15 +74,13 @@ public sealed class EditGroupUseCaseTests
         Assert.False((await verify.Groups.SingleAsync(g => g.Id == group.Id, TestContext.Current.CancellationToken)).IsArchived);
     }
 
-    [Fact]
-    public async Task UpdateGroupAsync_RejectsOrderThatChangesPlayership()
-    {
+    [Fact(DisplayName = "Reordering cannot replace group members")]
+    public async Task ReorderingCannotReplaceGroupMembersAsync() {
         Guid first = Guid.NewGuid();
         Guid second = Guid.NewGuid();
         Group group = new("Freitagabend", [first, second]);
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
-        await using (BoardgameTrackerDbContext seed = database.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext seed = database.CreateDbContext()) {
             foreach (var member in group.Players)
                 seed.Players.Add(new Player(member.PlayerId.ToString(), false, member.PlayerId));
             seed.Groups.Add(group);

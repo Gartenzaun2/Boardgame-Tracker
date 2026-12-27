@@ -26,9 +26,8 @@ public partial class ArkNovaPlayerScoringPage : ContentPage, IQueryAttributable 
         if (!query.TryGetValue(NavigationParameters.GameSessionId, out object? gameSessionValue)
             || gameSessionValue is not Guid gameSessionId || gameSessionId == Guid.Empty
             || !query.TryGetValue(NavigationParameters.PlayerId, out object? playerValue)
-            || playerValue is not Guid playerId || playerId == Guid.Empty) {
+            || playerValue is not Guid playerId || playerId == Guid.Empty)
             throw new InvalidOperationException("Required scoring navigation parameters are missing or invalid.");
-        }
         _viewModel.Draft = query.TryGetValue(NavigationParameters.CorrectionDraft, out object? draft) ? draft as ArkNovaHistoryCorrectionDraft : null;
         _gameSessionId = gameSessionId;
         _playerId = playerId;

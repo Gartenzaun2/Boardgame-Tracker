@@ -8,14 +8,23 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Games.ManualGames;
 
-public sealed class ManualGameUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory, IGameEnabledStore enabledStore) {
+/// <summary>Maintains a manual game and its capture settings together. Existing games protect their recorded rules.</summary>
+public sealed class ManualGameUseCase {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+    private readonly IGameEnabledStore _enabledStore;
+
+    public ManualGameUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory, IGameEnabledStore enabledStore) {
+        _contextFactory = factory;
+        _enabledStore = enabledStore;
+    }
+
     public async Task<Guid> SaveAsync(ManualGameCommand command, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentException.ThrowIfNullOrWhiteSpace(command.Name);
         ArgumentException.ThrowIfNullOrWhiteSpace(command.BadgeText);
         if (command.BadgeText.Trim().Length > BgtFormat.MaximumStringLength)
             throw new ManualGameValidationException(ManualGameError.BadgeTooLong);
-        await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         string name = command.Name.Trim();
         if (await db.Games.AnyAsync(game => game.Id != command.GameId && game.Name == name
@@ -44,21 +53,8 @@ public sealed class ManualGameUseCase(IDbContextFactory<BoardgameTrackerDbContex
         return command.GameId!.Value;
     }
 
-    public async Task<ManualGameDetails?> GetAsync(string gameKey, CancellationToken cancellationToken = default) {
-        await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
-        var row = await db.ManualGames.Where(manual => manual.Game.Key == gameKey)
-            .Select(manual => new {
-                Configuration = manual,
-                HasSessions = db.GameSessions.Any(session => session.GameId == manual.GameId),
-                HasOpenSessions = db.GameSessions.Any(session => session.GameId == manual.GameId
-                    && (session.Status == GameSessionStatus.Running || session.Status == GameSessionStatus.Scoring))
-            }).SingleOrDefaultAsync(cancellationToken);
-        return row is null ? null : new(row.Configuration, row.HasSessions, row.HasOpenSessions,
-            row.HasOpenSessions || enabledStore.IsEnabled(gameKey));
-    }
-
     public async Task DeleteAsync(Guid gameId, CancellationToken cancellationToken = default) {
-        await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         string gameKey;
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken)) {
             if (!await db.ManualGames.AnyAsync(game => game.GameId == gameId, cancellationToken))
@@ -77,7 +73,7 @@ public sealed class ManualGameUseCase(IDbContextFactory<BoardgameTrackerDbContex
         // A failed cleanup may leave an unused preference for a key that is never reused.
         // It must not affect the committed deletion or trigger a visibility rollback.
         try {
-            enabledStore.SetEnabled(gameKey, true);
+            _enabledStore.SetEnabled(gameKey, true);
         } catch (Exception exception) {
             throw new ManualGamePreferenceCleanupException(gameId, exception);
         }
@@ -85,7 +81,6 @@ public sealed class ManualGameUseCase(IDbContextFactory<BoardgameTrackerDbContex
 }
 
 public sealed record ManualGameCommand(Guid? GameId, string Name, string BadgeText, int MinPlayers, int MaxPlayers, ManualGameOptions Options);
-public sealed record ManualGameDetails(ManualGame Configuration, bool HasSessions, bool HasOpenSessions, bool IsEnabled);
 public enum ManualGameError { DuplicateName, MaximumLocked, AssignedGroups, HasSessions, NotFound, BadgeTooLong }
 public sealed class ManualGameValidationException(ManualGameError error) : InvalidOperationException(error.ToString()) {
     public ManualGameError Error { get; } = error;

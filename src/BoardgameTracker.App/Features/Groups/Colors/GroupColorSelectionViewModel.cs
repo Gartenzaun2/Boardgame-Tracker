@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace BoardgameTracker.App.Features.Groups.Colors;
 
+/// <summary>Offers colors for one roster row and swaps an occupied choice with its previous owner.</summary>
 public partial class GroupColorSelectionViewModel : ObservableObject {
     private readonly GamePlayerColorCatalog _catalog;
     private readonly IReadOnlyDictionary<string, GameColorPresentation> _games;
@@ -21,13 +22,14 @@ public partial class GroupColorSelectionViewModel : ObservableObject {
     private GroupPlayerItemViewModel? _target;
     private IReadOnlyList<GroupPlayerItemViewModel> _players = [];
     public string? GameKey { get; private set; }
+
     public bool HasColors => _catalog.Get(GameKey).AllowedColors.Count > 0;
     public string Title => string.Format(AppResources.SetColorForGameFormat,
         GameKey is not null && _games.TryGetValue(GameKey, out GameColorPresentation? game) ? game.Name() : GameKey);
     public string PlayerName => _target?.Name ?? string.Empty;
     public ObservableCollection<GroupColorOption> Options { get; } = [];
     [ObservableProperty]
-    public partial bool IsVisible { get; private set; }
+    public partial GroupColorSubdialog ActiveSubdialog { get; private set; }
 
     /// <returns>True when the game context changed and any open selection was closed; false when the context was already configured.</returns>
     public bool Configure(string? gameKey) {
@@ -50,7 +52,7 @@ public partial class GroupColorSelectionViewModel : ObservableObject {
         foreach (PlayerColor color in _catalog.Get(GameKey).AllowedColors)
             AddOption(color);
         OnPropertyChanged(nameof(PlayerName));
-        IsVisible = true;
+        ActiveSubdialog = GroupColorSubdialog.ChooseColor;
     }
 
     private void AddOption(PlayerColor? color)
@@ -60,7 +62,7 @@ public partial class GroupColorSelectionViewModel : ObservableObject {
         _target?.DefaultColor == color, new Command(() => Select(color))));
 
     private void Select(PlayerColor? color) {
-        if (!IsVisible || _target is null)
+        if (ActiveSubdialog != GroupColorSubdialog.ChooseColor || _target is null)
             return;
         bool isAllowedColor = color is not { } value || _catalog.Get(GameKey).Allows(value);
         if (!isAllowedColor)
@@ -76,7 +78,7 @@ public partial class GroupColorSelectionViewModel : ObservableObject {
 
     [RelayCommand]
     public void Close() {
-        IsVisible = false;
+        ActiveSubdialog = GroupColorSubdialog.None;
         _target = null;
         _players = [];
         Options.Clear();
@@ -89,3 +91,8 @@ public sealed record GroupColorOption(PlayerColor? Color, string Name, Microsoft
 
 // The composition root supplies localized game names; group views know no game modules.
 public sealed record GameColorPresentation(string GameKey, Func<string> Name);
+
+public enum GroupColorSubdialog {
+    None,
+    ChooseColor
+}

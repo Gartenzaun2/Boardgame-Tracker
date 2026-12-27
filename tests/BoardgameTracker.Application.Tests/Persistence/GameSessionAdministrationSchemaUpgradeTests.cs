@@ -14,10 +14,10 @@ namespace BoardgameTracker.Application.Tests.Persistence;
 public sealed class GameSessionAdministrationSchemaUpgradeTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Theory]
+    [Theory(DisplayName = "Initialize adds administration duration once and keeps existing rows")]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task InitializeAddsAdministrationDurationOnceAndKeepsExistingRows(bool upgradeLegacy) {
+    public async Task InitializeAddsAdministrationDurationOnceAndKeepsExistingRowsAsync(bool upgradeLegacy) {
         DirectoryInfo directory = Directory.CreateTempSubdirectory("bgt-administration-test-");
         try {
             string path = Path.Combine(directory.FullName, "test.db");
@@ -37,7 +37,7 @@ public sealed class GameSessionAdministrationSchemaUpgradeTests {
             GameSession session = new(gameId, group.Id, start, [player.Id]);
             session.SetPaused(true, start.AddMinutes(50));
             session.BeginScoring(start.AddHours(1));
-            session.Players.Single().SetPlacement(1);
+            session.Players.Single().Placement = 1;
             session.Complete(start.AddHours(2));
             ArkNovaGameSessionPlayer result = new(session.Id, player.Id, 1);
             result.SetScoreValues(70, 20, 8);
@@ -45,9 +45,8 @@ public sealed class GameSessionAdministrationSchemaUpgradeTests {
             await db.SaveChangesAsync(Token);
             db.ChangeTracker.Clear();
 
-            if (upgradeLegacy) {
+            if (upgradeLegacy)
                 await db.Database.ExecuteSqlRawAsync("ALTER TABLE GameSessions DROP COLUMN AdministrationDuration", Token);
-            }
 
             GameSessionAdministrationSchemaUpgrade upgrade = new(NullLogger<GameSessionAdministrationSchemaUpgrade>.Instance);
             await upgrade.ExecuteAsync(db, Token);
@@ -75,15 +74,13 @@ public sealed class GameSessionAdministrationSchemaUpgradeTests {
                 Assert.Equal(1L, await command.ExecuteScalarAsync(Token));
                 command.CommandText = "SELECT count(*) FROM pragma_table_info('GameSessions') WHERE name = 'AdministrationDuration'";
                 Assert.Equal(0L, await command.ExecuteScalarAsync(Token));
-            }
-            else {
+            } else {
                 Assert.Empty(directory.GetFiles("*.before-administration-*.db"));
             }
 
             await db.Database.ExecuteSqlRawAsync("ALTER TABLE GameSessions DROP COLUMN PausedAt", Token);
             await Assert.ThrowsAsync<InvalidOperationException>(() => upgrade.ExecuteAsync(db, Token));
-        }
-        finally {
+        } finally {
             foreach (FileInfo file in directory.GetFiles())
                 file.Delete();
             directory.Delete();

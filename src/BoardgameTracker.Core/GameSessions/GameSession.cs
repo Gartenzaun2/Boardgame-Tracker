@@ -1,28 +1,25 @@
 using BoardgameTracker.Core.Groups;
 using BoardgameTracker.Core.Games;
 using BoardgameTracker.Core.Players;
+
 namespace BoardgameTracker.Core.GameSessions;
 
 /// <summary>
-/// Aggregate root for a persisted game gameSession. It owns participants and protects
+/// Aggregate root for a persisted game session. It owns participants and protects
 /// the GameSession lifecycle from Running through Scoring to Completed.
 /// </summary>
-public sealed class GameSession : Entity<Guid>
-{
+public sealed class GameSession : Entity<Guid> {
     protected override Guid? Identity
         => Id != Guid.Empty ? Id : null;
 
     private readonly List<GameSessionPlayer> _players = [];
 
-    private GameSession()
-    {
-    }
+    private GameSession() { }
 
     /// <summary>Start from the current group, including its loaded members.</summary>
     public GameSession(Game game, Group group, DateTimeOffset startedAt, IReadOnlyList<Guid> playerIds,
         bool recordStartingOrder = true, PreparationTiming? preparation = null)
-        : this(game.Id, group.Id, startedAt, playerIds, recordStartingOrder: recordStartingOrder, preparation: preparation, members: group.Players.ToDictionary(m => m.PlayerId))
-    {
+        : this(game.Id, group.Id, startedAt, playerIds, recordStartingOrder: recordStartingOrder, preparation: preparation, members: group.Players.ToDictionary(m => m.PlayerId)) {
         Game = game;
         Group = group;
     }
@@ -33,22 +30,19 @@ public sealed class GameSession : Entity<Guid>
         Guid groupId,
         DateTimeOffset startedAt,
         IReadOnlyList<Guid> playerIds, Guid? id = null, bool recordStartingOrder = true,
-        PreparationTiming? preparation = null, IReadOnlyDictionary<Guid, GroupPlayer>? members = null)
-    {
+        PreparationTiming? preparation = null, IReadOnlyDictionary<Guid, GroupPlayer>? members = null) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(groupId, Guid.Empty);
         ArgumentNullException.ThrowIfNull(playerIds);
 
-        if (playerIds.Count == 0)
-        {
+        if (playerIds.Count == 0) {
             throw new ArgumentException(
-                "A game gameSession must contain at least one player.",
+                "A game session must contain at least one player.",
                 nameof(playerIds));
         }
 
         if (playerIds.Any(id => id == Guid.Empty)
-            || playerIds.Distinct().Count() != playerIds.Count)
-        {
+            || playerIds.Distinct().Count() != playerIds.Count) {
             throw new ArgumentException(
                 "Every player must occur exactly once.",
                 nameof(playerIds));
@@ -69,8 +63,7 @@ public sealed class GameSession : Entity<Guid>
         AdministrationDuration = GetTiming().GetNetDuration(startedAt);
         ModifiedAt = startedAt;
 
-        for (int index = 0; index < playerIds.Count; index++)
-        {
+        for (int index = 0; index < playerIds.Count; index++) {
             int? order = recordStartingOrder ? index + 1 : null;
             Guid playerId = playerIds[index];
             _players.Add(members is null
@@ -81,18 +74,30 @@ public sealed class GameSession : Entity<Guid>
 
     /// <summary>Loaded by default.</summary>
     public Game Game { get; private set; } = null!;
+
     /// <summary>Loaded by default.</summary>
     public Group Group { get; private set; } = null!;
+
     public Guid Id { get; private set; }
+
     public Guid GameId { get; private set; }
+
     public Guid GroupId { get; private set; }
+
     public GameSessionStatus Status { get; private set; }
+
     public DateTimeOffset StartedAt { get; private set; }
+
     public DateTimeOffset? EndedAt { get; private set; }
+
     public DateTimeOffset ModifiedAt { get; private set; }
+
     public DateTimeOffset? PausedAt { get; private set; }
+
     public TimeSpan? AdministrationDuration { get; private set; }
+
     public TimeSpan PausedDuration { get; private set; }
+
     /// <summary>Loaded by default. Order by the recorded position for display.</summary>
     public IReadOnlyCollection<GameSessionPlayer> Players => _players;
 
@@ -101,8 +106,7 @@ public sealed class GameSession : Entity<Guid>
     public GameSessionTiming GetTiming()
         => new(StartedAt, EndedAt, PausedAt, PausedDuration, AdministrationDuration);
 
-    public void SetPaused(bool paused, DateTimeOffset modifiedAt)
-    {
+    public void SetPaused(bool paused, DateTimeOffset modifiedAt) {
         if (Status != GameSessionStatus.Running)
             throw new InvalidOperationException("Only a running GameSession can change its pause state.");
         if (paused == PausedAt.HasValue)
@@ -117,8 +121,7 @@ public sealed class GameSession : Entity<Guid>
         ModifiedAt = modifiedAt;
     }
 
-    private void FinishPause(DateTimeOffset at)
-    {
+    private void FinishPause(DateTimeOffset at) {
         if (PausedAt is not DateTimeOffset pausedAt)
             return;
 
@@ -126,10 +129,9 @@ public sealed class GameSession : Entity<Guid>
         PausedAt = null;
     }
 
-    public static GameSession RestoreCompleted(Guid gameId, Guid groupId, DateTimeOffset startedAt,
+    public static GameSession CreateFromCompletedHistory(Guid gameId, Guid groupId, DateTimeOffset startedAt,
         IReadOnlyList<Guid> playerIds, Guid id, bool recordStartingOrder, DateTimeOffset endedAt,
-        DateTimeOffset modifiedAt, TimeSpan pausedDuration, TimeSpan? administrationDuration = null)
-    {
+        DateTimeOffset modifiedAt, TimeSpan pausedDuration, TimeSpan? administrationDuration = null) {
         if (pausedDuration < TimeSpan.Zero || pausedDuration > endedAt - startedAt)
             throw new ArgumentOutOfRangeException(nameof(pausedDuration));
 
@@ -144,26 +146,21 @@ public sealed class GameSession : Entity<Guid>
         return session;
     }
 
-    public static void ValidateStartingOrder(IReadOnlyCollection<int?> orders)
-    {
+    public static void ValidateStartingOrder(IReadOnlyCollection<int?> orders) {
         ArgumentNullException.ThrowIfNull(orders);
         if (orders.Count == 0 || (orders.Any(order => order.HasValue)
             && !orders.Order().SequenceEqual(Enumerable.Range(1, orders.Count).Select(order => (int?)order))))
             throw new ArgumentException("Starting order must be absent for every participant or complete and contiguous from one.", nameof(orders));
     }
 
-    public void BeginScoring(DateTimeOffset modifiedAt)
-    {
-        if (Status != GameSessionStatus.Running)
-        {
+    public void BeginScoring(DateTimeOffset modifiedAt) {
+        if (Status != GameSessionStatus.Running) {
             throw new InvalidOperationException(
                 "Only a running GameSession can enter scoring.");
         }
 
         if (modifiedAt < ModifiedAt)
-        {
             throw new ArgumentOutOfRangeException(nameof(modifiedAt));
-        }
 
         FinishPause(modifiedAt);
         Status = GameSessionStatus.Scoring;
@@ -171,8 +168,7 @@ public sealed class GameSession : Entity<Guid>
         ModifiedAt = modifiedAt;
     }
 
-    public void RecordScoringUpdate(DateTimeOffset modifiedAt)
-    {
+    public void RecordScoringUpdate(DateTimeOffset modifiedAt) {
         if (Status != GameSessionStatus.Scoring)
             throw new InvalidOperationException("Only scoring sessions can save a scoring draft.");
         if (modifiedAt < StartedAt || EndedAt is DateTimeOffset endedAt && modifiedAt < endedAt)
@@ -180,8 +176,7 @@ public sealed class GameSession : Entity<Guid>
         ModifiedAt = modifiedAt;
     }
 
-    public void RecordHistoricalCorrection(DateTimeOffset modifiedAt)
-    {
+    public void RecordHistoricalCorrection(DateTimeOffset modifiedAt) {
         if (Status != GameSessionStatus.Completed)
             throw new InvalidOperationException("Only completed sessions can record a historical correction.");
         if (modifiedAt < StartedAt || EndedAt is DateTimeOffset endedAt && modifiedAt < endedAt)
@@ -189,19 +184,15 @@ public sealed class GameSession : Entity<Guid>
         ModifiedAt = modifiedAt;
     }
 
-    public void Complete(DateTimeOffset modifiedAt)
-    {
-        if (Status != GameSessionStatus.Scoring)
-        {
+    public void Complete(DateTimeOffset modifiedAt) {
+        if (Status != GameSessionStatus.Scoring) {
             throw new InvalidOperationException(
                 "Only a GameSession in scoring can be completed.");
         }
 
         if (modifiedAt < StartedAt
             || EndedAt is DateTimeOffset endedAt && modifiedAt < endedAt)
-        {
             throw new ArgumentOutOfRangeException(nameof(modifiedAt));
-        }
 
         Status = GameSessionStatus.Completed;
         EndedAt ??= modifiedAt;

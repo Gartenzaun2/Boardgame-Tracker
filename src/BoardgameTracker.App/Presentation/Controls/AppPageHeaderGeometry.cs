@@ -13,6 +13,7 @@ internal static class AppPageHeaderGeometry {
 
     internal static double TitleLeft(bool subpage)
         => subpage ? 44 : 16;
+
     internal static double TitleWidth(double width, double actionsWidth, bool subpage)
         => Math.Max(0, width - TitleLeft(subpage) - (actionsWidth > 0 ? 6 + actionsWidth + 8 : 16));
 

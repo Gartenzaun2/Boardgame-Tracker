@@ -1,8 +1,7 @@
 namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.Scoring.PhotoRecognition;
 
 /// <summary>Platform CV boundary. Input is encoded JPEG/PNG; EXIF orientation is normalized on decode.</summary>
-public interface IArkNovaVisionEngine
-{
+public interface IArkNovaVisionEngine {
     Task<ArkNovaVisionEvidence> AnalyzeAsync(ReadOnlyMemory<byte> image, CancellationToken cancellationToken = default);
 }
 
@@ -11,10 +10,8 @@ public sealed record ArkNovaVisionRegistration(bool Success, int Matches, int In
     double MinimumTrackVisibility, double InlierSpread, IReadOnlyList<double> Homography);
 
 /// <summary>Owns the frozen managed ranking and confidence policy. Never persists a proposal.</summary>
-public sealed class ArkNovaPhotoRecognition(IArkNovaVisionEngine engine)
-{
-    public async Task<ArkNovaPhotoRecognitionResult> AnalyzeAsync(ReadOnlyMemory<byte> image, CancellationToken cancellationToken = default)
-    {
+public sealed class ArkNovaPhotoRecognition(IArkNovaVisionEngine engine) {
+    public async Task<ArkNovaPhotoRecognitionResult> AnalyzeAsync(ReadOnlyMemory<byte> image, CancellationToken cancellationToken = default) {
         ArkNovaVisionEvidence evidence = await engine.AnalyzeAsync(image, cancellationToken);
         if (!evidence.Registration.Success)
             return new(evidence.Registration, new Dictionary<string, ColorScores>());
@@ -25,7 +22,6 @@ public sealed class ArkNovaPhotoRecognition(IArkNovaVisionEngine engine)
     }
 }
 
-public sealed record ArkNovaPhotoRecognitionResult(ArkNovaVisionRegistration Registration, IReadOnlyDictionary<string, ColorScores> Colors)
-{
+public sealed record ArkNovaPhotoRecognitionResult(ArkNovaVisionRegistration Registration, IReadOnlyDictionary<string, ColorScores> Colors) {
     public IReadOnlyList<RankingObservation> Evidence { get; init; } = [];
 }

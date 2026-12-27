@@ -17,6 +17,7 @@ namespace BoardgameTracker.App.Games.ManualGames.Features.Settings;
 ///    Application's session check. Freeze completed writes and retry departure without writing again.
 /// </summary>
 public partial class ManualGameEditorViewModel : ObservableObject {
+    private readonly ManualGameQuery _manualGameQuery;
     private readonly ManualGameUseCase _manualGameUseCase;
     private readonly SetGameEnabledUseCase _setGameEnabledUseCase;
     private readonly INavigationService _navigationService;
@@ -24,8 +25,9 @@ public partial class ManualGameEditorViewModel : ObservableObject {
 
     private readonly BoardgameTracker.App.LiveGames.LiveGameCoordinator? _liveGames;
 
-    public ManualGameEditorViewModel(ManualGameUseCase manualGameUseCase, SetGameEnabledUseCase setGameEnabledUseCase, INavigationService navigationService, ILogger<ManualGameEditorViewModel> logger,
+    public ManualGameEditorViewModel(ManualGameQuery manualGameQuery, ManualGameUseCase manualGameUseCase, SetGameEnabledUseCase setGameEnabledUseCase, INavigationService navigationService, ILogger<ManualGameEditorViewModel> logger,
         BoardgameTracker.App.LiveGames.LiveGameCoordinator? liveGames = null) {
+        _manualGameQuery = manualGameQuery;
         _liveGames = liveGames;
         _manualGameUseCase = manualGameUseCase;
         _setGameEnabledUseCase = setGameEnabledUseCase;
@@ -66,6 +68,7 @@ public partial class ManualGameEditorViewModel : ObservableObject {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
+
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     [ObservableProperty]
@@ -155,7 +158,7 @@ public partial class ManualGameEditorViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            ManualGameDetails details = await _manualGameUseCase.GetAsync(gameKey, cancellationToken)
+            ManualGameDetails details = await _manualGameQuery.GetAsync(gameKey, cancellationToken)
                 ?? throw new ManualGameValidationException(ManualGameError.NotFound);
 
             _gameId = details.Configuration.GameId;
@@ -292,7 +295,7 @@ public partial class ManualGameEditorViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            ManualGameDetails? details = await _manualGameUseCase.GetAsync(_gameKey, cancellationToken);
+            ManualGameDetails? details = await _manualGameQuery.GetAsync(_gameKey, cancellationToken);
             if (details is null)
                 return false;
             HasSessions = details.HasSessions;

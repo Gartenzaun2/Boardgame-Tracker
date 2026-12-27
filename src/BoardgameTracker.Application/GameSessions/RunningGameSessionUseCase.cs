@@ -7,8 +7,13 @@ namespace BoardgameTracker.Application.GameSessions;
 public readonly record struct PauseResult(bool Changed, GameSessionTiming Timing);
 
 /// <summary>Changes a running session through domain methods within one short-lived context.</summary>
-public sealed class RunningGameSessionUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory)
-{
+public sealed class RunningGameSessionUseCase {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+
+    public RunningGameSessionUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory) {
+        _contextFactory = contextFactory;
+    }
+
     public async Task<GameSessionTiming> SetPausedAsync(Guid gameSessionId, bool paused, DateTimeOffset modifiedAt,
         CancellationToken cancellationToken = default)
         => (await ChangePauseAsync(gameSessionId, paused, modifiedAt, null, null, cancellationToken)).Timing;
@@ -18,9 +23,8 @@ public sealed class RunningGameSessionUseCase(IDbContextFactory<BoardgameTracker
         => ChangePauseAsync(gameSessionId, paused, DateTimeOffset.UtcNow, expectedTiming, expectedModifiedAt, cancellationToken);
 
     private async Task<PauseResult> ChangePauseAsync(Guid gameSessionId, bool paused, DateTimeOffset modifiedAt,
-        GameSessionTiming? expectedTiming, DateTimeOffset? expectedModifiedAt, CancellationToken cancellationToken)
-    {
-        await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        GameSessionTiming? expectedTiming, DateTimeOffset? expectedModifiedAt, CancellationToken cancellationToken) {
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         GameSession gameSession = await GetRunningGameSessionAsync(db, gameSessionId, cancellationToken);
         // SQLite takes the write lock before reading. Recheck the rendered state here so
@@ -37,9 +41,8 @@ public sealed class RunningGameSessionUseCase(IDbContextFactory<BoardgameTracker
         return new(true, gameSession.GetTiming());
     }
 
-    public async Task<GameSessionTiming> BeginScoringAsync(Guid gameSessionId, DateTimeOffset endedAt, CancellationToken cancellationToken = default)
-    {
-        await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+    public async Task<GameSessionTiming> BeginScoringAsync(Guid gameSessionId, DateTimeOffset endedAt, CancellationToken cancellationToken = default) {
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         GameSession gameSession = await GetRunningGameSessionAsync(db, gameSessionId, cancellationToken);
         gameSession.BeginScoring(endedAt);
@@ -48,9 +51,8 @@ public sealed class RunningGameSessionUseCase(IDbContextFactory<BoardgameTracker
         return gameSession.GetTiming();
     }
 
-    public async Task DiscardAsync(Guid gameSessionId, CancellationToken cancellationToken = default)
-    {
-        await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+    public async Task DiscardAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         GameSession gameSession = await GetRunningGameSessionAsync(db, gameSessionId, cancellationToken);
         db.GameSessions.Remove(gameSession);
@@ -59,13 +61,12 @@ public sealed class RunningGameSessionUseCase(IDbContextFactory<BoardgameTracker
     }
 
     private static async Task<GameSession> GetRunningGameSessionAsync(BoardgameTrackerDbContext db,
-        Guid gameSessionId, CancellationToken cancellationToken)
-    {
+        Guid gameSessionId, CancellationToken cancellationToken) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
         GameSession gameSession = await db.GameSessions.AsTracking().IgnoreAutoIncludes().SingleOrDefaultAsync(session => session.Id == gameSessionId, cancellationToken)
-            ?? throw new InvalidOperationException("The game gameSession does not exist.");
+            ?? throw new InvalidOperationException("The game session does not exist.");
         if (gameSession.Status != GameSessionStatus.Running)
-            throw new InvalidOperationException("Only a running game gameSession can be changed here.");
+            throw new InvalidOperationException("Only a running game session can be changed here.");
         return gameSession;
     }
 }

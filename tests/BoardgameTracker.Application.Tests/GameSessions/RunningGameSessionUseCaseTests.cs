@@ -6,13 +6,11 @@ using BoardgameTracker.Core.GameSessions;
 
 namespace BoardgameTracker.Application.Tests.GameSessions;
 
-public sealed class RunningGameSessionUseCaseTests
-{
+public sealed class RunningGameSessionUseCaseTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public async Task PauseSurvivesReloadAndCanBeRepeatedBeforeScoring()
-    {
+    [Fact(DisplayName = "Pause survives reload and can be repeated before scoring")]
+    public async Task PauseSurvivesReloadAndCanBeRepeatedBeforeScoringAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         GameSession session = await database.AddSessionAsync();
         DateTimeOffset start = session.StartedAt;
@@ -20,8 +18,7 @@ public sealed class RunningGameSessionUseCaseTests
 
         GameSessionTiming paused = await running.SetPausedAsync(session.Id, true, start.AddMinutes(10), Token);
         Assert.Equal(paused, await running.SetPausedAsync(session.Id, true, start.AddMinutes(12), Token));
-        await using (BoardgameTrackerDbContext reopened = database.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext reopened = database.CreateDbContext()) {
             GameSession loaded = await reopened.GameSessions.SingleAsync(Token);
             Assert.Equal(GameSessionStatus.Running, loaded.Status);
             Assert.Equal(paused, loaded.GetTiming());
@@ -48,9 +45,8 @@ public sealed class RunningGameSessionUseCaseTests
         Assert.Equal(TimeSpan.FromMinutes(15), scoring.GetTiming().GetNetDuration(end.AddDays(1)));
     }
 
-    [Fact]
-    public async Task BeginScoringAsync_TransitionsAndSavesGameSession()
-    {
+    [Fact(DisplayName = "Starting scoring persists the new state")]
+    public async Task StartingScoringPersistsNewStateAsync() {
         DateTimeOffset startedAt = new(2026, 10, 27, 10, 0, 0, TimeSpan.Zero);
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         GameSession gameSession = await database.AddSessionAsync();
@@ -68,9 +64,8 @@ public sealed class RunningGameSessionUseCaseTests
         Assert.Equal(TimeSpan.FromHours(2), gameSession.GetTiming().GetNetDuration(endedAt));
     }
 
-    [Fact]
-    public async Task DiscardAsync_DeletesRunningGameSession()
-    {
+    [Fact(DisplayName = "Discarding deletes the running game")]
+    public async Task DiscardingDeletesRunningGameAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         GameSession gameSession = await database.AddSessionAsync();
 
@@ -84,9 +79,8 @@ public sealed class RunningGameSessionUseCaseTests
         Assert.Empty(await db.GameSessionPlayers.ToArrayAsync(Token));
     }
 
-    [Fact]
-    public async Task BeginScoringAsync_WhenGameSessionIsNotRunning_Throws()
-    {
+    [Fact(DisplayName = "Only running games can enter scoring")]
+    public async Task OnlyRunningGamesCanEnterScoringAsync() {
         DateTimeOffset startedAt = DateTimeOffset.UtcNow;
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         GameSession gameSession = await database.AddSessionAsync();

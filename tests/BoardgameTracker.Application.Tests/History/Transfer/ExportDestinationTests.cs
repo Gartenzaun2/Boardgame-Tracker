@@ -11,23 +11,20 @@ using BoardgameTracker.Application.History.Transfer;
 
 namespace BoardgameTracker.Application.Tests.History.Transfer;
 
-public sealed class ExportDestinationTests
-{
-    [Theory]
+public sealed class ExportDestinationTests {
+    [Theory(DisplayName = "Only the selected destination receives prepared export content")]
     [InlineData(0, false)]
     [InlineData(1, false)]
     [InlineData(0, true)]
     [InlineData(1, true)]
-    public async Task SaveOrShareReceivesTheSinglePreparedContent_WithoutInvokingOtherDestinations(int choice, bool cancel)
-    {
+    public async Task OnlySelectedDestinationReceivesPreparedExportContentAsync(int choice, bool cancel) {
         await using ExportDatabase store = await ExportDatabase.CreateAsync();
         Target save = new("Save", cancel);
         Target share = new("Share", cancel);
         HistoryExportFlow flow = new(new(new HistoryTransferPersistence(store, [new ArkNovaTransferPersistence()]), new BgtFormat([new ArkNovaTransferSchema()])), [save, share]);
         Guid[] ids = store.Ids;
         int dialogCalls = 0;
-        await flow.RunAsync(ids, "test", options =>
-        {
+        await flow.RunAsync(ids, "test", options => {
             dialogCalls++;
             Assert.Equal(1, store.Calls);
             Assert.Equal(2, options.Count);
@@ -44,9 +41,8 @@ public sealed class ExportDestinationTests
         Assert.Equal("test", Read(content).AppVersion);
     }
 
-    [Fact]
-    public async Task CancelingDestinationDialogDoesNotInvokeTransport()
-    {
+    [Fact(DisplayName = "Canceling destination dialog does not invoke transport")]
+    public async Task CancelingDestinationDialogDoesNotInvokeTransportAsync() {
         await using ExportDatabase store = await ExportDatabase.CreateAsync();
         Target save = new("Save");
         HistoryExportFlow flow = new(new(new HistoryTransferPersistence(store, [new ArkNovaTransferPersistence()]), new BgtFormat([new ArkNovaTransferSchema()])), [save]);
@@ -55,9 +51,8 @@ public sealed class ExportDestinationTests
         Assert.Empty(save.Received);
     }
 
-    [Fact]
-    public async Task EmptyHistoryDisablesExportAndDoesNotGenerateOrChoose()
-    {
+    [Fact(DisplayName = "Empty history disables export and does not generate or choose")]
+    public async Task EmptyHistoryDisablesExportAndDoesNotGenerateOrChooseAsync() {
         await using ExportDatabase store = await ExportDatabase.CreateAsync();
         HistoryExportFlow flow = new(new(new HistoryTransferPersistence(store, [new ArkNovaTransferPersistence()]), new BgtFormat([new ArkNovaTransferSchema()])), []);
         Assert.False(HistoryExportFlow.CanExport([]));
@@ -66,17 +61,15 @@ public sealed class ExportDestinationTests
         Assert.Equal(0, store.Calls);
     }
 
-    [Fact]
-    public async Task CurrentFilterSelectionIsCapturedBeforeAwait_AndNextExportUsesNewFilters()
-    {
+    [Fact(DisplayName = "Export captures filters before awaiting a destination")]
+    public async Task ExportCapturesFiltersBeforeAwaitingDestinationAsync() {
         await using ExportDatabase store = await ExportDatabase.CreateAsync();
         Target target = new("Save");
         HistoryExportFlow flow = new(new(new HistoryTransferPersistence(store, [new ArkNovaTransferPersistence()]), new BgtFormat([new ArkNovaTransferSchema()])), [target]);
         Guid first = store.Ids[0];
         Guid second = store.Ids[1];
         List<Guid> visible = [first];
-        await flow.RunAsync(visible, "test", _ =>
-        {
+        await flow.RunAsync(visible, "test", _ => {
             visible.Clear();
             visible.Add(second);
             return Task.FromResult(0);
@@ -87,16 +80,14 @@ public sealed class ExportDestinationTests
         Assert.Equal(2, store.Calls);
     }
 
-    [Fact]
-    public async Task ThirdDestinationUsesSameContentContractWithoutExporterChanges()
-    {
+    [Fact(DisplayName = "Third destination uses same content contract without exporter changes")]
+    public async Task ThirdDestinationUsesSameContentContractWithoutExporterChangesAsync() {
         await using ExportDatabase store = await ExportDatabase.CreateAsync();
         Target first = new("Save");
         Target second = new("Share");
         Target third = new("Future transport");
         HistoryExportFlow flow = new(new(new HistoryTransferPersistence(store, [new ArkNovaTransferPersistence()]), new BgtFormat([new ArkNovaTransferSchema()])), [first, second, third]);
-        await flow.RunAsync([store.Ids[0]], "test", choices =>
-        {
+        await flow.RunAsync([store.Ids[0]], "test", choices => {
             Assert.Equal("Future transport", choices[2].DisplayName);
             return Task.FromResult(2);
         });
@@ -106,14 +97,12 @@ public sealed class ExportDestinationTests
         Assert.Equal(1, store.Calls);
     }
 
-    [Fact]
-    public void TransportsHaveNoSerializationOrMatchingRules()
-    {
+    [Fact(DisplayName = "Transports have no serialization or matching rules")]
+    public void TransportsHaveNoSerializationOrMatchingRules() {
         System.Reflection.Assembly assembly = typeof(ExportDestinationTests).Assembly;
         string[] names = assembly.GetManifestResourceNames().Where(name => name.StartsWith("ExportTransport.", StringComparison.Ordinal)).ToArray();
         Assert.Equal(3, names.Length);
-        foreach (string name in names)
-        {
+        foreach (string name in names) {
             using Stream stream = assembly.GetManifestResourceStream(name)!;
             using StreamReader reader = new(stream);
             string source = reader.ReadToEnd();
@@ -123,40 +112,37 @@ public sealed class ExportDestinationTests
         }
     }
 
-    private sealed class Target(string name, bool cancel = false) : IHistoryExportTarget
-    {
+    private sealed class Target(string name, bool cancel = false) : IHistoryExportTarget {
         public string DisplayName => name;
         public string BadgeText => DisplayName;
         public List<BgtExportContent> Received { get; } = [];
-        public Task WriteAsync(BgtExportContent content)
-        {
+        public Task WriteAsync(BgtExportContent content) {
             Received.Add(content);
             return cancel ? Task.FromCanceled(new CancellationToken(true)) : Task.CompletedTask;
         }
     }
-    private static BgtFile Read(BgtExportContent content) => JsonSerializer.Deserialize<BgtFile>(content.Bytes.Span, BgtFormat.JsonOptions)!;
 
-    private sealed class ExportDatabase(SliceDatabase database) : IDbContextFactory<BoardgameTrackerDbContext>, IAsyncDisposable
-    {
+    private static BgtFile Read(BgtExportContent content)
+        => JsonSerializer.Deserialize<BgtFile>(content.Bytes.Span, BgtFormat.JsonOptions)!;
+
+    private sealed class ExportDatabase(SliceDatabase database) : IDbContextFactory<BoardgameTrackerDbContext>, IAsyncDisposable {
         public int Calls { get; private set; }
         public Guid[] Ids { get; private set; } = [];
-        public BoardgameTrackerDbContext CreateDbContext()
-        {
+
+        public BoardgameTrackerDbContext CreateDbContext() {
             Calls++;
             return database.CreateDbContext();
         }
-        public static async Task<ExportDatabase> CreateAsync()
-        {
+
+        public static async Task<ExportDatabase> CreateAsync() {
             SliceDatabase database = await SliceDatabase.CreateAsync();
             List<Guid> ids = [];
-            for (int index = 0; index < 2; index++)
-            {
+            for (int index = 0; index < 2; index++) {
                 GameSession session = await database.AddSessionAsync(scoring: true);
                 await using BoardgameTrackerDbContext db = database.CreateDbContext();
                 session = await db.GameSessions.AsTracking().SingleAsync(s => s.Id == session.Id, TestContext.Current.CancellationToken);
-                foreach (GameSessionPlayer player in session.Players)
-                {
-                    player.SetPlacement(1);
+                foreach (GameSessionPlayer player in session.Players) {
+                    player.Placement = 1;
                     int plan = player.PlayerId == database.First.Id ? 1 : 3;
                     ArkNovaGameSessionPlayer values = new(session.Id, player.PlayerId, plan);
                     db.GameSessionPlayerColors.Add(new(session.Id, player.PlayerId, plan == 1 ? PlayerColor.Blue : PlayerColor.Red));
@@ -169,6 +155,8 @@ public sealed class ExportDestinationTests
             }
             return new(database) { Ids = ids.ToArray() };
         }
-        public ValueTask DisposeAsync() => database.DisposeAsync();
+
+        public ValueTask DisposeAsync()
+            => database.DisposeAsync();
     }
 }

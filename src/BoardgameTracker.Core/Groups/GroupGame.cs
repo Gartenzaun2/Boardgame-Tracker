@@ -3,15 +3,13 @@ using BoardgameTracker.Core.Games;
 namespace BoardgameTracker.Core.Groups;
 
 /// <summary>Current game assignment, independent of historical game sessions.</summary>
-public sealed class GroupGame : Entity<(Guid GroupId, Guid GameId)>
-{
+public sealed class GroupGame : Entity<(Guid GroupId, Guid GameId)> {
     protected override (Guid GroupId, Guid GameId)? Identity
         => GroupId != Guid.Empty && GameId != Guid.Empty ? (GroupId, GameId) : null;
 
     private GroupGame() { }
 
-    private GroupGame(Guid groupId, Guid gameId)
-    {
+    private GroupGame(Guid groupId, Guid gameId) {
         ArgumentOutOfRangeException.ThrowIfEqual(groupId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(gameId, Guid.Empty);
         GroupId = groupId;
@@ -19,8 +17,7 @@ public sealed class GroupGame : Entity<(Guid GroupId, Guid GameId)>
     }
 
     /// <summary>Requires the group's complete membership, supplied by the caller.</summary>
-    public static GroupGame Create(Group group, Game game)
-    {
+    public static GroupGame Create(Group group, Game game) {
         ArgumentNullException.ThrowIfNull(group);
         ArgumentNullException.ThrowIfNull(game);
         if (group.Players.Count == 0)
@@ -33,5 +30,6 @@ public sealed class GroupGame : Entity<(Guid GroupId, Guid GameId)>
     }
 
     public Guid GroupId { get; private set; }
+
     public Guid GameId { get; private set; }
 }

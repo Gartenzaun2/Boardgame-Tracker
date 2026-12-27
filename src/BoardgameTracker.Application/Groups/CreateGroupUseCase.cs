@@ -7,10 +7,14 @@ using Microsoft.EntityFrameworkCore;
 namespace BoardgameTracker.Application.Groups;
 
 /// <summary>Explicitly creates a new group, including when another group has the same players.</summary>
-public sealed class CreateGroupUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory)
-{
-    public async Task<Guid> CreateGroupAsync(CreateGroupCommand command, CancellationToken cancellationToken = default)
-    {
+public sealed class CreateGroupUseCase {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+
+    public CreateGroupUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory) {
+        _contextFactory = contextFactory;
+    }
+
+    public async Task<Guid> CreateGroupAsync(CreateGroupCommand command, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentException.ThrowIfNullOrWhiteSpace(command.Name);
         ArgumentNullException.ThrowIfNull(command.Players);
@@ -26,10 +30,10 @@ public sealed class CreateGroupUseCase(IDbContextFactory<BoardgameTrackerDbConte
         if (gameIds.Contains(Guid.Empty))
             throw new ArgumentException("Game IDs must not be empty.", nameof(command));
 
-        await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         // Validation and all inserts share a transaction, including new players in the draft.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var existing = await db.Players.AsTracking().Where(player => existingPlayerIds.Contains(player.Id) && !player.IsArchived)
+        Dictionary<Guid, Player> existing = await db.Players.AsTracking().Where(player => existingPlayerIds.Contains(player.Id) && !player.IsArchived)
             .ToDictionaryAsync(player => player.Id, cancellationToken);
         if (existing.Count != existingPlayerIds.Length)
             throw new InvalidOperationException("At least one selected player does not exist or is inactive.");
@@ -45,13 +49,6 @@ public sealed class CreateGroupUseCase(IDbContextFactory<BoardgameTrackerDbConte
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return group.Id;
-    }
-
-    public async Task<IReadOnlyList<Player>> GetSelectablePlayersAsync(CancellationToken cancellationToken = default)
-    {
-        await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        return await db.Players.Where(player => !player.IsArchived).OrderBy(player => player.Name)
-            .ToArrayAsync(cancellationToken);
     }
 }
 

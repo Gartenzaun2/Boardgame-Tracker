@@ -11,7 +11,8 @@ internal sealed class LiveGameCallback(TimeSpan timeout) {
     private long _nextId;
     private Request? _pending;
 
-    internal bool IsPending(long id) => Volatile.Read(ref _pending)?.Id == id;
+    internal bool IsPending(long id)
+        => Volatile.Read(ref _pending)?.Id == id;
 
     internal void Complete(long id, int result, string? session, string? display) {
         // A timeout may detach this request even while the callback is copying its reply.

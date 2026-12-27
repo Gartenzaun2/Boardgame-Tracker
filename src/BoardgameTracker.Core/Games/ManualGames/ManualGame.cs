@@ -43,19 +43,28 @@ public sealed class ManualGame : Entity<Guid> {
 
     public static string CreateKey()
         => "manual:" + Guid.NewGuid().ToString("D");
+
     public static bool MatchesKey(string key)
         => key.StartsWith("manual:", StringComparison.Ordinal)
         && Guid.TryParseExact(key[7..], "D", out Guid id) && id != Guid.Empty;
 
     /// <summary>Loaded by default.</summary>
     public Game Game { get; private set; } = null!;
+
     public Guid GameId { get; private set; }
+
     public ManualResultMode ResultMode { get; private set; }
+
     public ManualPointsMode PointsMode { get; private set; }
+
     public bool AllowNegativePoints { get; private set; }
+
     public bool AllowTies { get; private set; }
+
     public ManualPointsResultMode PointsResultMode { get; private set; }
+
     public bool CapturePlayerOrder { get; private set; }
+
     public bool CapturePlayerColors { get; private set; }
 
     public ScoringRulesSnapshot CaptureScoringRules()

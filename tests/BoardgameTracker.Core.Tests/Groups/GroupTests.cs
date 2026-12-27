@@ -2,18 +2,16 @@ using BoardgameTracker.Core.Groups;
 
 namespace BoardgameTracker.Core.Tests.Groups;
 
-public sealed class GroupTests
-{
-    [Fact]
-    public void Group_RetainsIdentityAndMembershipWhenRenamedAndArchived()
-    {
+public sealed class GroupTests {
+    [Fact(DisplayName = "Group retains identity and membership when renamed and archived")]
+    public void GroupRetainsIdentityAndMembershipWhenRenamedAndArchived() {
         Guid playerId = Guid.NewGuid();
         Group group = new("Original", [playerId]);
         Guid id = group.Id;
         Assert.False(group.IsArchived);
 
-        group.SetName(" Renamed ");
-        group.SetArchived(true);
+        group.Name = " Renamed ";
+        group.IsArchived = true;
 
         Assert.Equal(id, group.Id);
         Assert.Equal("Renamed", group.Name);
@@ -21,9 +19,8 @@ public sealed class GroupTests
         Assert.Equal(playerId, Assert.Single(group.Players).PlayerId);
     }
 
-    [Fact]
-    public void Constructor_CreatesPlayersInGivenOrder()
-    {
+    [Fact(DisplayName = "Constructor creates players in given order")]
+    public void ConstructorCreatesPlayersInGivenOrder() {
         Guid first = Guid.NewGuid();
         Guid second = Guid.NewGuid();
 
@@ -31,30 +28,26 @@ public sealed class GroupTests
 
         Assert.Collection(
             group.Players.OrderBy(player => player.DefaultOrder),
-            player =>
-            {
+            player => {
                 Assert.Equal(first, player.PlayerId);
                 Assert.Equal(1, player.DefaultOrder);
             },
-            player =>
-            {
+            player => {
                 Assert.Equal(second, player.PlayerId);
                 Assert.Equal(2, player.DefaultOrder);
             });
     }
 
-    [Fact]
-    public void Constructor_RejectsDuplicatePlayers()
-    {
+    [Fact(DisplayName = "Constructor rejects duplicate players")]
+    public void ConstructorRejectsDuplicatePlayers() {
         Guid playerId = Guid.NewGuid();
 
         Assert.Throws<ArgumentException>(() =>
             new Group("Freitagabend", [playerId, playerId]));
     }
 
-    [Fact]
-    public void SetDefaultOrder_RequiresExactlyTheExistingPlayers()
-    {
+    [Fact(DisplayName = "Set default order requires exactly the existing players")]
+    public void SetDefaultOrderRequiresExactlyTheExistingPlayers() {
         Guid first = Guid.NewGuid();
         Guid second = Guid.NewGuid();
         Group group = new("Freitagabend", [first, second]);
@@ -65,21 +58,24 @@ public sealed class GroupTests
         Assert.Equal(2, group.Players.Single(x => x.PlayerId == first).DefaultOrder);
     }
 
-    [Fact]
-    public void Constructor_RejectsEmptyPlayership()
-    {
+    [Fact(DisplayName = "Rejects groups without players")]
+    public void RejectsGroupsWithoutPlayers() {
         Assert.Throws<ArgumentException>(() =>
             new Group("Freitagabend", Array.Empty<Guid>()));
     }
 
-    [Fact]
-    public void SetDefaultOrder_RejectsMissingOrUnknownPlayers()
-    {
-        Guid first = Guid.NewGuid();
-        Guid second = Guid.NewGuid();
-        Group group = new("Freitagabend", [first, second]);
+    [Theory(DisplayName = "Invalid player orders preserve the entire previous order")]
+    [InlineData(2)]
+    [InlineData(2, 2)]
+    [InlineData(2, 3)]
+    public void RejectInvalidOrder(params int[] positions) {
+        Guid[] ids = [Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()];
+        Group group = new("Freitagabend", [ids[0], ids[1]]);
+        Guid[] proposed = positions.Select(position => ids[position - 1]).ToArray();
 
-        Assert.Throws<ArgumentException>(() =>
-            group.SetDefaultOrder([first, Guid.NewGuid()]));
+        Assert.Throws<ArgumentException>(() => group.SetDefaultOrder(proposed));
+
+        Assert.Equal(ids[..2], group.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId));
+        Assert.Equal(new[] { 1, 2 }, group.Players.Select(player => player.DefaultOrder));
     }
 }

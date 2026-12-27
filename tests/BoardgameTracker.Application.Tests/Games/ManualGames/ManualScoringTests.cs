@@ -23,14 +23,14 @@ public sealed class ManualScoringNavigationCollection;
 
 [Collection("Manual scoring navigation")]
 public sealed class ManualScoringTests {
-    [Theory]
+    [Theory(DisplayName = "Cooperative results survive resume and correction")]
     [InlineData(ManualPointsMode.None, false)]
     [InlineData(ManualPointsMode.None, true)]
     [InlineData(ManualPointsMode.Shared, false)]
     [InlineData(ManualPointsMode.Shared, true)]
     [InlineData(ManualPointsMode.PerPlayer, false)]
     [InlineData(ManualPointsMode.PerPlayer, true)]
-    public async Task Cooperative_CompletesResumesAndCorrectsHistoricalForm(ManualPointsMode mode, bool won) {
+    public async Task CooperativeResultsSurviveResumeCorrectionAsync(ManualPointsMode mode, bool won) {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.Cooperative, mode));
         ManualScoreInput[] values = fixture.Values(mode == ManualPointsMode.PerPlayer ? [-2, 0] : [null, null]);
         int? shared = mode == ManualPointsMode.Shared ? -2 : null;
@@ -76,25 +76,31 @@ public sealed class ManualScoringTests {
         Assert.Equal(completed.Session.Status, corrected.Session.Status);
         Assert.Equal(completed.Session.GetTiming(), corrected.Session.GetTiming());
         Assert.Equal(completed.ScoringRulesSnapshot, corrected.ScoringRulesSnapshot);
-        Assert.All(corrected.GetScoreInputs(), value => { Assert.Null(value.Placement); Assert.Equal(mode == ManualPointsMode.PerPlayer ? 0 : (int?)null, value.Points); });
+        Assert.All(corrected.GetScoreInputs(), value => {
+            Assert.Null(value.Placement);
+            Assert.Equal(mode == ManualPointsMode.PerPlayer ? 0 : (int?)null, value.Points);
+        });
         ManualResultViewModel result = new(fixture.Query, NullLogger<ManualResultViewModel>.Instance);
         await result.LoadAsync(fixture.Id, Token);
         Assert.True(result.CanCorrect);
         Assert.Equal(!won ? AppResources.ManualTogetherWon : AppResources.ManualTogetherLost, result.CooperativeResultText);
         Assert.Equal(mode == ManualPointsMode.Shared, result.HasSharedPoints);
-        Assert.All(result.Players, player => { Assert.False(player.IsWinner); Assert.False(player.HasPlacement); });
+        Assert.All(result.Players, player => {
+            Assert.False(player.IsWinner);
+            Assert.False(player.HasPlacement);
+        });
         await using BoardgameTrackerDbContext verify = fixture.Database.CreateDbContext();
         Assert.Equal(mode == ManualPointsMode.PerPlayer ? 2 : 0, await verify.ManualGameSessionPlayers.CountAsync(Token));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Shared cooperative points distinguish missing values from zero")]
     [InlineData("", false)]
     [InlineData("1.5", false)]
     [InlineData("2147483648", false)]
     [InlineData("-1", false)]
     [InlineData("0", true)]
     [InlineData("42", true)]
-    public async Task CooperativeShared_ValidatesIntegerInputAndKeepsMissingDistinctFromZero(string text, bool valid) {
+    public async Task SharedCooperativePointsDistinguishMissingValuesFromZeroAsync(string text, bool valid) {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.Cooperative, ManualPointsMode.Shared, false));
         ManualScoringViewModel model = fixture.ViewModel();
         await model.LoadAsync(fixture.Id, true, Token);
@@ -111,8 +117,8 @@ public sealed class ManualScoringTests {
         }
     }
 
-    [Fact]
-    public async Task AutomaticSharedLowerRank_CompletesAndReloadsExactPlacements() {
+    [Fact(DisplayName = "Shared lower ranks survive automatic scoring and reload")]
+    public async Task SharedLowerRanksSurviveAutomaticScoringReloadAsync() {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, false, true, ManualPointsResultMode.Highest, false, false), 4);
         await fixture.Draft.SaveDraftAsync(fixture.Id, fixture.Values([100, 80, 80, 60]), Token);
         ManualScoringViewModel model = fixture.ViewModel();
@@ -129,10 +135,10 @@ public sealed class ManualScoringTests {
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Theory]
+    [Theory(DisplayName = "Manual game entry retains the context actually reached")]
     [InlineData(NavigationFailurePoint.Before)]
     [InlineData(NavigationFailurePoint.After)]
-    public async Task FailedSessionEntry_PreservesOldContextOrCommitsReachedSession(NavigationFailurePoint point) {
+    public async Task ManualGameEntryRetainsContextActuallyReachedAsync(NavigationFailurePoint point) {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.None, ManualPointsMode.PerPlayer, false, false, ManualPointsResultMode.Manual));
         var store = new MainSectionNavigationTests.SettingsStore();
         AppShell shell = MainSectionNavigationTests.CreateShell(store, fixture.Database);
@@ -163,19 +169,19 @@ public sealed class ManualScoringTests {
         }
     }
 
-    [Theory]
+    [Theory(DisplayName = "Manual startup retry resumes the same open game")]
     [InlineData(NavigationFailurePoint.Before)]
     [InlineData(NavigationFailurePoint.AfterRoot)]
     [InlineData(NavigationFailurePoint.AfterGroups)]
     [InlineData(NavigationFailurePoint.After)]
-    public async Task FailedStartupResume_RetryResolvesTheSameOpenSession(NavigationFailurePoint point) {
+    public async Task ManualStartupRetryResumesSameOpenGameAsync(NavigationFailurePoint point) {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.None, ManualPointsMode.PerPlayer, false, false, ManualPointsResultMode.Manual));
         var store = new MainSectionNavigationTests.SettingsStore();
         store.Value = store.Value with { SelectedGameKey = fixture.Key, LastGameSessionId = fixture.Id,
             LastMainSection = BoardgameTracker.Application.Settings.Navigation.AppMainSection.History };
-        AppShell shell = new(new(), new(), new(), new(), store, new(fixture.Database, new(fixture.Database, new TestGameEnabledStore())));
+        AppShell shell = new(new(), new(), new(), new(), store, new(fixture.Database, new(fixture.Database, new GameEnabledStoreFake())));
         Shell.Current = shell;
-        var startup = new BoardgameTracker.Application.Settings.Navigation.StartupNavigationQuery(fixture.Database, new(fixture.Database));
+        var startup = new BoardgameTracker.Application.Settings.Navigation.StartupNavigationQuery(fixture.Database);
         var first = await startup.ResolveAsync(store.Value, Token);
         shell.FailNextNavigation = point;
         await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Handler.ResumeAsync(shell, first.Resume!));
@@ -197,11 +203,15 @@ public sealed class ManualScoringTests {
         public ManualScoringUseCase Draft => new(Database);
         public CompleteManualGameSessionUseCase Complete => new(Database);
         public ManualGameSessionNavigationHandler Handler => new(Query, Complete);
-        public ManualScoringViewModel ViewModel() => new(Query, Draft, Complete, new(Database), NullLogger<ManualScoringViewModel>.Instance, new(Database));
-        public ManualScoreInput[] Values(int?[] points, int?[]? ranks = null) => Players.Select((id, index) => new ManualScoreInput(id, points[index], ranks?[index])).ToArray();
+        public ManualScoringViewModel ViewModel()
+            => new(Query, Draft, Complete, new(Database), NullLogger<ManualScoringViewModel>.Instance, new(Database));
+
+        public ManualScoreInput[] Values(int?[] points, int?[]? ranks = null)
+            => Players.Select((id, index) => new ManualScoreInput(id, points[index], ranks?[index])).ToArray();
+
         public static async Task<Fixture> CreateAsync(ManualGameOptions options, int count = 2) {
             SliceDatabase db = await SliceDatabase.CreateAsync();
-            Guid game = await new ManualGameUseCase(db, new TestGameEnabledStore()).SaveAsync(new(null, "Manual", "TAG", 1, 12, options), Token);
+            Guid game = await new ManualGameUseCase(db, new GameEnabledStoreFake()).SaveAsync(new(null, "Manual", "TAG", 1, 12, options), Token);
             Guid group = await new CreateGroupUseCase(db).CreateGroupAsync(new("Scoring", Enumerable.Range(1, count)
                 .Select(index => new CreateGroupPlayerInput(null, "P" + index, false)).ToArray(), [game]), Token);
             await using BoardgameTrackerDbContext context = db.CreateDbContext();
@@ -213,11 +223,13 @@ public sealed class ManualScoringTests {
             await new ManualRunningGameSessionUseCase(db).BeginScoringAsync(id, DateTimeOffset.UtcNow.AddHours(-1), Token);
             return new(db, game, key, id, players.Select(player => player.PlayerId).ToArray());
         }
-        public ValueTask DisposeAsync() => Database.DisposeAsync();
+
+        public ValueTask DisposeAsync()
+            => Database.DisposeAsync();
     }
 
-    [Fact]
-    public async Task PartialDraft_ResumesWithZeroNullColorsOrderAndHistoricalRules() {
+    [Fact(DisplayName = "Partial drafts restore zero, missing values and historical rules")]
+    public async Task PartialDraftsRestoreZeroMissingValuesHistoricalRulesAsync() {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, false, ManualPointsResultMode.Highest, true, true));
         ManualGameSession before = (await fixture.Query.GetAsync(fixture.Id, Token))!;
         await fixture.Draft.SaveDraftAsync(fixture.Id, fixture.Values([0, null]), Token);
@@ -244,7 +256,7 @@ public sealed class ManualScoringTests {
         Assert.Equal(new int?[] { 1, 2 }, after.GetScoreInputs().Select(player => player.Placement));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Points entry validates integer range and completeness")]
     [InlineData("", false)]
     [InlineData("-1", false)]
     [InlineData("1.5", false)]
@@ -252,7 +264,7 @@ public sealed class ManualScoringTests {
     [InlineData("abc", false)]
     [InlineData("0", true)]
     [InlineData("2147483647", true)]
-    public async Task PointsEntry_ValidatesIntegerRangeAndCompleteness(string text, bool valid) {
+    public async Task PointsEntryValidatesIntegerRangeAndCompletenessAsync(string text, bool valid) {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.None, ManualPointsMode.PerPlayer, false, false, ManualPointsResultMode.Manual, false, false));
         ManualScoringViewModel model = fixture.ViewModel();
         await model.LoadAsync(fixture.Id, true, Token);
@@ -265,8 +277,8 @@ public sealed class ManualScoringTests {
         Assert.Equal(GameSessionStatus.Scoring, (await fixture.Query.GetAsync(fixture.Id, Token))!.Session.Status);
     }
 
-    [Fact]
-    public async Task AutomaticTie_DraftsRestoreDecisionsAndPointChangesInvalidateThem() {
+    [Fact(DisplayName = "Changing points invalidates restored tie decisions")]
+    public async Task ChangingPointsInvalidatesRestoredTieDecisionsAsync() {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.Winner, ManualPointsMode.PerPlayer, false, false, ManualPointsResultMode.Highest, false, false), 3);
         await fixture.Draft.SaveDraftAsync(fixture.Id, fixture.Values([10, 10, 2]), Token);
         ManualScoringViewModel model = fixture.ViewModel();
@@ -286,8 +298,8 @@ public sealed class ManualScoringTests {
         Assert.Equal(new int?[] { 1, null, null }, (await fixture.Query.GetAsync(fixture.Id, Token))!.GetScoreInputs().Select(player => player.Placement));
     }
 
-    [Fact]
-    public async Task MultipleTieBlocks_UseOneDecisionStepAndPreserveCompetitionRanks() {
+    [Fact(DisplayName = "A single decision step handles independent tied ranks")]
+    public async Task ASingleDecisionStepHandlesIndependentTiedRanksAsync() {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, false, true, ManualPointsResultMode.Highest, false, false), 6);
         ManualScoringViewModel points = fixture.ViewModel();
         await points.LoadAsync(fixture.Id, true, Token);
@@ -312,12 +324,12 @@ public sealed class ManualScoringTests {
         Assert.Equal(new int?[] { 1, 2, 2, 4, 5, 6 }, (await fixture.Query.GetAsync(fixture.Id, Token))!.GetScoreInputs().Select(player => player.Placement));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Manual scoring resumes only configured winners or ranks")]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task ManualDecision_SavesAndResumesOnlyConfiguredWinnersOrRanks(bool full, bool ties) {
+    public async Task ManualScoringResumesOnlyConfiguredWinnersOrRanksAsync(bool full, bool ties) {
         await using Fixture fixture = await Fixture.CreateAsync(new((full ? ManualResultMode.Placements : ManualResultMode.Winner), ManualPointsMode.None, false, ties, ManualPointsResultMode.Manual, false, false), 3);
         ManualScoringViewModel model = fixture.ViewModel();
         await model.LoadAsync(fixture.Id, false, Token);
@@ -350,8 +362,8 @@ public sealed class ManualScoringTests {
             Assert.Equal(ties ? 2 : 1, result.Players.Count(player => player.IsWinner));
     }
 
-    [Fact]
-    public async Task CompletionFailure_RollsBackPointsPlacementsAndStatus_ThenRetryCannotAlterHistory() {
+    [Fact(DisplayName = "Failed completion rolls back and retry protects completed history")]
+    public async Task FailedCompletionRollsBackRetryProtectsCompletedHistoryAsync() {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.Winner, ManualPointsMode.PerPlayer, false, false, ManualPointsResultMode.Manual, false, false));
         await fixture.Draft.SaveDraftAsync(fixture.Id, fixture.Values([0, null], [1, null]), Token);
         ManualGameSession before = (await fixture.Query.GetAsync(fixture.Id, Token))!;
@@ -384,8 +396,8 @@ public sealed class ManualScoringTests {
         await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Draft.SaveDraftAsync(fixture.Id, final, Token));
     }
 
-    [Fact]
-    public async Task IncompleteOrForeignParticipants_CannotCompleteOrChangeSavedDraft() {
+    [Fact(DisplayName = "Incomplete or foreign rosters cannot overwrite a draft")]
+    public async Task IncompleteOrForeignRostersCannotOverwriteDraftAsync() {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, false, false, ManualPointsResultMode.Manual, false, false));
         await fixture.Draft.SaveDraftAsync(fixture.Id, fixture.Values([1, null], [1, null]), Token);
         await Assert.ThrowsAsync<ArgumentException>(() => fixture.Complete.CompleteAsync(fixture.Id, fixture.Values([2, 3], [1, null]), Token));
@@ -393,8 +405,8 @@ public sealed class ManualScoringTests {
         Assert.Equal(fixture.Values([1, null], [1, null]), (await fixture.Query.GetAsync(fixture.Id, Token))!.GetScoreInputs());
     }
 
-    [Fact]
-    public async Task Discard_WithInvalidUnsavedText_RemovesOnlySessionAndDependents() {
+    [Fact(DisplayName = "Discarding invalid input removes only the selected game")]
+    public async Task DiscardingInvalidInputRemovesOnlySelectedGameAsync() {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.None, ManualPointsMode.PerPlayer, true, false, ManualPointsResultMode.Manual, false, true));
         ManualScoringViewModel model = fixture.ViewModel();
         await model.LoadAsync(fixture.Id, true, Token);
@@ -415,10 +427,10 @@ public sealed class ManualScoringTests {
         Assert.Equal(4, await db.Players.CountAsync(Token));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Scoring transitions retain the original caller")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task FlowTransitions_KeepTheOriginalGroupOrHistoryCaller(bool history) {
+    public async Task ScoringTransitionsRetainOriginalCallerAsync(bool history) {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.Winner, ManualPointsMode.PerPlayer, false, false, ManualPointsResultMode.Highest, false, false));
         AppShell shell = MainSectionNavigationTests.CreateShell(new(), fixture.Database);
         Shell.Current = shell;
@@ -439,8 +451,8 @@ public sealed class ManualScoringTests {
         Assert.Same(caller, shell.CurrentItem.CurrentItem.Navigation.NavigationStack[^1]);
     }
 
-    [Fact]
-    public async Task EmptyResult_CompletesDirectlyAndHistoryOpensOnlySavedParticipantValues() {
+    [Fact(DisplayName = "Empty results finish directly and expose only recorded values")]
+    public async Task EmptyResultsFinishDirectlyExposeOnlyRecordedValuesAsync() {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual));
         AppShell shell = MainSectionNavigationTests.CreateShell(new(), fixture.Database);
         Shell.Current = shell;
@@ -452,14 +464,18 @@ public sealed class ManualScoringTests {
         await result.LoadAsync(fixture.Id, Token);
         Assert.Null(result.ErrorMessage);
         Assert.False(result.Order.HasPlayers);
-        Assert.All(result.Players, player => { Assert.False(player.HasPoints); Assert.False(player.HasPlacement); Assert.Null(player.Color); });
+        Assert.All(result.Players, player => {
+            Assert.False(player.HasPoints);
+            Assert.False(player.HasPlacement);
+            Assert.Null(player.Color);
+        });
         await using BoardgameTrackerDbContext db = fixture.Database.CreateDbContext();
         Assert.Empty(await db.ManualGameSessionPlayers.ToArrayAsync(Token));
         Assert.Single(await new BoardgameTracker.Application.History.CompletedGameSessionsQuery(fixture.Database).ListAsync(cancellationToken: Token));
     }
 
-    [Fact]
-    public async Task Result_UsesRecordedZeroPlacementsColorsAndOrderAfterConfigurationChanges() {
+    [Fact(DisplayName = "Results use recorded values after configuration changes")]
+    public async Task ResultsUseRecordedValuesAfterConfigurationChangesAsync() {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, false, ManualPointsResultMode.Manual, true, true));
         await fixture.Complete.CompleteAsync(fixture.Id, fixture.Values([0, -5], [2, 1]), Token);
         await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext()) {

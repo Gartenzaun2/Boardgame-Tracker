@@ -3,14 +3,12 @@ using BoardgameTracker.Application.Games.ArkNova.PhotoDataset;
 
 namespace BoardgameTracker.App.Games.ArkNova.PhotoRecognition;
 
-public sealed class MauiArkNovaDatasetImageNormalizer : IArkNovaDatasetImageNormalizer
-{
+public sealed class MauiArkNovaDatasetImageNormalizer : IArkNovaDatasetImageNormalizer {
     public Task<ArkNovaDatasetImage> NormalizeAsync(byte[] image, CancellationToken cancellationToken = default)
         =>
         Task.Run(() => Normalize(image), cancellationToken);
 
-    private static ArkNovaDatasetImage Normalize(byte[] image)
-    {
+    private static ArkNovaDatasetImage Normalize(byte[] image) {
 #if ANDROID
         using Java.Nio.ByteBuffer data = Java.Nio.ByteBuffer.Wrap(image)!;
         using Android.Graphics.ImageDecoder.Source source = Android.Graphics.ImageDecoder.CreateSource(data);
@@ -49,11 +47,9 @@ public sealed class MauiArkNovaDatasetImageNormalizer : IArkNovaDatasetImageNorm
     }
 
 #if ANDROID
-    private sealed class DatasetHeaderListener : Java.Lang.Object, Android.Graphics.ImageDecoder.IOnHeaderDecodedListener
-    {
+    private sealed class DatasetHeaderListener : Java.Lang.Object, Android.Graphics.ImageDecoder.IOnHeaderDecodedListener {
         public void OnHeaderDecoded(Android.Graphics.ImageDecoder decoder, Android.Graphics.ImageDecoder.ImageInfo info,
-            Android.Graphics.ImageDecoder.Source source)
-        {
+            Android.Graphics.ImageDecoder.Source source) {
             double scale = Math.Min(1, 1600d / Math.Max(info.Size.Width, info.Size.Height));
             decoder.SetTargetSize(Math.Max(1, (int)Math.Round(info.Size.Width * scale)), Math.Max(1, (int)Math.Round(info.Size.Height * scale)));
             decoder.Allocator = Android.Graphics.ImageDecoderAllocator.Software;
@@ -61,8 +57,7 @@ public sealed class MauiArkNovaDatasetImageNormalizer : IArkNovaDatasetImageNorm
     }
 #endif
 
-    private static string Hash(int width, int height, byte[] pixels)
-    {
+    private static string Hash(int width, int height, byte[] pixels) {
         using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         hash.AppendData(BitConverter.GetBytes(width));
         hash.AppendData(BitConverter.GetBytes(height));
@@ -70,8 +65,7 @@ public sealed class MauiArkNovaDatasetImageNormalizer : IArkNovaDatasetImageNorm
         return Convert.ToHexString(hash.GetHashAndReset());
     }
 
-    public static string GetLocalDirectory()
-    {
+    public static string GetLocalDirectory() {
 #if ANDROID
         return Path.Combine(Android.App.Application.Context.NoBackupFilesDir!.AbsolutePath, "ArkNovaPhotoDataset");
 #elif IOS
@@ -81,8 +75,7 @@ public sealed class MauiArkNovaDatasetImageNormalizer : IArkNovaDatasetImageNorm
 #endif
     }
 
-    public static void ExcludeFromBackup()
-    {
+    public static void ExcludeFromBackup() {
 #if IOS
         using Foundation.NSUrl url = Foundation.NSUrl.FromFilename(GetLocalDirectory());
         if (!url.SetResource(Foundation.NSUrl.IsExcludedFromBackupKey, Foundation.NSNumber.FromBoolean(true), out Foundation.NSError error))

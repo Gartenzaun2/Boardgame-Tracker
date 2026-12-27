@@ -12,12 +12,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace BoardgameTracker.App.Games.ManualGames;
 
-public static class ManualGamesServiceCollectionExtensions
-{
-    public static IServiceCollection AddManualGames(this IServiceCollection services)
-    {
+public static class ManualGamesServiceCollectionExtensions {
+    public static IServiceCollection AddManualGames(this IServiceCollection services) {
         services.AddSingleton<IGameTransferSchema, ManualTransferSchema>();
         services.AddSingleton<IGameTransferPersistence, ManualTransferPersistence>();
+        services.AddTransient<ManualGameQuery>();
         services.AddTransient<ManualGameUseCase>();
         services.AddTransient<ManualPreparationQuery>();
         services.AddTransient<StartManualGameSessionUseCase>();

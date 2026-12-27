@@ -20,12 +20,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace BoardgameTracker.Application.Tests.Games;
 
-public sealed class GameEnablementTests
-{
+public sealed class GameEnablementTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public void Adapter_ReadsExistingDisabledKeyAndEnablingRemovesIt() {
+    [Fact(DisplayName = "Enabling a game removes its stored opt-out")]
+    public void EnablingGameRemovesStoredOptOut() {
         TestPreferences preferences = new();
         preferences.Set("Games.Disabled.ark-nova", true);
         preferences.Set("Games.Disabled.manual:existing", true);
@@ -41,10 +40,10 @@ public sealed class GameEnablementTests
         Assert.Single(preferences.Values);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Effective game availability preserves stored opt-outs")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task GamesQuery_SharesMetadataAndEffectiveEnablementWithoutChangingOptOut(bool scoring) {
+    public async Task EffectiveGameAvailabilityPreservesStoredOptOutsAsync(bool scoring) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         MauiGameEnabledStore store = new(new TestPreferences());
         store.SetEnabled("ark-nova", false);
@@ -70,19 +69,23 @@ public sealed class GameEnablementTests
         Assert.False(store.IsEnabled("ark-nova"));
         await Assert.ThrowsAsync<InvalidOperationException>(() => query.GetAsync("missing", Token));
     }
-    private sealed class Handler(string key, string name) : IGameSessionNavigationHandler
-    {
+
+    private sealed class Handler(string key, string name) : IGameSessionNavigationHandler {
         public string GameKey => key;
-        public bool CanHandle(string gameKey) => gameKey == key;
+        public bool CanHandle(string gameKey)
+            => gameKey == key;
+
         public string DisplayName => name;
         public string BadgeText => name;
-        public Task OpenGameSessionAsync(Guid gameSessionId) => Task.CompletedTask;
-        public Task OpenGroupAsync(string gameKey, Guid groupId, Guid? openGameSessionId, GameSessionStatus? openGameSessionStatus) => Task.CompletedTask;
+        public Task OpenGameSessionAsync(Guid gameSessionId)
+            => Task.CompletedTask;
+
+        public Task OpenGroupAsync(string gameKey, Guid groupId, Guid? openGameSessionId, GameSessionStatus? openGameSessionStatus)
+            => Task.CompletedTask;
     }
 
-    [Fact]
-    public void Adapter_DefaultsAndIndependentOptOutsPersistAcrossNewStoreInstances()
-    {
+    [Fact(DisplayName = "Game opt-outs persist independently across store instances")]
+    public void GameOptOutsPersistIndependentlyAcrossStoreInstances() {
         TestPreferences preferences = new();
         preferences.Set("UnrelatedSetting", "kept");
         MauiGameEnabledStore first = new(preferences);
@@ -102,9 +105,8 @@ public sealed class GameEnablementTests
         Assert.Single(preferences.Values); // Reactivation removes opt-outs rather than saving an enabled list.
     }
 
-    [Fact]
-    public async Task Application_AllGamesDefaultEnabledAndNewGamesStartEnabled()
-    {
+    [Fact(DisplayName = "Games start enabled by default")]
+    public async Task GamesStartEnabledByDefaultAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         TestPreferences preferences = new();
         MauiGameEnabledStore store = new(preferences);
@@ -112,8 +114,7 @@ public sealed class GameEnablementTests
         Assert.True(Assert.Single(await new GamesQuery(db, store).GetAllAsync(Token)).IsEnabled);
         await useCase.SetEnabledAsync("ark-nova", false, Token);
         Game other = new("new-game", "new-game", "new-game", 1, 8);
-        await using (BoardgameTrackerDbContext seed = db.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             seed.Games.Add(other);
             await seed.SaveChangesAsync(Token);
         }
@@ -124,35 +125,30 @@ public sealed class GameEnablementTests
         Assert.All(await new GamesQuery(db, store).GetAllAsync(Token), game => Assert.True(game.IsEnabled));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Only open games block deactivation")]
     [InlineData(GameSessionStatus.Running)]
     [InlineData(GameSessionStatus.Scoring)]
     [InlineData(GameSessionStatus.Completed)]
-    public async Task Application_OnlyOpenSessionsBlockDisable(GameSessionStatus status)
-    {
+    public async Task OnlyOpenGamesBlockDeactivationAsync(GameSessionStatus status) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         await AddSessionAsync(db, status);
         TestPreferences preferences = new();
         MauiGameEnabledStore store = new(preferences);
         SetGameEnabledUseCase useCase = new(db, store);
-        if (status == GameSessionStatus.Completed)
-        {
+        if (status == GameSessionStatus.Completed) {
             Assert.False((await useCase.SetEnabledAsync("ark-nova", false, Token)).IsEnabled);
             Assert.False(store.IsEnabled("ark-nova"));
-        }
-        else
-        {
+        } else {
             await Assert.ThrowsAsync<GameEnablementBlockedException>(() => useCase.SetEnabledAsync("ark-nova", false, Token));
             Assert.True(store.IsEnabled("ark-nova"));
             Assert.Empty(preferences.Values);
         }
     }
 
-    [Theory]
+    [Theory(DisplayName = "Stale switches revert when a game is already open")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ViewModel_StaleStateCannotDisableOpenSessionAndSwitchIsRestored(bool scoring)
-    {
+    public async Task StaleSwitchesRevertWhenGameIsAlreadyOpenAsync(bool scoring) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         TestPreferences preferences = new();
         MauiGameEnabledStore store = new(preferences);
@@ -172,11 +168,10 @@ public sealed class GameEnablementTests
         Assert.Empty(preferences.Values);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Preference failure preserves the displayed and stored state")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ViewModel_PreferenceFailureKeepsPersistedAndDisplayedState(bool initiallyDisabled)
-    {
+    public async Task PreferenceFailurePreservesDisplayedStoredStateAsync(bool initiallyDisabled) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         TestPreferences preferences = new();
         MauiGameEnabledStore store = new(preferences);
@@ -193,14 +188,12 @@ public sealed class GameEnablementTests
         Assert.False(vm.IsBusy);
     }
 
-    [Fact]
-    public async Task PlayList_HidesDisabledAndRestoresReactivatedGamesWithSameSorting()
-    {
+    [Fact(DisplayName = "Reactivated games return to their sorted position")]
+    public async Task ReactivatedGamesReturnTheirSortedPositionAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         await AddSessionAsync(db, GameSessionStatus.Completed);
         Game other = new("second-game", "second-game", "second-game", 1, 8);
-        await using (BoardgameTrackerDbContext seed = db.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             seed.Games.Add(other);
             await seed.SaveChangesAsync(Token);
         }
@@ -221,13 +214,11 @@ public sealed class GameEnablementTests
         Assert.Equal(before, vm.Games.Select(game => game.Key));
     }
 
-    [Fact]
-    public async Task DisablingPreservesHistoryGroupAssignmentsPlayersAndGameDefaults()
-    {
+    [Fact(DisplayName = "Deactivation preserves history, assignments, players and defaults")]
+    public async Task DeactivationPreservesHistoryAssignmentsPlayersDefaultsAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         GameSession session = await AddSessionAsync(db, GameSessionStatus.Completed);
-        await using (BoardgameTrackerDbContext seed = db.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             var game = await seed.Games.SingleAsync(game => game.Id == db.GameId, Token);
             seed.GroupGames.Add(GroupGame.Create(db.Group, game));
             seed.GroupGamePlayerColors.Add(new(db.Group.Id, db.GameId, db.First.Id, PlayerColor.Blue));
@@ -242,8 +233,7 @@ public sealed class GameEnablementTests
         Assert.Equal(before.GameSessionId, after.GameSessionId);
         Assert.Equal(before.Players, after.Players);
         Assert.Equal(before.Timing.StartedAt, after.Timing.StartedAt);
-        await using (BoardgameTrackerDbContext verify = db.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext verify = db.CreateDbContext()) {
             Assert.Equal(2, await verify.Players.CountAsync(Token));
             Assert.Equal(db.Group.Id, (await verify.Groups.SingleAsync(Token)).Id);
             Assert.Equal(db.GameId, (await verify.Games.SingleAsync(Token)).Id);
@@ -258,12 +248,11 @@ public sealed class GameEnablementTests
         }
         await useCase.SetEnabledAsync("ark-nova", true, Token);
         Assert.Equal(db.GameId, Assert.Single(await new PlayOverviewQuery(db, new(db, store)).ListAsync(Token)).Game.Id);
-        Assert.Equal(db.Group.Id, Assert.Single(await new BoardgameTracker.Application.Groups.ListGroupsQuery(db).ListGroupsAsync(db.GameId, Token)).Group.Id);
+        Assert.Equal(db.Group.Id, Assert.Single(await new BoardgameTracker.Application.Groups.GroupsQuery(db).ListGroupsAsync(db.GameId, Token)).Group.Id);
     }
 
-    [Fact]
-    public async Task PlayRoot_IgnoresDisabledRememberedGameAndOpenSessionsRemainReachable()
-    {
+    [Fact(DisplayName = "Startup skips disabled games but keeps open games reachable")]
+    public async Task StartupSkipsDisabledGamesButKeepsOpenGamesReachableAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         MauiGameEnabledStore store = new(new TestPreferences());
         await new SetGameEnabledUseCase(db, store).SetEnabledAsync("ark-nova", false, Token);
@@ -284,9 +273,8 @@ public sealed class GameEnablementTests
         Assert.True(state.HasOpenSessions);
     }
 
-    [Fact]
-    public async Task ViewModel_CanDisableAndReactivateAndReloadWithoutASecondRegistration()
-    {
+    [Fact(DisplayName = "Game activation can change without repeating registration")]
+    public async Task GameActivationCanChangeWithoutRepeatingRegistrationAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         TestPreferences preferences = new();
         MauiGameEnabledStore store = new(preferences);
@@ -304,18 +292,16 @@ public sealed class GameEnablementTests
         Assert.Empty(preferences.Values);
     }
 
-    private static MyGamesViewModel CreateViewModel(SliceDatabase db, IGameEnabledStore store) =>
-        new(new(db, store), new(db, store), [], new Presentation.EditorNavigationFake(), NullLogger<MyGamesViewModel>.Instance);
+    private static MyGamesViewModel CreateViewModel(SliceDatabase db, IGameEnabledStore store)
+        => new(new(db, store), new(db, store), [], new Presentation.EditorNavigationFake(), NullLogger<MyGamesViewModel>.Instance);
 
-    private static async Task<GameSession> AddSessionAsync(SliceDatabase db, GameSessionStatus status)
-    {
+    private static async Task<GameSession> AddSessionAsync(SliceDatabase db, GameSessionStatus status) {
         GameSession session = await db.AddSessionAsync(scoring: status != GameSessionStatus.Running);
-        if (status == GameSessionStatus.Completed)
-        {
+        if (status == GameSessionStatus.Completed) {
             await using BoardgameTrackerDbContext context = db.CreateDbContext();
             GameSession tracked = await context.GameSessions.AsTracking().Include(candidate => candidate.Players).SingleAsync(Token);
             foreach (GameSessionPlayer player in tracked.Players)
-                player.SetPlacement(1);
+                player.Placement = 1;
             tracked.Complete(tracked.EndedAt!.Value);
             await context.SaveChangesAsync(Token);
             session = tracked;

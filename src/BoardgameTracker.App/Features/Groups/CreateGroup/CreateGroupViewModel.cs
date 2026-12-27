@@ -1,3 +1,5 @@
+using BoardgameTracker.Core.Players;
+using BoardgameTracker.Application.Players;
 using BoardgameTracker.Core.Groups;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
@@ -21,16 +23,18 @@ namespace BoardgameTracker.App.Features.Groups.CreateGroup;
 ///    Retain the saved identity if navigation fails so departure never repeats the write.
 /// </summary>
 public partial class CreateGroupViewModel : ObservableObject {
+    private readonly PlayersQuery _playersQuery;
     private readonly CreateGroupUseCase _createGroupUseCase;
-    private readonly FindGroupDuplicatesQuery _duplicatesQuery;
+    private readonly GroupsQuery _groupsQuery;
     private readonly ReuseGroupUseCase _reuseGroupUseCase;
     private readonly GamesQuery _gamesQuery;
     private readonly INavigationService _navigationService;
     private readonly ILogger<CreateGroupViewModel> _logger;
 
-    public CreateGroupViewModel(CreateGroupUseCase createGroupUseCase, FindGroupDuplicatesQuery duplicatesQuery, ReuseGroupUseCase reuseGroupUseCase, GamesQuery gamesQuery, INavigationService navigationService, ILogger<CreateGroupViewModel> logger) {
+    public CreateGroupViewModel(PlayersQuery playersQuery, CreateGroupUseCase createGroupUseCase, GroupsQuery groupsQuery, ReuseGroupUseCase reuseGroupUseCase, GamesQuery gamesQuery, INavigationService navigationService, ILogger<CreateGroupViewModel> logger) {
+        _playersQuery = playersQuery;
         _createGroupUseCase = createGroupUseCase;
-        _duplicatesQuery = duplicatesQuery;
+        _groupsQuery = groupsQuery;
         _reuseGroupUseCase = reuseGroupUseCase;
         _gamesQuery = gamesQuery;
         _navigationService = navigationService;
@@ -85,6 +89,7 @@ public partial class CreateGroupViewModel : ObservableObject {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
+
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     [ObservableProperty]
@@ -140,10 +145,10 @@ public partial class CreateGroupViewModel : ObservableObject {
                 Games.Add(new(game.Game.Id, game.Game.Name, game.Game.Key == selectedGameKey, maximumPlayers: game.Game.MaxPlayers, minimumPlayers: game.Game.MinPlayers));
             RefreshGameSelectionBindings();
 
-            var players = await _createGroupUseCase.GetSelectablePlayersAsync(cancellationToken);
+            IReadOnlyList<Player> players = await _playersQuery.GetSelectablePlayersAsync(cancellationToken);
 
             AvailablePlayers.Clear();
-            foreach (var player in players) {
+            foreach (Player player in players) {
                 if (Players.All(candidate => candidate.PlayerId != player.Id))
                     AvailablePlayers.Add(new(player.Id, player.Name, player.IsGuest));
             }
@@ -316,7 +321,7 @@ public partial class CreateGroupViewModel : ObservableObject {
             _pendingCommand = new CreateGroupCommand(GroupName,
                 [.. Players.Select(player => new CreateGroupPlayerInput(player.PlayerId, player.Name, player.IsGuest))],
                 Games.Where(game => game.IsSelected).Select(game => game.Id).ToArray());
-            IReadOnlyList<Group> matches = await _duplicatesQuery.FindDuplicatesAsync(_pendingCommand.Players);
+            IReadOnlyList<Group> matches = await _groupsQuery.FindDuplicatesAsync(_pendingCommand.Players);
             Duplicates.Clear();
             foreach (Group match in matches)
                 Duplicates.Add(new(match.Id, match.Name, string.Join(" · ", match.Players.OrderBy(member => member.DefaultOrder).Select(member => member.Player.Name)), match.IsArchived));
@@ -435,7 +440,6 @@ public partial class CreateGroupViewModel : ObservableObject {
             IsBusy = false;
         }
     }
-
 }
 
 public sealed record GroupSaveOutcome(Guid GroupId, string? GameKey, bool FromDuplicates);

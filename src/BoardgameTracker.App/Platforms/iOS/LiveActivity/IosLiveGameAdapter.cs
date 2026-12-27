@@ -38,16 +38,24 @@ internal sealed partial class IosLiveGameAdapter : ILiveGameAdapter {
         }
     }
 
-    public Task<LiveGameStatus> InspectAsync() => SendAsync(0, "");
-    public Task StartAsync(LiveGameDisplay display) => SendAsync(1, LiveGamePayload.Encode(display));
-    public Task UpdateAsync(LiveGameDisplay display) => SendAsync(2, LiveGamePayload.Encode(display));
-    public Task EndAsync() => SendAsync(3, "");
+    public Task<LiveGameStatus> InspectAsync()
+        => SendAsync(0, "");
+
+    public Task StartAsync(LiveGameDisplay display)
+        => SendAsync(1, LiveGamePayload.Encode(display));
+
+    public Task UpdateAsync(LiveGameDisplay display)
+        => SendAsync(2, LiveGamePayload.Encode(display));
+
+    public Task EndAsync()
+        => SendAsync(3, "");
 
     private static unsafe Task<LiveGameStatus> SendAsync(int operation, string payload)
         => Callback.SendAsync(id => SendNative(operation, payload, id, &IsPending, &Complete));
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int IsPending(long id) => Callback.IsPending(id) ? 1 : 0;
+    private static int IsPending(long id)
+        => Callback.IsPending(id) ? 1 : 0;
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void Complete(long id, int result, nint session, nint display) {

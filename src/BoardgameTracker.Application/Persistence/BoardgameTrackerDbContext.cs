@@ -9,10 +9,8 @@ namespace BoardgameTracker.Application.Persistence;
 /// <summary>
 /// EF Core unit-of-work and mapping root for the Boardgame Tracker relational model.
 /// </summary>
-public sealed partial class BoardgameTrackerDbContext : DbContext
-{
-    public BoardgameTrackerDbContext(DbContextOptions<BoardgameTrackerDbContext> options) : base(options)
-    {
+public sealed partial class BoardgameTrackerDbContext : DbContext {
+    public BoardgameTrackerDbContext(DbContextOptions<BoardgameTrackerDbContext> options) : base(options) {
         ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTrackingWithIdentityResolution;
     }
 
@@ -26,8 +24,7 @@ public sealed partial class BoardgameTrackerDbContext : DbContext
     public DbSet<GameSessionPlayerColor> GameSessionPlayerColors => Set<GameSessionPlayerColor>();
     public DbSet<GroupGamePlayerColor> GroupGamePlayerColors => Set<GroupGamePlayerColor>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
+    protected override void OnModelCreating(ModelBuilder modelBuilder) {
         ArgumentNullException.ThrowIfNull(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(BoardgameTrackerDbContext).Assembly);
     }

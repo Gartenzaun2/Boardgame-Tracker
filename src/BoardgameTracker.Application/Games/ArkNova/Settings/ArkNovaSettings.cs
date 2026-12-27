@@ -1,7 +1,6 @@
 namespace BoardgameTracker.Application.Games.ArkNova.Settings;
 
-public enum ArkNovaScoringDisplayMode
-{
+public enum ArkNovaScoringDisplayMode {
     New = 1,
     Old = 2
 }
@@ -11,13 +10,11 @@ public enum ArkNovaScoringDisplayMode
 /// </summary>
 public sealed record ArkNovaSettings(
     ArkNovaScoringDisplayMode ScoringDisplayMode,
-    bool CaptureReputation)
-{
+    bool CaptureReputation) {
     public static ArkNovaSettings Default { get; } = new(ArkNovaScoringDisplayMode.New, false);
 }
 
-public interface IArkNovaSettingsStore
-{
+public interface IArkNovaSettingsStore {
     ArkNovaSettings Get();
     void Save(ArkNovaSettings settings);
 }

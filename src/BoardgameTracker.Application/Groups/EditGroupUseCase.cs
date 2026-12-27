@@ -7,10 +7,14 @@ using Microsoft.EntityFrameworkCore;
 namespace BoardgameTracker.Application.Groups;
 
 /// <summary>Changes group metadata, fixed-member order and current game assignments atomically.</summary>
-public sealed class EditGroupUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory)
-{
-    public async Task UpdateGroupAsync(EditGroupCommand command, CancellationToken cancellationToken = default)
-    {
+public sealed class EditGroupUseCase {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+
+    public EditGroupUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory) {
+        _contextFactory = contextFactory;
+    }
+
+    public async Task UpdateGroupAsync(EditGroupCommand command, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentOutOfRangeException.ThrowIfEqual(command.GroupId, Guid.Empty);
         ArgumentException.ThrowIfNullOrWhiteSpace(command.Name);
@@ -20,19 +24,19 @@ public sealed class EditGroupUseCase(IDbContextFactory<BoardgameTrackerDbContext
         if (gameIds.Contains(Guid.Empty))
             throw new ArgumentException("Game IDs must not be empty.", nameof(command));
 
-        await using BoardgameTrackerDbContext dbContext = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         // Direct order updates use a temporary range to avoid unique-index collisions.
         // Keep this aggregate detached so SaveChanges cannot replay those order changes.
         Group group = await dbContext.Groups.Include(group => group.Players)
             .SingleOrDefaultAsync(group => group.Id == command.GroupId, cancellationToken)
             ?? throw new InvalidOperationException("The group does not exist.");
-        group.SetName(command.Name);
-        group.SetArchived(command.IsArchived);
+        group.Name = command.Name;
+        group.IsArchived = command.IsArchived;
         group.SetDefaultOrder(command.OrderedPlayerIds);
 
         if (command.IsArchived && await dbContext.GameSessions.AnyAsync(session => session.GroupId == group.Id
-            && (session.Status == GameSessionStatus.Running || session.Status == GameSessionStatus.Scoring), cancellationToken))
+            && GameSessionStatusSets.Open.Contains(session.Status), cancellationToken))
             throw new InvalidOperationException("A group with an open game session cannot be archived.");
         Game[] games = await dbContext.Games.Where(game => gameIds.Contains(game.Id)).ToArrayAsync(cancellationToken);
         if (games.Length != gameIds.Length)
@@ -41,7 +45,7 @@ public sealed class EditGroupUseCase(IDbContextFactory<BoardgameTrackerDbContext
             .Select(assignment => assignment.GameId).ToArrayAsync(cancellationToken);
         Guid[] removedIds = assignedIds.Except(gameIds).ToArray();
         if (await dbContext.GameSessions.AnyAsync(session => session.GroupId == group.Id && removedIds.Contains(session.GameId)
-            && (session.Status == GameSessionStatus.Running || session.Status == GameSessionStatus.Scoring), cancellationToken))
+            && GameSessionStatusSets.Open.Contains(session.Status), cancellationToken))
             throw new InvalidOperationException("A game assignment with an open game session cannot be removed.");
 
         await SaveGroupChangesAsync(dbContext, group, cancellationToken);
@@ -53,29 +57,8 @@ public sealed class EditGroupUseCase(IDbContextFactory<BoardgameTrackerDbContext
         await transaction.CommitAsync(cancellationToken);
     }
 
-    public async Task<EditGroupDetails?> GetAsync(Guid groupId, CancellationToken cancellationToken = default)
-    {
-        ArgumentOutOfRangeException.ThrowIfEqual(groupId, Guid.Empty);
-        await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        Group? group = await db.Groups.Include(group => group.Players.OrderBy(member => member.DefaultOrder))
-            .SingleOrDefaultAsync(group => group.Id == groupId, cancellationToken);
-        if (group is null)
-            return null;
-        Guid[] assignedIds = await db.GroupGames.Where(assignment => assignment.GroupId == groupId)
-            .Select(assignment => assignment.GameId).ToArrayAsync(cancellationToken);
-        Guid[] openGameIds = await db.GameSessions.Where(session => session.GroupId == groupId
-            && (session.Status == GameSessionStatus.Running || session.Status == GameSessionStatus.Scoring))
-            .Select(session => session.GameId).Distinct().ToArrayAsync(cancellationToken);
-        EditGroupGame[] games = await db.Games.OrderBy(game => game.Key)
-            .Select(game => new EditGroupGame(game, assignedIds.Contains(game.Id), !openGameIds.Contains(game.Id)))
-            .ToArrayAsync(cancellationToken);
-        return new(group,
-            games.Where(game => game.IsAssigned || game.Game.SupportsPlayerCount(group.Players.Count)).ToArray(), openGameIds.Length == 0);
-    }
-
     private static async Task SaveGroupChangesAsync(
-        BoardgameTrackerDbContext dbContext, Group group, CancellationToken cancellationToken)
-    {
+        BoardgameTrackerDbContext dbContext, Group group, CancellationToken cancellationToken) {
         int updatedGroups = await dbContext.Groups
             .Where(candidate => candidate.Id == group.Id)
             .ExecuteUpdateAsync(
@@ -85,9 +68,7 @@ public sealed class EditGroupUseCase(IDbContextFactory<BoardgameTrackerDbContext
                 cancellationToken);
 
         if (updatedGroups != 1)
-        {
             throw new InvalidOperationException("The group no longer exists.");
-        }
 
         // Move all persisted orders outside the normal 1..n range first.
         // This avoids transient collisions with the unique (GroupId, DefaultOrder)
@@ -102,8 +83,7 @@ public sealed class EditGroupUseCase(IDbContextFactory<BoardgameTrackerDbContext
                     player => player.DefaultOrder + orderOffset),
                 cancellationToken);
 
-        foreach (GroupPlayer player in group.Players.OrderBy(player => player.DefaultOrder))
-        {
+        foreach (GroupPlayer player in group.Players.OrderBy(player => player.DefaultOrder)) {
             int updatedPlayers = await dbContext.GroupPlayers
                 .Where(candidate =>
                     candidate.GroupId == group.Id
@@ -114,17 +94,13 @@ public sealed class EditGroupUseCase(IDbContextFactory<BoardgameTrackerDbContext
                         player.DefaultOrder),
                     cancellationToken);
 
-            if (updatedPlayers != 1)
-            {
+            if (updatedPlayers != 1) {
                 throw new InvalidOperationException(
                     "A group player no longer exists.");
             }
         }
-
     }
 }
 
 public sealed record EditGroupCommand(Guid GroupId, string Name, bool IsArchived,
     IReadOnlyList<Guid> OrderedPlayerIds, IReadOnlyCollection<Guid> GameIds);
-public sealed record EditGroupDetails(Group Group, IReadOnlyList<EditGroupGame> Games, bool CanArchive);
-public sealed record EditGroupGame(Game Game, bool IsAssigned, bool CanRemove);

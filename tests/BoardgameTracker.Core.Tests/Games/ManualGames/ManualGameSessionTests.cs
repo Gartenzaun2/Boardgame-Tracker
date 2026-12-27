@@ -7,8 +7,8 @@ using BoardgameTracker.Core.Games.ManualGames;
 namespace BoardgameTracker.Core.Tests.Games.ManualGames;
 
 public sealed class ManualGameSessionTests {
-    [Fact]
-    public void Snapshot_IsIndependentOfLaterConfigurationAndContainsOnlyScoringRules() {
+    [Fact(DisplayName = "Later configuration changes leave the scoring snapshot intact")]
+    public void LaterConfigurationChangesLeaveScoringSnapshotIntact() {
         Game game = new(ManualGame.CreateKey(), "Manual", "M", 1, 12);
         ManualGame config = new(game, new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, true, ManualPointsResultMode.Lowest, true, true));
         Player player = new("One");
@@ -22,15 +22,15 @@ public sealed class ManualGameSessionTests {
         Assert.Equal(source.Id, session.GameSessionId);
         Assert.Equal(new ScoringRulesSnapshot(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, true, ManualPointsResultMode.Lowest), session.ScoringRulesSnapshot);
         Assert.DoesNotContain(typeof(ScoringRulesSnapshot).GetProperties(), property => property.Name.Contains("Color") || property.Name.Contains("Order"));
-        Assert.Throws<ArgumentOutOfRangeException>(() => ManualGameSession.FromImportedResult(Guid.Empty, session.ScoringRulesSnapshot));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ManualGameSession.CreateFromImportedResult(Guid.Empty, session.ScoringRulesSnapshot));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Historical points remain nullable integers under changed rules")]
     [InlineData(null)]
     [InlineData(0)]
     [InlineData(-2)]
     [InlineData(100)]
-    public void HistoricalPoints_AreNullableIntegersWithoutCurrentConfigurationRestrictions(int? points) {
+    public void HistoricalPointsRemainNullableIntegersUnderChangedRules(int? points) {
         ManualGameSessionPlayer player = new(Guid.NewGuid(), Guid.NewGuid(), points);
         Assert.Equal(points, player.Points);
     }

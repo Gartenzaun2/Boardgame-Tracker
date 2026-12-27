@@ -21,22 +21,19 @@ namespace BoardgameTracker.App;
         ConfigChanges.ScreenLayout |
         ConfigChanges.SmallestScreenSize |
         ConfigChanges.Density)]
-public class MainActivity : MauiAppCompatActivity
-{
+public class MainActivity : MauiAppCompatActivity {
     private ActivityResultLauncher? _exportLauncher;
     private TaskCompletionSource<Android.Net.Uri?>? _pendingExport;
     private ActivityResultLauncher? _photoLauncher;
     private TaskCompletionSource<bool>? _pendingPhoto;
 
-    protected override void OnCreate(Bundle? savedInstanceState)
-    {
+    protected override void OnCreate(Bundle? savedInstanceState) {
         base.OnCreate(savedInstanceState);
         _exportLauncher = RegisterForActivityResult(new ActivityResultContracts.StartActivityForResult(), new ExportDocumentCallback(this));
         _photoLauncher = RegisterForActivityResult(new ActivityResultContracts.TakePicture(), new CapturePhotoCallback(this));
     }
 
-    public async Task<byte[]?> CaptureArkNovaPhotoAsync(CancellationToken cancellationToken)
-    {
+    public async Task<byte[]?> CaptureArkNovaPhotoAsync(CancellationToken cancellationToken) {
         if (_pendingPhoto is not null)
             throw new InvalidOperationException("A camera capture is already open.");
         PermissionStatus permission = await Permissions.RequestAsync<Permissions.Camera>();
@@ -45,8 +42,7 @@ public class MainActivity : MauiAppCompatActivity
         string path = Path.Combine(FileSystem.CacheDirectory, Guid.NewGuid().ToString("N") + ".jpg");
         TaskCompletionSource<bool> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _pendingPhoto = completion;
-        try
-        {
+        try {
             using Java.IO.File file = new(path);
             using Android.Net.Uri uri = AndroidX.Core.Content.FileProvider.GetUriForFile(this, PackageName + ".fileProvider", file)
                 ?? throw new InvalidOperationException("Camera file URI unavailable.");
@@ -55,57 +51,48 @@ public class MainActivity : MauiAppCompatActivity
             (_photoLauncher ?? throw new InvalidOperationException("Camera is not registered.")).Launch(uri);
             bool captured = await completion.Task;
             cancellationToken.ThrowIfCancellationRequested();
-            return captured ? await File.ReadAllBytesAsync(path, cancellationToken) : null;
-        }
-        finally
-        {
+            if (!captured)
+                return null;
+            return await File.ReadAllBytesAsync(path, cancellationToken);
+        } finally {
             _pendingPhoto = null;
             if (File.Exists(path))
                 File.Delete(path);
         }
     }
 
-    public async Task<Android.Net.Uri?> CreateExportDocumentAsync(string fileName)
-    {
+    public async Task<Android.Net.Uri?> CreateExportDocumentAsync(string fileName) {
         if (_pendingExport is not null)
             throw new InvalidOperationException("A document picker is already open.");
         TaskCompletionSource<Android.Net.Uri?> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _pendingExport = completion;
-        try
-        {
+        try {
             using Intent intent = new(Intent.ActionCreateDocument);
             intent.AddCategory(Intent.CategoryOpenable);
             intent.SetType("application/octet-stream");
             intent.PutExtra(Intent.ExtraTitle, fileName);
             (_exportLauncher ?? throw new InvalidOperationException("Document picker is not registered.")).Launch(intent);
             return await completion.Task;
-        }
-        finally
-        {
+        } finally {
             _pendingExport = null;
         }
     }
 
-    protected override void OnDestroy()
-    {
+    protected override void OnDestroy() {
         _pendingExport?.TrySetCanceled();
         _pendingPhoto?.TrySetCanceled();
         base.OnDestroy();
     }
 
-    private sealed class ExportDocumentCallback(MainActivity owner) : Java.Lang.Object, IActivityResultCallback
-    {
-        public void OnActivityResult(Java.Lang.Object? value)
-        {
+    private sealed class ExportDocumentCallback(MainActivity owner) : Java.Lang.Object, IActivityResultCallback {
+        public void OnActivityResult(Java.Lang.Object? value) {
             if (value is ActivityResult result)
                 owner._pendingExport?.TrySetResult((int)result.ResultCode == (int)Result.Ok ? result.Data?.Data : null);
         }
     }
 
-    private sealed class CapturePhotoCallback(MainActivity owner) : Java.Lang.Object, IActivityResultCallback
-    {
-        public void OnActivityResult(Java.Lang.Object? value)
-        {
+    private sealed class CapturePhotoCallback(MainActivity owner) : Java.Lang.Object, IActivityResultCallback {
+        public void OnActivityResult(Java.Lang.Object? value) {
             owner._pendingPhoto?.TrySetResult(value is Java.Lang.Boolean result && result.BooleanValue());
         }
     }

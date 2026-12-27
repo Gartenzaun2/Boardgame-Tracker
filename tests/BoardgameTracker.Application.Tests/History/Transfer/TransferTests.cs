@@ -20,30 +20,34 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Tests.History.Transfer;
 
-public sealed class TransferTests
-{
+public sealed class TransferTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private static BgtFormat Format => new([new ArkNovaTransferSchema()]);
     private static JsonElement Empty => JsonSerializer.SerializeToElement(new { });
-    private static BgtFile File(BgtPlayer[] players, BgtGroup[] groups, BgtGameSession[] gameSessions) => new(1, "test", DateTimeOffset.UtcNow,
+    private static BgtFile File(BgtPlayer[] players, BgtGroup[] groups, BgtGameSession[] gameSessions)
+        => new(1, "test", DateTimeOffset.UtcNow,
         [new(GameId, "ark-nova", 3, JsonSerializer.SerializeToElement(new ArkNovaTransferReferences([]), BgtFormat.JsonOptions))], players, groups, gameSessions);
     private static readonly Guid GameId = Guid.NewGuid();
-    private static BgtPlayer Player(string name) => new(Guid.NewGuid(), name, false, false, DateTimeOffset.UtcNow);
-    private static BgtGroup Group(string name, params BgtPlayer[] players) => new(Guid.NewGuid(), name, false, false,
+    private static BgtPlayer Player(string name)
+        => new(Guid.NewGuid(), name, false, false, DateTimeOffset.UtcNow);
+
+    private static BgtGroup Group(string name, params BgtPlayer[] players)
+        => new(Guid.NewGuid(), name, false, false,
         players.Select((player, index) => new BgtGroupPlayer(player.Id, index + 1)).ToArray());
-    private static BgtGameSession GameSession(BgtGroup group) => new(Guid.NewGuid(), GameId, group.Id, DateTimeOffset.UtcNow.AddHours(-2), DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow,
+    private static BgtGameSession GameSession(BgtGroup group)
+        => new(Guid.NewGuid(), GameId, group.Id, DateTimeOffset.UtcNow.AddHours(-2), DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow,
         group.GroupPlayers.Select(player => new BgtGameSessionPlayer(player.PlayerId, player.DefaultOrder, 1)).ToArray(), Empty);
 
-    [Theory]
+    [Theory(DisplayName = "Names use exact ordinal trim semantics")]
     [InlineData("Anna", " anna ", true)]
     [InlineData("Anna B.", "Anna B", false)]
     [InlineData("Spieleabend", "Spiele Abend", false)]
     [InlineData("ÄNNA", "änna", true)]
-    public void NamesUseExactOrdinalTrimSemantics(string left, string right, bool expected) => Assert.Equal(expected, EntityName.Equals(left, right));
+    public void NamesUseExactOrdinalTrimSemantics(string left, string right, bool expected)
+        => Assert.Equal(expected, EntityName.Equals(left, right));
 
-    [Fact]
-    public void IdentityAndNameMatchingKeepLocalIdsAndSkipUnusedDependencies()
-    {
+    [Fact(DisplayName = "Matching keeps local IDs and skips unused dependencies")]
+    public void MatchingKeepsLocalIDsSkipsUnusedDependencies() {
         BgtPlayer anna = Player("Anna");
         BgtPlayer ben = Player("Ben");
         BgtGroup group = Group("Montag", anna, ben);
@@ -62,9 +66,9 @@ public sealed class TransferTests
         Assert.Empty(repeated.GameSessions);
         Assert.Equal(1, repeated.Skipped);
     }
-    [Fact]
-    public void ResolvingOneGroupRecalculatesOthersAndSplitKeepsGlobalMapping()
-    {
+
+    [Fact(DisplayName = "Group resolution recalculates dependent matches")]
+    public void GroupResolutionRecalculatesDependentMatches() {
         BgtPlayer anna = Player("Anna");
         BgtPlayer ben = Player("Ben");
         BgtPlayer tom = Player("Tom");
@@ -84,9 +88,9 @@ public sealed class TransferTests
         Assert.Throws<InvalidDataException>(() => ImportPlanner.Analyze(file, local, [resolve,
             new(friday.Id, false, new Dictionary<Guid, Guid> { [tom.Id] = tobias })]));
     }
-    [Fact]
-    public void SplitNamesAreDeterministicAndDirectGroupIdentityCannotChangeComposition()
-    {
+
+    [Fact(DisplayName = "Group splits name copies deterministically and protect existing membership")]
+    public void GroupSplitsNameCopiesDeterministicallyProtectExistingMembership() {
         BgtPlayer player = Player("Player");
         BgtGroup group = Group("Montag", player);
         TransferSnapshot local = new([], [new(Guid.NewGuid(), "Montag", [Guid.NewGuid(), Guid.NewGuid()]), new(Guid.NewGuid(), "Montag Import", [])], []);
@@ -94,24 +98,22 @@ public sealed class TransferTests
         Assert.Equal("Montag Import 2", Assert.Single(ImportPlanner.Analyze(file, local).Groups).Name);
         Assert.Throws<InvalidDataException>(() => ImportPlanner.Analyze(file, local with { Groups = [new(group.Id, group.Name, [Guid.NewGuid(), Guid.NewGuid()])] }));
     }
-    [Fact]
-    public void TwoImportedPlayersCannotMapToOneLocalPlayer()
-    {
+
+    [Fact(DisplayName = "Two imported players cannot map to one local player")]
+    public void TwoImportedPlayersCannotMapToOneLocalPlayer() {
         BgtPlayer first = Player("First");
         BgtPlayer second = Player("Second");
         BgtGroup group = Group("Group", first, second);
         Assert.Throws<InvalidDataException>(() => ImportPlanner.Analyze(File([first, second], [group], [GameSession(group)]),
             new([new(first.Id, second.Name)], [], [])));
     }
-    [Fact]
-    public async Task FormatRejectsVersionsEncodingPropertiesAndLimits()
-    {
-        foreach ((string json, bool updateRequired) in new[]
-        {
+
+    [Fact(DisplayName = "Rejects invalid transfer versions, encoding, properties and limits")]
+    public async Task RejectsInvalidTransferVersionsEncodingPropertiesLimitsAsync() {
+        foreach ((string json, bool updateRequired) in new[] {
             ("{\"formatVersion\":4}", true),
             ("{\"formatVersion\":1,\"formatVersion\":1}", false)
-        })
-        {
+        }) {
             using MemoryStream stream = new(Encoding.UTF8.GetBytes(json));
             InvalidDataException exception = await Assert.ThrowsAsync<InvalidDataException>(() => Format.ReadAsync(stream, Token));
             if (updateRequired)
@@ -130,7 +132,7 @@ public sealed class TransferTests
         await Assert.ThrowsAsync<JsonException>(() => Format.ReadAsync(unknown, Token));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Malformed envelope is rejected as invalid data")]
     [InlineData("null", "InvalidFile")]
     [InlineData("[]", "InvalidFile")]
     [InlineData("true", "InvalidFile")]
@@ -141,17 +143,17 @@ public sealed class TransferTests
     [InlineData("{\"formatVersion\":2147483648}", "InvalidFormatVersion")]
     [InlineData("{\"formatVersion\":0}", "InvalidFormatVersion")]
     [InlineData("{\"formatVersion\":3,\"appVersion\":\"\\uD800\"}", "InvalidJsonText")]
-    public async Task MalformedEnvelope_IsRejectedAsInvalidData(string json, string reason) {
+    public async Task MalformedEnvelopeIsRejectedAsInvalidDataAsync(string json, string reason) {
         using MemoryStream stream = new(Encoding.UTF8.GetBytes(json));
         InvalidDataException exception = await Assert.ThrowsAsync<InvalidDataException>(() => Format.ReadAsync(stream, Token));
         Assert.Equal(reason, exception.Message);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Ark Nova collections reject null entries")]
     [InlineData(3, "specialCards")]
     [InlineData(3, "players")]
     [InlineData(2, "players")]
-    public async Task ArkNovaCollections_RejectNullEntries(int schemaVersion, string collection) {
+    public async Task ArkNovaCollectionsRejectNullEntriesAsync(int schemaVersion, string collection) {
         await using Database source = await Database.CreateAsync();
         Guid id = await source.SeedAsync();
         BgtFile file = await source.Store.ExportAsync([id], "test", Token);
@@ -166,10 +168,10 @@ public sealed class TransferTests
         Assert.Equal("InvalidCollection", exception.Message);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Legacy imports default pause to zero and administration to unknown")]
     [InlineData(1)]
     [InlineData(2)]
-    public async Task LegacyWithoutPauseDurationImportsWithZeroPauseAndUnknownAdministration(int version) {
+    public async Task LegacyImportsDefaultPauseZeroAdministrationUnknownAsync(int version) {
         await using Database source = await Database.CreateAsync();
         Guid id = await source.SeedAsync();
         BgtFile file = await source.Store.ExportAsync([id], "test", Token);
@@ -181,8 +183,9 @@ public sealed class TransferTests
         legacy["gameSessions"]![0]!.AsObject().Remove("pausedDurationTicks");
         using MemoryStream stream = new(Encoding.UTF8.GetBytes(legacy.ToJsonString()));
         await using Database target = await Database.CreateAsync();
+        HistoryTransferQuery transferQuery = new(target.Store, Format);
         HistoryTransferUseCase transfer = new(target.Store, Format);
-        ImportPlan plan = await transfer.AnalyzeAsync(stream, Token);
+        ImportPlan plan = await transferQuery.AnalyzeAsync(stream, Token);
         Assert.Equal(0, Assert.Single(plan.GameSessions).PausedDurationTicks);
         await transfer.CommitAsync(plan, Token);
         BgtFile exported = await target.Store.ExportAsync([id], "test", Token);
@@ -191,10 +194,10 @@ public sealed class TransferTests
         Assert.Null(Assert.Single(exported.GameSessions).AdministrationDurationTicks);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Rejects pause outside elapsed duration")]
     [InlineData(-1)]
     [InlineData(36000000001)]
-    public async Task RejectsPauseOutsideElapsedDuration(long ticks) {
+    public async Task RejectsPauseOutsideElapsedDurationAsync(long ticks) {
         await using Database source = await Database.CreateAsync();
         Guid id = await source.SeedAsync();
         BgtFile file = await source.Store.ExportAsync([id], "test", Token);
@@ -208,9 +211,8 @@ public sealed class TransferTests
         }));
     }
 
-    [Fact]
-    public async Task SqliteEnforcesNamesAndUuidVersions()
-    {
+    [Fact(DisplayName = "SQLite enforces names and UUID versions")]
+    public async Task SqliteEnforcesNamesAndUuidVersionsAsync() {
         await using Database db = await Database.CreateAsync();
         await using BoardgameTrackerDbContext context = db.CreateDbContext();
         Player player = new("Änna");
@@ -226,13 +228,13 @@ public sealed class TransferTests
         context.Groups.Add(new(" group ", [player.Id]));
         await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(Token));
     }
-    [Theory]
+
+    [Theory(DisplayName = "Repeated import preserves IDs, values and local state")]
     [InlineData(1, 4, true)]
     [InlineData(3, 4, true)]
     [InlineData(1, 1, true)]
     [InlineData(1, 4, false)]
-    public async Task RoundtripPreservesIdsValuesAndLocalStateAndRepeatedImportDoesNothing(int minPlayers, int maxPlayers, bool hasOrder)
-    {
+    public async Task RepeatedImportPreservesIDsValuesLocalStateAsync(int minPlayers, int maxPlayers, bool hasOrder) {
         await using Database source = await Database.CreateAsync();
         Guid id = await source.SeedAsync(paused: TimeSpan.FromMinutes(8) + TimeSpan.FromTicks(17));
         BgtFile exported = await source.Store.ExportAsync([id], "test", Token);
@@ -244,24 +246,23 @@ public sealed class TransferTests
         if (hasOrder)
             exported = exported with { GameSessions = [exported.GameSessions[0] with { AdministrationDurationTicks = 123456789 }] };
         if (!hasOrder)
-            exported = exported with { GameSessions = exported.GameSessions.Select(session => session with
-            {
+            exported = exported with { GameSessions = exported.GameSessions.Select(session => session with {
                 Players = session.Players.Select(player => player with { Order = null }).ToArray()
             }).ToArray() };
         Assert.All(exported.Groups, group => Assert.False(group.IsTemporary));
         Assert.Equal(3, exported.FormatVersion);
         await using Database target = await Database.CreateAsync();
-        await using (BoardgameTrackerDbContext db = target.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext db = target.CreateDbContext()) {
             Game game = await db.Games.AsTracking().SingleAsync(Token);
             game.SetMetadata(game.Name, game.BadgeText, minPlayers, maxPlayers);
             await db.SaveChangesAsync(Token);
         }
+        HistoryTransferQuery transferQuery = new(target.Store, Format);
         HistoryTransferUseCase useCase = new(target.Store, Format);
         using MemoryStream stream = new(JsonSerializer.SerializeToUtf8Bytes(exported, BgtFormat.JsonOptions));
-        ImportPlan plan = await useCase.AnalyzeAsync(stream, Token);
+        ImportPlan plan = await transferQuery.AnalyzeAsync(stream, Token);
         Assert.Equal(0, await target.CountAsync());
-        await useCase.PreviewAsync(plan, Token);
+        await transferQuery.PreviewAsync(plan, Token);
         Assert.Equal(0, await target.CountAsync());
         await useCase.CommitAsync(plan, Token);
         BgtFile again = await target.Store.ExportAsync([id], "test", Token);
@@ -284,27 +285,25 @@ public sealed class TransferTests
         var history = Assert.Single(await new CompletedGameSessionsQuery(target).ListAsync(cancellationToken: Token));
         Assert.Equal(TimeSpan.FromMinutes(52) - TimeSpan.FromTicks(17), history.Timing.GetNetDuration(DateTimeOffset.UtcNow));
     }
-    [Theory]
+
+    [Theory(DisplayName = "Format rejects inconsistent nullable starting order")]
     [InlineData("mixed")]
     [InlineData("duplicate")]
     [InlineData("gap")]
-    public async Task Format_RejectsInconsistentNullableStartingOrder(string invalid)
-    {
+    public async Task FormatRejectsInconsistentNullableStartingOrderAsync(string invalid) {
         await using Database source = await Database.CreateAsync();
         Guid id = await source.SeedAsync();
         BgtFile file = await source.Store.ExportAsync([id], "test", Token);
         BgtGameSession session = file.GameSessions.Single();
         int?[] orders = invalid switch { "mixed" => [1, null], "duplicate" => [1, 1], _ => [1, 3] };
-        file = file with { GameSessions = [session with
-        {
+        file = file with { GameSessions = [session with {
             Players = session.Players.Select((player, index) => player with { Order = orders[index] }).ToArray()
         }] };
         Assert.Throws<InvalidDataException>(() => Format.Validate(file));
     }
 
-    [Fact]
-    public async Task CommitFailureRollsBackEntireImport()
-    {
+    [Fact(DisplayName = "Commit failure rolls back entire import")]
+    public async Task CommitFailureRollsBackEntireImportAsync() {
         await using Database source = await Database.CreateAsync();
         Guid id = await source.SeedAsync();
         BgtFile exported = await source.Store.ExportAsync([id], "test", Token);
@@ -319,9 +318,9 @@ public sealed class TransferTests
         Assert.Empty(await verify.GameSessions.ToArrayAsync(Token));
         Assert.Empty(await verify.GroupGames.ToArrayAsync(Token));
     }
-    [Fact]
-    public async Task ExportUsesExactlySelected23CompletedGameSessionsAndDependencies()
-    {
+
+    [Fact(DisplayName = "Export includes exactly 23 selected completed games and dependencies")]
+    public async Task ExportIncludesExactly23SelectedCompletedGamesDependenciesAsync() {
         await using Database db = await Database.CreateAsync();
         List<Guid> selected = [];
         for (int index = 0; index < 23; index++)
@@ -339,16 +338,15 @@ public sealed class TransferTests
         Assert.Empty(empty.Players);
         Assert.Empty(empty.Games);
     }
-    [Theory]
+
+    [Theory(DisplayName = "Special cards match only by ID and keep local state")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SpecialCardsMatchOnlyByIdAndKeepLocalState(bool sameId)
-    {
+    public async Task SpecialCardsMatchOnlyByIdAndKeepLocalStateAsync(bool sameId) {
         await using Database source = await Database.CreateAsync();
         Guid id = await source.SeedAsync();
         Guid foreignCard = Guid.NewGuid();
-        await using (BoardgameTrackerDbContext db = source.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext db = source.CreateDbContext()) {
             db.ArkNovaSpecialCards.Add(new(foreignCard, ArkNovaCardSymbol.Africa));
             db.ArkNovaUserContent.Add(new(ArkNovaUserContent.SpecialCard, foreignCard.ToString(), "Card"));
             Guid player = await db.GameSessionPlayers.Select(player => player.PlayerId).FirstAsync(Token);
@@ -359,10 +357,9 @@ public sealed class TransferTests
         Format.Validate(file);
         await using Database target = await Database.CreateAsync();
         Guid localCard = sameId ? foreignCard : Guid.NewGuid();
-        await using (BoardgameTrackerDbContext db = target.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext db = target.CreateDbContext()) {
             ArkNovaSpecialCard card = new(localCard);
-            card.SetArchived(true);
+            card.IsArchived = true;
             db.ArkNovaSpecialCards.Add(card);
             db.ArkNovaUserContent.Add(new(ArkNovaUserContent.SpecialCard, localCard.ToString(), " CARD "));
             await db.SaveChangesAsync(Token);
@@ -372,15 +369,13 @@ public sealed class TransferTests
         Assert.Equal(sameId ? 1 : 0, preview.ReferencesExisting);
         Assert.Equal(sameId ? 0 : 1, preview.ReferencesNew);
         await target.Store.CommitAsync(plan, Token);
-        await using (BoardgameTrackerDbContext db = target.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext db = target.CreateDbContext()) {
             Assert.True((await db.ArkNovaSpecialCards.SingleAsync(card => card.Id == localCard, Token)).IsArchived);
             Assert.Equal(foreignCard, (await db.ArkNovaGameSessionSpecialCardAssignments.SingleAsync(Token)).SpecialCardId);
             Assert.Equal(sameId ? "CARD" : "Card", (await db.ArkNovaUserContent.SingleAsync(value => value.ObjectId == foreignCard.ToString(), Token)).Name);
         }
         await using Database ambiguous = await Database.CreateAsync();
-        await using (BoardgameTrackerDbContext db = ambiguous.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext db = ambiguous.CreateDbContext()) {
             ArkNovaSpecialCard first = new(Guid.NewGuid());
             ArkNovaSpecialCard second = new(Guid.NewGuid());
             db.ArkNovaSpecialCards.AddRange(first, second);
@@ -393,9 +388,9 @@ public sealed class TransferTests
         await ambiguous.Store.CommitAsync(separateCards, Token);
         Assert.Equal(1, await ambiguous.CountAsync());
     }
-    [Fact]
-    public void ValidationRejectsUnknownGamesVersionsDuplicateNamesAndMissingReferences()
-    {
+
+    [Fact(DisplayName = "Validation rejects unknown games, versions, duplicate names and missing links")]
+    public void ValidationRejectsUnknownGamesVersionsDuplicateNamesMissingLinks() {
         BgtPlayer player = Player("Anna");
         BgtGroup group = Group("Group", player);
         BgtFile file = File([player], [group], []);
@@ -406,17 +401,16 @@ public sealed class TransferTests
         Assert.Throws<InvalidDataException>(() => Format.Validate(file with { Players = [] }));
         Assert.Throws<InvalidDataException>(() => Format.Validate(file with { GameSessions = [GameSession(group) with { GroupId = Guid.NewGuid() }] }));
     }
-    [Fact]
-    public async Task MatchedPlayersKeepTheirLocalNamesGuestArchiveAndCreationValues()
-    {
+
+    [Fact(DisplayName = "Matching preserves local player metadata")]
+    public async Task MatchingPreservesLocalPlayerMetadataAsync() {
         await using Database source = await Database.CreateAsync();
         Guid id = await source.SeedAsync();
         BgtFile file = await source.Store.ExportAsync([id], "test", Token);
         BgtPlayer imported = file.Players.Single(player => player.IsGuest);
         await using Database target = await Database.CreateAsync();
         DateTimeOffset creation = DateTimeOffset.UtcNow.AddYears(-1);
-        await using (BoardgameTrackerDbContext db = target.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext db = target.CreateDbContext()) {
             db.Players.Add(new("Local renamed", false, imported.Id, creation));
             await db.SaveChangesAsync(Token);
         }
@@ -429,16 +423,15 @@ public sealed class TransferTests
         Assert.False(local.IsArchived);
         Assert.Equal(creation, local.CreatedAt);
     }
-    [Fact]
-    public async Task ChangesAfterAnalyzeRequireNewAnalysisWithoutWrites()
-    {
+
+    [Fact(DisplayName = "Changes after analyze require new analysis without writes")]
+    public async Task ChangesAfterAnalyzeRequireNewAnalysisWithoutWritesAsync() {
         await using Database source = await Database.CreateAsync();
         Guid id = await source.SeedAsync();
         BgtFile file = await source.Store.ExportAsync([id], "test", Token);
         await using Database target = await Database.CreateAsync();
         ImportPlan plan = ImportPlanner.Analyze(file, await target.Store.ReadSnapshotAsync(Token));
-        await using (BoardgameTrackerDbContext db = target.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext db = target.CreateDbContext()) {
             db.ArkNovaSpecialCards.Add(new(Guid.NewGuid()));
             await db.SaveChangesAsync(Token);
         }
@@ -446,15 +439,14 @@ public sealed class TransferTests
         await using BoardgameTrackerDbContext verify = target.CreateDbContext();
         Assert.Empty(await verify.Players.ToArrayAsync(Token));
     }
-    [Fact]
-    public async Task TransferCarriesOnlyReferencedUserNamesAndImportsOverrideForExistingBuiltInCard()
-    {
+
+    [Fact(DisplayName = "Transfer carries referenced names and applies built-in card overrides")]
+    public async Task TransferCarriesReferencedNamesAppliesBuiltInCardOverridesAsync() {
         await using Database source = await Database.CreateAsync();
         Guid sessionId = await source.SeedAsync();
         Guid eagle = ArkNovaSpecialCardDefaults.GoldenEagle;
         Guid bear = ArkNovaSpecialCardDefaults.SunBear;
-        await using (BoardgameTrackerDbContext db = source.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext db = source.CreateDbContext()) {
             db.ArkNovaSpecialCards.AddRange(ArkNovaSpecialCardDefaults.Create());
             db.ArkNovaUserContent.Add(new("special-card", eagle.ToString(), "My eagle"));
             db.ArkNovaUserContent.Add(new("special-card", ArkNovaSpecialCardDefaults.AsianElephant.ToString(), "Unreferenced"));
@@ -478,8 +470,7 @@ public sealed class TransferTests
         Assert.DoesNotContain("supportedLanguages", json);
         Assert.DoesNotContain("contentLanguage", json, StringComparison.OrdinalIgnoreCase);
         await using Database target = await Database.CreateAsync();
-        await using (BoardgameTrackerDbContext db = target.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext db = target.CreateDbContext()) {
             db.ArkNovaSpecialCards.AddRange(ArkNovaSpecialCardDefaults.Create());
             await db.SaveChangesAsync(Token);
         }
@@ -494,39 +485,33 @@ public sealed class TransferTests
         Assert.Throws<InvalidDataException>(() => Format.Validate(exported with { Games = [game with { SchemaVersion = 1 }] }));
     }
 
-    [Fact]
-    public async Task UserNameChangesInvalidateAnalyzedImportSnapshot()
-    {
+    [Fact(DisplayName = "User name changes invalidate analyzed import snapshot")]
+    public async Task UserNameChangesInvalidateAnalyzedImportSnapshotAsync() {
         await using Database source = await Database.CreateAsync();
         Guid sessionId = await source.SeedAsync();
         BgtFile file = await source.Store.ExportAsync([sessionId], "test", Token);
         await using Database target = await Database.CreateAsync();
         Guid id = Guid.NewGuid();
-        await using (BoardgameTrackerDbContext db = target.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext db = target.CreateDbContext()) {
             db.ArkNovaSpecialCards.Add(new(id));
             db.ArkNovaUserContent.Add(new("special-card", id.ToString(), "Before"));
             await db.SaveChangesAsync(Token);
         }
         ImportPlan plan = ImportPlanner.Analyze(file, await target.Store.ReadSnapshotAsync(Token));
-        await using (BoardgameTrackerDbContext db = target.CreateDbContext())
-        {
-            (await db.ArkNovaUserContent.AsTracking().SingleAsync(Token)).SetName("After");
+        await using (BoardgameTrackerDbContext db = target.CreateDbContext()) {
+            (await db.ArkNovaUserContent.AsTracking().SingleAsync(Token)).Name = "After";
             await db.SaveChangesAsync(Token);
         }
         await Assert.ThrowsAsync<InvalidOperationException>(() => target.Store.CommitAsync(plan, Token));
         Assert.Equal(0, await target.CountAsync());
     }
 
-    private static BgtFile AsLegacySchema2(BgtFile file) => file with
-    {
+    private static BgtFile AsLegacySchema2(BgtFile file)
+        => file with {
         Games = [file.Games[0] with { SchemaVersion = 2 }],
-        GameSessions = file.GameSessions.Select(session => session with
-        {
-            Data = JsonSerializer.SerializeToElement(new
-            {
-                Players = ArkNovaTransferSchema.Read<ArkNovaTransferGameSession>(session.Data).Players.Select((player, index) => new
-                {
+        GameSessions = file.GameSessions.Select(session => session with {
+            Data = JsonSerializer.SerializeToElement(new {
+                Players = ArkNovaTransferSchema.Read<ArkNovaTransferGameSession>(session.Data).Players.Select((player, index) => new {
                     player.PlayerId,
                     player.Color,
                     ZooPlanOption1Number = index * 2 + 1,
@@ -541,22 +526,22 @@ public sealed class TransferTests
         }).ToArray()
     };
 
-    [Fact]
-    public async Task Schema2_ValidatesBeforeMatchingAndRestoresActualChoicesWithoutOptions()
-    {
+    [Fact(DisplayName = "Schema 2 restores selected plans without legacy options")]
+    public async Task Schema2RestoresSelectedPlansWithoutLegacyOptionsAsync() {
         await using Database source = await Database.CreateAsync();
         Guid id = await source.SeedAsync();
         BgtFile legacy = AsLegacySchema2(await source.Store.ExportAsync([id], "test", Token));
         Format.Validate(legacy);
         await using Database target = await Database.CreateAsync();
+        HistoryTransferQuery transferQuery = new(target.Store, Format);
         HistoryTransferUseCase useCase = new(target.Store, Format);
         using MemoryStream stream = new(JsonSerializer.SerializeToUtf8Bytes(legacy, BgtFormat.JsonOptions));
-        ImportPlan plan = await useCase.AnalyzeAsync(stream, Token);
+        ImportPlan plan = await transferQuery.AnalyzeAsync(stream, Token);
         Assert.Equal(3, plan.Source.Games[0].SchemaVersion);
         Assert.DoesNotContain("zooPlanOption", plan.Source.GameSessions[0].Data.GetRawText());
         Assert.Contains("zooPlanOption1Number", legacy.GameSessions[0].Data.GetRawText());
         await useCase.CommitAsync(plan, Token);
-        BgtFile exported = await useCase.ExportAsync([id], "test", Token);
+        BgtFile exported = await transferQuery.ExportAsync([id], "test", Token);
         Assert.Equal(3, exported.FormatVersion);
         Assert.Equal(3, exported.Games[0].SchemaVersion);
         Assert.DoesNotContain("zooPlanOption", exported.GameSessions[0].Data.GetRawText());
@@ -565,28 +550,25 @@ public sealed class TransferTests
         await using BoardgameTrackerDbContext db = target.CreateDbContext();
         Assert.Equal(new[] { 2, 4 }, await db.ArkNovaGameSessionPlayers.OrderBy(player => player.SelectedZooPlanNumber)
             .Select(player => player.SelectedZooPlanNumber).ToArrayAsync(Token));
-        Assert.All(await db.ArkNovaGameSessionPlayers.ToArrayAsync(Token), player =>
-        {
+        Assert.All(await db.ArkNovaGameSessionPlayers.ToArrayAsync(Token), player => {
             Assert.Equal(70, player.Attractiveness);
             Assert.Equal(20, player.Conservation);
         });
     }
 
-    [Theory]
+    [Theory(DisplayName = "Schema 2 rejects invalid offers before matching")]
     [InlineData("sameOptions")]
     [InlineData("duplicateAcrossPlayers")]
     [InlineData("specialPlan")]
     [InlineData("unofferedSelection")]
     [InlineData("missingOption")]
-    public async Task Schema2_RejectsInvalidLegacyOffersBeforeImport(string reason)
-    {
+    public async Task Schema2RejectsInvalidOffersBeforeMatchingAsync(string reason) {
         await using Database source = await Database.CreateAsync();
         Guid id = await source.SeedAsync();
         BgtFile file = AsLegacySchema2(await source.Store.ExportAsync([id], "test", Token));
         var data = System.Text.Json.Nodes.JsonNode.Parse(file.GameSessions[0].Data.GetRawText())!;
         var players = data["players"]!.AsArray();
-        switch (reason)
-        {
+        switch (reason) {
             case "sameOptions": players[0]!["zooPlanOption1Number"] = 2; break;
             case "duplicateAcrossPlayers": players[1]!["zooPlanOption1Number"] = 2; break;
             case "specialPlan": players[0]!["zooPlanOption1Number"] = 15; break;
@@ -598,17 +580,15 @@ public sealed class TransferTests
         await Assert.ThrowsAnyAsync<Exception>(() => Format.ReadAsync(stream, Token));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Schema 3 preserves repeated regular and special plans")]
     [InlineData(1)]
     [InlineData(15)]
     [InlineData(16)]
     [InlineData(17)]
-    public async Task Schema3_RoundtripAllowsRepeatedRegularAndSpecialPlans(int number)
-    {
+    public async Task Schema3PreservesRepeatedRegularSpecialPlansAsync(int number) {
         await using Database source = await Database.CreateAsync();
         Guid id = await source.SeedAsync();
-        await using (BoardgameTrackerDbContext db = source.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext db = source.CreateDbContext()) {
             await db.ArkNovaGameSessionPlayers.ExecuteUpdateAsync(setters => setters
                 .SetProperty(player => player.SelectedZooPlanNumber, number), Token);
         }
@@ -617,27 +597,26 @@ public sealed class TransferTests
         Assert.Equal(3, file.Games[0].SchemaVersion);
         Assert.DoesNotContain("zooPlanOption", file.GameSessions[0].Data.GetRawText());
         await using Database target = await Database.CreateAsync();
+        HistoryTransferQuery transferQuery = new(target.Store, Format);
         HistoryTransferUseCase useCase = new(target.Store, Format);
         using MemoryStream stream = new(JsonSerializer.SerializeToUtf8Bytes(file, BgtFormat.JsonOptions));
-        await useCase.CommitAsync(await useCase.AnalyzeAsync(stream, Token), Token);
-        BgtFile exported = await useCase.ExportAsync([id], "test", Token);
+        await useCase.CommitAsync(await transferQuery.AnalyzeAsync(stream, Token), Token);
+        BgtFile exported = await transferQuery.ExportAsync([id], "test", Token);
         Assert.All(ArkNovaTransferSchema.Read<ArkNovaTransferGameSession>(exported.GameSessions[0].Data).Players,
             player => Assert.Equal(number, player.SelectedZooPlanNumber));
         await using BoardgameTrackerDbContext verify = target.CreateDbContext();
         Assert.All(await verify.ArkNovaGameSessionPlayers.ToArrayAsync(Token), player => Assert.Equal(number, player.SelectedZooPlanNumber));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Schema 3 rejects unknown plan numbers in transfer and storage")]
     [InlineData(0)]
     [InlineData(18)]
-    public async Task Schema3_RejectsUnknownPlanNumbersInTransferAndDatabase(int number)
-    {
+    public async Task Schema3RejectsUnknownPlanNumbersInTransferStorageAsync(int number) {
         await using Database source = await Database.CreateAsync();
         Guid id = await source.SeedAsync();
         BgtFile file = await source.Store.ExportAsync([id], "test", Token);
         ArkNovaTransferGameSession session = ArkNovaTransferSchema.Read<ArkNovaTransferGameSession>(file.GameSessions[0].Data);
-        file = file with { GameSessions = [file.GameSessions[0] with
-        {
+        file = file with { GameSessions = [file.GameSessions[0] with {
             Data = JsonSerializer.SerializeToElement(session with
             { Players = [session.Players[0] with { SelectedZooPlanNumber = number }, session.Players[1]] }, BgtFormat.JsonOptions)
         }] };
@@ -647,22 +626,21 @@ public sealed class TransferTests
             setters => setters.SetProperty(player => player.SelectedZooPlanNumber, number), Token));
     }
 
-    [Fact]
-    public async Task Schema3_RejectsLegacyOptionsInsteadOfSilentlyIgnoringThem()
-    {
+    [Fact(DisplayName = "Schema 3 rejects obsolete plan options")]
+    public async Task Schema3RejectsObsoletePlanOptionsAsync() {
         await using Database source = await Database.CreateAsync();
         Guid id = await source.SeedAsync();
         BgtFile legacy = AsLegacySchema2(await source.Store.ExportAsync([id], "test", Token));
         Assert.Throws<JsonException>(() => Format.Validate(legacy with { Games = [legacy.Games[0] with { SchemaVersion = 3 }] }));
     }
 
-    private sealed class Database : IDbContextFactory<BoardgameTrackerDbContext>, IAsyncDisposable
-    {
+    private sealed class Database : IDbContextFactory<BoardgameTrackerDbContext>, IAsyncDisposable {
         private readonly SqliteConnection _connection = new("Data Source=:memory:");
         public HistoryTransferPersistence Store => new(this, [new ArkNovaTransferPersistence()]);
-        public BoardgameTrackerDbContext CreateDbContext() => new(new DbContextOptionsBuilder<BoardgameTrackerDbContext>().UseTestSqlite(_connection).Options);
-        public static async Task<Database> CreateAsync()
-        {
+        public BoardgameTrackerDbContext CreateDbContext()
+            => new(new DbContextOptionsBuilder<BoardgameTrackerDbContext>().UseTestSqlite(_connection).Options);
+
+        public static async Task<Database> CreateAsync() {
             Database database = new();
             await database._connection.OpenAsync(Token);
             await using BoardgameTrackerDbContext context = database.CreateDbContext();
@@ -673,29 +651,27 @@ public sealed class TransferTests
             await context.SaveChangesAsync(Token);
             return database;
         }
-        public async Task<Guid> SeedAsync(string suffix = "", TimeSpan paused = default)
-        {
+
+        public async Task<Guid> SeedAsync(string suffix = "", TimeSpan paused = default) {
             await using BoardgameTrackerDbContext db = CreateDbContext();
             Player first = new("Anna" + suffix);
             Player second = new("Guest" + suffix, true);
-            second.SetArchived(true);
+            second.IsArchived = true;
             Group group = new("Group" + suffix, [first.Id, second.Id]);
             Guid game = await db.Games.Select(game => game.Id).SingleAsync(Token);
             DateTimeOffset start = DateTimeOffset.UtcNow.AddHours(-2);
             GameSession gameSession = new(game, group.Id, start, [first.Id, second.Id]);
-            if (paused > TimeSpan.Zero)
-            {
+            if (paused > TimeSpan.Zero) {
                 gameSession.SetPaused(true, start.AddMinutes(1));
                 gameSession.SetPaused(false, start.AddMinutes(1) + paused);
             }
             gameSession.BeginScoring(start.AddHours(1));
             foreach (GameSessionPlayer player in gameSession.Players)
-                player.SetPlacement(1);
+                player.Placement = 1;
             gameSession.Complete(start.AddHours(1));
             db.AddRange(first, second, group, gameSession);
             int index = 0;
-            foreach (GameSessionPlayer player in gameSession.Players)
-            {
+            foreach (GameSessionPlayer player in gameSession.Players) {
                 int option = index++ * 2 + 1;
                 BoardgameTracker.Core.Games.ArkNova.GameSessions.ArkNovaGameSessionPlayer detail = new(gameSession.Id, player.PlayerId, option);
                 db.GameSessionPlayerColors.Add(new(gameSession.Id, player.PlayerId, index == 1 ? PlayerColor.Blue : PlayerColor.Red));
@@ -705,11 +681,13 @@ public sealed class TransferTests
             await db.SaveChangesAsync(Token);
             return gameSession.Id;
         }
-        public async Task<int> CountAsync()
-        {
+
+        public async Task<int> CountAsync() {
             await using BoardgameTrackerDbContext db = CreateDbContext();
             return await db.GameSessions.CountAsync(Token);
         }
-        public ValueTask DisposeAsync() => _connection.DisposeAsync();
+
+        public ValueTask DisposeAsync()
+            => _connection.DisposeAsync();
     }
 }

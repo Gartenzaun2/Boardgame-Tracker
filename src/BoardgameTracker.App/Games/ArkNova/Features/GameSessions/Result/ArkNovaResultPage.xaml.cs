@@ -14,6 +14,7 @@ public partial class ArkNovaResultPage : ContentPage, IQueryAttributable {
         BindingContext = viewModel;
     }
 
+    /// <summary>Reload the saved result when returning from historical correction.</summary>
     protected override async void OnAppearing() {
         base.OnAppearing();
         await _viewModel.LoadAsync(_gameSessionId);

@@ -12,22 +12,22 @@ namespace BoardgameTracker.Application.Tests.Presentation;
 public sealed class ManualEditorInitializationTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Theory]
+    [Theory(DisplayName = "Failed initialization blocks changes and permits back or retry")]
     [InlineData(1)]
     [InlineData(2)]
-    public async Task FailedInitialQuery_BlocksAllMutationsButAllowsBackAndRetry(int failingQuery) {
+    public async Task FailedInitializationBlocksChangesPermitsBackOrRetryAsync(int failingQuery) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        TestGameEnabledStore store = new();
+        GameEnabledStoreFake store = new();
         ManualGameUseCase useCase = new(db, store);
         Guid id = await useCase.SaveAsync(new(null, "Existing", "E", 2, 4,
             new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, true, ManualPointsResultMode.Lowest, true, true)), Token);
         string key;
         await using (BoardgameTrackerDbContext seed = db.CreateDbContext())
             key = (await seed.Games.SingleAsync(game => game.Id == id, Token)).Key;
-        FailingQueryFactory factory = new(db, failingQuery == 1);
+        FailingQueryFactoryStub factory = new(db, failingQuery == 1);
         IGameEnabledStore preferences = failingQuery == 2 ? new FailFirstRead(store) : store;
         EditorNavigationFake navigation = new();
-        ManualGameEditorViewModel editor = new(new(factory, preferences), new(factory, preferences), navigation, NullLogger<ManualGameEditorViewModel>.Instance);
+        ManualGameEditorViewModel editor = new(new(factory, preferences), new(factory, preferences), new(factory, preferences), navigation, NullLogger<ManualGameEditorViewModel>.Instance);
         List<string?> changes = [];
         editor.PropertyChanged += (_, args) => changes.Add(args.PropertyName);
 
@@ -82,11 +82,11 @@ public sealed class ManualEditorInitializationTests {
         Assert.False(editor.IsBusy);
     }
 
-    [Fact]
-    public async Task NewDraft_IsEditableOnlyAfterInitializationAndStillSaves() {
+    [Fact(DisplayName = "New drafts become editable after initialization")]
+    public async Task NewDraftsBecomeEditableAfterInitializationAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        TestGameEnabledStore store = new();
-        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
+        GameEnabledStoreFake store = new();
+        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
         Assert.False(editor.CanEdit);
         Assert.False(editor.SaveCommand.CanExecute(null));
         Assert.True(editor.GoBackCommand.CanExecute(null));
@@ -108,12 +108,17 @@ public sealed class ManualEditorInitializationTests {
             _failed = true;
             throw new InvalidOperationException("Preferences unavailable");
         }
-        public void SetEnabled(string gameKey, bool enabled) => inner.SetEnabled(gameKey, enabled);
+
+        public void SetEnabled(string gameKey, bool enabled)
+            => inner.SetEnabled(gameKey, enabled);
     }
 
-    private sealed class FailingQueryFactory(IDbContextFactory<BoardgameTrackerDbContext> inner, bool failFirst) : IDbContextFactory<BoardgameTrackerDbContext> {
+    private sealed class FailingQueryFactoryStub(IDbContextFactory<BoardgameTrackerDbContext> inner, bool failFirst) : IDbContextFactory<BoardgameTrackerDbContext> {
         public int Calls { get; private set; }
-        public BoardgameTrackerDbContext CreateDbContext() => inner.CreateDbContext();
+
+        public BoardgameTrackerDbContext CreateDbContext()
+            => inner.CreateDbContext();
+
         public Task<BoardgameTrackerDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default) {
             Calls++;
             return failFirst && Calls == 1

@@ -3,36 +3,31 @@ using System.Text.Json;
 
 namespace BoardgameTracker.Tools.Games.ArkNova.PhotoRecognition;
 
-internal static class ArkNovaRankingExperiment
-{
+internal static class ArkNovaRankingExperiment {
     internal const string SharedRecognitionSources = "../../../../src/BoardgameTracker.Application/Games/ArkNova/GameSessions/Scoring/PhotoRecognition/";
     internal static readonly string[] FrozenSources = [SharedRecognitionSources + "ArkNovaRankingRules.cs", "ArkNovaRankingCapture.cs", "ArkNovaPhotoAnalyzer.cs",
         SharedRecognitionSources + "ArkNovaConfidencePolicy.cs", "ArkNovaRankingExperiment.cs", "Program.cs", "Assets/scoring_regions_v2.json",
         "Assets/ConfidenceV2/scoring_ground_truth_v2.json", "Assets/ConfidenceV2/manifest.json",
         "../../../../src/BoardgameTracker.Application/Games/ArkNova/GameSessions/Scoring/ArkNovaFieldOccupancy.cs"];
 
-    public static int WriteCalibrationDiagnostics(string assets, string dataset, string output)
-    {
+    public static int WriteCalibrationDiagnostics(string assets, string dataset, string output) {
         using ArkNovaPhotoAnalyzer analyzer = new(assets);
         // IMG_4268 is exported only inside the single frozen holdout evaluation.
-        foreach (string name in new[] { "IMG_4265", "IMG_4266", "IMG_4267" })
-        {
+        foreach (string name in new[] { "IMG_4265", "IMG_4266", "IMG_4267" }) {
             ArkNovaRankingCapture capture = new(Path.Combine(output, name), ArkNovaRankingRules.Selected);
             analyzer.Analyze(Path.Combine(dataset, "images", name + ".jpg"), rankingCapture: capture);
         }
         return 0;
     }
 
-    public static int Run(string assets, string dataset, string partition, string reportPath)
-    {
+    public static int Run(string assets, string dataset, string partition, string reportPath) {
         if (partition is not ("calibration" or "holdout"))
             throw new ArgumentException("Expected calibration or holdout.");
         string tool = Path.GetFullPath(Path.Combine(assets, ".."));
         using JsonDocument split = JsonDocument.Parse(File.ReadAllText(Path.Combine(dataset, "split.json")));
         using JsonDocument truth = JsonDocument.Parse(File.ReadAllText(Path.Combine(dataset, "scoring_ground_truth_v2.json")));
         RankingVariant selected = RankingVariant.Baseline;
-        if (partition == "holdout")
-        {
+        if (partition == "holdout") {
             using JsonDocument freeze = JsonDocument.Parse(File.ReadAllText(Path.Combine(tool, "ranking-selection.json")));
             foreach (string source in FrozenSources)
                 if (!freeze.RootElement.GetProperty("sourceHashes").TryGetProperty(source, out JsonElement hash)
@@ -56,28 +51,24 @@ internal static class ArkNovaRankingExperiment
         Dictionary<RankingVariant, List<Decision>> decisions = variants.ToDictionary(variant => variant, _ => new List<Decision>());
         List<object> registration = [];
         using ArkNovaPhotoAnalyzer analyzer = new(assets);
-        foreach (string name in names)
-        {
+        foreach (string name in names) {
             string? diagnosticDirectory = partition == "holdout" && name == "IMG_4268.jpg"
                 ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(reportPath))!, "RankingDiagnostics", Path.GetFileNameWithoutExtension(name)) : null;
             ArkNovaRankingCapture capture = new(diagnosticDirectory, selected);
             RecognitionResult baseline = analyzer.Analyze(Path.Combine(dataset, "images", name), rankingCapture: capture);
             registration.Add(new { image = name, baseline.Registration });
             JsonElement expected = truth.RootElement.GetProperty("photos").GetProperty(name).GetProperty("expected");
-            foreach (RankingVariant variant in variants)
-            {
+            foreach (RankingVariant variant in variants) {
                 Dictionary<string, ColorScores> raw = ArkNovaRankingRules.Predict(capture.Observations, variant);
                 Dictionary<string, ColorScores> confidence = raw.ToDictionary(color => color.Key,
                     color => new ColorScores(ArkNovaConfidencePolicy.Evaluate(color.Value.Tracks, ArkNovaConfidencePolicy.Selected)));
                 foreach (string color in new[] { "red", "blue", "yellow", "black" })
-                    foreach (string track in new[] { "attractiveness", "conservation", "reputation" })
-                    {
+                    foreach (string track in new[] { "attractiveness", "conservation", "reputation" }) {
                         JsonElement expectedColor = expected.GetProperty(color);
                         int? value = expectedColor.ValueKind == JsonValueKind.Null ? null : expectedColor.GetProperty(track).GetInt32();
                         RankingResult ranking = ArkNovaRankingRules.Rank(capture.Observations.Where(field => field.Color == color && field.Track == track), variant);
                         FieldPrediction? predicted = raw.GetValueOrDefault(color)?.Tracks.GetValueOrDefault(track);
-                        if (variant == RankingVariant.Baseline && baseline.Registration.Success)
-                        {
+                        if (variant == RankingVariant.Baseline && baseline.Registration.Success) {
                             FieldPrediction original = baseline.Colors[color].Tracks[track];
                             if (predicted is null || original.Value != predicted.Value || Math.Abs(original.Score - predicted.Score) > 1e-9)
                                 throw new InvalidDataException("Reconstructed baseline differs from analyzer.");
@@ -102,13 +93,11 @@ internal static class ArkNovaRankingExperiment
             ArkNovaRankingRules.Predict(emptyCapture.Observations, variant).Values
                 .SelectMany(color => ArkNovaConfidencePolicy.Evaluate(color.Tracks, ArkNovaConfidencePolicy.Selected).Values)
                 .Count(prediction => prediction.Value.HasValue && prediction.Confidence is "High" or "Medium"));
-        object report = new
-        {
+        object report = new {
             schemaVersion = 1, partition, splitSha256 = Hash(Path.Combine(dataset, "split.json")),
             sourceHashes = FrozenSources.ToDictionary(source => source, source => Hash(Path.Combine(tool, source))),
             registration, negatives, emptyReferenceStrongValues = emptyStrong,
-            variants = decisions.ToDictionary(pair => ((int)pair.Key).ToString(), pair => new
-            {
+            variants = decisions.ToDictionary(pair => ((int)pair.Key).ToString(), pair => new {
                 name = pair.Key.ToString(), summary = Metrics(pair.Value),
                 byTrack = pair.Value.GroupBy(row => row.Track).ToDictionary(group => group.Key, group => Metrics(group)),
                 byColor = pair.Value.GroupBy(row => row.Color).ToDictionary(group => group.Key, group => Metrics(group)),
@@ -123,16 +112,14 @@ internal static class ArkNovaRankingExperiment
         return negatives.Passed && emptyStrong[((int)ArkNovaRankingRules.Selected).ToString()] == 0 ? 0 : 1;
     }
 
-    private static object Metrics(IEnumerable<Decision> source)
-    {
+    private static object Metrics(IEnumerable<Decision> source) {
         Decision[] all = source.ToArray();
         Decision[] present = all.Where(row => row.Expected.HasValue).ToArray();
         Decision[] absent = all.Where(row => !row.Expected.HasValue).ToArray();
         Decision[] accepted = all.Where(row => row.Accepted).ToArray();
         double[] gaps = present.Select(row => row.RankingGap).Order().ToArray();
         double[] signedScoreGaps = present.Where(row => row.Top3.Length >= 2).Select(row => row.Top3[0].Score - row.Top3[1].Score).Order().ToArray();
-        return new
-        {
+        return new {
             correct = present.Count(row => row.Correct), total = present.Length,
             rawAccuracy = Ratio(present.Count(row => row.Correct), present.Length),
             top1Correct = present.Count(row => row.Correct), topRankCorrectBeforeAbstention = present.Count(row => row.TopRanked == row.Expected),
@@ -150,11 +137,9 @@ internal static class ArkNovaRankingExperiment
         };
     }
 
-    private static object CompareZero(List<Decision> baseline, List<Decision> changed)
-    {
+    private static object CompareZero(List<Decision> baseline, List<Decision> changed) {
         Decision[] zero = changed.Where((row, index) => baseline[index].Value == 0 && baseline[index].Expected.HasValue).ToArray();
-        return new
-        {
+        return new {
             formerZeroErrors = zero.Length, corrected = zero.Count(row => row.Correct),
             substituteErrors = zero.Count(row => !row.Correct && row.Value.HasValue && row.Value != 0), abstained = zero.Count(row => row.Value is null),
             naiveNonZeroCorrect = zero.Count(row => row.TopRanked == row.Expected),
@@ -165,12 +150,15 @@ internal static class ArkNovaRankingExperiment
         };
     }
 
-    private static double? Ratio(int numerator, int denominator) => denominator > 0 ? (double)numerator / denominator : null;
-    internal static string Hash(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
+    private static double? Ratio(int numerator, int denominator)
+        => denominator > 0 ? (double)numerator / denominator : null;
+
+    internal static string Hash(string path)
+        => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
+
     private sealed record TopField(int Value, double Score, double FullColor, double CoreColor);
     private sealed record Decision(string Image, string Color, string Track, int? Expected, int? Value, int? TopRanked,
-        int? ExpectedRank, string? Abstention, double ScoreGap, double RankingGap, FieldPrediction? Confidence, TopField[] Top3, TopField? Field20, TopField? BestWrong)
-    {
+        int? ExpectedRank, string? Abstention, double ScoreGap, double RankingGap, FieldPrediction? Confidence, TopField[] Top3, TopField? Field20, TopField? BestWrong) {
         public bool Correct => Value == Expected;
         public bool Accepted => Confidence?.Value is not null && Confidence.Confidence is "High" or "Medium";
     }

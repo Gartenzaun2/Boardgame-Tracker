@@ -8,13 +8,11 @@ using static BoardgameTracker.Tools.Games.ArkNova.PhotoRecognition.ArkNovaRefere
 namespace BoardgameTracker.Tools.Games.ArkNova.PhotoRecognition;
 
 /// <summary>One reference-to-reference homography, frozen before either score ablation.</summary>
-internal static class ArkNovaReference4000Ablation
-{
+internal static class ArkNovaReference4000Ablation {
     private const string ImageName = "board_reference_single_shot_4000x2800.png";
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-    public static int Prepare(string root, string handoff, string output)
-    {
+    public static int Prepare(string root, string handoff, string output) {
         if (Directory.Exists(output))
             throw new IOException("Preparation output already exists; never refit this ablation.");
         string assets = Path.Combine(root, "tools/Games/ArkNova/PhotoRecognition/Assets");
@@ -81,8 +79,7 @@ internal static class ArkNovaReference4000Ablation
         newGeometry["reference"]!["width_px"] = 4000;
         newGeometry["reference"]!["height_px"] = 2800;
         foreach ((string _, JsonNode? track) in newGeometry["tracks"]!.AsObject())
-            foreach (JsonNode? field in track!["fields"]!.AsArray())
-            {
+            foreach (JsonNode? field in track!["fields"]!.AsArray()) {
                 Point2d[] polygon = field!["polygon"]!.AsArray().Select(point => new Point2d(point![0]!.GetValue<double>(), point[1]!.GetValue<double>())).ToArray();
                 Point2d[] mapped = Cv2.PerspectiveTransform(polygon, transform);
                 field["polygon"] = JsonSerializer.SerializeToNode(mapped.Select(point => new[] { point.X, point.Y }));
@@ -96,13 +93,11 @@ internal static class ArkNovaReference4000Ablation
             }
         Write(Path.Combine(output, "test-b.json"), newGeometry);
         double[][] matrix = Enumerable.Range(0, 3).Select(row => Enumerable.Range(0, 3).Select(column => transform.At<double>(row, column)).ToArray()).ToArray();
-        Write(Path.Combine(output, "preparation.json"), new
-        {
+        Write(Path.Combine(output, "preparation.json"), new {
             protocol = "One empty-reference SIFT/RANSAC homography before scores; no tuning. Same H for image and every Candidate5 vertex; no rounding or clipping.",
             matrix, matches = matches.Length, inliers, reprojectionP95RegistrationPixels = p95,
             sourceScale, targetScale, width = 4000, height = 2800,
-            inputHashes = new Dictionary<string, string>
-            {
+            inputHashes = new Dictionary<string, string> {
                 ["oldReference"] = Hash(oldPath), ["singleShot"] = Hash(newPath),
                 ["oldGeometry"] = Hash(Path.Combine(assets, "scoring_regions_v2.json")),
                 ["candidate5"] = Hash(Path.Combine(handoff, "scoring_regions_v3_candidate5.json"))
@@ -113,8 +108,7 @@ internal static class ArkNovaReference4000Ablation
         return 0;
     }
 
-    public static int Run(string root, string prepared, string output)
-    {
+    public static int Run(string root, string prepared, string output) {
         using FileStream report = new(output, FileMode.CreateNew);
         using JsonDocument preparation = JsonDocument.Parse(File.ReadAllText(Path.Combine(prepared, "preparation.json")));
         foreach (JsonProperty file in preparation.RootElement.GetProperty("frozenOutputs").EnumerateObject())
@@ -126,8 +120,7 @@ internal static class ArkNovaReference4000Ablation
         using ArkNovaPhotoAnalyzer testA = new(prepared, "test-a.json");
         using ArkNovaPhotoAnalyzer testB = new(prepared, "test-b.json");
         List<AblationPhoto> photos = [];
-        foreach (Input input in inputs)
-        {
+        foreach (Input input in inputs) {
             Measurement old = Measure(baseline, input);
             Measurement a = Measure(testA, input);
             Measurement b = Measure(testB, input);
@@ -137,27 +130,30 @@ internal static class ArkNovaReference4000Ablation
         WriteReport();
         return 0;
 
-        void WriteReport() => JsonSerializer.Serialize(report, new
-        {
+        void WriteReport() => JsonSerializer.Serialize(report, new {
             protocol = "Baseline / Test A / Test B, unchanged hardened A_NoZero and Confidence E. Same historical denominators including null. No fitting or tuning.",
             preparationSha256 = Hash(Path.Combine(prepared, "preparation.json")),
             sourceHashes = Directory.GetFiles(Path.Combine(assets, ".."), "*.cs").ToDictionary(path => Path.GetFileName(path)!, Hash),
-            negatives = new
-            {
+            negatives = new {
                 baseline = ArkNovaRegistrationChecks.Run(baseline, assets, prepared, ArkNovaConfidencePolicy.Selected),
                 testA = ArkNovaRegistrationChecks.Run(testA, prepared, prepared, ArkNovaConfidencePolicy.Selected, ImageName),
                 testB = ArkNovaRegistrationChecks.Run(testB, prepared, prepared, ArkNovaConfidencePolicy.Selected, ImageName)
             },
-            summaries = photos.GroupBy(photo => photo.Batch).Select(batch => new
-            {
+            summaries = photos.GroupBy(photo => photo.Batch).Select(batch => new {
                 batch = batch.Key, baseline = Summarize(batch.Select(photo => photo.Baseline)),
                 testA = Summarize(batch.Select(photo => photo.TestA)), testB = Summarize(batch.Select(photo => photo.TestB))
             }), photos
         }, Json);
     }
 
-    private static int Correct(Measurement measurement) => measurement.Rows.Count(row => row.Expected.HasValue && row.Raw?.Value == row.Expected);
-    private static string Hash(string path) => Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)));
-    private static void Write(string path, object value) => File.WriteAllText(path, JsonSerializer.Serialize(value, Json));
+    private static int Correct(Measurement measurement)
+        => measurement.Rows.Count(row => row.Expected.HasValue && row.Raw?.Value == row.Expected);
+
+    private static string Hash(string path)
+        => Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)));
+
+    private static void Write(string path, object value)
+        => File.WriteAllText(path, JsonSerializer.Serialize(value, Json));
+
     private sealed record AblationPhoto(string Batch, string Name, string Sha256, Measurement Baseline, Measurement TestA, Measurement TestB);
 }

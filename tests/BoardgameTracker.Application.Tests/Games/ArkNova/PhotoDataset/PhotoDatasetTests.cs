@@ -14,16 +14,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace BoardgameTracker.Application.Tests.Games.ArkNova.PhotoDataset;
 
-public sealed class PhotoDatasetTests : IDisposable
-{
+public sealed class PhotoDatasetTests : IDisposable {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "ark-nova-dataset-test-" + Guid.NewGuid());
     private static CancellationToken Token => TestContext.Current.CancellationToken;
-    private ArkNovaPhotoDataset Create(IArkNovaDatasetImageNormalizer? normalizer = null) =>
-        new(_directory, normalizer ?? new Normalizer(), "test-version", NullLogger<ArkNovaPhotoDataset>.Instance);
+    private ArkNovaPhotoDataset Create(IArkNovaDatasetImageNormalizer? normalizer = null)
+        => new(_directory, normalizer ?? new Normalizer(), "test-version", NullLogger<ArkNovaPhotoDataset>.Instance);
 
-    [Fact]
-    public async Task DefaultEnabledAndPreferenceSurvivesDeletionAndRestart()
-    {
+    [Fact(DisplayName = "Dataset collection defaults to enabled and remembers changes")]
+    public async Task DatasetCollectionDefaultsEnabledRemembersChangesAsync() {
         ArkNovaPhotoDataset dataset = Create();
         Assert.True((await dataset.GetSummaryAsync()).Enabled);
         await dataset.SetEnabledAsync(false);
@@ -32,9 +30,8 @@ public sealed class PhotoDatasetTests : IDisposable
         Assert.False((await Create().GetSummaryAsync()).Enabled);
     }
 
-    [Fact]
-    public async Task DeduplicationUsesNormalizedContentWithinTheSameScoringAndPredictionIsASnapshot()
-    {
+    [Fact(DisplayName = "Retakes deduplicate within a scoring session and preserve predictions")]
+    public async Task RetakesDeduplicateWithinScoringSessionPreservePredictionsAsync() {
         ArkNovaPhotoDataset dataset = Create();
         Guid session = Guid.NewGuid();
         ArkNovaPhotoRecognitionResult prediction = await PredictionAsync();
@@ -52,9 +49,8 @@ public sealed class PhotoDatasetTests : IDisposable
         Assert.True((await Create().GetSummaryAsync()).Bytes > 0);
     }
 
-    [Fact]
-    public async Task FlowRetainsCancelledRecognizedAttemptsButRejectsEmptyOrFailedPredictions()
-    {
+    [Fact(DisplayName = "Cancelled reviews retain valid predictions only")]
+    public async Task CancelledReviewsRetainValidPredictionsOnlyAsync() {
         ArkNovaPhotoDataset dataset = Create();
         Guid session = Guid.NewGuid();
         ArkNovaPhotoReviewFlow flow = new(new Input(), new(new Engine()), dataset);
@@ -71,13 +67,11 @@ public sealed class PhotoDatasetTests : IDisposable
         Assert.Equal(1, (await dataset.GetSummaryAsync()).Count);
     }
 
-    [Fact]
-    public async Task OnlySuccessfulCompletionLabelsAllRetakesAndHistoryCorrectionsCannotChangeThem()
-    {
+    [Fact(DisplayName = "Completion labels all retakes and corrections preserve those labels")]
+    public async Task CompletionLabelsAllRetakesCorrectionsPreserveThoseLabelsAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         var session = await db.AddSessionAsync(scoring: true);
-        await using (var context = db.CreateDbContext())
-        {
+        await using (var context = db.CreateDbContext()) {
             context.AddRange(new ArkNovaGameSessionPlayer(session.Id, db.First.Id, 1), new BoardgameTracker.Core.GameSessions.GameSessionPlayerColor(session.Id, db.First.Id, PlayerColor.Red),
                 new ArkNovaGameSessionPlayer(session.Id, db.Second.Id, 2), new BoardgameTracker.Core.GameSessions.GameSessionPlayerColor(session.Id, db.Second.Id, PlayerColor.Blue));
             await context.SaveChangesAsync(Token);
@@ -96,24 +90,23 @@ public sealed class PhotoDatasetTests : IDisposable
         await Assert.ThrowsAsync<ArgumentException>(() => scoring.CompleteAsync(session.Id,
             new Dictionary<Guid, int>(), DateTimeOffset.UtcNow, Token));
         Assert.All((await ManifestAsync(dataset)).Samples, sample => Assert.Null(sample.GroundTruth));
-        var plan = await scoring.PrepareCompletionAsync(session.Id, Token);
+        var plan = await new ArkNovaScoringQuery(db).PrepareCompletionAsync(session.Id, Token);
         await dataset.SetEnabledAsync(false); // Retained samples must still receive labels when collection is off.
         await scoring.CompleteAsync(session.Id, plan.DefaultPlacements, DateTimeOffset.UtcNow, Token);
         ArkNovaDatasetManifest completed = await ManifestAsync(dataset);
         Assert.Equal(2, completed.Samples.Count(sample => sample.GroundTruth is not null));
         Assert.All(completed.Samples.Where(sample => sample.GroundTruth is not null), sample =>
             Assert.Equal(70, sample.GroundTruth!.Single(score => score.Color == "red").Attractiveness));
-        ArkNovaHistoryCorrectionUseCase correction = new(db, new(db, TestGameContent.Create()));
-        var draft = await correction.LoadCorrectionDraftAsync(session.Id, Token);
+        ArkNovaHistoryCorrectionUseCase correction = new(db);
+        var draft = await new ArkNovaHistoryCorrectionQuery(new(db, TestGameContent.Create())).LoadCorrectionDraftAsync(session.Id, Token);
         draft.SetScore(db.First.Id, 90, 21, 9);
         await correction.SaveCorrectionAsync(draft, correction.CreateCorrectionCompletionPlan(draft).DefaultPlacements, Token);
         await dataset.FreezeGroundTruthAsync(session.Id, [new("red", 99, 30, 10)]);
         Assert.Equal(JsonSerializer.Serialize(completed), JsonSerializer.Serialize(await ManifestAsync(dataset)));
     }
 
-    [Fact]
-    public async Task ExportIsCopyOnlyWithPublicIdentifiersDiagnosticsAndRelativeImages()
-    {
+    [Fact(DisplayName = "Dataset export copies diagnostics and relative image paths")]
+    public async Task DatasetExportCopiesDiagnosticsRelativeImagePathsAsync() {
         ArkNovaPhotoDataset dataset = Create();
         Guid privateSessionId = Guid.NewGuid();
         await dataset.CaptureAsync(privateSessionId, "camera", [1], await PredictionAsync(), Token);
@@ -143,10 +136,9 @@ public sealed class PhotoDatasetTests : IDisposable
         Assert.Equal(0, (await dataset.GetSummaryAsync()).Count);
     }
 
-    [Fact]
-    public async Task DatasetFailureCannotFailRecognitionOrGameCompletion()
-    {
-        ArkNovaPhotoDataset dataset = Create(new BrokenNormalizer());
+    [Fact(DisplayName = "Dataset failure cannot fail recognition or game completion")]
+    public async Task DatasetFailureCannotFailRecognitionOrGameCompletionAsync() {
+        ArkNovaPhotoDataset dataset = Create(new BrokenNormalizerStub());
         ArkNovaPhotoReviewFlow flow = new(new Input(), new(new Engine()), dataset);
         Assert.NotNull(await flow.AnalyzeAsync(ArkNovaPhotoSource.Camera, Token, Guid.NewGuid()));
         Assert.Equal(0, (await dataset.GetSummaryAsync()).Count);
@@ -159,8 +151,7 @@ public sealed class PhotoDatasetTests : IDisposable
 
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         var session = await db.AddSessionAsync(scoring: true);
-        await using (var context = db.CreateDbContext())
-        {
+        await using (var context = db.CreateDbContext()) {
             ArkNovaGameSessionPlayer first = new(session.Id, db.First.Id, 1);
             context.GameSessionPlayerColors.Add(new(session.Id, db.First.Id, PlayerColor.Red));
             ArkNovaGameSessionPlayer second = new(session.Id, db.Second.Id, 2);
@@ -174,17 +165,16 @@ public sealed class PhotoDatasetTests : IDisposable
         await File.WriteAllTextAsync(Path.Combine(_directory, $"{Guid.NewGuid()}.json"), "invalid", Token);
         ArkNovaGameSessionResultQuery query = new(db, TestGameContent.Create());
         ArkNovaScoringUseCase scoring = new(db, dataset);
-        var plan = await scoring.PrepareCompletionAsync(session.Id, Token);
+        var plan = await new ArkNovaScoringQuery(db).PrepareCompletionAsync(session.Id, Token);
         await scoring.CompleteAsync(session.Id, plan.DefaultPlacements, DateTimeOffset.UtcNow, Token);
         Assert.Equal(BoardgameTracker.Core.GameSessions.GameSessionStatus.Completed,
             (await query.LoadGameSessionResultAsync(session.Id, Token))!.Session.Status);
     }
 
-    private static async Task<ArkNovaPhotoRecognitionResult> PredictionAsync() =>
-        await new ArkNovaPhotoRecognition(new Engine()).AnalyzeAsync(new byte[] { 1 }, Token);
+    private static async Task<ArkNovaPhotoRecognitionResult> PredictionAsync()
+        => await new ArkNovaPhotoRecognition(new Engine()).AnalyzeAsync(new byte[] { 1 }, Token);
 
-    private static async Task<ArkNovaDatasetManifest> ManifestAsync(ArkNovaPhotoDataset dataset)
-    {
+    private static async Task<ArkNovaDatasetManifest> ManifestAsync(ArkNovaPhotoDataset dataset) {
         using MemoryStream bytes = new();
         await dataset.ExportAsync(bytes);
         bytes.Position = 0;
@@ -193,32 +183,26 @@ public sealed class PhotoDatasetTests : IDisposable
         return (await JsonSerializer.DeserializeAsync<ArkNovaDatasetManifest>(stream, new JsonSerializerOptions(JsonSerializerDefaults.Web), Token))!;
     }
 
-    private sealed class Normalizer : IArkNovaDatasetImageNormalizer
-    {
-        public Task<ArkNovaDatasetImage> NormalizeAsync(byte[] image, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new ArkNovaDatasetImage([0xff, 0xd8, image[0], 0xff, 0xd9], image[0].ToString()));
+    private sealed class Normalizer : IArkNovaDatasetImageNormalizer {
+        public Task<ArkNovaDatasetImage> NormalizeAsync(byte[] image, CancellationToken cancellationToken = default)
+            => Task.FromResult(new ArkNovaDatasetImage([0xff, 0xd8, image[0], 0xff, 0xd9], image[0].ToString()));
     }
 
-    private sealed class BrokenNormalizer : IArkNovaDatasetImageNormalizer
-    {
-        public Task<ArkNovaDatasetImage> NormalizeAsync(byte[] image, CancellationToken cancellationToken = default) =>
-            throw new IOException("Test normalization failure.");
+    private sealed class BrokenNormalizerStub : IArkNovaDatasetImageNormalizer {
+        public Task<ArkNovaDatasetImage> NormalizeAsync(byte[] image, CancellationToken cancellationToken = default)
+            => throw new IOException("Test normalization failure.");
     }
 
-    private sealed class Input : IArkNovaPhotoInput
-    {
+    private sealed class Input : IArkNovaPhotoInput {
         public bool Cancel { get; init; }
-        public Task<byte[]?> ReadAsync(ArkNovaPhotoSource source, CancellationToken cancellationToken = default) =>
-            Task.FromResult<byte[]?>(Cancel ? null : [1]);
+        public Task<byte[]?> ReadAsync(ArkNovaPhotoSource source, CancellationToken cancellationToken = default)
+            => Task.FromResult<byte[]?>(Cancel ? null : [1]);
     }
 
-    private sealed class Engine : IArkNovaVisionEngine
-    {
-        public Task<ArkNovaVisionEvidence> AnalyzeAsync(ReadOnlyMemory<byte> image, CancellationToken cancellationToken = default)
-        {
+    private sealed class Engine : IArkNovaVisionEngine {
+        public Task<ArkNovaVisionEvidence> AnalyzeAsync(ReadOnlyMemory<byte> image, CancellationToken cancellationToken = default) {
             List<RankingObservation> fields = [];
-            foreach ((string track, int value) in new[] { ("attractiveness", 63), ("conservation", 21), ("reputation", 11) })
-            {
+            foreach ((string track, int value) in new[] { ("attractiveness", 63), ("conservation", 21), ("reputation", 11) }) {
                 fields.Add(new("red", track, value, .4, .5, .5, .5, .5, 1, 1, .4, .5, .5));
                 fields.Add(new("red", track, value + 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0));
             }
@@ -226,8 +210,7 @@ public sealed class PhotoDatasetTests : IDisposable
         }
     }
 
-    public void Dispose()
-    {
+    public void Dispose() {
         if (Directory.Exists(_directory))
             Directory.Delete(_directory, recursive: true);
     }

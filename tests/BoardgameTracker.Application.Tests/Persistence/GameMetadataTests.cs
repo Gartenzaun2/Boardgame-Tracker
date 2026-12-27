@@ -11,19 +11,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Tests.Persistence;
 
-public sealed class GameMetadataTests
-{
+public sealed class GameMetadataTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public async Task FreshSchema_AndRepeatedInitializationSynchronizeMetadataWithoutReplacingReferences()
-    {
+    [Fact(DisplayName = "Repeated initialization updates metadata without replacing references")]
+    public async Task RepeatedInitializationUpdatesMetadataWithoutReplacingReferencesAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await new AddGroupGameUseCase(database)
             .AddGroupGameAsync(database.Group.Id, database.GameId, Token);
         GameSession session = await database.AddSessionAsync();
-        await using (BoardgameTrackerDbContext db = database.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
             Game game = await db.Games.AsTracking().SingleAsync(Token);
             Assert.Equal(ArkNovaGame.Name, game.Name);
             Assert.Equal(ArkNovaGame.BadgeText, game.BadgeText);
@@ -33,7 +30,7 @@ public sealed class GameMetadataTests
             ArkNovaSpecialCard card = await db.ArkNovaSpecialCards.AsTracking()
                 .SingleAsync(c => c.Id == ArkNovaSpecialCardDefaults.SunBear, Token);
             card.UpdateSymbols(ArkNovaCardSymbol.Bird, null, null);
-            card.SetArchived(true);
+            card.IsArchived = true;
             await db.ArkNovaZooPlans.Where(plan => plan.Number == 1).ExecuteDeleteAsync(Token);
             await db.SaveChangesAsync(Token);
         }
@@ -60,14 +57,14 @@ public sealed class GameMetadataTests
         Assert.Equal(database.GameId, (await verify.GroupGames.SingleAsync(Token)).GameId);
         Assert.Equal(2, await verify.Players.CountAsync(Token));
         Assert.Single(await verify.Groups.ToArrayAsync(Token));
-        GamesQuery gamesQuery = new(database, new TestGameEnabledStore());
+        GamesQuery gamesQuery = new(database, new GameEnabledStoreFake());
         PlayOverviewQuery query = new(database, gamesQuery);
         Assert.Equal("Registered name", (await gamesQuery.GetAsync(ArkNovaGame.Key, Token)).Game.Name);
         Assert.Equal("Badge", Assert.Single(await query.ListAsync(Token)).Game.BadgeText);
         Assert.Equal("Registered name", Assert.Single(await gamesQuery.GetAllAsync(Token)).Game.Name);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Fresh schema rejects invalid metadata at database boundary")]
     [InlineData("UPDATE Games SET MinPlayers = 0")]
     [InlineData("UPDATE Games SET MaxPlayers = MinPlayers - 1")]
     [InlineData("UPDATE Games SET Name = ''")]
@@ -77,16 +74,14 @@ public sealed class GameMetadataTests
     [InlineData("UPDATE Games SET BadgeText = ' untrimmed '")]
     [InlineData("UPDATE Games SET Key = ''")]
     [InlineData("UPDATE Games SET Key = printf('%101s', 'x')")]
-    public async Task FreshSchema_RejectsInvalidMetadataAtDatabaseBoundary(string sql)
-    {
+    public async Task FreshSchemaRejectsInvalidMetadataAtDatabaseBoundaryAsync(string sql) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync(sql, Token));
     }
 
-    [Fact]
-    public async Task Persistence_RejectsDuplicateAndChangedKeys()
-    {
+    [Fact(DisplayName = "Persistence rejects duplicate and changed keys")]
+    public async Task PersistenceRejectsDuplicateAndChangedKeysAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         db.Games.Add(new(ArkNovaGame.Key, "Other", "O", 1, 2));

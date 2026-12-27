@@ -15,35 +15,32 @@ using BoardgameTracker.Application.Games.ArkNova.Settings;
 
 namespace BoardgameTracker.Application.Tests.Presentation;
 
-public sealed class NumberWheelTests
-{
-    [Theory]
+public sealed class NumberWheelTests {
+    [Theory(DisplayName = "An empty wheel previews its midpoint without saving it")]
     [InlineData(0, 113, 57)]
     [InlineData(0, 41, 21)]
     [InlineData(1, 15, 8)]
-    public void EmptyWheel_DisplaysMiddleWithoutCreatingCapturedValue(int minimum, int maximum, int expected)
-    {
+    public void AnEmptyWheelPreviewsMidpointWithoutSavingIt(int minimum, int maximum, int expected) {
         int? captured = null;
         Assert.Equal(expected, new NumberWheelRange(minimum, maximum).DisplayedValue(captured));
         Assert.Null(captured);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Captured value is displayed including both limits")]
     [InlineData(0)]
     [InlineData(72)]
     [InlineData(113)]
-    public void CapturedValue_IsDisplayedIncludingBothLimits(int value) =>
-        Assert.Equal(value, new NumberWheelRange(0, 113).DisplayedValue(value));
+    public void CapturedValueIsDisplayedIncludingBothLimits(int value)
+        => Assert.Equal(value, new NumberWheelRange(0, 113).DisplayedValue(value));
 
-    [Theory]
+    [Theory(DisplayName = "Rejects values outside the wheel range")]
     [InlineData(-1)]
     [InlineData(114)]
-    public void OutsideRange_IsRejected(int value) =>
-        Assert.Throws<ArgumentOutOfRangeException>(() => new NumberWheelRange(0, 113).DisplayedValue(value));
+    public void RejectsValuesOutsideWheelRange(int value)
+        => Assert.Throws<ArgumentOutOfRangeException>(() => new NumberWheelRange(0, 113).DisplayedValue(value));
 
-    [Fact]
-    public void EmptyInput_OnlyExplicitConfirmationAdoptsRequiredSuggestions()
-    {
+    [Fact(DisplayName = "Only explicit confirmation adopts suggested scores")]
+    public void OnlyExplicitConfirmationAdoptsSuggestedScores() {
         ArkNovaPlayerScoringViewModel viewModel = CreateViewModel();
         Assert.Null(viewModel.AttractivenessValue);
         Assert.Null(viewModel.ConservationValue);
@@ -60,9 +57,8 @@ public sealed class NumberWheelTests
         Assert.False(viewModel.IsAttractivenessSuggested);
     }
 
-    [Fact]
-    public void Confirmation_PreservesEnteredValuesAndZero()
-    {
+    [Fact(DisplayName = "Confirmation preserves entered values and zero")]
+    public void ConfirmationPreservesEnteredValuesAndZero() {
         ArkNovaPlayerScoringViewModel viewModel = CreateViewModel();
         viewModel.AttractivenessValue = 0;
         viewModel.ConservationValue = 41;
@@ -71,9 +67,8 @@ public sealed class NumberWheelTests
         Assert.Equal(41, viewModel.ConservationValue);
     }
 
-    [Fact]
-    public void ReputationSlider_StartsAtMiddleWithoutCapturingAndUsesWholeNumbers()
-    {
+    [Fact(DisplayName = "The reputation slider previews the midpoint and accepts whole numbers")]
+    public void TheReputationSliderPreviewsMidpointAcceptsWholeNumbers() {
         ArkNovaPlayerScoringViewModel viewModel = CreateViewModel();
         Assert.Equal(8, viewModel.ReputationSliderValue);
         Assert.Null(viewModel.ReputationValue);
@@ -85,25 +80,23 @@ public sealed class NumberWheelTests
         Assert.Equal(8, viewModel.ReputationSliderValue);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Reputation visibility follows game settings")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ReputationVisibility_FollowsGameSettings(bool captureReputation)
-    {
+    public async Task ReputationVisibilityFollowsGameSettingsAsync(bool captureReputation) {
         await using ScoringDatabase data = await ScoringDatabase.CreateAsync(null, null, null);
-        ArkNovaPlayerScoringViewModel viewModel = new(new ArkNovaScoringUseCase(data), new SettingsStore(captureReputation), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
+        ArkNovaPlayerScoringViewModel viewModel = new(new(data), new ArkNovaScoringUseCase(data), new SettingsStore(captureReputation), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
         await viewModel.LoadAsync(data.GameSessionId, data.PlayerId, TestContext.Current.CancellationToken);
         Assert.Equal(captureReputation, viewModel.IsReputationVisible);
         Assert.Null(viewModel.ReputationValue);
         Assert.Equal(0, data.SaveCount);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Invalid keyboard input never reaches the native wheel")]
     [InlineData("114")]
     [InlineData("-1")]
     [InlineData("abc")]
-    public void InvalidDirectInput_IsRejectedWithoutSendingInvalidValueToNativeWheel(string input)
-    {
+    public void InvalidKeyboardInputNeverReachesNativeWheel(string input) {
         ArkNovaPlayerScoringViewModel viewModel = CreateViewModel();
         viewModel.AttractivenessText = input;
         Assert.False(viewModel.IsValid);
@@ -113,9 +106,8 @@ public sealed class NumberWheelTests
         Assert.Equal(input, viewModel.AttractivenessText);
     }
 
-    [Fact]
-    public void WheelAndKeyboard_UseTheSameCapturedValue()
-    {
+    [Fact(DisplayName = "Wheel and keyboard use the same captured value")]
+    public void WheelAndKeyboardUseTheSameCapturedValue() {
         ArkNovaPlayerScoringViewModel viewModel = CreateViewModel();
         viewModel.AttractivenessValue = 72;
         Assert.Equal("72", viewModel.AttractivenessText);
@@ -123,11 +115,10 @@ public sealed class NumberWheelTests
         Assert.Equal(86, viewModel.AttractivenessValue);
     }
 
-    [Fact]
-    public async Task OpeningEmptyPlayer_DoesNotSaveDisplayedSuggestions()
-    {
+    [Fact(DisplayName = "Opening empty player does not save displayed suggestions")]
+    public async Task OpeningEmptyPlayerDoesNotSaveDisplayedSuggestionsAsync() {
         await using ScoringDatabase data = await ScoringDatabase.CreateAsync(null, null, null);
-        ArkNovaPlayerScoringViewModel viewModel = new(new ArkNovaScoringUseCase(data), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
+        ArkNovaPlayerScoringViewModel viewModel = new(new(data), new ArkNovaScoringUseCase(data), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
         await viewModel.LoadAsync(data.GameSessionId, data.PlayerId, TestContext.Current.CancellationToken);
         Assert.Equal("57", viewModel.AttractivenessSuggestion);
         Assert.Equal("21", viewModel.ConservationSuggestion);
@@ -135,7 +126,7 @@ public sealed class NumberWheelTests
         Assert.Null(viewModel.ConservationValue);
         Assert.Null(viewModel.ReputationValue);
         Assert.NotEqual("–", viewModel.ScoreText);
-        await Task.Delay(600, TestContext.Current.CancellationToken);
+        await viewModel.PendingAutosave.WaitAsync(TestContext.Current.CancellationToken);
         Assert.Equal(0, data.SaveCount);
 
         await viewModel.FlushAsync(TestContext.Current.CancellationToken);
@@ -150,11 +141,10 @@ public sealed class NumberWheelTests
         Assert.Null(data.Player.Reputation);
     }
 
-    [Fact]
-    public async Task OpeningSavedPlayer_SelectsStoredValuesAndConfirmationPreservesThem()
-    {
+    [Fact(DisplayName = "Confirming a saved player preserves stored values")]
+    public async Task ConfirmingSavedPlayerPreservesStoredValuesAsync() {
         await using ScoringDatabase data = await ScoringDatabase.CreateAsync(73, 19, 11);
-        ArkNovaPlayerScoringViewModel viewModel = new(new ArkNovaScoringUseCase(data), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
+        ArkNovaPlayerScoringViewModel viewModel = new(new(data), new ArkNovaScoringUseCase(data), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
         await viewModel.LoadAsync(data.GameSessionId, data.PlayerId, TestContext.Current.CancellationToken);
         Assert.Equal(73, viewModel.AttractivenessValue);
         Assert.Equal(19, viewModel.ConservationValue);
@@ -166,11 +156,10 @@ public sealed class NumberWheelTests
         Assert.Equal(19, viewModel.ConservationValue);
     }
 
-    [Fact]
-    public async Task FinalFlush_WaitsForActiveAutosave_ThenSavesLatestInput()
-    {
+    [Fact(DisplayName = "Final flush waits for autosave and writes the latest input")]
+    public async Task FinalFlushWaitsAutosaveWritesLatestInputAsync() {
         await using ScoringDatabase data = await ScoringDatabase.CreateAsync(70, 20, null, blockFirstSave: true);
-        ArkNovaPlayerScoringViewModel viewModel = new(new(data), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
+        ArkNovaPlayerScoringViewModel viewModel = new(new(data), new(data), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
         CancellationToken token = TestContext.Current.CancellationToken;
         await viewModel.LoadAsync(data.GameSessionId, data.PlayerId, token);
         viewModel.AttractivenessValue = 80;
@@ -178,14 +167,11 @@ public sealed class NumberWheelTests
 
         viewModel.AttractivenessValue = 90;
         Task flush = viewModel.FlushAsync(token);
-        try
-        {
+        try {
             Assert.True(viewModel.IsBusy);
             Assert.False(flush.IsCompleted);
             Assert.Equal(1, data.SaveCount);
-        }
-        finally
-        {
+        } finally {
             data.ReleaseFirstSave.TrySetResult();
         }
         await flush;
@@ -197,11 +183,10 @@ public sealed class NumberWheelTests
         Assert.False(data.ActiveSaveWasCancelled);
     }
 
-    [Fact]
-    public async Task FailedFinalFlush_PropagatesFailureAndReleasesSaveGateForRetry()
-    {
+    [Fact(DisplayName = "Failed flush releases the save gate for retry")]
+    public async Task FailedFlushReleasesSaveGateRetryAsync() {
         await using ScoringDatabase data = await ScoringDatabase.CreateAsync(70, 20, null, failNextSave: true);
-        ArkNovaPlayerScoringViewModel viewModel = new(new(data), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
+        ArkNovaPlayerScoringViewModel viewModel = new(new(data), new(data), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
         CancellationToken token = TestContext.Current.CancellationToken;
         await viewModel.LoadAsync(data.GameSessionId, data.PlayerId, token);
         await using (BoardgameTrackerDbContext before = data.CreateDbContext())
@@ -219,31 +204,30 @@ public sealed class NumberWheelTests
             Assert.Equal(90, (await retried.ArkNovaGameSessionPlayers.SingleAsync(token)).Attractiveness);
     }
 
-    private sealed class ScoringDatabase : IDbContextFactory<BoardgameTrackerDbContext>, IAsyncDisposable
-    {
+    private sealed class ScoringDatabase : IDbContextFactory<BoardgameTrackerDbContext>, IAsyncDisposable {
         private readonly SqliteConnection _connection = new("Data Source=:memory:");
         private readonly SaveProbe _probe = new();
         public Guid GameSessionId { get; private set; }
+
         public Guid PlayerId { get; private set; }
         public int SaveCount => _probe.SaveCount;
         public int MaxConcurrentSaves => _probe.MaxConcurrentSaves;
         public bool ActiveSaveWasCancelled => _probe.ActiveSaveWasCancelled;
         public TaskCompletionSource FirstSaveStarted => _probe.FirstSaveStarted;
         public TaskCompletionSource ReleaseFirstSave => _probe.ReleaseFirstSave;
-        public ArkNovaGameSessionPlayer Player
-        {
-            get
-            {
+        public ArkNovaGameSessionPlayer Player {
+            get {
                 using BoardgameTrackerDbContext db = CreateDbContext();
                 return db.ArkNovaGameSessionPlayers.Single();
             }
         }
-        public BoardgameTrackerDbContext CreateDbContext() => new(new DbContextOptionsBuilder<BoardgameTrackerDbContext>()
+
+        public BoardgameTrackerDbContext CreateDbContext()
+            => new(new DbContextOptionsBuilder<BoardgameTrackerDbContext>()
             .UseTestSqlite(_connection).AddInterceptors(_probe).Options);
 
         public static async Task<ScoringDatabase> CreateAsync(int? attractiveness, int? conservation, int? reputation,
-            bool blockFirstSave = false, bool failNextSave = false)
-        {
+            bool blockFirstSave = false, bool failNextSave = false) {
             ScoringDatabase database = new();
             CancellationToken token = TestContext.Current.CancellationToken;
             await database._connection.OpenAsync(token);
@@ -266,23 +250,26 @@ public sealed class NumberWheelTests
             database._probe.FailNextSave = failNextSave;
             return database;
         }
-        public ValueTask DisposeAsync() => _connection.DisposeAsync();
+
+        public ValueTask DisposeAsync()
+            => _connection.DisposeAsync();
     }
 
     // These input-only tests never load or save, so no database is opened.
-    private sealed class UnopenedContextFactory : IDbContextFactory<BoardgameTrackerDbContext>
-    {
-        public BoardgameTrackerDbContext CreateDbContext() => new(new DbContextOptionsBuilder<BoardgameTrackerDbContext>().Options);
-    }
-    private static ArkNovaPlayerScoringViewModel CreateViewModel()
-    {
-        UnopenedContextFactory factory = new();
-        return new(new(factory), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
+    private sealed class ContextFactoryDummy : IDbContextFactory<BoardgameTrackerDbContext> {
+        public BoardgameTrackerDbContext CreateDbContext()
+            => new(new DbContextOptionsBuilder<BoardgameTrackerDbContext>().Options);
     }
 
-    private sealed class SettingsStore(bool captureReputation = false) : IArkNovaSettingsStore
-    {
-        public ArkNovaSettings Get() => ArkNovaSettings.Default with { CaptureReputation = captureReputation };
+    private static ArkNovaPlayerScoringViewModel CreateViewModel() {
+        ContextFactoryDummy factory = new();
+        return new(new(factory), new(factory), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
+    }
+
+    private sealed class SettingsStore(bool captureReputation = false) : IArkNovaSettingsStore {
+        public ArkNovaSettings Get()
+            => ArkNovaSettings.Default with { CaptureReputation = captureReputation };
+
         public void Save(ArkNovaSettings settings) { }
     }
 }

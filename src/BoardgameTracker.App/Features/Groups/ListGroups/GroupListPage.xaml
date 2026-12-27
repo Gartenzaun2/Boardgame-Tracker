@@ -20,7 +20,7 @@
                         <DataTemplate x:DataType="local:GroupListItemViewModel">
                             <Border Style="{StaticResource CardBorder}" Padding="12">
                                 <Border.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding Source={x:Reference Page}, Path=ViewModel.OpenGroupCommand, x:DataType=local:GroupListPage}" CommandParameter="{Binding Id}" />
+                                    <TapGestureRecognizer Command="{Binding Source={x:Reference Page}, Path=ViewModel.OpenGroupCommand, x:DataType=local:GroupListPage}" CommandParameter="{Binding .}" />
                                 </Border.GestureRecognizers>
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" MinimumHeightRequest="44">
                                     <VerticalStackLayout Spacing="4">

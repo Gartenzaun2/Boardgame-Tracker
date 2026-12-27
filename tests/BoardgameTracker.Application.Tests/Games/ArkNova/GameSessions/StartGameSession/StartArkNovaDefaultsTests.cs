@@ -12,17 +12,15 @@ using Microsoft.Data.Sqlite;
 
 namespace BoardgameTracker.Application.Tests.Games.ArkNova.GameSessions.StartGameSession;
 
-public sealed class StartArkNovaDefaultsTests
-{
+public sealed class StartArkNovaDefaultsTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private static StartArkNovaGameSessionCommand Command(SliceDatabase database) =>
-        new(database.Group.Id, DateTimeOffset.UtcNow,
+    private static StartArkNovaGameSessionCommand Command(SliceDatabase database)
+        => new(database.Group.Id, DateTimeOffset.UtcNow,
             [new(database.Second.Id, PlayerColor.Blue, 2),
              new(database.First.Id, PlayerColor.Red, 3)]);
 
-    private static async Task SeedColorsAsync(SliceDatabase database)
-    {
+    private static async Task SeedColorsAsync(SliceDatabase database) {
         await using var db = database.CreateDbContext();
         db.GroupGamePlayerColors.AddRange(
             new GroupGamePlayerColor(database.Group.Id, database.GameId, database.First.Id, PlayerColor.Blue),
@@ -30,12 +28,11 @@ public sealed class StartArkNovaDefaultsTests
         await db.SaveChangesAsync(Token);
     }
 
-    [Fact]
-    public async Task ConsecutiveStarts_UpdateDefaultsAndKeepBothHistoricalSnapshots()
-    {
+    [Fact(DisplayName = "Consecutive starts update defaults and keep both historical snapshots")]
+    public async Task ConsecutiveStartsUpdateDefaultsAndKeepBothHistoricalSnapshotsAsync() {
         await using var database = await SliceDatabase.CreateAsync();
         await SeedColorsAsync(database);
-        var useCase = new StartArkNovaGameSessionUseCase(database);
+        StartArkNovaGameSessionUseCase useCase = new(database);
         var first = Command(database);
         Guid firstId = await useCase.StartAsync(first, Token);
         await AssertDefaultsAsync(database, first);
@@ -46,8 +43,7 @@ public sealed class StartArkNovaDefaultsTests
         Assert.Equal(database.Group, running.Session.Group);
         Assert.Equal(database.GameId, running.Session.Game.Id);
         Assert.Equal(first.Players.Select(p => p.PlayerId), running.Session.Players.Select(p => p.Player.Id));
-        foreach (GameSessionPlayer participant in running.Session.Players)
-        {
+        foreach (GameSessionPlayer participant in running.Session.Players) {
             var expected = first.Players.Single(p => p.PlayerId == participant.PlayerId);
             Assert.Equal(expected.Color, participant.ColorSnapshot!.Color);
             Assert.Equal(expected.SelectedZooPlanNumber, participant.ArkNova!.SelectedZooPlanNumber);
@@ -55,14 +51,13 @@ public sealed class StartArkNovaDefaultsTests
         }
 
         // The general group query is shared by other games and sees the new global order.
-        var group = await new EditGroupUseCase(database).GetAsync(database.Group.Id, Token);
+        var group = await new GroupsQuery(database).GetAsync(database.Group.Id, Token);
         Assert.Equal(first.Players.Select(player => player.PlayerId), group!.Group.Players.Select(player => player.PlayerId));
-        await using (var db = database.CreateDbContext())
-        {
+        await using (var db = database.CreateDbContext()) {
             var session = await db.GameSessions.AsTracking().Include(session => session.Players).SingleAsync(Token);
             session.BeginScoring(first.StartedAt.AddMinutes(10));
-            session.Players.First().SetPlacement(1);
-            session.Players.Last().SetPlacement(2);
+            session.Players.First().Placement = 1;
+            session.Players.Last().Placement = 2;
             session.Complete(first.StartedAt.AddMinutes(11));
             await db.SaveChangesAsync(Token);
         }
@@ -76,16 +71,14 @@ public sealed class StartArkNovaDefaultsTests
         Guid secondId = await useCase.StartAsync(second, Token);
         await AssertDefaultsAsync(database, second);
         await using var verify = database.CreateDbContext();
-        foreach (var pair in new[] { (firstId, first), (secondId, second) })
-        {
+        foreach (var pair in new[] { (firstId, first), (secondId, second) }) {
             var players = await verify.GameSessionPlayers.AsNoTracking().Where(player => player.GameSessionId == pair.Item1)
                 .OrderBy(player => player.Order).ToArrayAsync(Token);
             Assert.Equal(pair.Item2.Players.Select(player => player.PlayerId), players.Select(player => player.PlayerId));
             Assert.Equal(new int?[] { 1, 2 }, players.Select(player => player.Order));
             var colors = await verify.GameSessionPlayerColors.Where(color => color.GameSessionId == pair.Item1).ToArrayAsync(Token);
             var details = await verify.ArkNovaGameSessionPlayers.AsNoTracking().Where(player => player.GameSessionId == pair.Item1).ToArrayAsync(Token);
-            foreach (var expected in pair.Item2.Players)
-            {
+            foreach (var expected in pair.Item2.Players) {
                 var actual = Assert.Single(details, player => player.PlayerId == expected.PlayerId);
                 Assert.Equal(expected.Color, colors.Single(color => color.PlayerId == expected.PlayerId).Color);
                 Assert.Equal(expected.SelectedZooPlanNumber, actual.SelectedZooPlanNumber);
@@ -93,14 +86,12 @@ public sealed class StartArkNovaDefaultsTests
         }
     }
 
-    [Theory]
+    [Theory(DisplayName = "Start creates missing defaults and updates existing ones")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Start_CreatesMissingDefaultsAndUpdatesExistingOnes(bool partialDefaults)
-    {
+    public async Task StartCreatesMissingDefaultsAndUpdatesExistingOnesAsync(bool partialDefaults) {
         await using var database = await SliceDatabase.CreateAsync();
-        if (partialDefaults)
-        {
+        if (partialDefaults) {
             await using var db = database.CreateDbContext();
             db.GroupGamePlayerColors.Add(new(database.Group.Id, database.GameId, database.First.Id, PlayerColor.Blue));
             await db.SaveChangesAsync(Token);
@@ -110,21 +101,19 @@ public sealed class StartArkNovaDefaultsTests
         await AssertDefaultsAsync(database, command);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Invalid start keeps defaults and session inventory")]
     [InlineData("colors")]
     [InlineData("invalidColor")]
     [InlineData("selection")]
     [InlineData("membership")]
     [InlineData("duplicatePlayer")]
     [InlineData("count")]
-    public async Task InvalidStart_KeepsDefaultsAndSessionInventory(string reason)
-    {
+    public async Task InvalidStartKeepsDefaultsAndSessionInventoryAsync(string reason) {
         await using var database = await SliceDatabase.CreateAsync();
         await SeedColorsAsync(database);
         var command = Command(database);
         var player = command.Players[0];
-        command = reason switch
-        {
+        command = reason switch {
             "colors" => command with { Players = [player with { Color = PlayerColor.Red }, command.Players[1]] },
             "invalidColor" => command with { Players = [player with { Color = PlayerColor.Green }, command.Players[1]] },
             "selection" => command with { Players = [player with { SelectedZooPlanNumber = null }, command.Players[1]] },
@@ -136,16 +125,14 @@ public sealed class StartArkNovaDefaultsTests
         await AssertUnchangedAsync(database);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Persist failure rolls back all writes and allows retry")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task PersistFailure_RollsBackAllWritesAndAllowsRetry(bool existingDefaults)
-    {
+    public async Task PersistFailureRollsBackAllWritesAndAllowsRetryAsync(bool existingDefaults) {
         await using var database = await SliceDatabase.CreateAsync();
         if (existingDefaults)
             await SeedColorsAsync(database);
-        await using (var db = database.CreateDbContext())
-        {
+        await using (var db = database.CreateDbContext()) {
             // Fail the child snapshot after defaults have been written and the session inserted.
             await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER fail_start BEFORE INSERT ON ArkNovaGameSessionPlayers BEGIN SELECT RAISE(ABORT, 'test start failure'); END", Token);
         }
@@ -153,8 +140,7 @@ public sealed class StartArkNovaDefaultsTests
         await Assert.ThrowsAsync<DbUpdateException>(() => new StartArkNovaGameSessionUseCase(database).StartAsync(command, Token));
         if (existingDefaults)
             await AssertUnchangedAsync(database);
-        await using (var db = database.CreateDbContext())
-        {
+        await using (var db = database.CreateDbContext()) {
             Assert.Empty(await db.GameSessions.ToArrayAsync(Token));
             Assert.Empty(await db.GameSessionPlayers.ToArrayAsync(Token));
             Assert.Empty(await db.ArkNovaGameSessionPlayers.ToArrayAsync(Token));
@@ -168,8 +154,7 @@ public sealed class StartArkNovaDefaultsTests
         await AssertDefaultsAsync(database, command);
     }
 
-    private static async Task AssertUnchangedAsync(SliceDatabase database)
-    {
+    private static async Task AssertUnchangedAsync(SliceDatabase database) {
         var initial = new StartArkNovaGameSessionCommand(database.Group.Id, DateTimeOffset.UtcNow,
             [new(database.First.Id, PlayerColor.Blue, 1), new(database.Second.Id, PlayerColor.Red, 3)]);
         await AssertDefaultsAsync(database, initial);
@@ -179,8 +164,7 @@ public sealed class StartArkNovaDefaultsTests
             Assert.Empty(await db.GameSessionPlayerColors.ToArrayAsync(Token));
     }
 
-    private static async Task AssertDefaultsAsync(SliceDatabase database, StartArkNovaGameSessionCommand command)
-    {
+    private static async Task AssertDefaultsAsync(SliceDatabase database, StartArkNovaGameSessionCommand command) {
         await using var db = database.CreateDbContext();
         var members = await db.GroupPlayers.Where(player => player.GroupId == database.Group.Id).OrderBy(player => player.DefaultOrder).ToArrayAsync(Token);
         Assert.Equal(command.Players.Select(player => player.PlayerId), members.Select(player => player.PlayerId));

@@ -51,7 +51,7 @@
                                         <ark:ArkNovaSpecialCardView CardName="{Binding Card.Name}" Symbols="{Binding Card.Symbols}" />
                                         <Label Text="{x:Static res:AppResources.Archived}" IsVisible="{Binding IsArchived}" FontSize="12" FontAttributes="Italic" />
                                     </VerticalStackLayout>
-                                    <ImageButton Grid.Column="1" Source="icon_edit.png" Style="{StaticResource IconButton}" Clicked="OnEditClicked" CommandParameter="{Binding Card}"
+                                    <ImageButton Grid.Column="1" Source="icon_edit.png" Style="{StaticResource IconButton}" Clicked="OnEditClicked" CommandParameter="{Binding .}"
                                         VerticalOptions="Center" SemanticProperties.Description="{x:Static res:AppResources.EditSpecialCardAction}" />
                                 </Grid>
                             </Border>

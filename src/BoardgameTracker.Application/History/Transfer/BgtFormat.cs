@@ -19,8 +19,7 @@ public sealed record BgtGameSession(Guid Id, Guid GameId, Guid GroupId, DateTime
     long PausedDurationTicks = 0, long? AdministrationDurationTicks = null);
 public sealed record BgtGameSessionPlayer(Guid PlayerId, int? Order, int? Placement);
 
-public interface IGameTransferSchema
-{
+public interface IGameTransferSchema {
     string GameKey { get; }
     bool CanHandle(string gameKey)
         => gameKey == GameKey;
@@ -32,14 +31,12 @@ public interface IGameTransferSchema
     void Validate(BgtGame game, IReadOnlyList<BgtGameSession> gameSessions);
 }
 
-public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
-{
+public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas) {
     public const int CurrentVersion = 3;
     public const int MaximumBytes = 16 * 1024 * 1024;
     public const int MaximumItems = 10000;
     public const int MaximumStringLength = 1000;
-    public static JsonSerializerOptions JsonOptions { get; } = new(JsonSerializerDefaults.Web)
-    {
+    public static JsonSerializerOptions JsonOptions { get; } = new(JsonSerializerDefaults.Web) {
         PropertyNameCaseInsensitive = false,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         RespectRequiredConstructorParameters = true,
@@ -48,13 +45,11 @@ public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
         WriteIndented = true
     };
 
-    public async Task<BgtFile> ReadAsync(Stream stream, CancellationToken cancellationToken = default)
-    {
+    public async Task<BgtFile> ReadAsync(Stream stream, CancellationToken cancellationToken = default) {
         using MemoryStream buffer = new();
         byte[] chunk = new byte[8192];
         int count;
-        while ((count = await stream.ReadAsync(chunk, cancellationToken)) != 0)
-        {
+        while ((count = await stream.ReadAsync(chunk, cancellationToken)) != 0) {
             if (buffer.Length + count > MaximumBytes)
                 throw new InvalidDataException("SizeLimit");
             await buffer.WriteAsync(chunk.AsMemory(0, count), cancellationToken);
@@ -83,11 +78,9 @@ public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
         Dictionary<Guid, BgtGame> games = file.Games.ToDictionary(game => game.Id);
         IGameTransferSchema Resolve(string key)
             => schemas.Single(schema => schema.CanHandle(key));
-        return file with
-        {
+        return file with {
             FormatVersion = CurrentVersion,
-            GameSessions = file.GameSessions.Select(session => session with
-            {
+            GameSessions = file.GameSessions.Select(session => session with {
                 AdministrationDurationTicks = value < 3 ? null : session.AdministrationDurationTicks,
                 Data = Resolve(games[session.GameId].Key).NormalizeGameSessionData(
                     games[session.GameId].SchemaVersion, session.Data)
@@ -96,31 +89,24 @@ public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
         };
     }
 
-    private static void CheckProperties(JsonElement element)
-    {
-        if (element.ValueKind == JsonValueKind.Object)
-        {
+    private static void CheckProperties(JsonElement element) {
+        if (element.ValueKind == JsonValueKind.Object) {
             HashSet<string> names = new(StringComparer.Ordinal);
-            foreach (JsonProperty property in element.EnumerateObject())
-            {
+            foreach (JsonProperty property in element.EnumerateObject()) {
                 if (!names.Add(property.Name))
                     throw new InvalidDataException("DuplicateProperty");
                 CheckProperties(property.Value);
             }
-        }
-        else if (element.ValueKind == JsonValueKind.Array)
-        {
+        } else if (element.ValueKind == JsonValueKind.Array) {
             if (element.GetArrayLength() > MaximumItems)
                 throw new InvalidDataException("CollectionLimit");
             foreach (JsonElement child in element.EnumerateArray())
                 CheckProperties(child);
-        }
-        else if (element.ValueKind == JsonValueKind.String && element.GetString()!.Length > MaximumStringLength)
+        } else if (element.ValueKind == JsonValueKind.String && element.GetString()!.Length > MaximumStringLength)
             throw new InvalidDataException("StringLimit");
     }
 
-    public void Validate(BgtFile file)
-    {
+    public void Validate(BgtFile file) {
         if (file.FormatVersion <= 0)
             throw new InvalidDataException("InvalidFormatVersion");
         if (file.FormatVersion is not (1 or 2 or CurrentVersion))
@@ -144,25 +130,20 @@ public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
         Dictionary<Guid, BgtPlayer> players = file.Players.ToDictionary(player => player.Id);
         Dictionary<Guid, BgtGroup> groups = file.Groups.ToDictionary(group => group.Id);
         Dictionary<Guid, BgtGame> games = file.Games.ToDictionary(game => game.Id);
-        foreach (BgtGroup group in file.Groups)
-        {
+        foreach (BgtGroup group in file.Groups) {
             CheckCollection(group.GroupPlayers);
             CheckOrder(group.GroupPlayers.Select(player => player.DefaultOrder));
             CheckIds(group.GroupPlayers.Select(player => player.PlayerId));
             if (group.GroupPlayers.Any(player => !players.ContainsKey(player.PlayerId)))
                 throw new InvalidDataException("MissingPlayer");
         }
-        foreach (BgtGameSession gameSession in file.GameSessions)
-        {
+        foreach (BgtGameSession gameSession in file.GameSessions) {
             CheckCollection(gameSession.Players);
             if (!games.ContainsKey(gameSession.GameId) || !groups.TryGetValue(gameSession.GroupId, out BgtGroup? group))
                 throw new InvalidDataException("MissingDependency");
-            try
-            {
+            try {
                 GameSession.ValidateStartingOrder(gameSession.Players.Select(player => player.Order).ToArray());
-            }
-            catch (ArgumentException exception)
-            {
+            } catch (ArgumentException exception) {
                 throw new InvalidDataException("InvalidOrder", exception);
             }
             CheckIds(gameSession.Players.Select(player => player.PlayerId));
@@ -175,8 +156,7 @@ public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
                 || gameSession.AdministrationDurationTicks > (gameSession.EndedAt - gameSession.StartedAt).Ticks - gameSession.PausedDurationTicks)
                 throw new InvalidDataException("InvalidGameSession");
         }
-        foreach (BgtGame game in file.Games)
-        {
+        foreach (BgtGame game in file.Games) {
             if (game.SchemaVersion <= 0)
                 throw new InvalidDataException("InvalidSchemaVersion");
             IGameTransferSchema schema = schemas.SingleOrDefault(schema => schema.CanHandle(game.Key))
@@ -193,20 +173,19 @@ public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas)
             throw new InvalidDataException("InvalidCollection");
     }
 
-    public static void CheckIds(IEnumerable<Guid> values)
-    {
+    public static void CheckIds(IEnumerable<Guid> values) {
         Guid[] ids = values.ToArray();
         if (ids.Length > MaximumItems || ids.Contains(Guid.Empty) || ids.Distinct().Count() != ids.Length)
             throw new InvalidDataException("InvalidIds");
     }
-    public static void CheckOrder(IEnumerable<int> values)
-    {
+
+    public static void CheckOrder(IEnumerable<int> values) {
         int[] order = values.Order().ToArray();
         if (order.Length == 0 || !order.SequenceEqual(Enumerable.Range(1, order.Length)))
             throw new InvalidDataException("InvalidOrder");
     }
-    private static void CheckNames(IEnumerable<string> values)
-    {
+
+    private static void CheckNames(IEnumerable<string> values) {
         string[] names = values.Select(EntityName.Normalize).ToArray();
         if (names.Distinct(EntityName.Comparer).Count() != names.Length)
             throw new InvalidDataException("DuplicateName");

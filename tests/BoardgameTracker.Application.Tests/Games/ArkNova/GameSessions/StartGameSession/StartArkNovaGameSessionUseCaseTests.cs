@@ -7,15 +7,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Tests.Games.ArkNova.GameSessions.StartGameSession;
 
-public sealed class StartArkNovaGameSessionUseCaseTests
-{
+public sealed class StartArkNovaGameSessionUseCaseTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
-    private static StartArkNovaGameSessionCommand Command(SliceDatabase database) => new(database.Group.Id, DateTimeOffset.UtcNow,
+    private static StartArkNovaGameSessionCommand Command(SliceDatabase database)
+        => new(database.Group.Id, DateTimeOffset.UtcNow,
         [new(database.First.Id, PlayerColor.Blue, 1), new(database.Second.Id, PlayerColor.Red, 4)]);
 
-    [Fact]
-    public async Task StartAsync_PersistsGameSessionAndArkNovaSnapshots()
-    {
+    [Fact(DisplayName = "Starting persists the game and Ark Nova snapshots")]
+    public async Task StartingPersistsGameArkNovaSnapshotsAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         Guid id = await new StartArkNovaGameSessionUseCase(database).StartAsync(Command(database), Token);
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
@@ -29,19 +28,17 @@ public sealed class StartArkNovaGameSessionUseCaseTests
         Assert.Equal(4, (await db.ArkNovaGameSessionPlayers.SingleAsync(player => player.PlayerId == database.Second.Id, Token)).SelectedZooPlanNumber);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Invalid stored setup prevents all start writes")]
     [InlineData("membership")]
     [InlineData("archived")]
     [InlineData("plan")]
     [InlineData("open")]
-    public async Task StartAsync_RejectsInvalidPersistedContextWithoutWrites(string reason)
-    {
+    public async Task InvalidStoredSetupPreventsAllStartWritesAsync(string reason) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync(archived: reason == "archived");
         StartArkNovaGameSessionCommand command = Command(database);
         if (reason == "membership")
             command = command with { Players = [new(Guid.NewGuid(), PlayerColor.Blue, 1), command.Players[1]] };
-        if (reason == "plan")
-        {
+        if (reason == "plan") {
             await using BoardgameTrackerDbContext missingPlan = database.CreateDbContext();
             await missingPlan.ArkNovaZooPlans.Where(plan => plan.Number == 2).ExecuteDeleteAsync(Token);
             command = command with { Players = [new(database.First.Id, PlayerColor.Blue, 2), command.Players[1]] };

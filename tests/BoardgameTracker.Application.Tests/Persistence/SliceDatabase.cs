@@ -12,11 +12,9 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace BoardgameTracker.Application.Tests.Persistence;
 
-internal static class TestSqliteOptions
-{
+internal static class TestSqliteOptions {
     public static DbContextOptionsBuilder<T> UseTestSqlite<T>(this DbContextOptionsBuilder<T> options, SqliteConnection connection)
-        where T : DbContext
-    {
+        where T : DbContext {
         // Supplied open connections do not trigger ConnectionOpened. Use the host's registration.
         SqliteNameCollationInterceptor.Register(connection);
         options.UseSqlite(connection).AddInterceptors(new SqliteNameCollationInterceptor())
@@ -25,34 +23,32 @@ internal static class TestSqliteOptions
     }
 }
 
-internal sealed class SliceDatabase : IDbContextFactory<BoardgameTrackerDbContext>, IAsyncDisposable
-{
+internal sealed class SliceDatabase : IDbContextFactory<BoardgameTrackerDbContext>, IAsyncDisposable {
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
     public Player First { get; } = new("Anna");
     public Player Second { get; } = new("Ben");
     public Group Group { get; private set; } = null!;
+
     public Guid GameId { get; private set; }
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    public BoardgameTrackerDbContext CreateDbContext() =>
-        new(new DbContextOptionsBuilder<BoardgameTrackerDbContext>().UseTestSqlite(_connection).Options);
+    public BoardgameTrackerDbContext CreateDbContext()
+        => new(new DbContextOptionsBuilder<BoardgameTrackerDbContext>().UseTestSqlite(_connection).Options);
 
-    public static async Task<SliceDatabase> CreateAsync(bool archived = false)
-    {
+    public static async Task<SliceDatabase> CreateAsync(bool archived = false) {
         SliceDatabase database = new();
         await database._connection.OpenAsync(Token);
         await new DatabaseInitializer(database, [new ArkNovaReferenceDataSeeder()]).InitializeAsync(Token);
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         database.GameId = await db.Games.Where(game => game.Key == ArkNovaGame.Key).Select(game => game.Id).SingleAsync(Token);
         database.Group = new("Freitag", [database.First.Id, database.Second.Id]);
-        database.Group.SetArchived(archived);
+        database.Group.IsArchived = archived;
         db.AddRange(database.First, database.Second, database.Group);
         await db.SaveChangesAsync(Token);
         return database;
     }
 
-    public async Task<GameSession> AddSessionAsync(bool scoring = false)
-    {
+    public async Task<GameSession> AddSessionAsync(bool scoring = false) {
         GameSession session = new(GameId, Group.Id, DateTimeOffset.UtcNow.AddHours(-2), [First.Id, Second.Id]);
         if (scoring)
             session.BeginScoring(session.StartedAt.AddHours(1));
@@ -62,5 +58,6 @@ internal sealed class SliceDatabase : IDbContextFactory<BoardgameTrackerDbContex
         return session;
     }
 
-    public ValueTask DisposeAsync() => _connection.DisposeAsync();
+    public ValueTask DisposeAsync()
+        => _connection.DisposeAsync();
 }

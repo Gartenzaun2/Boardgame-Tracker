@@ -15,6 +15,7 @@ using BoardgameTracker.Core.Players;
 
 namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Result;
 
+/// <summary>Presents saved placements alongside the historical start order and current player names.</summary>
 public partial class ArkNovaResultViewModel : ObservableObject {
     private readonly ArkNovaGameSessionResultQuery _resultQuery;
     private readonly IArkNovaSettingsStore _settingsStore;
@@ -39,7 +40,6 @@ public partial class ArkNovaResultViewModel : ObservableObject {
     public partial string AdministrationText { get; private set; } = string.Empty;
     public bool HasAdministration => AdministrationText.Length > 0;
 
-
     public async Task LoadAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
         ArkNovaGameSessionResultData gameSession = await _resultQuery.LoadGameSessionResultAsync(gameSessionId, cancellationToken)
             ?? throw new InvalidOperationException("The completed Ark Nova GameSession does not exist.");
@@ -61,7 +61,6 @@ public partial class ArkNovaResultViewModel : ObservableObject {
             Players.Add(new ArkNovaResultPlayerViewModel(player, cards, mode));
         }
     }
-
 }
 
 public sealed class ArkNovaResultPlayerViewModel {

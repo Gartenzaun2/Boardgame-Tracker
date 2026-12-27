@@ -17,6 +17,7 @@ public partial class ArkNovaPhotoDatasetPage : ContentPage {
         _logger = logger;
     }
 
+    /// <summary>Refresh the local collection after returning to the page, skipping transitions from its own dialogs.</summary>
     protected override async void OnAppearing() {
         base.OnAppearing();
         if (!AppDialogPage.IsOpen(this))

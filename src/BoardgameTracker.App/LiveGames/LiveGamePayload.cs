@@ -28,8 +28,8 @@ internal sealed record LiveGamePayload(string Session, string Display, string Re
             : FormattableString.Invariant($"{duration.Minutes}:{duration.Seconds:00}");
     }
 
-    public static LiveGameReference Decode(string value) =>
-        JsonSerializer.Deserialize(value, LiveJson.Default.LiveGameReference) ?? throw new JsonException();
+    public static LiveGameReference Decode(string value)
+        => JsonSerializer.Deserialize(value, LiveJson.Default.LiveGameReference) ?? throw new JsonException();
 }
 
 [JsonSerializable(typeof(LiveGameReference))]

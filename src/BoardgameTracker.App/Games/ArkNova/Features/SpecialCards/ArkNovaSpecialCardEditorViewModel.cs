@@ -10,12 +10,15 @@ using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Games.ArkNova.Features.SpecialCards;
 
+/// <summary>Edits a local symbol sequence and archive choice. After saving, a failed departure can be retried without creating another card.</summary>
 public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
+    private readonly ArkNovaSpecialCardQuery _specialCardQuery;
     private readonly ArkNovaSpecialCardUseCase _specialCardUseCase;
     private readonly INavigationService _navigationService;
     private readonly ILogger<ArkNovaSpecialCardEditorViewModel> _logger;
 
-    public ArkNovaSpecialCardEditorViewModel(ArkNovaSpecialCardUseCase specialCardUseCase, INavigationService navigationService, ILogger<ArkNovaSpecialCardEditorViewModel> logger) {
+    public ArkNovaSpecialCardEditorViewModel(ArkNovaSpecialCardQuery specialCardQuery, ArkNovaSpecialCardUseCase specialCardUseCase, INavigationService navigationService, ILogger<ArkNovaSpecialCardEditorViewModel> logger) {
+        _specialCardQuery = specialCardQuery;
         _specialCardUseCase = specialCardUseCase;
         _navigationService = navigationService;
         _logger = logger;
@@ -37,11 +40,12 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
+
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
     public bool IsEditorContentEnabled => IsNotBusy && ActiveSubdialog == ArkNovaSpecialCardEditorSubdialog.None;
     public bool CanEdit => IsEditorContentEnabled && !IsSaveCompleted;
-    public bool CanSave => IsEditorContentEnabled && (IsSaveCompleted || !string.IsNullOrWhiteSpace(NameText) && NameText.Trim().Length <= ArkNovaUserContent.MaximumNameLength);
+    public bool CanSave => IsEditorContentEnabled && (IsSaveCompleted || !string.IsNullOrWhiteSpace(CardName) && CardName.Trim().Length <= ArkNovaUserContent.MaximumNameLength);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEditing), nameof(Title), nameof(PreviewName), nameof(PreviewSymbols))]
@@ -52,18 +56,20 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSave), nameof(PreviewName), nameof(PreviewSymbols))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    public partial string NameText { get; set; } = string.Empty;
+    public partial string CardName { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial bool IsArchived { get; set; }
+    public partial bool IsCardArchived { get; set; }
 
     private readonly List<ArkNovaCardSymbol> _symbols = [];
     private int _selectedSymbolIndex;
 
-    public string PreviewName => string.IsNullOrWhiteSpace(NameText) ? AppResources.NewSpecialCard : NameText;
+    public string PreviewName => string.IsNullOrWhiteSpace(CardName) ? AppResources.NewSpecialCard : CardName;
     public IReadOnlyList<ArkNovaCardSymbol> PreviewSymbols => _symbols.ToArray();
 
-    private ArkNovaCardSymbol? SymbolAt(int index) => _symbols.Count > index ? _symbols[index] : null;
+    private ArkNovaCardSymbol? SymbolAt(int index)
+        => _symbols.Count > index ? _symbols[index] : null;
+
     public string Symbol1Name => SlotName(0);
     public string Symbol2Name => SlotName(1);
     public string Symbol3Name => SlotName(2);
@@ -96,9 +102,9 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
 
             ArkNovaSpecialCardData? card = null;
             if (id.HasValue)
-                card = (await _specialCardUseCase.ListAsync(true)).Single(candidate => candidate.Card.Id == id.Value);
-            NameText = card?.Name ?? string.Empty;
-            IsArchived = card?.Card.IsArchived ?? false;
+                card = (await _specialCardQuery.ListAsync(true)).Single(candidate => candidate.Card.Id == id.Value);
+            CardName = card?.Name ?? string.Empty;
+            IsCardArchived = card?.Card.IsArchived ?? false;
             if (card is not null)
                 _symbols.AddRange(card.Symbols);
 
@@ -164,9 +170,9 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
 
             if (!IsSaveCompleted) {
                 if (CardId is Guid id)
-                    await _specialCardUseCase.UpdateAsync(id, NameText, SymbolAt(0), SymbolAt(1), SymbolAt(2), IsArchived);
+                    await _specialCardUseCase.UpdateAsync(id, CardName, SymbolAt(0), SymbolAt(1), SymbolAt(2), IsCardArchived);
                 else
-                    CardId = await _specialCardUseCase.CreateAsync(NameText, SymbolAt(0), SymbolAt(1), SymbolAt(2));
+                    CardId = await _specialCardUseCase.CreateAsync(CardName, SymbolAt(0), SymbolAt(1), SymbolAt(2));
                 IsSaveCompleted = true;
             }
 

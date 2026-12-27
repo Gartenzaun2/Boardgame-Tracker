@@ -4,9 +4,10 @@ using BoardgameTracker.Core.Games.ManualGames;
 namespace BoardgameTracker.Core.Tests.Games.ManualGames;
 
 public sealed class ManualHistoricalResultTests {
-    private static ManualScoreInput[] Values(int?[] points, int?[] places) => points.Select((value, index) => new ManualScoreInput(Guid.NewGuid(), value, places[index])).ToArray();
+    private static ManualScoreInput[] Values(int?[] points, int?[] places)
+        => points.Select((value, index) => new ManualScoreInput(Guid.NewGuid(), value, places[index])).ToArray();
 
-    [Theory]
+    [Theory(DisplayName = "Historical modes retain recorded negatives and ties")]
     [InlineData(ManualResultMode.None, ManualPointsMode.None)]
     [InlineData(ManualResultMode.None, ManualPointsMode.PerPlayer)]
     [InlineData(ManualResultMode.Cooperative, ManualPointsMode.None)]
@@ -16,7 +17,7 @@ public sealed class ManualHistoricalResultTests {
     [InlineData(ManualResultMode.Winner, ManualPointsMode.PerPlayer)]
     [InlineData(ManualResultMode.Placements, ManualPointsMode.None)]
     [InlineData(ManualResultMode.Placements, ManualPointsMode.PerPlayer)]
-    public void HistoricalModes_PreserveTheirFormAndAllowRecordedNegativesAndTies(ManualResultMode result, ManualPointsMode points) {
+    public void HistoricalModesRetainRecordedNegativesTies(ManualResultMode result, ManualPointsMode points) {
         ScoringRulesSnapshot snapshot = new(result, points, false, false, ManualPointsResultMode.Manual);
         int?[] ranks = result == ManualResultMode.Winner ? [1, null, 1] : result == ManualResultMode.Placements ? [1, 3, 3] : [null, null, null];
         ManualScoreInput[] values = Values(points == ManualPointsMode.PerPlayer ? [0, -2, int.MinValue] : [null, null, null], ranks);
@@ -33,10 +34,10 @@ public sealed class ManualHistoricalResultTests {
         Assert.Throws<ArgumentException>(() => ManualHistoricalResult.FromValues(values.Select(value => value with { Points = points == ManualPointsMode.PerPlayer ? null : 0 }).ToArray(), snapshot, won, shared));
     }
 
-    [Theory]
+    [Theory(DisplayName = "All first places keep explicit historical mode")]
     [InlineData(ManualResultMode.Winner)]
     [InlineData(ManualResultMode.Placements)]
-    public void AllFirstPlaces_KeepExplicitHistoricalMode(ManualResultMode result) {
+    public void AllFirstPlacesKeepExplicitHistoricalMode(ManualResultMode result) {
         ScoringRulesSnapshot snapshot = new(result, ManualPointsMode.None, false, true, ManualPointsResultMode.Manual);
         ManualScoreInput[] values = Values([null, null, null], [1, 1, 1]);
         ManualHistoricalResult form = ManualHistoricalResult.FromValues(values, snapshot);
@@ -45,8 +46,8 @@ public sealed class ManualHistoricalResultTests {
         Assert.Throws<ArgumentException>(() => form.ValidateCorrection(values, snapshot with { ResultMode = result == ManualResultMode.Winner ? ManualResultMode.Placements : ManualResultMode.Winner }));
     }
 
-    [Fact]
-    public void InvalidHistoricalData_IsRejectedInsteadOfReinterpreted() {
+    [Fact(DisplayName = "Invalid historical data is rejected instead of reinterpreted")]
+    public void InvalidHistoricalDataIsRejectedInsteadOfReinterpreted() {
         ScoringRulesSnapshot none = new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual);
         Assert.Throws<ArgumentException>(() => ManualHistoricalResult.FromValues(Values([0, null], [null, null]), none));
         Assert.Throws<ArgumentException>(() => ManualHistoricalResult.FromValues(Values([null, null], [1, null]), none));
@@ -57,8 +58,8 @@ public sealed class ManualHistoricalResultTests {
         Assert.Throws<ArgumentException>(() => ManualHistoricalResult.FromValues(Values([null, null], [null, null]), none, sharedPoints: 0));
     }
 
-    [Fact]
-    public void CorrectionTimestamp_ChangesOnlyModifiedAtOnCompletedSessions() {
+    [Fact(DisplayName = "Correction changes only the modification time of completed games")]
+    public void CorrectionChangesOnlyModificationTimeCompletedGames() {
         DateTimeOffset start = DateTimeOffset.UtcNow.AddHours(-2);
         GameSession session = new(Guid.NewGuid(), Guid.NewGuid(), start, [Guid.NewGuid()]);
         Assert.Throws<InvalidOperationException>(() => session.RecordHistoricalCorrection(start));

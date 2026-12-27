@@ -16,10 +16,10 @@ public sealed class DialogWorkflowTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static CreateGroupViewModel CreateDraft(SliceDatabase db, EditorNavigationFake navigation)
-        => new(new(db), new(db), new(db), new(db, new TestGameEnabledStore()), navigation, NullLogger<CreateGroupViewModel>.Instance);
+        => new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
 
-    [Fact]
-    public async Task Subdialogs_ReplaceEachOtherAndBackDiscardsOnlyNewPlayerInput() {
+    [Fact(DisplayName = "Switching subdialogs and going back discard only new player input")]
+    public async Task SwitchingSubdialogsGoingBackDiscardOnlyNewPlayerInputAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
         CreateGroupViewModel draft = CreateDraft(db, navigation);
@@ -46,8 +46,8 @@ public sealed class DialogWorkflowTests {
         Assert.Single(draft.Players);
     }
 
-    [Fact]
-    public async Task Collections_NotifyCountChangesAndRefreshGamesOnceAfterMembershipMutation() {
+    [Fact(DisplayName = "Membership changes refresh game choices once after mutation")]
+    public async Task MembershipChangesRefreshGameChoicesOnceAfterMutationAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         CreateGroupViewModel draft = CreateDraft(db, new());
         await draft.LoadAsync(Token);
@@ -83,11 +83,11 @@ public sealed class DialogWorkflowTests {
         Assert.True(draft.HasAvailablePlayers);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Retrying duplicate navigation skips the completed write")]
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public async Task DuplicateDecision_NavigationRetryNeverRepeatsCompletedWrite(bool archived, bool createAdditional) {
+    public async Task RetryingDuplicateNavigationSkipsCompletedWriteAsync(bool archived, bool createAdditional) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync(archived);
         EditorNavigationFake navigation = new() { FailNavigation = true };
         CreateGroupViewModel draft = CreateDraft(db, navigation);
@@ -123,8 +123,8 @@ public sealed class DialogWorkflowTests {
         Assert.False((await verify.Groups.SingleAsync(group => group.Id == savedId, Token)).IsArchived);
     }
 
-    [Fact]
-    public async Task DuplicateCancellation_FailedBackRetainsDecisionAndSuccessfulBackClearsItWithoutWriting() {
+    [Fact(DisplayName = "Failed back navigation preserves the duplicate decision for retry")]
+    public async Task FailedBackNavigationPreservesDuplicateDecisionRetryAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
         CreateGroupViewModel draft = CreateDraft(db, navigation);
@@ -148,8 +148,8 @@ public sealed class DialogWorkflowTests {
         Assert.Single(await verify.Groups.ToArrayAsync(Token));
     }
 
-    [Fact]
-    public async Task Creation_BlocksCompetingActionsThroughoutCompletionNavigation() {
+    [Fact(DisplayName = "Group creation blocks competing actions during navigation")]
+    public async Task GroupCreationBlocksCompetingActionsDuringNavigationAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         EditorNavigationFake navigation = new() { NavigationGate = release.Task };
@@ -177,11 +177,11 @@ public sealed class DialogWorkflowTests {
         Assert.False(draft.IsBusy);
     }
 
-    [Fact]
-    public async Task EditGroup_BackClosesSelectionWithoutSavingOrNavigating() {
+    [Fact(DisplayName = "Back closes game selection without saving or leaving the group")]
+    public async Task BackClosesGameSelectionWithoutSavingOrLeavingGroupAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
-        EditGroupViewModel editor = new(new(db), new(db, new TestGameEnabledStore()), navigation, NullLogger<EditGroupViewModel>.Instance);
+        EditGroupViewModel editor = new(new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<EditGroupViewModel>.Instance);
         await editor.LoadAsync(db.Group.Id, Token);
         Assert.Equal(EditGroupSubdialog.None, editor.ActiveSubdialog);
         editor.ChooseGameCommand.Execute(null);
@@ -195,12 +195,12 @@ public sealed class DialogWorkflowTests {
         Assert.False(editor.IsSaveCompleted);
     }
 
-    [Fact]
-    public async Task ManualGame_SaveNavigationRetryIgnoresStaleInvalidInputsAndNeverWritesAgain() {
+    [Fact(DisplayName = "Manual game retry ignores stale inputs and skips the saved write")]
+    public async Task ManualGameRetryIgnoresStaleInputsSkipsSavedWriteAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new() { FailNavigation = true };
-        TestGameEnabledStore store = new();
-        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), navigation, NullLogger<ManualGameEditorViewModel>.Instance);
+        GameEnabledStoreFake store = new();
+        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new(db, store), navigation, NullLogger<ManualGameEditorViewModel>.Instance);
         await editor.LoadAsync(null, Token);
         editor.GameName = "Saved manual game";
         editor.BadgeText = "S";
@@ -221,11 +221,11 @@ public sealed class DialogWorkflowTests {
         Assert.True(await verify.Games.AnyAsync(game => game.Name == "Saved manual game", Token));
     }
 
-    [Fact]
-    public async Task MyGames_FailedBackReleasesBusyGuardAndCanBeRetried() {
+    [Fact(DisplayName = "Failed back navigation releases the My Games guard")]
+    public async Task FailedBackNavigationReleasesMyGamesGuardAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new() { FailNavigation = true };
-        MyGamesViewModel model = new(new(db, new TestGameEnabledStore()), new(db, new TestGameEnabledStore()), [], navigation, NullLogger<MyGamesViewModel>.Instance);
+        MyGamesViewModel model = new(new(db, new GameEnabledStoreFake()), new(db, new GameEnabledStoreFake()), [], navigation, NullLogger<MyGamesViewModel>.Instance);
         await model.GoBackCommand.ExecuteAsync(null);
         Assert.False(model.IsBusy);
         Assert.Equal(AppResources.NavigationFailed, model.ErrorMessage);
@@ -236,11 +236,11 @@ public sealed class DialogWorkflowTests {
         Assert.Equal(2, navigation.Calls.Count);
     }
 
-    [Fact]
-    public async Task ExistingGroup_NavigationRetryDoesNotWriteAssignmentTwice() {
+    [Fact(DisplayName = "Navigation retry does not repeat the group assignment")]
+    public async Task NavigationRetryDoesNotRepeatGroupAssignmentAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        FailingPreparationNavigation handler = new();
-        GroupListViewModel model = new(new(db), new(db), new(db, new TestGameEnabledStore()), NullLogger<GroupListViewModel>.Instance, [handler], new EditorNavigationFake());
+        FailingPreparationNavigationStub handler = new();
+        GroupListViewModel model = new(new(db), new(db), new(db, new GameEnabledStoreFake()), NullLogger<GroupListViewModel>.Instance, [handler], new EditorNavigationFake());
         model.SetGameContext("ark-nova");
         await model.LoadAsync(Token);
         AvailablePlayGroup group = Assert.Single(model.AvailableGroups);
@@ -254,7 +254,14 @@ public sealed class DialogWorkflowTests {
         Assert.Empty(model.AvailableGroups);
         Assert.Equal(group.Id, Assert.Single(model.Groups).Id);
         handler.Fail = false;
-        await model.OpenGroupCommand.ExecuteAsync(group.Id);
+        GroupListItemViewModel current = Assert.Single(model.Groups);
+        // An old template may hold an equal row from the previous load.
+        await model.OpenGroupCommand.ExecuteAsync(current with { });
+        await model.OpenGroupCommand.ExecuteAsync(null);
+        Assert.Equal(1, handler.Attempts);
+        Assert.True(model.HasError);
+
+        await model.OpenGroupCommand.ExecuteAsync(current);
         Assert.False(model.HasError);
         Assert.False(model.IsWorking);
         Assert.False(model.CanChoose);
@@ -262,13 +269,13 @@ public sealed class DialogWorkflowTests {
         Assert.Equal(2, handler.Attempts);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Selecting an existing group closes the picker before navigation")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ExistingGroup_SelectionClosesBeforeNavigationAndRespectsBusy(bool useBack) {
+    public async Task SelectingExistingGroupClosesPickerBeforeNavigationAsync(bool useBack) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
-        GroupListViewModel model = new(new(db), new(db), new(db, new TestGameEnabledStore()), NullLogger<GroupListViewModel>.Instance, [], navigation);
+        GroupListViewModel model = new(new(db), new(db), new(db, new GameEnabledStoreFake()), NullLogger<GroupListViewModel>.Instance, [], navigation);
         model.SetGameContext("ark-nova");
         await model.LoadAsync(Token);
         List<string?> changes = [];
@@ -303,12 +310,12 @@ public sealed class DialogWorkflowTests {
         Assert.Single(navigation.Calls);
     }
 
-    [Fact]
-    public async Task ManualGame_ModalDialogBlocksCommandsAndNotifiesTheirAvailability() {
+    [Fact(DisplayName = "Manual game dialogs notify and block commands")]
+    public async Task ManualGameDialogsNotifyBlockCommandsAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
-        TestGameEnabledStore store = new();
-        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), navigation, NullLogger<ManualGameEditorViewModel>.Instance);
+        GameEnabledStoreFake store = new();
+        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new(db, store), navigation, NullLogger<ManualGameEditorViewModel>.Instance);
         await editor.LoadAsync(null, Token);
         editor.GameName = "Unsaved";
         editor.BadgeText = "U";
@@ -341,7 +348,7 @@ public sealed class DialogWorkflowTests {
         Assert.Equal(backChangesBeforeClose + 1, backChanges);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Own selection overlay uses enum converter")]
     [InlineData("EditGroupPage", "EditGroupSubdialog.SelectGame")]
     [InlineData("GroupListPage", "GroupListSubdialog.SelectExistingGroup")]
     public void OwnSelectionOverlayUsesEnumConverter(string pageName, string enumMember) {
@@ -356,13 +363,19 @@ public sealed class DialogWorkflowTests {
         }
     }
 
-    private sealed class FailingPreparationNavigation : IGameSessionNavigationHandler {
+    private sealed class FailingPreparationNavigationStub : IGameSessionNavigationHandler {
         public bool Fail { get; set; } = true;
+
         public int Attempts { get; private set; }
-        public bool CanHandle(string gameKey) => gameKey == "ark-nova";
+
+        public bool CanHandle(string gameKey)
+            => gameKey == "ark-nova";
+
         public string DisplayName => "Game";
         public string BadgeText => "G";
-        public Task OpenGameSessionAsync(Guid gameSessionId) => Task.CompletedTask;
+        public Task OpenGameSessionAsync(Guid gameSessionId)
+            => Task.CompletedTask;
+
         public Task OpenGroupAsync(string gameKey, Guid groupId, Guid? openGameSessionId, GameSessionStatus? status) {
             Attempts++;
             return Fail ? Task.FromException(new InvalidOperationException("Preparation unavailable")) : Task.CompletedTask;

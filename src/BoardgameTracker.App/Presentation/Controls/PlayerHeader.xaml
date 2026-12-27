@@ -8,6 +8,7 @@
     x:Class="BoardgameTracker.App.Presentation.Controls.PlayerHeader"
     x:DataType="vm:IPlayerHeader">
     <VerticalStackLayout Spacing="4">
+        <!-- Player identity and optional starting position -->
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="0">
             <Border IsVisible="{Binding HasOrder}" WidthRequest="32" HeightRequest="32" Margin="0,0,8,0"
                 VerticalOptions="Center" StrokeShape="Ellipse" Stroke="{DynamicResource Outline}">
@@ -33,6 +34,7 @@
                     </DataTrigger>
                 </controls:PlayerName.Triggers>
             </controls:PlayerName>
+            <!-- Order and color actions supplied by the preparation screen -->
             <HorizontalStackLayout Grid.Column="2" Spacing="0">
                 <ImageButton Command="{Binding Actions.Up}" Style="{StaticResource IconButton}" Source="icon_up.png"
                     SemanticProperties.Description="{x:Static res:AppResources.MoveUp}">

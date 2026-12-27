@@ -6,12 +6,13 @@ using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Games.ArkNova.Features.SpecialCards;
 
+/// <summary>Refreshes the card catalog until the loaded archive filter matches the latest selection.</summary>
 public partial class ArkNovaSpecialCardsViewModel : ObservableObject {
-    private readonly ArkNovaSpecialCardUseCase _specialCardUseCase;
+    private readonly ArkNovaSpecialCardQuery _specialCardQuery;
     private readonly ILogger<ArkNovaSpecialCardsViewModel> _logger;
 
-    public ArkNovaSpecialCardsViewModel(ArkNovaSpecialCardUseCase specialCardUseCase, ILogger<ArkNovaSpecialCardsViewModel> logger) {
-        _specialCardUseCase = specialCardUseCase;
+    public ArkNovaSpecialCardsViewModel(ArkNovaSpecialCardQuery specialCardQuery, ILogger<ArkNovaSpecialCardsViewModel> logger) {
+        _specialCardQuery = specialCardQuery;
         _logger = logger;
     }
 
@@ -25,6 +26,7 @@ public partial class ArkNovaSpecialCardsViewModel : ObservableObject {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
+
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
     partial void OnShowArchivedChanged(bool value)
         => _ = LoadAsync();
@@ -40,7 +42,7 @@ public partial class ArkNovaSpecialCardsViewModel : ObservableObject {
                 showArchived = ShowArchived;
                 IReadOnlyList<ArkNovaSpecialCardData> cards;
                 try {
-                    cards = await _specialCardUseCase.ListAsync(showArchived);
+                    cards = await _specialCardQuery.ListAsync(showArchived);
                 } catch (Exception) when (showArchived != ShowArchived) {
                     // A read for an obsolete filter cannot supply the currently requested list.
                     continue;

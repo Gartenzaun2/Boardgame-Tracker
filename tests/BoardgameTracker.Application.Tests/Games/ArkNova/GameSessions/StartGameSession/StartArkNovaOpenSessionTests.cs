@@ -13,18 +13,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Tests.Games.ArkNova.GameSessions.StartGameSession;
 
-public sealed class StartArkNovaOpenSessionTests
-{
-    [Theory]
+public sealed class StartArkNovaOpenSessionTests {
+    [Theory(DisplayName = "Only an open game for the same group and game blocks preparation")]
     [InlineData(true, true, GameSessionStatus.Running, true)]
     [InlineData(true, true, GameSessionStatus.Scoring, true)]
     [InlineData(true, true, GameSessionStatus.Completed, false)]
     [InlineData(false, true, GameSessionStatus.Running, false)]
     [InlineData(true, false, GameSessionStatus.Scoring, false)]
     [InlineData(false, false, GameSessionStatus.Running, false)]
-    public async Task LoadContextAsync_OnlyBlocksOpenSessionsForSameGameAndGroup(
-        bool sameGame, bool sameGroup, GameSessionStatus status, bool expected)
-    {
+    public async Task OnlyOpenGameSameGroupGameBlocksPreparationAsync(
+        bool sameGame, bool sameGroup, GameSessionStatus status, bool expected) {
         await using SqliteConnection connection = new("Data Source=:memory:");
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         var options = new DbContextOptionsBuilder<BoardgameTrackerDbContext>()
@@ -59,8 +57,8 @@ public sealed class StartArkNovaOpenSessionTests
     }
 
     private sealed class ContextFactory(DbContextOptions<BoardgameTrackerDbContext> options)
-        : IDbContextFactory<BoardgameTrackerDbContext>
-    {
-        public BoardgameTrackerDbContext CreateDbContext() => new(options);
+        : IDbContextFactory<BoardgameTrackerDbContext> {
+        public BoardgameTrackerDbContext CreateDbContext()
+            => new(options);
     }
 }

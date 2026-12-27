@@ -39,6 +39,11 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.27.4.3 – 2026-12-27
+
+- Eigenständige Leseoperationen für Spieler, Gruppen, manuelle Spiele, Arche Nova und Historientransfer in Queries gebündelt. Schreibvorgänge prüfen ihre Voraussetzungen weiter im eigenen Datenbankkontext.
+- Code- und Testkonventionen vereinheitlicht und unabhängige Erwartungen für Spielregeln und Stammdaten ergänzt.
+
 ## 0.27.4.2 – 2026-12-26
 
 - Leseverträge für Spielverwaltung, Vorbereitung, laufende Partien und Wertung auf gemeinsame Entities umgestellt. Gruppen und Partien entstehen mit ihren Mitgliedern und den zugehörigen Spielinformationen.

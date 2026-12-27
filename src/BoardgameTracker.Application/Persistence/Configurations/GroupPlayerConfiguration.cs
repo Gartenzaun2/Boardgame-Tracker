@@ -8,10 +8,8 @@ namespace BoardgameTracker.Application.Persistence.Configurations;
 /// <summary>
 /// Maps group membership, default ordering and uniqueness constraints to the relational model.
 /// </summary>
-internal sealed class GroupPlayerConfiguration : IEntityTypeConfiguration<GroupPlayer>
-{
-    public void Configure(EntityTypeBuilder<GroupPlayer> builder)
-    {
+internal sealed class GroupPlayerConfiguration : IEntityTypeConfiguration<GroupPlayer> {
+    public void Configure(EntityTypeBuilder<GroupPlayer> builder) {
         builder.ToTable(
             "GroupPlayers",
             table => table.HasCheckConstraint(

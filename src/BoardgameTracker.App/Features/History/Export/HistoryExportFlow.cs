@@ -9,7 +9,7 @@ public interface IHistoryExportTarget {
 }
 
 /// <summary>Creates one export snapshot and lets the selected native target handle writing; destination cancellation is an expected end of the flow.</summary>
-public sealed class HistoryExportFlow(HistoryTransferUseCase transfer, IEnumerable<IHistoryExportTarget> targets) {
+public sealed class HistoryExportFlow(HistoryTransferQuery transfer, IEnumerable<IHistoryExportTarget> targets) {
     public static bool CanExport(IReadOnlyCollection<Guid> gameSessionIds)
         => gameSessionIds.Count != 0;
 

@@ -114,11 +114,13 @@ public static class ManualScoringRules {
         }
         return blocks;
     }
+
     private static void ValidateWinners(ScoringRulesSnapshot rules, IReadOnlyList<int?> values) {
         int winners = values.Count(value => value == 1);
         if (winners == 0 || !rules.AllowTies && winners != 1)
             throw new ArgumentException("The required winner selection is incomplete.");
     }
+
     private static void ValidateRanks(IReadOnlyList<int?> values, int firstRank, bool allowTies) {
         if (values.Any(value => value is null))
             throw new ArgumentException("Every participant in this rank block needs a placement.");

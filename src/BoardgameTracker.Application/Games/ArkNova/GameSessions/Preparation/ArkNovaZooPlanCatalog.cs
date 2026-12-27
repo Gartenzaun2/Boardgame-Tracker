@@ -1,4 +1,5 @@
 using BoardgameTracker.Core.Games.ArkNova;
+
 namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.Preparation;
 
 /// <summary>
@@ -6,8 +7,7 @@ namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.Preparation;
 /// Names and sketch resources are presentation concerns and are intentionally not
 /// part of this Application catalog.
 /// </summary>
-public static class ArkNovaZooPlanCatalog
-{
+public static class ArkNovaZooPlanCatalog {
     public static IReadOnlyList<ArkNovaZooPlan> All { get; } =
     [
         .. Enumerable.Range(1, 17).Select(number => new ArkNovaZooPlan(number))

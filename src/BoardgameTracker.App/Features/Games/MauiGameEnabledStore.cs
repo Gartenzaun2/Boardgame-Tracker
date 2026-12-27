@@ -3,6 +3,7 @@ using Microsoft.Maui.Storage;
 
 namespace BoardgameTracker.App.Features.Games;
 
+/// <summary>Stores per-game opt-outs in MAUI preferences. Removing a stored opt-out restores the default enabled state.</summary>
 public sealed class MauiGameEnabledStore(IPreferences preferences) : IGameEnabledStore {
     private const string DisabledPrefix = "Games.Disabled.";
 

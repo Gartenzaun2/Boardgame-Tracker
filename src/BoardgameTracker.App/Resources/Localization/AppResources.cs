@@ -230,10 +230,8 @@ public static class AppResources {
     public static string AddPlayer =>
         GetString(nameof(AddPlayer));
 
-
     public static string NoAvailablePlayers =>
         GetString(nameof(NoAvailablePlayers));
-
 
     public static string GroupPlayers =>
         GetString(nameof(GroupPlayers));
@@ -244,10 +242,8 @@ public static class AppResources {
     public static string NoPlayersYet =>
         GetString(nameof(NoPlayersYet));
 
-
     public static string EnterPlayerName =>
         GetString(nameof(EnterPlayerName));
-
 
     public static string LoadPlayersFailed =>
         GetString(nameof(LoadPlayersFailed));
@@ -433,7 +429,6 @@ public static class AppResources {
 
     public static string Remove =>
         GetString(nameof(Remove));
-
 
     public static string Games => GetString(nameof(Games));
     public static string History => GetString(nameof(History));

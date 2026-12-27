@@ -13,20 +13,19 @@ namespace BoardgameTracker.Application.Tests.Presentation;
 public sealed class EditorWorkflowTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Theory]
+    [Theory(DisplayName = "Failed persistence retains the draft and skips navigation")]
     [InlineData("group")]
     [InlineData("existing-player")]
     [InlineData("new-player")]
-    public async Task Save_PersistenceFailureKeepsDraftAndSkipsNavigation(string kind) {
+    public async Task FailedPersistenceRetainsDraftSkipsNavigationAsync(string kind) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
-        EditGroupViewModel group = new(new(db), new(db, new TestGameEnabledStore()), navigation, NullLogger<EditGroupViewModel>.Instance);
-        EditPlayerViewModel player = new(new(db), new(db), navigation, NullLogger<EditPlayerViewModel>.Instance);
+        EditGroupViewModel group = new(new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<EditGroupViewModel>.Instance);
+        EditPlayerViewModel player = new(new(db), new(db), new(db), navigation, NullLogger<EditPlayerViewModel>.Instance);
         if (kind == "group") {
             await group.LoadAsync(db.Group.Id, Token);
             group.GroupName = "Kept group";
-        }
-        else {
+        } else {
             if (kind == "new-player")
                 player.InitializeNew();
             else
@@ -51,8 +50,7 @@ public sealed class EditorWorkflowTests {
             Assert.True(group.HasError);
             Assert.StartsWith(AppResources.SaveGroupFailed, group.ErrorMessage);
             Assert.Equal("Kept group", group.GroupName);
-        }
-        else {
+        } else {
             Assert.False(await player.SaveAsync(Token));
             Assert.False(player.IsSaveCompleted);
             Assert.False(player.IsBusy);
@@ -68,21 +66,20 @@ public sealed class EditorWorkflowTests {
         Assert.Equal(2, await verify.Players.CountAsync(Token));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Saving blocks competing actions until the write succeeds")]
     [InlineData("group")]
     [InlineData("existing-player")]
     [InlineData("new-player")]
-    public async Task Save_BlocksCompetingActionsDuringWriteAndNavigatesAfterSuccess(string kind) {
+    public async Task SavingBlocksCompetingActionsUntilWriteSucceedsAsync(string kind) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        GatedContextFactory factory = new(db);
+        GatedContextFactoryFake factory = new(db);
         EditorNavigationFake navigation = new();
-        EditGroupViewModel group = new(new(factory), new(db, new TestGameEnabledStore()), navigation, NullLogger<EditGroupViewModel>.Instance);
-        EditPlayerViewModel player = new(new(factory), new(factory), navigation, NullLogger<EditPlayerViewModel>.Instance);
+        EditGroupViewModel group = new(new(factory), new(factory), new(db, new GameEnabledStoreFake()), navigation, NullLogger<EditGroupViewModel>.Instance);
+        EditPlayerViewModel player = new(new(factory), new(factory), new(factory), navigation, NullLogger<EditPlayerViewModel>.Instance);
         if (kind == "group") {
             await group.LoadAsync(db.Group.Id, Token);
             group.GroupName = "Saved group";
-        }
-        else {
+        } else {
             if (kind == "new-player")
                 player.InitializeNew();
             else
@@ -112,15 +109,13 @@ public sealed class EditorWorkflowTests {
                 Assert.Same(first, group.Players[0]);
                 Assert.Empty(group.SelectedEnabledGames);
                 Assert.Equal(EditGroupSubdialog.None, group.ActiveSubdialog);
-            }
-            else {
+            } else {
                 Assert.False(await player.SaveAndAddAnotherAsync(Token).WaitAsync(TimeSpan.FromSeconds(5), Token));
                 player.InitializeNew();
                 Assert.Equal("Saved player", player.PlayerName);
             }
             Assert.Empty(navigation.Calls);
-        }
-        finally {
+        } finally {
             factory.Release.TrySetResult();
         }
         await pending;
@@ -140,15 +135,15 @@ public sealed class EditorWorkflowTests {
             Assert.Equal("Saved player", (await verify.Players.SingleAsync(value => value.Id == player.PlayerId, Token)).Name);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Loading blocks save and back while reappearance preserves edits")]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Load_BlocksSaveAndBackAndKeepsEditsOnReappearance(bool editGroup) {
+    public async Task LoadingBlocksSaveBackWhileReappearancePreservesEditsAsync(bool editGroup) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        GatedContextFactory factory = new(db) { IsGated = true };
+        GatedContextFactoryFake factory = new(db) { IsGated = true };
         EditorNavigationFake navigation = new();
-        EditGroupViewModel group = new(new(factory), new(db, new TestGameEnabledStore()), navigation, NullLogger<EditGroupViewModel>.Instance);
-        EditPlayerViewModel player = new(new(factory), new(factory), navigation, NullLogger<EditPlayerViewModel>.Instance);
+        EditGroupViewModel group = new(new(factory), new(factory), new(db, new GameEnabledStoreFake()), navigation, NullLogger<EditGroupViewModel>.Instance);
+        EditPlayerViewModel player = new(new(factory), new(factory), new(factory), navigation, NullLogger<EditPlayerViewModel>.Instance);
         Task loading = editGroup ? group.LoadAsync(db.Group.Id, Token) : player.LoadAsync(db.First.Id, Token);
         await factory.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5), Token);
         try {
@@ -156,8 +151,7 @@ public sealed class EditorWorkflowTests {
                 await group.SaveCommand.ExecuteAsync(null);
                 await group.GoBackCommand.ExecuteAsync(null);
                 Assert.Equal(Guid.Empty, group.GroupId);
-            }
-            else {
+            } else {
                 Assert.False(await player.SaveAsync(Token));
                 Assert.False(await player.SaveAndAddAnotherAsync(Token));
                 await player.GoBackCommand.ExecuteAsync(null);
@@ -165,8 +159,7 @@ public sealed class EditorWorkflowTests {
                 Assert.False(player.IsCreateMode);
             }
             Assert.Empty(navigation.Calls);
-        }
-        finally {
+        } finally {
             factory.Release.TrySetResult();
         }
         await loading;
@@ -175,8 +168,7 @@ public sealed class EditorWorkflowTests {
             await group.LoadAsync(db.Group.Id, Token);
             Assert.Equal("Kept edit", group.GroupName);
             Assert.True(group.SaveCommand.CanExecute(null));
-        }
-        else {
+        } else {
             player.PlayerName = "Kept edit";
             await player.LoadAsync(db.First.Id, Token);
             Assert.Equal("Kept edit", player.PlayerName);
@@ -184,10 +176,10 @@ public sealed class EditorWorkflowTests {
         }
     }
 
-    [Fact]
-    public async Task GameSelection_NotifiesProjectionsOnlyAfterSuccessfulCommands() {
+    [Fact(DisplayName = "Game selections refresh only after successful changes")]
+    public async Task GameSelectionsRefreshOnlyAfterSuccessfulChangesAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        EditGroupViewModel group = new(new(db), new(db, new TestGameEnabledStore()), new EditorNavigationFake(), NullLogger<EditGroupViewModel>.Instance);
+        EditGroupViewModel group = new(new(db), new(db), new(db, new GameEnabledStoreFake()), new EditorNavigationFake(), NullLogger<EditGroupViewModel>.Instance);
         List<string?> changes = [];
         group.PropertyChanged += (_, args) => changes.Add(args.PropertyName);
         await group.LoadAsync(db.Group.Id, Token);
@@ -215,10 +207,10 @@ public sealed class EditorWorkflowTests {
         Assert.Empty(changes);
     }
 
-    [Fact]
-    public async Task GroupCanExecute_NotifiesNameChangesAndIgnoresFixedMembershipReordering() {
+    [Fact(DisplayName = "Name changes affect save availability but reordering does not")]
+    public async Task NameChangesAffectSaveAvailabilityButReorderingDoesNotAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        EditGroupViewModel group = new(new(db), new(db, new TestGameEnabledStore()), new EditorNavigationFake(), NullLogger<EditGroupViewModel>.Instance);
+        EditGroupViewModel group = new(new(db), new(db), new(db, new GameEnabledStoreFake()), new EditorNavigationFake(), NullLogger<EditGroupViewModel>.Instance);
         List<bool> saveStates = [];
         group.SaveCommand.CanExecuteChanged += (_, _) => saveStates.Add(group.SaveCommand.CanExecute(null));
         await group.LoadAsync(db.Group.Id, Token);
@@ -245,10 +237,10 @@ public sealed class EditorWorkflowTests {
         Assert.Empty(saveStates);
     }
 
-    [Fact]
-    public async Task PlayerCommands_NotifyBusyAndNewPlayerDependenciesOnce() {
+    [Fact(DisplayName = "Player commands notify once for busy and creation changes")]
+    public async Task PlayerCommandsNotifyOnceBusyCreationChangesAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        EditPlayerViewModel player = new(new(db), new(db), new EditorNavigationFake(), NullLogger<EditPlayerViewModel>.Instance);
+        EditPlayerViewModel player = new(new(db), new(db), new(db), new EditorNavigationFake(), NullLogger<EditPlayerViewModel>.Instance);
         List<bool> saveStates = [];
         List<bool> addStates = [];
         List<bool> backStates = [];
@@ -268,11 +260,11 @@ public sealed class EditorWorkflowTests {
         Assert.Equal(new[] { false, true }, backStates);
     }
 
-    [Fact]
-    public async Task AddAnother_AfterNavigationFailureKeepsSavedIdentityAndStartsFreshDraft() {
+    [Fact(DisplayName = "Adding another player after navigation failure preserves the saved identity")]
+    public async Task AddingAnotherPlayerAfterNavigationFailurePreservesSavedIdentityAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new() { FailNavigation = true };
-        EditPlayerViewModel player = new(new(db), new(db), navigation, NullLogger<EditPlayerViewModel>.Instance);
+        EditPlayerViewModel player = new(new(db), new(db), new(db), navigation, NullLogger<EditPlayerViewModel>.Instance);
         player.InitializeNew();
         player.PlayerName = "Saved guest";
         player.IsPlayerGuest = true;
@@ -294,15 +286,15 @@ public sealed class EditorWorkflowTests {
         Assert.Equal("Saved guest", (await verify.Players.SingleAsync(value => value.Id == savedId, Token)).Name);
     }
 
-    [Theory]
+    [Theory(DisplayName = "System back follows header navigation without saving")]
     [InlineData("group")]
     [InlineData("existing-player")]
     [InlineData("new-player")]
-    public async Task UnsavedBack_DoesNotWriteAndSystemBackUsesHeaderNavigation(string kind) {
+    public async Task SystemBackFollowsHeaderNavigationWithoutSavingAsync(string kind) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
-        EditGroupViewModel group = new(new(db), new(db, new TestGameEnabledStore()), navigation, NullLogger<EditGroupViewModel>.Instance);
-        EditPlayerViewModel player = new(new(db), new(db), navigation, NullLogger<EditPlayerViewModel>.Instance);
+        EditGroupViewModel group = new(new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<EditGroupViewModel>.Instance);
+        EditPlayerViewModel player = new(new(db), new(db), new(db), navigation, NullLogger<EditPlayerViewModel>.Instance);
         EventBoundaryTestHost page;
         IAsyncRelayCommand back;
         if (kind == "group") {
@@ -343,11 +335,14 @@ public sealed class EditorWorkflowTests {
         Assert.Equal(2, await verify.Players.CountAsync(Token));
     }
 
-    private sealed class GatedContextFactory(IDbContextFactory<BoardgameTrackerDbContext> inner) : IDbContextFactory<BoardgameTrackerDbContext> {
+    private sealed class GatedContextFactoryFake(IDbContextFactory<BoardgameTrackerDbContext> inner) : IDbContextFactory<BoardgameTrackerDbContext> {
         public bool IsGated { get; set; }
+
         public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public BoardgameTrackerDbContext CreateDbContext() => inner.CreateDbContext();
+        public BoardgameTrackerDbContext CreateDbContext()
+            => inner.CreateDbContext();
+
         public async Task<BoardgameTrackerDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default) {
             if (IsGated) {
                 Entered.TrySetResult();

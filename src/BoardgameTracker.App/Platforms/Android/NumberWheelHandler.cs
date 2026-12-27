@@ -46,8 +46,7 @@ public sealed class NumberWheelHandler() : ViewHandler<NumberWheel, NumberPicker
             picker.Value = new NumberWheelRange(wheel.Minimum, wheel.Maximum).DisplayedValue(wheel.Value);
             picker.SetTextColor(wheel.TextColor.ToPlatform());
             picker.TextSize = TypedValue.ApplyDimension(ComplexUnitType.Sp, 24, handler.Context.Resources!.DisplayMetrics);
-        }
-        finally {
+        } finally {
             handler._updating = false;
         }
     }

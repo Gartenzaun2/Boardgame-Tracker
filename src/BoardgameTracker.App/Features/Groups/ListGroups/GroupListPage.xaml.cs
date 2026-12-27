@@ -22,6 +22,7 @@ public partial class GroupListPage : ContentPage, IQueryAttributable {
         _viewModel.SetGameContext(key);
     }
 
+    /// <summary>Refresh assignments after preparation or group editing, skipping the appearance caused by a local dialog.</summary>
     protected override async void OnAppearing() {
         base.OnAppearing();
         if (AppDialogPage.IsOpen(this))

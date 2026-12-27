@@ -11,16 +11,15 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace BoardgameTracker.Application.Tests.Presentation;
 
-public sealed partial class EventBoundaryTests
-{
+public sealed partial class EventBoundaryTests {
     private static CancellationToken EditorToken => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public async Task PlayerSave_WithoutExistingPlayerIdShowsAndLogsFailure() {
+    [Fact(DisplayName = "Missing player identity reports and logs a save failure")]
+    public async Task MissingPlayerIdentityReportsLogsSaveFailureAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        EditorLogger<EditPlayerViewModel> logger = new();
+        EditorLoggerSpy<EditPlayerViewModel> logger = new();
         EditorNavigationFake navigation = new();
-        EditPlayerViewModel editor = new(new(db), new(db), navigation, logger);
+        EditPlayerViewModel editor = new(new(db), new(db), new(db), navigation, logger);
         editor.PlayerName = "Unloaded player";
 
         Assert.False(await editor.SaveAsync(EditorToken));
@@ -38,11 +37,11 @@ public sealed partial class EventBoundaryTests
         Assert.Equal("Ben", (await verify.Players.SingleAsync(player => player.Id == db.Second.Id, EditorToken)).Name);
     }
 
-    [Fact]
-    public async Task PlayerAddAnother_SavesAndResetsWithoutNavigating() {
+    [Fact(DisplayName = "Adding another player saves and resets in place")]
+    public async Task AddingAnotherPlayerSavesResetsInPlaceAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
-        EditPlayerViewModel editor = new(new(db), new(db), navigation, NullLogger<EditPlayerViewModel>.Instance);
+        EditPlayerViewModel editor = new(new(db), new(db), new(db), navigation, NullLogger<EditPlayerViewModel>.Instance);
         editor.InitializeNew();
         editor.PlayerName = "Another guest";
         editor.IsPlayerGuest = true;
@@ -60,16 +59,15 @@ public sealed partial class EventBoundaryTests
         Assert.True((await verify.Players.SingleAsync(player => player.Name == "Another guest", EditorToken)).IsGuest);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Group completion retries navigation without repeating the write")]
     [InlineData("save")]
     [InlineData("back")]
     [InlineData("OnBackButtonPressed")]
-    public async Task GroupCompletion_AwaitsNavigationAndRetriesWithoutWritingAgain(string retryAction)
-    {
+    public async Task GroupCompletionRetriesNavigationWithoutRepeatingWriteAsync(string retryAction) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        EditorLogger<EditGroupViewModel> logger = new();
+        EditorLoggerSpy<EditGroupViewModel> logger = new();
         EditorNavigationFake navigation = new();
-        EditGroupViewModel editor = new(new(db), new(db, new TestGameEnabledStore()), navigation, logger);
+        EditGroupViewModel editor = new(new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, logger);
         await editor.LoadAsync(db.Group.Id, EditorToken);
         editor.GroupName = "Updated group";
         editor.MovePlayerDownCommand.Execute(editor.Players[0]);
@@ -79,8 +77,7 @@ public sealed partial class EventBoundaryTests
         navigation.FailNavigation = true;
         Task pending = editor.SaveCommand.ExecuteAsync(null);
         await navigation.NavigationStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), EditorToken);
-        try
-        {
+        try {
             Assert.False(pending.IsCompleted);
             Assert.True(editor.IsBusy);
             Assert.True(editor.IsSaveCompleted);
@@ -94,8 +91,7 @@ public sealed partial class EventBoundaryTests
             await editor.GoBackCommand.ExecuteAsync(null);
             await page.InvokeAsync("OnBackButtonPressed");
             Assert.Single(navigation.Calls);
-        }
-        finally { release.TrySetResult(); }
+        } finally { release.TrySetResult(); }
         await pending;
         Assert.False(editor.IsBusy);
         Assert.False(editor.CanEdit);
@@ -112,8 +108,7 @@ public sealed partial class EventBoundaryTests
             await editor.SaveCommand.ExecuteAsync(null);
         else if (retryAction == "back")
             await editor.GoBackCommand.ExecuteAsync(null);
-        else
-        {
+        else {
             await page.InvokeAsync(retryAction);
             await editor.GoBackCommand.ExecutionTask!;
         }
@@ -126,19 +121,18 @@ public sealed partial class EventBoundaryTests
         Assert.Equal("Updated group", (await retried.Groups.SingleAsync(EditorToken)).Name);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Player completion locks saved inputs and retries the same identity")]
     [InlineData(true, "save")]
     [InlineData(false, "save")]
     [InlineData(true, "back")]
     [InlineData(false, "back")]
     [InlineData(true, "OnBackButtonPressed")]
     [InlineData(false, "OnBackButtonPressed")]
-    public async Task PlayerCompletion_FreezesSavedInputsAndRetriesSameIdentity(bool create, string retryAction)
-    {
+    public async Task PlayerCompletionLocksSavedInputsRetriesSameIdentityAsync(bool create, string retryAction) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
-        EditorLogger<EditPlayerViewModel> logger = new();
-        EditPlayerViewModel editor = new(new(db), new(db), navigation, logger);
+        EditorLoggerSpy<EditPlayerViewModel> logger = new();
+        EditPlayerViewModel editor = new(new(db), new(db), new(db), navigation, logger);
         Assert.Equal(AppResources.Save, editor.SaveText);
         if (create)
             editor.InitializeNew();
@@ -154,8 +148,7 @@ public sealed partial class EventBoundaryTests
         Task pending = editor.SaveCommand.ExecuteAsync(null);
         await navigation.NavigationStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), EditorToken);
         Guid savedId = editor.PlayerId;
-        try
-        {
+        try {
             Assert.False(pending.IsCompleted);
             Assert.True(editor.IsSaveCompleted);
             Assert.False(editor.CanEdit);
@@ -170,8 +163,7 @@ public sealed partial class EventBoundaryTests
             editor.InitializeNew();
             Assert.Equal(savedId, editor.PlayerId);
             Assert.Single(navigation.Calls);
-        }
-        finally { release.TrySetResult(); }
+        } finally { release.TrySetResult(); }
         await pending;
         Assert.False(editor.IsBusy);
         Assert.False(editor.CanEdit);
@@ -180,8 +172,7 @@ public sealed partial class EventBoundaryTests
         Assert.Equal(AppResources.PlayerEditorNavigationFailed, editor.ErrorMessage);
         Assert.Empty(page.Messages);
         Assert.Same(navigation.NavigationFailure, Assert.Single(logger.Errors));
-        await using (BoardgameTrackerDbContext saved = db.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext saved = db.CreateDbContext()) {
             Player player = await saved.Players.SingleAsync(player => player.Id == savedId, EditorToken);
             Assert.Equal("Saved player", player.Name);
             Assert.Equal(create, player.IsGuest);
@@ -215,7 +206,7 @@ public sealed partial class EventBoundaryTests
         Assert.Equal("Saved player", (await retried.Players.SingleAsync(player => player.Id == savedId, EditorToken)).Name);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Player name validation measures trimmed text and preserves rejected data")]
     [InlineData(false, 0, 0, false)]
     [InlineData(false, 0, 3, false)]
     [InlineData(false, 100, 0, true)]
@@ -228,10 +219,9 @@ public sealed partial class EventBoundaryTests
     [InlineData(true, 100, 3, true)]
     [InlineData(true, 101, 0, false)]
     [InlineData(true, 101, 3, false)]
-    public async Task PlayerNameValidation_UsesTrimmedLengthWithoutChangingRejectedData(bool create, int length, int padding, bool valid)
-    {
+    public async Task PlayerNameValidationMeasuresTrimmedTextPreservesRejectedDataAsync(bool create, int length, int padding, bool valid) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        EditPlayerViewModel editor = new(new(db), new(db), new EditorNavigationFake(), NullLogger<EditPlayerViewModel>.Instance);
+        EditPlayerViewModel editor = new(new(db), new(db), new(db), new EditorNavigationFake(), NullLogger<EditPlayerViewModel>.Instance);
         if (create)
             editor.InitializeNew();
         else
@@ -243,15 +233,12 @@ public sealed partial class EventBoundaryTests
         Assert.Equal(valid, editor.IsSaveCompleted);
         await using BoardgameTrackerDbContext verify = db.CreateDbContext();
         Assert.Equal(create && valid ? 3 : 2, await verify.Players.CountAsync(EditorToken));
-        if (valid)
-        {
+        if (valid) {
             Player player = await verify.Players.SingleAsync(player => player.Id == editor.PlayerId, EditorToken);
             Assert.Equal(name, player.Name);
             Assert.Equal(!create, player.IsArchived);
             Assert.Null(editor.ErrorMessage);
-        }
-        else
-        {
+        } else {
             Assert.True(editor.CanEdit);
             Assert.Equal(length == 0 ? AppResources.PlayerNameRequired : AppResources.PlayerNameTooLong, editor.ErrorMessage);
             Player player = await verify.Players.SingleAsync(player => player.Id == db.First.Id, EditorToken);
@@ -260,11 +247,10 @@ public sealed partial class EventBoundaryTests
         }
     }
 
-    [Theory]
+    [Theory(DisplayName = "Saved editor binds input lock and visible completion hint")]
     [InlineData("PlayerFeature.EditPlayerPage.xaml", "IsSaveCompleted")]
     [InlineData("GeneralGroupFeature.EditGroupPage.xaml", "IsSaveCompleted")]
-    public void SavedEditor_BindsInputLockAndVisibleCompletionHint(string resource, string savedProperty)
-    {
+    public void SavedEditorBindsInputLockAndVisibleCompletionHint(string resource, string savedProperty) {
         using Stream stream = typeof(EventBoundaryTests).Assembly.GetManifestResourceStream(resource)!;
         XDocument page = XDocument.Load(stream);
         XElement name = Assert.Single(page.Descendants(), element => element.Name.LocalName == "Entry");
@@ -275,13 +261,12 @@ public sealed partial class EventBoundaryTests
         Assert.Contains(page.Descendants(), element => element.Name.LocalName == "Button" && (string?)element.Attribute("Text") == "{Binding SaveText}");
     }
 
-    [Theory]
+    [Theory(DisplayName = "Duplicate player names leave saved players unchanged")]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task PlayerNameValidation_DuplicateDoesNotChangeSavedPlayers(bool create)
-    {
+    public async Task DuplicatePlayerNamesLeaveSavedPlayersUnchangedAsync(bool create) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        EditPlayerViewModel editor = new(new(db), new(db), new EditorNavigationFake(), NullLogger<EditPlayerViewModel>.Instance);
+        EditPlayerViewModel editor = new(new(db), new(db), new(db), new EditorNavigationFake(), NullLogger<EditPlayerViewModel>.Instance);
         if (create)
             editor.InitializeNew();
         else
@@ -298,10 +283,10 @@ public sealed partial class EventBoundaryTests
         Assert.False(first.IsArchived);
     }
 
-    [Fact]
-    public async Task PlayerStateChanges_NotifyBindingsAndRejectConcurrentSave() {
+    [Fact(DisplayName = "Player state changes notify bindings and block concurrent saves")]
+    public async Task PlayerStateChangesNotifyBindingsBlockConcurrentSavesAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        EditPlayerViewModel editor = new(new(db), new(db), new EditorNavigationFake(), NullLogger<EditPlayerViewModel>.Instance);
+        EditPlayerViewModel editor = new(new(db), new(db), new(db), new EditorNavigationFake(), NullLogger<EditPlayerViewModel>.Instance);
         List<string?> changed = [];
         List<bool> editingStates = [];
         List<Task<bool>> concurrentSaves = [];
@@ -362,8 +347,8 @@ public sealed partial class EventBoundaryTests
         Assert.Equal(3, await verify.Players.CountAsync(EditorToken));
     }
 
-    [Fact]
-    public void PlayerEditor_BindsNegationsToOriginalObservableState() {
+    [Fact(DisplayName = "Player editor binds negations to original observable state")]
+    public void PlayerEditorBindsNegationsToOriginalObservableState() {
         using Stream stream = typeof(EventBoundaryTests).Assembly.GetManifestResourceStream("PlayerFeature.EditPlayerPage.xaml")!;
         XDocument page = XDocument.Load(stream);
         Assert.DoesNotContain(page.Descendants(), element => element.Name.LocalName == "ContentPage.Resources");
@@ -378,14 +363,14 @@ public sealed partial class EventBoundaryTests
         Assert.Equal("{Binding IsCreateMode, Converter={StaticResource NegateBool}}", (string?)archivedSwitch.Parent!.Attribute("IsVisible"));
     }
 
-    private sealed class EditorLogger<T> : ILogger<T>
-    {
+    private sealed class EditorLoggerSpy<T> : ILogger<T> {
         public List<Exception> Errors { get; } = [];
         public List<string> ErrorMessages { get; } = [];
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(LogLevel logLevel) => true;
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        {
+        public bool IsEnabled(LogLevel logLevel)
+            => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) {
             if (logLevel == LogLevel.Error)
                 ErrorMessages.Add(formatter(state, exception));
             if (exception is not null)

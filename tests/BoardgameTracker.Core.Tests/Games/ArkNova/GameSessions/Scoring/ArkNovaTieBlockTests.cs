@@ -2,11 +2,9 @@ using BoardgameTracker.Core.Games.ArkNova.GameSessions.Scoring;
 
 namespace BoardgameTracker.Core.Tests.Games.ArkNova.GameSessions.Scoring;
 
-public sealed class ArkNovaTieBlockTests
-{
-    [Fact]
-    public void TwoIndependentBlocks_ExposeOnlyOwnPlaces_AndChangeIndependently()
-    {
+public sealed class ArkNovaTieBlockTests {
+    [Fact(DisplayName = "Independent tie blocks expose only their own ranks")]
+    public void IndependentTieBlocksExposeOnlyTheirOwnRanks() {
         Guid[] ids = Enumerable.Range(0, 6).Select(_ => Guid.NewGuid()).ToArray();
         int[] values = [120, 120, 110, 100, 100, 90];
         Dictionary<Guid, int> scores = ids.Select((id, index) => (id, score: values[index])).ToDictionary(player => player.id, player => player.score);
@@ -40,8 +38,7 @@ public sealed class ArkNovaTieBlockTests
         Assert.Throws<ArgumentException>(() => blocks[0].SelectPlacement(ids[4], 1));
 
         Dictionary<Guid, int> resolved = defaults.ToDictionary(player => player.Key, player => player.Value);
-        foreach (ArkNovaTieBlock block in blocks)
-        {
+        foreach (ArkNovaTieBlock block in blocks) {
             foreach (KeyValuePair<Guid, int> placement in block.Placements)
                 resolved[placement.Key] = placement.Value;
         }
@@ -50,15 +47,14 @@ public sealed class ArkNovaTieBlockTests
         ArkNovaPlacementRules.ValidateResolution(scores, resolved);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Three player block can resolve every order")]
     [InlineData(0, 1, 2)]
     [InlineData(0, 2, 1)]
     [InlineData(1, 0, 2)]
     [InlineData(1, 2, 0)]
     [InlineData(2, 0, 1)]
     [InlineData(2, 1, 0)]
-    public void ThreePlayerBlock_CanResolveEveryOrder(int first, int second, int third)
-    {
+    public void ThreePlayerBlockCanResolveEveryOrder(int first, int second, int third) {
         Guid leader = Guid.NewGuid();
         Guid[] tiedPlayers = [Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()];
         Dictionary<Guid, int> scores = new() { [leader] = 130 };
@@ -68,8 +64,7 @@ public sealed class ArkNovaTieBlockTests
         Assert.Equal([2, 3, 4], block.AvailablePlacements);
 
         int[] order = [first, second, third];
-        for (int index = 0; index < order.Length; index++)
-        {
+        for (int index = 0; index < order.Length; index++) {
             block.SelectPlacement(tiedPlayers[order[index]], index + 2);
             Assert.Equal(index + 2, block.Placements[tiedPlayers[order[index]]]);
         }
@@ -79,13 +74,12 @@ public sealed class ArkNovaTieBlockTests
         Assert.Equal([2, 3, 4], block.Placements.Values.Order());
     }
 
-    [Theory]
+    [Theory(DisplayName = "Shared competition ranking remains allowed")]
     [InlineData(2, 2, 2)]
     [InlineData(2, 2, 4)]
     [InlineData(2, 3, 3)]
     [InlineData(2, 3, 4)]
-    public void SharedCompetitionRanking_RemainsAllowed(int a, int b, int c)
-    {
+    public void SharedCompetitionRankingRemainsAllowed(int a, int b, int c) {
         Guid leader = Guid.NewGuid();
         Guid[] ids = [Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()];
         Dictionary<Guid, int> scores = new() { [leader] = 130, [ids[0]] = 120, [ids[1]] = 120, [ids[2]] = 120 };
@@ -106,9 +100,8 @@ public sealed class ArkNovaTieBlockTests
         Assert.All(block.Placements.Values, placement => Assert.Equal(2, placement));
     }
 
-    [Fact]
-    public void ExistingUniqueAssignment_IsPreserved_AndSelectingItIsANoOp()
-    {
+    [Fact(DisplayName = "Selecting the current unique assignment leaves it unchanged")]
+    public void SelectingCurrentUniqueAssignmentLeavesItUnchanged() {
         Guid a = Guid.NewGuid();
         Guid b = Guid.NewGuid();
         Dictionary<Guid, int> scores = new() { [a] = 100, [b] = 100 };

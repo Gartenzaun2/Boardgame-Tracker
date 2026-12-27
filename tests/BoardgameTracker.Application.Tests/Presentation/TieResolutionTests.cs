@@ -20,17 +20,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Tests.Presentation;
 
-public sealed class TieResolutionTests
-{
+public sealed class TieResolutionTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Theory]
+    [Theory(DisplayName = "Ark Nova entry retains the context actually reached")]
     [InlineData(NavigationFailurePoint.Before, false)]
     [InlineData(NavigationFailurePoint.Before, true)]
     [InlineData(NavigationFailurePoint.After, false)]
     [InlineData(NavigationFailurePoint.After, true)]
-    public async Task FailedSessionEntry_PreservesOldContextOrCommitsReachedSession(NavigationFailurePoint point, bool fromGroup)
-    {
+    public async Task ArkNovaEntryRetainsContextActuallyReachedAsync(NavigationFailurePoint point, bool fromGroup) {
         await using TieDatabase database = await TieDatabase.CreateAsync(running: true);
         var store = new MainSectionNavigationTests.SettingsStore();
         var shell = MainSectionNavigationTests.CreateShell(store, database);
@@ -48,8 +46,7 @@ public sealed class TieResolutionTests
             : () => handler.OpenGameSessionAsync(database.Session.Id);
         shell.FailNextNavigation = point;
         await Assert.ThrowsAsync<InvalidOperationException>(open);
-        if (point == NavigationFailurePoint.Before)
-        {
+        if (point == NavigationFailurePoint.Before) {
             Assert.Equal(before, store.Value);
             Assert.Same(previousSession, shell.CurrentItem.CurrentItem.Navigation.NavigationStack[^1]);
             await shell.ReturnToGameSessionCallerAsync();
@@ -58,9 +55,7 @@ public sealed class TieResolutionTests
             Assert.Equal(database.Session.Id, store.Value.LastGameSessionId);
             await shell.ReturnToGameSessionCallerAsync();
             Assert.Same(history, shell.CurrentItem.CurrentItem.Navigation.NavigationStack[^1]);
-        }
-        else
-        {
+        } else {
             Assert.Equal(database.Session.Id, store.Value.LastGameSessionId);
             Assert.Equal(ArkNovaGame.Key, store.Value.SelectedGameKey);
             await shell.ReturnToGameSessionCallerAsync();
@@ -68,21 +63,20 @@ public sealed class TieResolutionTests
         }
     }
 
-    [Theory]
+    [Theory(DisplayName = "Ark Nova startup retry resumes the same open game")]
     [InlineData(NavigationFailurePoint.Before)]
     [InlineData(NavigationFailurePoint.AfterRoot)]
     [InlineData(NavigationFailurePoint.AfterGroups)]
     [InlineData(NavigationFailurePoint.After)]
-    public async Task FailedStartupResume_RetryResolvesTheSameOpenSession(NavigationFailurePoint point)
-    {
+    public async Task ArkNovaStartupRetryResumesSameOpenGameAsync(NavigationFailurePoint point) {
         await using TieDatabase database = await TieDatabase.CreateAsync(running: true);
         var store = new MainSectionNavigationTests.SettingsStore();
         store.Value = store.Value with { LastGameSessionId = database.Session.Id,
             LastMainSection = BoardgameTracker.Application.Settings.Navigation.AppMainSection.History };
         // Startup has not enabled navigation memory yet.
-        BoardgameTracker.App.AppShell shell = new(new(), new(), new(), new(), store, new(database, new(database, new TestGameEnabledStore())));
+        BoardgameTracker.App.AppShell shell = new(new(), new(), new(), new(), store, new(database, new(database, new GameEnabledStoreFake())));
         Shell.Current = shell;
-        var startup = new BoardgameTracker.Application.Settings.Navigation.StartupNavigationQuery(database, new(database));
+        var startup = new BoardgameTracker.Application.Settings.Navigation.StartupNavigationQuery(database);
         var handler = new BoardgameTracker.App.Games.ArkNova.Navigation.ArkNovaGameSessionNavigationHandler(database.Scoring);
         var first = await startup.ResolveAsync(store.Value, Token);
         shell.FailNextNavigation = point;
@@ -100,17 +94,15 @@ public sealed class TieResolutionTests
         Assert.Null(store.Value.LastGameSessionId);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Session uses status route and preserves caller")]
     [InlineData(GameSessionStatus.Running, "ArkNovaRunningPage", false, BoardgameTracker.Application.Settings.Navigation.AppMainSection.Settings)]
     [InlineData(GameSessionStatus.Scoring, "ArkNovaScoringPage", false, BoardgameTracker.Application.Settings.Navigation.AppMainSection.Settings)]
     [InlineData(GameSessionStatus.Completed, "ArkNovaResultPage", false, BoardgameTracker.Application.Settings.Navigation.AppMainSection.Settings)]
     [InlineData(GameSessionStatus.Completed, "ArkNovaResultPage", true, BoardgameTracker.Application.Settings.Navigation.AppMainSection.History)]
-    public async Task SessionUsesStatusRouteAndPreservesCaller(GameSessionStatus status, string route, bool fromHistory,
-        BoardgameTracker.Application.Settings.Navigation.AppMainSection expectedSection)
-    {
+    public async Task SessionUsesStatusRouteAndPreservesCallerAsync(GameSessionStatus status, string route, bool fromHistory,
+        BoardgameTracker.Application.Settings.Navigation.AppMainSection expectedSection) {
         await using TieDatabase database = await TieDatabase.CreateAsync(running: status == GameSessionStatus.Running);
-        if (status == GameSessionStatus.Completed)
-        {
+        if (status == GameSessionStatus.Completed) {
             var completion = database.CreateViewModel();
             await completion.LoadAsync(database.Session.Id, Token);
             await completion.CompleteAsync(Token);
@@ -144,16 +136,14 @@ public sealed class TieResolutionTests
         Assert.Equal(expectedSection, store.Value.LastMainSection);
     }
 
-    [Fact]
-    public async Task UnknownSessionStatusIsRejectedInsteadOfOpeningScoring()
-    {
+    [Fact(DisplayName = "Unknown session status is rejected instead of opening scoring")]
+    public async Task UnknownSessionStatusIsRejectedInsteadOfOpeningScoringAsync() {
         var handler = new BoardgameTracker.App.Games.ArkNova.Navigation.ArkNovaGameSessionNavigationHandler(null!);
         await Assert.ThrowsAsync<InvalidOperationException>(() => handler.OpenGroupAsync("ark-nova", Guid.NewGuid(), Guid.NewGuid(), (GameSessionStatus)999));
     }
 
-    [Fact]
-    public async Task PlacementGroups_MoveOnlySelectedPlayer_KeepEmptyTargetsAndPlayerColors_AfterReopening()
-    {
+    [Fact(DisplayName = "Moving a tied player preserves empty targets and player colors on reload")]
+    public async Task MovingTiedPlayerPreservesEmptyTargetsPlayerColorsOnReloadAsync() {
         await using TieDatabase database = await TieDatabase.CreateAsync();
         ArkNovaTieResolutionViewModel viewModel = database.CreateViewModel();
         await viewModel.LoadAsync(database.Session.Id, Token);
@@ -183,17 +173,15 @@ public sealed class TieResolutionTests
         Assert.Empty(Assert.Single(reopened.PlacementGroups[3].Players).PlacementOptions);
     }
 
-    [Fact]
-    public void PlayerWithoutColor_LeavesNeutralThemeStyleInEffect()
-    {
+    [Fact(DisplayName = "Player without color leaves neutral theme style in effect")]
+    public void PlayerWithoutColorLeavesNeutralThemeStyleInEffect() {
         ArkNovaPlacementPlayerViewModel player = new(Guid.NewGuid(), "Player", 100, 1, [], null);
         Assert.False(player.HasColor);
         Assert.Null(player.ColorStyle);
     }
 
-    [Fact]
-    public async Task SharedPlaces_AreValidOnLoad_CanBeRestoredAndPersistInHistory()
-    {
+    [Fact(DisplayName = "Shared ranks can be restored and saved to history")]
+    public async Task SharedRanksCanBeRestoredSavedHistoryAsync() {
         await using TieDatabase database = await TieDatabase.CreateAsync();
         ArkNovaTieResolutionViewModel viewModel = database.CreateViewModel();
         await viewModel.LoadAsync(database.Session.Id, Token);
@@ -218,9 +206,8 @@ public sealed class TieResolutionTests
         Assert.Equal(new int?[] { 1, 2, 2, 4 }, Assert.Single(history).Players.Select(player => player.Placement));
     }
 
-    [Fact]
-    public async Task TwoBlocks_PersistIndependentSelections_AndKeepChoicesOnRepeatedLoad()
-    {
+    [Fact(DisplayName = "Separate tie blocks retain independent choices on reload")]
+    public async Task SeparateTieBlocksRetainIndependentChoicesOnReloadAsync() {
         await using TieDatabase database = await TieDatabase.CreateAsync([100, 100, 80, 80]);
         ArkNovaTieResolutionViewModel viewModel = database.CreateViewModel();
         await viewModel.LoadAsync(database.Session.Id, Token);
@@ -245,9 +232,8 @@ public sealed class TieResolutionTests
             Assert.Single(history).Players.Select(player => player.PlayerId));
     }
 
-    [Fact]
-    public async Task Completion_RejectsParallelCallWhilePersistenceIsPending()
-    {
+    [Fact(DisplayName = "Pending completion blocks parallel saves")]
+    public async Task PendingCompletionBlocksParallelSavesAsync() {
         await using TieDatabase database = await TieDatabase.CreateAsync();
         SaveProbe data = new() { BlockFirstSave = true };
         database.SaveInterceptor = data;
@@ -255,15 +241,12 @@ public sealed class TieResolutionTests
         await viewModel.LoadAsync(database.Session.Id, Token);
         Task completion = viewModel.CompleteAsync(Token);
         await data.FirstSaveStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), Token);
-        try
-        {
+        try {
             Assert.True(viewModel.IsBusy);
             Assert.False(viewModel.CanFinish);
             await viewModel.CompleteAsync(Token);
             Assert.Equal(1, data.SaveCount);
-        }
-        finally
-        {
+        } finally {
             data.ReleaseFirstSave.TrySetResult();
         }
         await completion;
@@ -271,19 +254,17 @@ public sealed class TieResolutionTests
         Assert.False(viewModel.CanFinish);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Direct rank selection affects only tied players and survives reload")]
     [InlineData(1)]
     [InlineData(2)]
-    public async Task DirectPlaceSelection_ResolvesOnlyTiedPlayers_AndPersistsInHistory(int playerIndex)
-    {
+    public async Task DirectRankSelectionAffectsOnlyTiedPlayersSurvivesReloadAsync(int playerIndex) {
         await using TieDatabase database = await TieDatabase.CreateAsync();
         ArkNovaTieResolutionViewModel viewModel = database.CreateViewModel();
         await viewModel.LoadAsync(database.Session.Id, Token);
         Assert.True(viewModel.CanFinish);
         Assert.Empty(viewModel.Players.Single(player => player.PlayerId == database.Players[0].Id).PlacementOptions);
         Assert.Empty(viewModel.Players.Single(player => player.PlayerId == database.Players[3].Id).PlacementOptions);
-        foreach (ArkNovaPlacementPlayerViewModel player in viewModel.Players.Skip(1).Take(2))
-        {
+        foreach (ArkNovaPlacementPlayerViewModel player in viewModel.Players.Skip(1).Take(2)) {
             Assert.Equal([2, 3], player.PlacementOptions.Select(option => option.Placement));
             Assert.Equal(player.Placement, Assert.Single(player.PlacementOptions, option => option.IsSelected).Placement);
         }
@@ -307,15 +288,14 @@ public sealed class TieResolutionTests
         Assert.Equal(database.Players[3 - playerIndex].Id, Assert.Single(history).Players[1].PlayerId);
     }
 
-    [Fact]
-    public async Task HistoricalTie_DirectPlacesPersistCorrectionAndKeepUnrelatedPlacement()
-    {
+    [Fact(DisplayName = "Historical tie correction preserves unrelated placements")]
+    public async Task HistoricalTieCorrectionPreservesUnrelatedPlacementsAsync() {
         await using TieDatabase database = await TieDatabase.CreateAsync();
         ArkNovaTieResolutionViewModel initial = database.CreateViewModel();
         await initial.LoadAsync(database.Session.Id, Token);
         await initial.CompleteAsync(Token);
 
-        ArkNovaHistoryCorrectionDraft draft = await database.Correction.LoadCorrectionDraftAsync(database.Session.Id, Token);
+        ArkNovaHistoryCorrectionDraft draft = await new ArkNovaHistoryCorrectionQuery(database.Scoring).LoadCorrectionDraftAsync(database.Session.Id, Token);
         draft.SetScore(database.Players[0].Id, 90, 7, null);
         ArkNovaTieResolutionViewModel correction = database.CreateViewModel();
         correction.Draft = draft;
@@ -325,7 +305,7 @@ public sealed class TieResolutionTests
         Assert.True(correction.CanFinish);
         await correction.CompleteAsync(Token);
 
-        ArkNovaHistoryCorrectionDraft reopened = await database.Correction.LoadCorrectionDraftAsync(database.Session.Id, Token);
+        ArkNovaHistoryCorrectionDraft reopened = await new ArkNovaHistoryCorrectionQuery(database.Scoring).LoadCorrectionDraftAsync(database.Session.Id, Token);
         Assert.True(draft.Saved);
         Assert.Equal(GameSessionStatus.Completed, reopened.Data.Session.Status);
         Assert.Equal(new int?[] { 1, 2, 3, 4 }, reopened.PlayersByPlacement().Select(p => p.Placement));
@@ -333,11 +313,10 @@ public sealed class TieResolutionTests
         Assert.Equal(database.Players[3].Id, reopened.PlayersByPlacement().ElementAt(3).PlayerId);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Resume opens one final destination with groups as caller")]
     [InlineData(GameSessionStatus.Running, "ArkNovaRunningPage")]
     [InlineData(GameSessionStatus.Scoring, "ArkNovaScoringPage")]
-    public async Task Resume_IsOneFinalShellTargetWithGroupsAsCaller(GameSessionStatus status, string route)
-    {
+    public async Task ResumeOpensOneFinalDestinationWithGroupsAsCallerAsync(GameSessionStatus status, string route) {
         await using var database = await TieDatabase.CreateAsync(running: status == GameSessionStatus.Running);
         var shell = MainSectionNavigationTests.CreateShell(new(), database);
         Shell.Current = shell;
@@ -352,9 +331,8 @@ public sealed class TieResolutionTests
         Assert.Single(shell.CurrentItem.CurrentItem.Navigation.NavigationStack);
     }
 
-    [Fact]
-    public async Task Result_UsesHistoricalStartOrderWhilePlacementsAndDefaultsDiffer()
-    {
+    [Fact(DisplayName = "Results show historical start order independently of rank")]
+    public async Task ResultsShowHistoricalStartOrderIndependentlyRankAsync() {
         await using var database = await TieDatabase.CreateAsync(scores: [80, 90, 100, 110]);
         var completion = database.CreateViewModel();
         await completion.LoadAsync(database.Session.Id, Token);
@@ -366,11 +344,9 @@ public sealed class TieResolutionTests
         Assert.Equal(new[] { false, true, true, true }, result.Order.StartingOrderPlayers.Select(player => player.HasPrevious));
         Assert.Equal(new[] { "Start:", "", "", "" }, result.Order.StartingOrderPlayers.Select(player => player.LeadingText));
         Assert.Equal(new[] { "Dirk", "Clara", "Bernd", "Anna" }, result.Players.Select(player => player.Name));
-        await using (var db = database.CreateDbContext())
-        {
+        await using (var db = database.CreateDbContext()) {
             await db.GroupPlayers.ExecuteUpdateAsync(setters => setters.SetProperty(player => player.DefaultOrder, player => player.DefaultOrder + 100), Token);
-            for (int index = 0; index < database.Players.Length; index++)
-            {
+            for (int index = 0; index < database.Players.Length; index++) {
                 Guid id = database.Players[index].Id;
                 int order = database.Players.Length - index;
                 await db.GroupPlayers.Where(player => player.PlayerId == id).ExecuteUpdateAsync(setters => setters.SetProperty(player => player.DefaultOrder, order), Token);
@@ -382,25 +358,29 @@ public sealed class TieResolutionTests
         Assert.Equal(new[] { "Anna", "Bernd", "Clara", "Dirk" }, result.Order.StartingOrderPlayers.Select(player => player.Name));
     }
 
-    private sealed class ResultSettings : BoardgameTracker.Application.Games.ArkNova.Settings.IArkNovaSettingsStore
-    {
-        public BoardgameTracker.Application.Games.ArkNova.Settings.ArkNovaSettings Get() => BoardgameTracker.Application.Games.ArkNova.Settings.ArkNovaSettings.Default;
+    private sealed class ResultSettings : BoardgameTracker.Application.Games.ArkNova.Settings.IArkNovaSettingsStore {
+        public BoardgameTracker.Application.Games.ArkNova.Settings.ArkNovaSettings Get()
+            => BoardgameTracker.Application.Games.ArkNova.Settings.ArkNovaSettings.Default;
+
         public void Save(BoardgameTracker.Application.Games.ArkNova.Settings.ArkNovaSettings settings) { }
     }
 
-    private sealed class TieDatabase : IDbContextFactory<BoardgameTrackerDbContext>, IAsyncDisposable
-    {
+    private sealed class TieDatabase : IDbContextFactory<BoardgameTrackerDbContext>, IAsyncDisposable {
         public SaveProbe SaveInterceptor { get; set; } = new();
+
         private readonly SqliteConnection _connection = new("Data Source=:memory:");
         public Player[] Players { get; } = [new("Anna"), new("Bernd"), new("Clara"), new("Dirk")];
         public GameSession Session { get; private set; } = null!;
-        public ArkNovaGameSessionResultQuery Scoring => new(this, TestGameContent.Create());
-        public ArkNovaHistoryCorrectionUseCase Correction => new(this, new(this, TestGameContent.Create()));
-        public ArkNovaTieResolutionViewModel CreateViewModel() => new(new(this), Scoring, Correction);
-        public BoardgameTrackerDbContext CreateDbContext() => new(new DbContextOptionsBuilder<BoardgameTrackerDbContext>().UseTestSqlite(_connection).AddInterceptors(SaveInterceptor).Options);
 
-        public static async Task<TieDatabase> CreateAsync(int[]? scores = null, bool running = false)
-        {
+        public ArkNovaGameSessionResultQuery Scoring => new(this, TestGameContent.Create());
+        public ArkNovaHistoryCorrectionUseCase Correction => new(this);
+        public ArkNovaTieResolutionViewModel CreateViewModel()
+            => new(new(this), Scoring, Correction);
+
+        public BoardgameTrackerDbContext CreateDbContext()
+            => new(new DbContextOptionsBuilder<BoardgameTrackerDbContext>().UseTestSqlite(_connection).AddInterceptors(SaveInterceptor).Options);
+
+        public static async Task<TieDatabase> CreateAsync(int[]? scores = null, bool running = false) {
             TieDatabase database = new();
             await database._connection.OpenAsync(Token);
             await new DatabaseInitializer(database, [new ArkNovaReferenceDataSeeder()]).InitializeAsync(Token);
@@ -413,8 +393,7 @@ public sealed class TieResolutionTests
             context.AddRange(database.Players);
             context.AddRange(group, database.Session);
             scores ??= [100, 90, 90, 80];
-            for (int index = 0; index < database.Players.Length; index++)
-            {
+            for (int index = 0; index < database.Players.Length; index++) {
                 ArkNovaGameSessionPlayer player = new(database.Session.Id, database.Players[index].Id, index * 2 + 1);
             context.GameSessionPlayerColors.Add(new(database.Session.Id, database.Players[index].Id, (PlayerColor)(index + 1)));
                 player.SetScoreValues(scores[index], 7, null);
@@ -424,6 +403,7 @@ public sealed class TieResolutionTests
             return database;
         }
 
-        public ValueTask DisposeAsync() => _connection.DisposeAsync();
+        public ValueTask DisposeAsync()
+            => _connection.DisposeAsync();
     }
 }

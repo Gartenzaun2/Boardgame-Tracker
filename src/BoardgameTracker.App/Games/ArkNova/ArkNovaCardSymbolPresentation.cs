@@ -3,11 +3,9 @@ using BoardgameTracker.Core.Games.ArkNova;
 
 namespace BoardgameTracker.App.Games.ArkNova;
 
-internal static class ArkNovaCardSymbolPresentation
-{
+internal static class ArkNovaCardSymbolPresentation {
     public static string Image(ArkNovaCardSymbol symbol)
-        => symbol switch
-    {
+        => symbol switch {
         ArkNovaCardSymbol.Africa => "ark_symbol_africa.png",
         ArkNovaCardSymbol.America => "ark_symbol_america.png",
         ArkNovaCardSymbol.Asia => "ark_symbol_asia.png",
@@ -25,8 +23,7 @@ internal static class ArkNovaCardSymbolPresentation
         _ => throw new ArgumentOutOfRangeException(nameof(symbol))
     };
     public static string Name(ArkNovaCardSymbol symbol)
-        => symbol switch
-    {
+        => symbol switch {
         ArkNovaCardSymbol.Africa => AppResources.CardSymbolAfrica,
         ArkNovaCardSymbol.America => AppResources.CardSymbolAmerica,
         ArkNovaCardSymbol.Asia => AppResources.CardSymbolAsia,

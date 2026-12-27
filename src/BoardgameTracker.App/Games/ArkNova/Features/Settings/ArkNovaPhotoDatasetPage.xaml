@@ -13,6 +13,7 @@
                 GameName="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameDisplayName}"
                 BadgeText="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameBadgeText}" />
         </VerticalStackLayout>
+        <!-- Collection preference, local dataset status and export actions -->
         <Grid Grid.Row="1" Padding="18,0,18,18" RowDefinitions="*" RowSpacing="20">
             <ScrollView Grid.Row="0">
                 <VerticalStackLayout x:Name="Actions" Spacing="12">

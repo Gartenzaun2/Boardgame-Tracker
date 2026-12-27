@@ -10,8 +10,7 @@ namespace BoardgameTracker.Tools.Games.ArkNova.PhotoRecognition;
 /// Windows-only development spike. Owns native resources; no CV dependency is
 /// referenced by the app, Application, or Core. Not safe for concurrent calls.
 /// </summary>
-internal sealed class ArkNovaPhotoAnalyzer : IDisposable
-{
+internal sealed class ArkNovaPhotoAnalyzer : IDisposable {
     private const int RegistrationEdge = 1600;
     private const double AnalysisScale = 0.5;
     private readonly SIFT _features = SIFT.Create(6000);
@@ -24,8 +23,7 @@ internal sealed class ArkNovaPhotoAnalyzer : IDisposable
     public double PreparationMilliseconds { get; }
     internal Size AnalysisSize => _reference.Size();
 
-    public ArkNovaPhotoAnalyzer(string assetDirectory, string geometryFile = "scoring_regions_v2.json")
-    {
+    public ArkNovaPhotoAnalyzer(string assetDirectory, string geometryFile = "scoring_regions_v2.json") {
         Stopwatch timer = Stopwatch.StartNew();
         using JsonDocument geometry = JsonDocument.Parse(File.ReadAllText(Path.Combine(assetDirectory, geometryFile)));
         JsonElement reference = geometry.RootElement.GetProperty("reference");
@@ -39,10 +37,8 @@ internal sealed class ArkNovaPhotoAnalyzer : IDisposable
         Cv2.CvtColor(registration, gray, ColorConversionCodes.BGR2GRAY);
         _features.DetectAndCompute(gray, null, out _referencePoints, _referenceDescriptors);
         _reference = Resize(master, AnalysisScale);
-        foreach (JsonProperty track in geometry.RootElement.GetProperty("tracks").EnumerateObject())
-        {
-            foreach (JsonElement field in track.Value.GetProperty("fields").EnumerateArray())
-            {
+        foreach (JsonProperty track in geometry.RootElement.GetProperty("tracks").EnumerateObject()) {
+            foreach (JsonElement field in track.Value.GetProperty("fields").EnumerateArray()) {
                 Point[] polygon = field.GetProperty("polygon").EnumerateArray()
                     .Select(point => new Point((int)Math.Round(point[0].GetDouble() * AnalysisScale),
                         (int)Math.Round(point[1].GetDouble() * AnalysisScale))).ToArray();
@@ -65,8 +61,7 @@ internal sealed class ArkNovaPhotoAnalyzer : IDisposable
         PreparationMilliseconds = timer.Elapsed.TotalMilliseconds;
     }
 
-    public RecognitionResult Analyze(string imagePath, ArkNovaBlackDiagnostics? diagnostics = null, ArkNovaRankingCapture? rankingCapture = null)
-    {
+    public RecognitionResult Analyze(string imagePath, ArkNovaBlackDiagnostics? diagnostics = null, ArkNovaRankingCapture? rankingCapture = null) {
         Stopwatch timer = Stopwatch.StartNew();
         using Mat image = ReadImage(imagePath); // OpenCV normalizes EXIF orientation by default.
         double decode = timer.Elapsed.TotalMilliseconds;
@@ -135,8 +130,7 @@ internal sealed class ArkNovaPhotoAnalyzer : IDisposable
     }
 
     private Dictionary<string, ColorScores> AnalyzeFields(Mat warped, Mat validity, Dictionary<string, double> trackVisibility,
-        ArkNovaBlackDiagnostics? diagnostics, ArkNovaRankingCapture? rankingCapture)
-    {
+        ArkNovaBlackDiagnostics? diagnostics, ArkNovaRankingCapture? rankingCapture) {
         using Mat currentRegion = new(warped, _scoringBounds);
         using Mat referenceRegion = new(_reference, _scoringBounds);
         using Mat visibleRegion = new(validity, _scoringBounds);
@@ -168,10 +162,8 @@ internal sealed class ArkNovaPhotoAnalyzer : IDisposable
         Mat[] relaxed = [relaxedRed, relaxedBlue, relaxedYellow, relaxedBlack];
         int height = hsv.Height;
         int width = hsv.Width;
-        for (int y = 0; y < height; y++)
-        {
-            for (int x = 0; x < width; x++)
-            {
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
                 if (visibleRegion.At<byte>(y, x) == 0)
                     continue;
                 Vec3b color = hsv.At<Vec3b>(y, x);
@@ -194,8 +186,7 @@ internal sealed class ArkNovaPhotoAnalyzer : IDisposable
                     hue >= 75 && hue <= 140 && saturation > 30 && value > 25,
                     hue >= 15 && hue <= 45 && saturation > 40 && value > 45,
                     value < 110 && lightDelta < -10];
-                for (int index = 0; index < 4; index++)
-                {
+                for (int index = 0; index < 4; index++) {
                     if (strict[index] && changed)
                         masks[index].Set(y, x, (byte)255);
                     if (loose[index] && changed)
@@ -209,8 +200,7 @@ internal sealed class ArkNovaPhotoAnalyzer : IDisposable
             masks, relaxed, trackVisibility);
         Dictionary<string, ColorScores> results = [];
         string[] names = ["red", "blue", "yellow", "black"];
-        for (int color = 0; color < names.Length; color++)
-        {
+        for (int color = 0; color < names.Length; color++) {
             using Mat grown = GrowMask(masks[color], relaxed[color]);
             if (color == 3 && diagnostics is not null)
                 diagnostics.Capture(new(warped, _reference, hsv, lab, referenceLab, currentSmooth, referenceSmooth,
@@ -218,10 +208,8 @@ internal sealed class ArkNovaPhotoAnalyzer : IDisposable
                     _fields.Where(field => field.Track == "conservation").Select(field =>
                         new ArkNovaBlackDiagnostics.DiagnosticField(field.Value, field.Bounds, field.Mask, field.Core)).ToArray());
             Dictionary<string, FieldPrediction> tracks = [];
-            foreach (string track in new[] { "attractiveness", "conservation", "reputation" })
-            {
-                List<FieldEvidence> evidence = _fields.Where(field => field.Track == track && Fraction(validity, field, false) >= 0.97).Select(field =>
-                {
+            foreach (string track in new[] { "attractiveness", "conservation", "reputation" }) {
+                List<FieldEvidence> evidence = _fields.Where(field => field.Track == track && Fraction(validity, field, false) >= 0.97).Select(field => {
                     double full = Fraction(masks[color], field, false, _scoringBounds.Location);
                     double core = Fraction(masks[color], field, true, _scoringBounds.Location);
                     double diff = Fraction(difference, field, false, _scoringBounds.Location);
@@ -236,8 +224,7 @@ internal sealed class ArkNovaPhotoAnalyzer : IDisposable
                 string? warning = null;
                 double grownFraction = Fraction(grown, best.Field, false, _scoringBounds.Location);
                 List<NeighborEvidence> neighbors = [];
-                foreach (Field neighbor in _fields.Where(field => field.Track == track && Math.Abs(field.Value - best.Field.Value) == 1))
-                {
+                foreach (Field neighbor in _fields.Where(field => field.Track == track && Math.Abs(field.Value - best.Field.Value) == 1)) {
                     double neighborFraction = Fraction(grown, neighbor, false, _scoringBounds.Location);
                     neighbors.Add(new(neighbor.Value, neighborFraction, Fraction(validity, neighbor, false)));
                     // The original Python growth/alignment code was not supplied. Until
@@ -246,8 +233,7 @@ internal sealed class ArkNovaPhotoAnalyzer : IDisposable
                     // directional rule; a homography is not a camera pose estimate.
                     bool balancedConflict = ArkNovaFieldOccupancy.HasConservationNeighborConflict(original, margin, grownFraction, neighborFraction, 0);
                     if (track == "conservation" && (balancedConflict
-                        || (original == ArkNovaRecognitionConfidence.High && neighborFraction >= 0.06)))
-                    {
+                        || (original == ArkNovaRecognitionConfidence.High && neighborFraction >= 0.06))) {
                         confidence = ArkNovaRecognitionConfidence.Uncertain;
                         alternative = neighbor.Value;
                         warning = balancedConflict ? "balanced_neighbor_conflict" : "conservative_neighbor_evidence";
@@ -255,8 +241,7 @@ internal sealed class ArkNovaPhotoAnalyzer : IDisposable
                 }
                 // No evidence is not a valid zero score.
                 bool visible = Fraction(validity, best.Field, false) >= 0.97;
-                if (!visible || trackVisibility[track] < 0.99)
-                {
+                if (!visible || trackVisibility[track] < 0.99) {
                     confidence = ArkNovaRecognitionConfidence.Uncertain;
                     warning ??= visible ? "incomplete_track" : "insufficient_field_visibility";
                 }
@@ -270,14 +255,12 @@ internal sealed class ArkNovaPhotoAnalyzer : IDisposable
         return results;
     }
 
-    internal static Mat GrowMask(Mat seed, Mat allowed)
-    {
+    internal static Mat GrowMask(Mat seed, Mat allowed) {
         Mat grown = seed.Clone();
         using Mat kernel = Cv2.GetStructuringElement(MorphShapes.Ellipse, new Size(3, 3));
         using Mat next = new();
         // Bounded reference-guided expansion; this is evidence, not object reconstruction.
-        for (int iteration = 0; iteration < 12; iteration++)
-        {
+        for (int iteration = 0; iteration < 12; iteration++) {
             Cv2.Dilate(grown, next, kernel);
             Cv2.BitwiseAnd(next, allowed, next);
             Cv2.BitwiseOr(next, seed, next);
@@ -288,42 +271,36 @@ internal sealed class ArkNovaPhotoAnalyzer : IDisposable
         return grown;
     }
 
-    private static double Fraction(Mat image, Field field, bool core, Point origin = default)
-    {
+    private static double Fraction(Mat image, Field field, bool core, Point origin = default) {
         using Mat region = new(image, new Rect(field.Bounds.X - origin.X, field.Bounds.Y - origin.Y, field.Bounds.Width, field.Bounds.Height));
         Mat mask = core ? field.Core : field.Mask;
         return ArkNovaMaskFraction.ClampRoundoff(Cv2.Mean(region, mask).Val0 / 255);
     }
 
-    private static Mat Resize(Mat image, double scale)
-    {
+    private static Mat Resize(Mat image, double scale) {
         Mat resized = new();
         Cv2.Resize(image, resized, new Size(), scale, scale, InterpolationFlags.Area);
         return resized;
     }
 
-    private static Mat ReadImage(string path)
-    {
+    private static Mat ReadImage(string path) {
         // ImDecode supports Unicode file names on Windows.
         Mat image = Cv2.ImDecode(File.ReadAllBytes(path), ImreadModes.Color);
-        if (image.Empty())
-        {
+        if (image.Empty()) {
             image.Dispose();
             throw new InvalidDataException($"Cannot decode image: {path}");
         }
         return image;
     }
 
-    private static RecognitionResult Failed(string reason, Stopwatch timer, double decode, int matches = 0) =>
-        new(new(false, matches, 0, null, 0, 0, reason), [], new(decode, timer.Elapsed.TotalMilliseconds - decode, 0, timer.Elapsed.TotalMilliseconds));
+    private static RecognitionResult Failed(string reason, Stopwatch timer, double decode, int matches = 0)
+        => new(new(false, matches, 0, null, 0, 0, reason), [], new(decode, timer.Elapsed.TotalMilliseconds - decode, 0, timer.Elapsed.TotalMilliseconds));
 
-    public void Dispose()
-    {
+    public void Dispose() {
         _features.Dispose();
         _reference.Dispose();
         _referenceDescriptors.Dispose();
-        foreach (Field field in _fields)
-        {
+        foreach (Field field in _fields) {
             field.Mask.Dispose();
             field.Core.Dispose();
         }

@@ -8,8 +8,7 @@ namespace BoardgameTracker.App;
 /// </summary>
 [Application]
 public class MainApplication(nint handle, JniHandleOwnership ownership)
-    : MauiApplication(handle, ownership)
-{
+    : MauiApplication(handle, ownership) {
     protected override MauiApp CreateMauiApp()
         => MauiProgram.CreateMauiApp();
 }

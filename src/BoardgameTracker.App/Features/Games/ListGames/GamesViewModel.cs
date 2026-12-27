@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Features.Games.ListGames;
 
+/// <summary>Lists available games and marks rows that have a navigation handler for the current game key.</summary>
 public partial class GamesViewModel : ObservableObject {
     private readonly PlayOverviewQuery _playOverviewQuery;
     private readonly IEnumerable<IGameSessionNavigationHandler> _gameSessionNavigationHandlers;

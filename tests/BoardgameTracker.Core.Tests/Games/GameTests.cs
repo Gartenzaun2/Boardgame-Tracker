@@ -2,11 +2,9 @@ using BoardgameTracker.Core.Games;
 
 namespace BoardgameTracker.Core.Tests.Games;
 
-public sealed class GameTests
-{
-    [Fact]
-    public void Metadata_IsTrimmedAndUpdatesPreserveIdentityAndKey()
-    {
+public sealed class GameTests {
+    [Fact(DisplayName = "Metadata is trimmed and updates preserve identity and key")]
+    public void MetadataIsTrimmedAndUpdatesPreserveIdentityAndKey() {
         string key = "manual:" + Guid.NewGuid();
         Game game = new(" " + key + " ", " Name ", " Badge ", 2, 4);
         Guid id = game.Id;
@@ -23,19 +21,18 @@ public sealed class GameTests
         Assert.False(game.SupportsPlayerCount(9));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Construction rejects invalid metadata")]
     [InlineData("", "Name", "Badge", 1, 4)]
     [InlineData(" ", "Name", "Badge", 1, 4)]
     [InlineData("key", " ", "Badge", 1, 4)]
     [InlineData("key", "Name", " ", 1, 4)]
     [InlineData("key", "Name", "Badge", 0, 4)]
     [InlineData("key", "Name", "Badge", 3, 2)]
-    public void Construction_RejectsInvalidMetadata(string key, string name, string badge, int min, int max) =>
-        Assert.ThrowsAny<ArgumentException>(() => new Game(key, name, badge, min, max));
+    public void ConstructionRejectsInvalidMetadata(string key, string name, string badge, int min, int max)
+        => Assert.ThrowsAny<ArgumentException>(() => new Game(key, name, badge, min, max));
 
-    [Fact]
-    public void LengthLimits_AndFailedUpdatesPreservePreviousValues()
-    {
+    [Fact(DisplayName = "Length limits and failed updates preserve previous values")]
+    public void LengthLimitsAndFailedUpdatesPreservePreviousValues() {
         Assert.Throws<ArgumentException>(() => new Game(new string('k', 101), "Name", "B", 1, 4));
         Game game = new(new string('k', 100), new string('n', 100), "B", 1, 4);
         Assert.Throws<ArgumentException>(() => game.SetMetadata(new string('n', 101), "B", 1, 4));

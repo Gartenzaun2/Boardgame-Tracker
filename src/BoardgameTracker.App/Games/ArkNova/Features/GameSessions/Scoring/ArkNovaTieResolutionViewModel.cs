@@ -11,6 +11,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring;
 
+/// <summary>Limits each rank choice to its tied players and keeps independent decisions while the form remains open.</summary>
 public partial class ArkNovaTieResolutionViewModel : ObservableObject {
     private readonly ArkNovaGameSessionResultQuery _resultQuery;
     private readonly ArkNovaScoringUseCase _scoringUseCase;
@@ -23,10 +24,10 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
     }
 
     public ArkNovaHistoryCorrectionDraft? Draft { get; set; }
-    private readonly Dictionary<Guid, int> _scores = [];
-    private readonly Dictionary<Guid, int> _placements = [];
-    private readonly Dictionary<Guid, string> _names = [];
-    private readonly Dictionary<Guid, PlayerColor?> _colors = [];
+    private readonly Dictionary<Guid, int> _scoresByPlayerId = [];
+    private readonly Dictionary<Guid, int> _placementsByPlayerId = [];
+    private readonly Dictionary<Guid, string> _namesByPlayerId = [];
+    private readonly Dictionary<Guid, PlayerColor?> _colorsByPlayerId = [];
     private IReadOnlyList<ArkNovaTieBlock> _tieBlocks = [];
     private bool _isLoaded;
     private bool _isCompleted;
@@ -57,29 +58,28 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
         try {
             ArkNovaGameSessionResultData gameSession = Draft?.Data ?? await _resultQuery.LoadGameSessionResultAsync(gameSessionId, cancellationToken)
                 ?? throw new InvalidOperationException("The scoring GameSession does not exist.");
-            if (Draft is null && gameSession.Session.Status == GameSessionStatus.Completed) {
+            if (Draft is null && gameSession.Session.Status == GameSessionStatus.Completed)
                 Draft = new(gameSession);
-            }
             ArkNovaGameSessionCompletionPlan plan;
             if (Draft is not null)
                 plan = _historyCorrectionUseCase.CreateCorrectionCompletionPlan(Draft);
             else
-                plan = ArkNovaScoringUseCase.PrepareCompletion(gameSession.Session);
+                plan = ArkNovaGameSessionCompletionPlan.CreateForScoring(gameSession.Session);
 
             GroupName = gameSession.Session.Group.Name;
             GameSessionId = gameSessionId;
-            _scores.Clear();
-            _placements.Clear();
-            _names.Clear();
-            _colors.Clear();
+            _scoresByPlayerId.Clear();
+            _placementsByPlayerId.Clear();
+            _namesByPlayerId.Clear();
+            _colorsByPlayerId.Clear();
             foreach (GameSessionPlayer player in gameSession.Session.Players) {
-                _scores[player.PlayerId] = plan.Scores[player.PlayerId];
-                _placements[player.PlayerId] = plan.DefaultPlacements[player.PlayerId];
-                _names[player.PlayerId] = player.Player.Name;
-                _colors[player.PlayerId] = player.ColorSnapshot!.Color;
+                _scoresByPlayerId[player.PlayerId] = plan.Scores[player.PlayerId];
+                _placementsByPlayerId[player.PlayerId] = plan.DefaultPlacements[player.PlayerId];
+                _namesByPlayerId[player.PlayerId] = player.Player.Name;
+                _colorsByPlayerId[player.PlayerId] = player.ColorSnapshot!.Color;
             }
 
-            _tieBlocks = ArkNovaTieBlock.Create(_scores, _placements);
+            _tieBlocks = ArkNovaTieBlock.Create(_scoresByPlayerId, _placementsByPlayerId);
             foreach (ArkNovaTieBlock block in _tieBlocks)
                 CopyPlacements(block);
 
@@ -110,11 +110,11 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
 
         IsBusy = true;
         try {
-            ArkNovaPlacementRules.ValidateResolution(_scores, _placements);
+            ArkNovaPlacementRules.ValidateResolution(_scoresByPlayerId, _placementsByPlayerId);
             if (Draft is not null)
-                await _historyCorrectionUseCase.SaveCorrectionAsync(Draft, _placements, cancellationToken);
+                await _historyCorrectionUseCase.SaveCorrectionAsync(Draft, _placementsByPlayerId, cancellationToken);
             else
-                await _scoringUseCase.CompleteAsync(GameSessionId, _placements, DateTimeOffset.UtcNow, cancellationToken);
+                await _scoringUseCase.CompleteAsync(GameSessionId, _placementsByPlayerId, DateTimeOffset.UtcNow, cancellationToken);
 
             _isCompleted = true;
         } finally {
@@ -124,22 +124,22 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
 
     private void CopyPlacements(ArkNovaTieBlock block) {
         foreach (KeyValuePair<Guid, int> player in block.Placements)
-            _placements[player.Key] = player.Value;
+            _placementsByPlayerId[player.Key] = player.Value;
     }
 
     private void RefreshPlayers() {
         Players.Clear();
-        foreach (Guid playerId in _scores.Keys.OrderByDescending(id => _scores[id])) {
+        foreach (Guid playerId in _scoresByPlayerId.Keys.OrderByDescending(id => _scoresByPlayerId[id])) {
             ArkNovaTieBlock? block = _tieBlocks.FirstOrDefault(candidate => candidate.PlayerIds.Contains(playerId));
             ArkNovaPlacementOptionViewModel[] options = block is null ? [] : block.AvailablePlacements
-                .Select(placement => new ArkNovaPlacementOptionViewModel(playerId, placement, placement == _placements[playerId])).ToArray();
-            Players.Add(new(playerId, _names[playerId], _scores[playerId], _placements[playerId], options, _colors[playerId]));
+                .Select(placement => new ArkNovaPlacementOptionViewModel(playerId, placement, placement == _placementsByPlayerId[playerId])).ToArray();
+            Players.Add(new(playerId, _namesByPlayerId[playerId], _scoresByPlayerId[playerId], _placementsByPlayerId[playerId], options, _colorsByPlayerId[playerId]));
         }
         PlacementGroups.Clear();
         for (int placement = 1; placement <= Players.Count; placement++)
             PlacementGroups.Add(new(placement, Players.Where(player => player.Placement == placement).ToArray()));
         try {
-            ArkNovaPlacementRules.ValidateResolution(_scores, _placements);
+            ArkNovaPlacementRules.ValidateResolution(_scoresByPlayerId, _placementsByPlayerId);
             ValidationMessage = null;
         } catch (ArgumentException) {
             ValidationMessage = AppResources.TieInvalid;

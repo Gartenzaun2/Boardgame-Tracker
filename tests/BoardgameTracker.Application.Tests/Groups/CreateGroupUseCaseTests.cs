@@ -7,13 +7,11 @@ using BoardgameTracker.Core.Players;
 
 namespace BoardgameTracker.Application.Tests.Groups;
 
-public sealed class CreateGroupUseCaseTests
-{
+public sealed class CreateGroupUseCaseTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public async Task CreateGroupAsync_CreatesGroupWithExistingAndNewPlayersInRequestedOrder()
-    {
+    [Fact(DisplayName = "Creates a group in the requested player order")]
+    public async Task CreatesGroupInRequestedPlayerOrderAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         Guid existingPlayerId = database.First.Id;
 
@@ -38,9 +36,8 @@ public sealed class CreateGroupUseCaseTests
             second => Assert.Equal(guest.Id, second.PlayerId));
     }
 
-    [Fact]
-    public async Task CreateGroupAsync_RejectsInactiveOrMissingExistingPlayer()
-    {
+    [Fact(DisplayName = "Rejects inactive or missing players during group creation")]
+    public async Task RejectsInactiveOrMissingPlayersDuringGroupCreationAsync() {
         Guid playerId = Guid.NewGuid();
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         CreateGroupUseCase useCase = new(database);

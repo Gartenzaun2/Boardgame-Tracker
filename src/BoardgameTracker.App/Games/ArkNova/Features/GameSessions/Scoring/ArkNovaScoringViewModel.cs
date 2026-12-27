@@ -19,6 +19,7 @@ using BoardgameTracker.Core.Players;
 namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring;
 
 public partial class ArkNovaScoringViewModel : ObservableObject {
+    private readonly ArkNovaScoringQuery _scoringQuery;
     private readonly ArkNovaGameSessionResultQuery _resultQuery;
     private readonly ArkNovaScoringUseCase _scoringUseCase;
     private readonly ArkNovaHistoryCorrectionUseCase _historyCorrectionUseCase;
@@ -26,7 +27,8 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
     private readonly ArkNovaPhotoReviewFlow _photoReviewFlow;
     private readonly ILogger<ArkNovaScoringViewModel> _logger;
 
-    public ArkNovaScoringViewModel(ArkNovaScoringUseCase scoringUseCase, ArkNovaGameSessionResultQuery resultQuery, ArkNovaHistoryCorrectionUseCase historyCorrectionUseCase, IArkNovaSettingsStore settingsStore, ArkNovaPhotoReviewFlow photoReviewFlow, ILogger<ArkNovaScoringViewModel> logger) {
+    public ArkNovaScoringViewModel(ArkNovaScoringQuery scoringQuery, ArkNovaScoringUseCase scoringUseCase, ArkNovaGameSessionResultQuery resultQuery, ArkNovaHistoryCorrectionUseCase historyCorrectionUseCase, IArkNovaSettingsStore settingsStore, ArkNovaPhotoReviewFlow photoReviewFlow, ILogger<ArkNovaScoringViewModel> logger) {
+        _scoringQuery = scoringQuery;
         _scoringUseCase = scoringUseCase;
         _resultQuery = resultQuery;
         _historyCorrectionUseCase = historyCorrectionUseCase;
@@ -58,6 +60,7 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
+
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     [ObservableProperty]
@@ -181,9 +184,8 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
 
     public async Task AssignSpecialCardAsync(Guid playerId, Guid specialCardId, CancellationToken cancellationToken = default) {
         CloseSpecialCardPicker();
-        if (IsHistorical) {
-            Draft!.SetCard(playerId, specialCardId, true);
-        } else {
+        if (IsHistorical)
+            Draft!.SetCard(playerId, specialCardId, true); else {
             await _scoringUseCase.AssignSpecialCardAsync(GameSessionId, playerId, specialCardId, cancellationToken);
         }
 
@@ -192,9 +194,8 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
 
     public async Task RemoveSpecialCardAsync(Guid playerId, Guid specialCardId, CancellationToken cancellationToken = default) {
         CloseSpecialCardPicker();
-        if (IsHistorical) {
-            Draft!.SetCard(playerId, specialCardId, false);
-        } else {
+        if (IsHistorical)
+            Draft!.SetCard(playerId, specialCardId, false); else {
             await _scoringUseCase.RemoveSpecialCardAsync(GameSessionId, playerId, specialCardId, cancellationToken);
         }
 
@@ -244,9 +245,11 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
         try {
             bool hasTies = false;
             if (!IsSaveCompleted) {
-                ArkNovaGameSessionCompletionPlan plan = IsHistorical
-                    ? _historyCorrectionUseCase.CreateCorrectionCompletionPlan(Draft!)
-                    : await _scoringUseCase.PrepareCompletionAsync(GameSessionId, cancellationToken);
+                ArkNovaGameSessionCompletionPlan plan;
+                if (IsHistorical)
+                    plan = _historyCorrectionUseCase.CreateCorrectionCompletionPlan(Draft!);
+                else
+                    plan = await _scoringQuery.PrepareCompletionAsync(GameSessionId, cancellationToken);
                 hasTies = plan.HasTies;
 
                 if (!hasTies) {
@@ -277,9 +280,8 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
             IsBusy = true;
             ErrorMessage = null;
 
-            if (IsHistorical) {
-                await _historyCorrectionUseCase.DeleteCompletedGameSessionAsync(GameSessionId, cancellationToken);
-            } else {
+            if (IsHistorical)
+                await _historyCorrectionUseCase.DeleteCompletedGameSessionAsync(GameSessionId, cancellationToken); else {
                 await _scoringUseCase.DiscardAsync(GameSessionId, cancellationToken);
             }
 
@@ -292,7 +294,6 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
             IsBusy = false;
         }
     }
-
 }
 
 public enum ArkNovaScoringSubdialog {
@@ -345,6 +346,7 @@ public sealed class ArkNovaScoringPlayerViewModel {
                 : values;
         }
     }
+
     public int? Score {
         get {
             if (!HasRequiredValues)
@@ -355,6 +357,7 @@ public sealed class ArkNovaScoringPlayerViewModel {
             return ArkNovaScoringRules.CalculateNewScore(Attractiveness!.Value, Conservation!.Value);
         }
     }
+
     public string ScoreText => Score is int score ? string.Format(AppResources.PointsFormat, score) : string.Empty;
 
     internal bool HasSpecialCard(Guid specialCardId)

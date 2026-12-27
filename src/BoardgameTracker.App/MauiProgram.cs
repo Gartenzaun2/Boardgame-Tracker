@@ -36,10 +36,8 @@ namespace BoardgameTracker.App;
 /// <summary>
 /// Composition root for MAUI, EF Core, Application use cases, queries, pages and view models.
 /// </summary>
-public static class MauiProgram
-{
-    public static MauiApp CreateMauiApp()
-    {
+public static class MauiProgram {
+    public static MauiApp CreateMauiApp() {
         MauiAppBuilder builder = MauiApp.CreateBuilder();
 
         builder.UseMauiApp<App>();
@@ -48,8 +46,7 @@ public static class MauiProgram
         builder.Logging.AddDebug();
 #endif
         builder.Services.AddSingleton<BoardgameTracker.App.Theming.ThemeManager>();
-        builder.ConfigureMauiHandlers(handlers =>
-        {
+        builder.ConfigureMauiHandlers(handlers => {
 #if ANDROID
             handlers.AddHandler<Shell, BoardgameTracker.App.Platforms.Android.ThemeShellRenderer>();
             handlers.AddHandler<BoardgameTracker.App.Presentation.Controls.NumberWheel, BoardgameTracker.App.Platforms.Android.NumberWheelHandler>();
@@ -70,6 +67,7 @@ public static class MauiProgram
         builder.Services.AddArkNova();
         builder.Services.AddManualGames();
         builder.Services.AddSingleton<BgtFormat>();
+        builder.Services.AddTransient<HistoryTransferQuery>();
         builder.Services.AddTransient<HistoryTransferUseCase>();
         builder.Services.AddSingleton<HistoryExportFileSaver>();
         builder.Services.AddSingleton<IHistoryExportTarget, SaveHistoryExportTarget>();
@@ -88,7 +86,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<LiveGameCoordinator>();
         builder.Services.AddTransient<LiveGameNavigation>();
 
-        builder.Services.AddSingleton<ListGroupsQuery>();
+        builder.Services.AddSingleton<GroupsQuery>();
         builder.Services.AddSingleton<PlayOverviewQuery>();
         builder.Services.AddSingleton<GamesQuery>();
         builder.Services.AddSingleton<IGameEnabledStore>(_ => new MauiGameEnabledStore(Preferences.Default));
@@ -98,17 +96,15 @@ public static class MauiProgram
         builder.Services.AddSingleton<StartupNavigationQuery>();
         builder.Services.AddTransient<GamesViewModel>();
         builder.Services.AddTransient<CreatePlayerUseCase>();
-        builder.Services.AddSingleton<ListPlayersQuery>();
+        builder.Services.AddSingleton<PlayersQuery>();
         builder.Services.AddTransient<EditPlayerUseCase>();
         builder.Services.AddTransient<PlayerListViewModel>();
         builder.Services.AddTransient<PlayerListPage>();
         builder.Services.AddTransient<EditPlayerViewModel>();
         builder.Services.AddTransient<EditPlayerPage>();
         builder.Services.AddTransient<CreateGroupUseCase>();
-        builder.Services.AddSingleton<FindGroupDuplicatesQuery>();
         builder.Services.AddTransient<ReuseGroupUseCase>();
         builder.Services.AddSingleton<GamePlayerColorCatalog>();
-        builder.Services.AddTransient<GroupColorSelectionViewModel>();
         builder.Services.AddTransient<EditGroupUseCase>();
         builder.Services.AddTransient<AddGroupGameUseCase>();
         builder.Services.AddTransient<RemoveGroupGameUseCase>();

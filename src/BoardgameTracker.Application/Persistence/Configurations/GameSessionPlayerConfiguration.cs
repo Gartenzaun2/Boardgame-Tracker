@@ -6,16 +6,13 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace BoardgameTracker.Application.Persistence.Configurations;
 
 /// <summary>
-/// Maps persisted gameSession participants, ordering constraints and player references to the relational model.
+/// Maps persisted game session participants, ordering constraints and player references to the relational model.
 /// </summary>
-internal sealed class GameSessionPlayerConfiguration : IEntityTypeConfiguration<GameSessionPlayer>
-{
-    public void Configure(EntityTypeBuilder<GameSessionPlayer> builder)
-    {
+internal sealed class GameSessionPlayerConfiguration : IEntityTypeConfiguration<GameSessionPlayer> {
+    public void Configure(EntityTypeBuilder<GameSessionPlayer> builder) {
         builder.ToTable(
             "GameSessionPlayers",
-            table =>
-            {
+            table => {
                 table.HasCheckConstraint("CK_GameSessionPlayers_Order_Positive", "\"Order\" IS NULL OR \"Order\" > 0");
                 table.HasCheckConstraint("CK_GameSessionPlayers_Placement_Positive", "Placement IS NULL OR Placement > 0");
             });

@@ -1,18 +1,15 @@
 namespace BoardgameTracker.Application.Settings.Navigation;
 
-public enum AppMainSection
-{
+public enum AppMainSection {
     Play = 1,
     History = 3,
     Settings = 4,
     Participants = 5
 }
 
-public static class AppMainSections
-{
+public static class AppMainSections {
     public static AppMainSection? FromStoredValue(int? value)
-        => value switch
-    {
+        => value switch {
         1 => AppMainSection.Play,
         3 => AppMainSection.History,
         4 => AppMainSection.Settings,
@@ -22,13 +19,11 @@ public static class AppMainSections
 }
 
 public sealed record AppNavigationSettings(string? SelectedGameKey, AppMainSection? LastMainSection,
-    Guid? LastGameSessionId, AppTheme Theme = AppTheme.Dark)
-{
+    Guid? LastGameSessionId, AppTheme Theme = AppTheme.Dark) {
     public static AppNavigationSettings Default { get; } = new(null, null, null);
 }
 
-public interface IAppNavigationSettingsStore
-{
+public interface IAppNavigationSettingsStore {
     AppNavigationSettings Get();
     void Save(AppNavigationSettings settings);
 }

@@ -5,31 +5,30 @@ using BoardgameTracker.App.Resources.Localization;
 
 namespace BoardgameTracker.Application.Tests.Presentation;
 
-public sealed class AppPageHeaderTests
-{
+public sealed class AppPageHeaderTests {
     private static Assembly Assembly => typeof(AppPageHeaderTests).Assembly;
-    internal static XDocument ReadPage(string name)
-    {
+    internal static XDocument ReadPage(string name) {
         string[] matches = Assembly.GetManifestResourceNames().Where(resource => resource.EndsWith("." + name + ".xaml", StringComparison.Ordinal)).ToArray();
         string resource = matches.FirstOrDefault(resource => resource.StartsWith("UxContract.", StringComparison.Ordinal)) ?? Assert.Single(matches);
         using StreamReader reader = new(Assembly.GetManifestResourceStream(resource)!);
         return XDocument.Parse(reader.ReadToEnd());
     }
-    internal static string ReadHeaderText()
-    {
+
+    internal static string ReadHeaderText() {
         using StreamReader reader = new(Assembly.GetManifestResourceStream("HeaderContract.AppPageHeader.xaml")!);
         return reader.ReadToEnd();
     }
-    private static XElement Header(XDocument page) => Assert.Single(page.Descendants(), element =>
+
+    private static XElement Header(XDocument page)
+        => Assert.Single(page.Descendants(), element =>
         element.Name.LocalName == "AppPageHeader" && (string?)element.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2009/xaml")) == "PageHeader");
 
-    [Theory]
+    [Theory(DisplayName = "Main sections use same header and keep controls below divider")]
     [InlineData("GamesPage")]
     [InlineData("HistoryPage")]
     [InlineData("PlayerListPage")]
     [InlineData("AppSettingsPage")]
-    public void MainSectionsUseSameHeaderAndKeepControlsBelowDivider(string page)
-    {
+    public void MainSectionsUseSameHeaderAndKeepControlsBelowDivider(string page) {
         var document = ReadPage(page);
         var header = Header(document);
         Assert.Equal("MainSection", (string?)header.Attribute("Variant"));
@@ -37,19 +36,17 @@ public sealed class AppPageHeaderTests
         Assert.Null(header.Attribute("BackClicked"));
         Assert.Null(header.Attribute("Margin"));
         Assert.DoesNotContain(header.Ancestors(), element => element.Attribute("Padding") is not null);
-        if (page == "PlayerListPage")
-        {
+        if (page == "PlayerListPage") {
             var segments = document.Descendants().Where(element => (string?)element.Attribute("Clicked") is "OnPlayersSegmentClicked" or "OnGroupsSegmentClicked").ToArray();
             Assert.Equal(2, segments.Length);
-            foreach (var segment in segments)
-            {
+            foreach (var segment in segments) {
                 Assert.DoesNotContain(header, segment.Ancestors());
                 Assert.True(XNode.DocumentOrderComparer.Compare(header, segment) < 0);
             }
         }
     }
 
-    [Theory]
+    [Theory(DisplayName = "General subpages use reserved back slot without game badge")]
     [InlineData("EditPlayerPage")]
     [InlineData("CreateGroupPage")]
     [InlineData("DuplicateGroupPage")]
@@ -57,15 +54,13 @@ public sealed class AppPageHeaderTests
     [InlineData("MyGamesPage")]
     [InlineData("LicenseListPage")]
     [InlineData("LicenseDetailPage")]
-    public void GeneralSubpagesUseReservedBackSlotWithoutGameBadge(string page)
-    {
+    public void GeneralSubpagesUseReservedBackSlotWithoutGameBadge(string page) {
         var header = Header(ReadPage(page));
         Assert.Equal("Subpage", (string?)header.Attribute("Variant"));
         if (page is "EditGroupPage" or "EditPlayerPage" or "CreateGroupPage" or "MyGamesPage") {
             Assert.Equal("{Binding GoBackCommand}", (string?)header.Attribute("BackCommand"));
             Assert.Null(header.Attribute("BackClicked"));
-        }
-        else if (page == "DuplicateGroupPage") {
+        } else if (page == "DuplicateGroupPage") {
             Assert.Equal("{Binding ReturnToDraftCommand}", (string?)header.Attribute("BackCommand"));
             Assert.Null(header.Attribute("BackClicked"));
         } else
@@ -74,12 +69,11 @@ public sealed class AppPageHeaderTests
         Assert.Null(header.Attribute("GameName"));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Related session screens share title and context geometry")]
     [InlineData("ArkNovaScoringPage", "{Binding DateText}")]
     [InlineData("ArkNovaResultPage", "{Binding DurationText}")]
     [InlineData("ArkNovaTieResolutionPage", null)]
-    public void RelatedSessionScreensShareTitleAndContextGeometry(string page, string? metadata)
-    {
+    public void RelatedSessionScreensShareTitleAndContextGeometry(string page, string? metadata) {
         var header = Header(ReadPage(page));
         Assert.Equal("Subpage", (string?)header.Attribute("Variant"));
         Assert.Equal("{Binding GroupName}", (string?)header.Attribute("Subtitle"));
@@ -93,9 +87,8 @@ public sealed class AppPageHeaderTests
         Assert.Null(header.Attribute("Padding"));
     }
 
-    [Fact]
-    public void PauseActionSpansHeaderRowsWithoutShiftingTheExistingAnchors()
-    {
+    [Fact(DisplayName = "The pause action spans rows without shifting header anchors")]
+    public void ThePauseActionSpansRowsWithoutShiftingHeaderAnchors() {
         HeaderFrame standard = AppPageHeaderGeometry.Create(320, 30, 0, 0, 24, 16, 1, subpage: true);
         HeaderFrame running = AppPageHeaderGeometry.Create(320, 30, 0, 0, 24, 16, 1, subpage: true, showPause: true);
 
@@ -112,20 +105,18 @@ public sealed class AppPageHeaderTests
         Assert.Equal(30, 320 - (running.Pause.X + running.Pause.Width));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Running pages bind timing and command to the shared header")]
     [InlineData("ArkNovaRunningPage")]
     [InlineData("ManualRunningPage")]
-    public void RunningPagesBindTimingAndCommandToTheSharedHeader(string page)
-    {
+    public void RunningPagesBindTimingAndCommandToTheSharedHeader(string page) {
         var header = Header(ReadPage(page));
         Assert.Equal("{Binding Timing}", (string?)header.Attribute("Timing"));
         Assert.Equal("{Binding TogglePauseCommand}", (string?)header.Attribute("TogglePauseCommand"));
         Assert.Null(header.Attribute("Metadata"));
     }
 
-    [Fact]
-    public void SharedTemplateKeepsAnchorsAndAllowsRealContextHeight()
-    {
+    [Fact(DisplayName = "Shared template keeps anchors and allows real context height")]
+    public void SharedTemplateKeepsAnchorsAndAllowsRealContextHeight() {
         var template = XDocument.Parse(ReadHeaderText());
         var title = Assert.Single(template.Descendants(), element => (string?)element.Attribute("Text") == "{Binding Title, Source={x:Reference Header}}");
         Assert.Null(title.Attribute("Margin"));
@@ -180,8 +171,7 @@ public sealed class AppPageHeaderTests
         var metadata = Assert.Single(template.Descendants(), element => (string?)element.Attribute("Text") == "{Binding DisplayedMetadata, Source={x:Reference Header}}");
         Assert.Null(metadata.Attribute("Grid.Column"));
         Assert.Null(metadata.Parent!.Attribute("ColumnDefinitions"));
-        foreach (string text in new[] { "Subtitle", "DisplayedMetadata" })
-        {
+        foreach (string text in new[] { "Subtitle", "DisplayedMetadata" }) {
             var label = Assert.Single(template.Descendants(), element => (string?)element.Attribute("Text") == "{Binding " + text + ", Source={x:Reference Header}}");
             Assert.Equal("WordWrap", (string?)label.Attribute("LineBreakMode"));
             Assert.Null(label.Attribute("HeightRequest"));
@@ -199,32 +189,28 @@ public sealed class AppPageHeaderTests
         Assert.DoesNotContain("Shell", source);
     }
 
-    [Theory]
+    [Theory(DisplayName = "One to three actions use one packed right aligned slot")]
     [InlineData("AppSettingsPage", 1)]
     [InlineData("CreateGroupPage", 2)]
     [InlineData("ArkNovaScoringPage", 3)]
-    public void OneToThreeActionsUseOnePackedRightAlignedSlot(string page, int count)
-    {
+    public void OneToThreeActionsUseOnePackedRightAlignedSlot(string page, int count) {
         var header = Header(ReadPage(page));
         var slot = Assert.Single(header.Elements(), element => element.Name.LocalName == "AppPageHeader.Actions");
         Assert.Equal(count, slot.Elements().Count());
-        foreach (var action in slot.Elements())
-        {
+        foreach (var action in slot.Elements()) {
             Assert.Null(action.Attribute("Grid.Column"));
             Assert.Null(action.Attribute("Margin"));
             if (action.Name.LocalName == "ImageButton")
                 Assert.Equal("{StaticResource HeaderIconButton}", (string?)action.Attribute("Style"));
         }
-        if (page == "ArkNovaScoringPage")
-        {
+        if (page == "ArkNovaScoringPage") {
             Assert.Equal(2, slot.Elements().Count(element => element.Attribute("IsVisible") is not null));
             Assert.Equal("OnSettingsClicked", (string?)slot.Elements().Last().Attribute("Clicked"));
         }
     }
 
-    [Fact]
-    public void ZeroOneAndTwoContextLinesRemainOptionalAndPhotoReviewKeepsItsModal()
-    {
+    [Fact(DisplayName = "Optional context lines leave photo review modal")]
+    public void OptionalContextLinesLeavePhotoReviewModal() {
         Assert.Null(Header(ReadPage("MyGamesPage")).Attribute("Subtitle"));
         Assert.NotNull(Header(ReadPage("ArkNovaPreparationPage")).Attribute("Subtitle"));
         Assert.NotNull(Header(ReadPage("ArkNovaResultPage")).Attribute("Metadata"));
@@ -235,9 +221,8 @@ public sealed class AppPageHeaderTests
         Assert.Contains(review.Ancestors(), element => (string?)element.Attribute("IsVisible") == "{Binding ActiveSubdialog, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static vm:ArkNovaScoringSubdialog.ReviewPhoto}}");
     }
 
-    [Fact]
-    public void VisibleVocabularyDistinguishesCreationFromDraftAddition()
-    {
+    [Fact(DisplayName = "Visible vocabulary distinguishes creation from draft addition")]
+    public void VisibleVocabularyDistinguishesCreationFromDraftAddition() {
         Assert.Equal("Spieler anlegen", AppResources.AddPlayer);
         Assert.Equal("Spezialkarte anlegen", AppResources.NewSpecialCard);
         Assert.Equal("Neuer Spieler", AppResources.NewPlayerTitle);
@@ -248,13 +233,12 @@ public sealed class AppPageHeaderTests
         Assert.Equal("{x:Static res:AppResources.Settings}", (string?)Header(ReadPage("ArkNovaSettingsPage")).Attribute("Title"));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Header alignment preserves complete touch areas")]
     [InlineData(false, 29)]
     [InlineData(true, 29)]
     [InlineData(false, 60)]
     [InlineData(true, 60)]
-    public void MeasuredHeaderAlignsVisibleAnchorsCentersAndCompleteTouchAreas(bool subpage, double titleHeight)
-    {
+    public void HeaderAlignmentPreservesCompleteTouchAreas(bool subpage, double titleHeight) {
         var frame = AppPageHeaderGeometry.Create(360, titleHeight, 132, 44, 24, 18, 1, subpage);
         double Center(HeaderBox box) => box.Y + box.Height / 2;
         Assert.Equal(16, frame.Context.X);
@@ -263,7 +247,8 @@ public sealed class AppPageHeaderTests
         // within a 24-dp image inside ten dp of touch padding.
         Assert.Equal(16, frame.Back.X + 10 + 4);
         Assert.Equal(subpage ? 44 : 16, frame.Title.X);
-        if (subpage) Assert.Equal(12, frame.Title.X - (frame.Back.X + 10 + 20));
+        if (subpage)
+            Assert.Equal(12, frame.Title.X - (frame.Back.X + 10 + 20));
         Assert.Equal(Center(frame.Title), Center(frame.Back));
         Assert.Equal(Center(frame.Title), Center(frame.Actions));
         Assert.Equal(44, frame.Back.Height);
@@ -277,9 +262,8 @@ public sealed class AppPageHeaderTests
         Assert.Equal(4, frame.Divider.Y - (frame.Metadata.Y + frame.Metadata.Height));
     }
 
-    [Fact]
-    public void IconCountAndMissingContextOnlyChangeTheirOwnSpace()
-    {
+    [Fact(DisplayName = "Icon count and missing context only change their own space")]
+    public void IconCountAndMissingContextOnlyChangeTheirOwnSpace() {
         var one = AppPageHeaderGeometry.Create(320, 29, 44, 44, 0, 0, 1, true);
         var three = AppPageHeaderGeometry.Create(320, 29, 132, 44, 24, 18, 1, true);
         Assert.Equal(one.Title.X, three.Title.X);
@@ -296,12 +280,11 @@ public sealed class AppPageHeaderTests
         Assert.Equal(66, metadataOnly.Divider.Y);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Narrow widths and long context keep touch areas out of context")]
     [InlineData(240)]
     [InlineData(320)]
     [InlineData(768)]
-    public void NarrowWidthsAndLongContextKeepTouchAreasOutOfContext(double width)
-    {
+    public void NarrowWidthsAndLongContextKeepTouchAreasOutOfContext(double width) {
         var frame = AppPageHeaderGeometry.Create(width, 60, 132, 44, 96, 36, 1, true);
         Assert.True(frame.Title.Width >= 0);
         Assert.Equal(width - 32, frame.Context.Width);
@@ -310,9 +293,8 @@ public sealed class AppPageHeaderTests
         Assert.Equal(frame.Context.Y + 96 + 4, frame.Metadata.Y);
     }
 
-    [Fact]
-    public void HistoricalOrderUsesCenteredWrappingPairsAndRetainsAccessibleText()
-    {
+    [Fact(DisplayName = "Historical order uses centered wrapping pairs and retains accessible text")]
+    public void HistoricalOrderUsesCenteredWrappingPairsAndRetainsAccessibleText() {
         Assert.Single(ReadPage("ArkNovaResultPage").Descendants(), element => element.Name.LocalName == "StartingOrderView");
         var page = ReadPage("StartingOrderView");
         var flow = Assert.Single(page.Descendants(), element => element.Name.LocalName == "FlexLayout" && element.Attribute("BindableLayout.ItemsSource") is not null);
@@ -332,14 +314,12 @@ public sealed class AppPageHeaderTests
         Assert.Equal("{Binding StartingOrderText}", (string?)flow.Attribute("SemanticProperties.Description"));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Both divider variants keep independent six dp insets")]
     [InlineData(240)]
     [InlineData(320)]
     [InlineData(768)]
-    public void DividerHasIndependentSixDpInsetsForBothVariants(double width)
-    {
-        foreach (bool subpage in new[] { false, true })
-        {
+    public void BothDividerVariantsKeepIndependentSixDpInsets(double width) {
+        foreach (bool subpage in new[] { false, true }) {
             var frame = AppPageHeaderGeometry.Create(width, 29, 44, 44, 24, 18, 1, subpage);
             Assert.Equal(6, frame.Divider.X);
             Assert.Equal(width - 12, frame.Divider.Width);

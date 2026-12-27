@@ -1,4 +1,5 @@
 using BoardgameTracker.Core.GameSessions;
+
 namespace BoardgameTracker.Core.Games.ManualGames;
 
 /// <summary>Immutable scoring contract captured when a manual session starts.</summary>
@@ -27,7 +28,7 @@ public sealed class ManualGameSession : Entity<Guid> {
         ScoringRulesSnapshot = game.CaptureScoringRules();
     }
     // A transfer reconstructs only recorded result kinds, never the current game's capture options.
-    public static ManualGameSession FromImportedResult(Guid gameSessionId, ScoringRulesSnapshot snapshot) {
+    public static ManualGameSession CreateFromImportedResult(Guid gameSessionId, ScoringRulesSnapshot snapshot) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
         ArgumentNullException.ThrowIfNull(snapshot);
         snapshot.Validate();
@@ -35,6 +36,7 @@ public sealed class ManualGameSession : Entity<Guid> {
     }
 
     public bool? CooperativeWon { get; private set; }
+
     public int? SharedPoints { get; private set; }
 
     public IOrderedEnumerable<GameSessionPlayer> OrderedParticipants()
@@ -55,26 +57,10 @@ public sealed class ManualGameSession : Entity<Guid> {
 
     /// <summary>Loaded explicitly for module queries.</summary>
     public GameSession Session { get; private set; } = null!;
+
     public Guid GameSessionId { get; private set; }
+
     public ScoringRulesSnapshot ScoringRulesSnapshot { get; private set; } = null!;
 }
 
 /// <summary>Optional manual points, independent of shared placements and historical participant metadata.</summary>
-public sealed class ManualGameSessionPlayer : Entity<(Guid GameSessionId, Guid PlayerId)> {
-    protected override (Guid GameSessionId, Guid PlayerId)? Identity
-        => GameSessionId != Guid.Empty && PlayerId != Guid.Empty ? (GameSessionId, PlayerId) : null;
-
-    private ManualGameSessionPlayer() { }
-    public ManualGameSessionPlayer(Guid gameSessionId, Guid playerId, int? points = null) {
-        ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
-        ArgumentOutOfRangeException.ThrowIfEqual(playerId, Guid.Empty);
-        GameSessionId = gameSessionId;
-        PlayerId = playerId;
-        Points = points;
-    }
-    public Guid GameSessionId { get; private set; }
-    public Guid PlayerId { get; private set; }
-    public int? Points { get; private set; }
-    public void SetPoints(int? points)
-        => Points = points;
-}

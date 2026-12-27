@@ -5,15 +5,13 @@ namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.Scoring.PhotoR
 [Flags]
 public enum RankingVariant { Baseline = 0, A_NoZero = 1, B_RelativeBlack = 2, C_CoreRanking = 4 }
 
-public static class ArkNovaRankingRules
-{
+/// <summary>Ranks visible fields per color and track. Weak evidence can leave the predicted value unset for manual review.</summary>
+public static class ArkNovaRankingRules {
     public const RankingVariant Selected = RankingVariant.A_NoZero;
 
-    public static RankingResult Rank(IEnumerable<RankingObservation> observations, RankingVariant variant)
-    {
+    public static RankingResult Rank(IEnumerable<RankingObservation> observations, RankingVariant variant) {
         bool excludeZero = variant.HasFlag(RankingVariant.A_NoZero);
-        RankedField[] original = observations.Where(field => field.Visibility >= 0.97).Select(field =>
-        {
+        RankedField[] original = observations.Where(field => field.Visibility >= 0.97).Select(field => {
             bool relative = variant.HasFlag(RankingVariant.B_RelativeBlack) && field.Color == "black";
             double full = relative ? field.RelativeFull : field.FullColor;
             double core = relative ? field.RelativeCore : field.CoreColor;
@@ -36,8 +34,7 @@ public static class ArkNovaRankingRules
         string? abstention = null;
         if (best.FullColor == 0 && best.CoreColor == 0)
             abstention = "no_color_evidence";
-        if (excludeZero)
-        {
+        if (excludeZero) {
             // Removing an unsupported area must not turn weak background into a
             // score. Replacements of a zero winner require stronger core support.
             if (best.Score < 0.38 || best.FullColor < 0.06 || best.CoreColor < 0.06)
@@ -51,14 +48,11 @@ public static class ArkNovaRankingRules
         return new(abstention is null ? best.Observation.Value : null, abstention, candidates, gap);
     }
 
-    public static Dictionary<string, ColorScores> Predict(IEnumerable<RankingObservation> observations, RankingVariant variant)
-    {
+    public static Dictionary<string, ColorScores> Predict(IEnumerable<RankingObservation> observations, RankingVariant variant) {
         Dictionary<string, ColorScores> colors = [];
-        foreach (IGrouping<string, RankingObservation> color in observations.GroupBy(field => field.Color))
-        {
+        foreach (IGrouping<string, RankingObservation> color in observations.GroupBy(field => field.Color)) {
             Dictionary<string, FieldPrediction> tracks = [];
-            foreach (IGrouping<string, RankingObservation> track in color.GroupBy(field => field.Track))
-            {
+            foreach (IGrouping<string, RankingObservation> track in color.GroupBy(field => field.Track)) {
                 RankingResult ranking = Rank(track, variant);
                 if (ranking.Fields.Length < 2)
                     continue;
@@ -73,17 +67,14 @@ public static class ArkNovaRankingRules
                         && (!variant.HasFlag(RankingVariant.A_NoZero) || field.Value != 0))
                     .Select(field => new NeighborEvidence(field.Value,
                         variant.HasFlag(RankingVariant.B_RelativeBlack) && field.Color == "black" ? field.RelativeGrown : field.Grown, field.Visibility)).ToList();
-                foreach (NeighborEvidence neighbor in neighbors)
-                {
-                    if (track.Key == "conservation" && original == "High" && neighbor.GrownFraction >= 0.06)
-                    {
+                foreach (NeighborEvidence neighbor in neighbors) {
+                    if (track.Key == "conservation" && original == "High" && neighbor.GrownFraction >= 0.06) {
                         confidence = "Uncertain";
                         alternative = neighbor.Value;
                         warning ??= "conservative_neighbor_evidence";
                     }
                 }
-                if (best.Observation.TrackVisibility < 0.99)
-                {
+                if (best.Observation.TrackVisibility < 0.99) {
                     confidence = "Uncertain";
                     warning ??= "incomplete_track";
                 }

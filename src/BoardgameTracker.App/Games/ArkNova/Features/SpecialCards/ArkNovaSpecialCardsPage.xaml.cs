@@ -13,6 +13,7 @@ public partial class ArkNovaSpecialCardsPage : ContentPage {
         BindingContext = _viewModel = viewModel;
     }
 
+    /// <summary>Reapply the current archive filter after editing a card, skipping local modal transitions.</summary>
     protected override async void OnAppearing() {
         base.OnAppearing();
         if (AppDialogPage.IsOpen(this))
@@ -27,8 +28,9 @@ public partial class ArkNovaSpecialCardsPage : ContentPage {
         => await NavigateAsync(null, false);
 
     private async void OnEditClicked(object? sender, EventArgs e) {
-        if (sender is ImageButton { CommandParameter: ArkNovaSpecialCardData card })
-            await NavigateAsync(card.Card.Id, false);
+        if (sender is ImageButton { CommandParameter: ArkNovaSpecialCardListItem item }
+            && _viewModel.Cards.Any(card => ReferenceEquals(card, item)))
+            await NavigateAsync(item.Card.Card.Id, false);
     }
 
     private async Task NavigateAsync(Guid? id, bool back) {

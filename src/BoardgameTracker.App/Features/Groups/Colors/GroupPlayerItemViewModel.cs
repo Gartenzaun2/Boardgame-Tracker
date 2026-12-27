@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BoardgameTracker.App.Features.Groups.Colors;
 
+/// <summary>Exposes the draft order and color of a group player to the shared row styles.</summary>
 public partial class GroupPlayerItemViewModel(Guid? playerId, string name, bool isGuest, PlayerColor? defaultColor = null) : ObservableObject {
     public Guid? PlayerId { get; } = playerId;
     public string Name { get; } = name;

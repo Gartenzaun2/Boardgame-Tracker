@@ -6,9 +6,8 @@ using BoardgameTracker.Core.Players;
 
 namespace BoardgameTracker.Core.Tests.Games.ArkNova.GameSessions.Setup;
 
-public sealed class ArkNovaPlayerColorsTests
-{
-    [Theory]
+public sealed class ArkNovaPlayerColorsTests {
+    [Theory(DisplayName = "All Ark Nova domain boundaries enforce the game palette")]
     [InlineData(PlayerColor.Green)]
     [InlineData(PlayerColor.White)]
     [InlineData(PlayerColor.Orange)]
@@ -17,21 +16,19 @@ public sealed class ArkNovaPlayerColorsTests
     [InlineData(PlayerColor.Pink)]
     [InlineData(PlayerColor.Turquoise)]
     [InlineData(PlayerColor.Gray)]
-    public void KnownGlobalColor_NotAllowedByArkNova_IsRejectedAtAllDomainBoundaries(PlayerColor color)
-    {
+    public void AllArkNovaDomainBoundariesEnforceGamePalette(PlayerColor color) {
         var playerId = Guid.NewGuid();
         Assert.Throws<ArgumentOutOfRangeException>(() => ArkNovaPlayerColors.Rules.Validate([color]));
         Assert.Throws<ArgumentOutOfRangeException>(() => ArkNovaGameSessionSetup.Validate(
             [new ArkNovaGameSessionSetupPlayer(playerId, color, 1)]));
     }
 
-    [Theory]
+    [Theory(DisplayName = "Ark Nova colors keep persisted numeric meaning")]
     [InlineData(PlayerColor.Blue, 1)]
     [InlineData(PlayerColor.Yellow, 2)]
     [InlineData(PlayerColor.Red, 3)]
     [InlineData(PlayerColor.Black, 4)]
-    public void ArkNovaColors_KeepPersistedNumericMeaning(PlayerColor color, int stored)
-    {
+    public void ArkNovaColorsKeepPersistedNumericMeaning(PlayerColor color, int stored) {
         Assert.Equal(stored, (int)color);
         Assert.True(ArkNovaPlayerColors.Rules.Allows(color));
         GroupGamePlayerColor group = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), color);

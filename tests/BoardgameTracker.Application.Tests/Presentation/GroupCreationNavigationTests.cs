@@ -8,10 +8,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace BoardgameTracker.Application.Tests.Presentation;
 
 public sealed class GroupCreationNavigationTests {
-    [Theory]
+    [Theory(DisplayName = "Management completion removes only the completed forms")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ManagementCompletion_ReturnsPastExactlyTheCompletedFormPages(bool fromDuplicates) {
+    public async Task ManagementCompletionRemovesOnlyCompletedFormsAsync(bool fromDuplicates) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         AppShell shell = MainSectionNavigationTests.CreateShell(new(), db);
         Shell.Current = shell;
@@ -29,8 +29,8 @@ public sealed class GroupCreationNavigationTests {
         Assert.False(shell.Animations[^1]);
     }
 
-    [Fact]
-    public async Task PlayCompletion_OnlyRemovesThisDraftAfterTheHandlerOpensPreparation() {
+    [Fact(DisplayName = "Play completion removes the draft after preparation opens")]
+    public async Task PlayCompletionRemovesDraftAfterPreparationOpensAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         AppShell shell = MainSectionNavigationTests.CreateShell(new(), db);
         Shell.Current = shell;
@@ -57,8 +57,8 @@ public sealed class GroupCreationNavigationTests {
         Assert.Equal(new[] { ("ark-nova", db.Group.Id), ("ark-nova", db.Group.Id) }, handler.Attempts);
     }
 
-    [Fact]
-    public async Task OpeningDraftAndDuplicates_ForwardsTheExactContextWithoutRoutePassThrough() {
+    [Fact(DisplayName = "Draft navigation passes duplicate context directly")]
+    public async Task DraftNavigationPassesDuplicateContextDirectlyAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         AppShell shell = MainSectionNavigationTests.CreateShell(new(), db);
         Shell.Current = shell;
@@ -74,16 +74,21 @@ public sealed class GroupCreationNavigationTests {
     }
 
     private static CreateGroupViewModel Draft(SliceDatabase db, INavigationService navigation)
-        => new(new(db), new(db), new(db), new(db, new TestGameEnabledStore()), navigation, NullLogger<CreateGroupViewModel>.Instance);
+        => new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
 
     private sealed class PreparationHandler(AppShell shell) : IGameSessionNavigationHandler {
         public bool Fail { get; set; } = true;
+
         public Page Preparation { get; } = new();
         public List<(string Key, Guid GroupId)> Attempts { get; } = [];
-        public bool CanHandle(string gameKey) => gameKey == "ark-nova";
+        public bool CanHandle(string gameKey)
+            => gameKey == "ark-nova";
+
         public string DisplayName => "Game";
         public string BadgeText => "G";
-        public Task OpenGameSessionAsync(Guid gameSessionId) => Task.CompletedTask;
+        public Task OpenGameSessionAsync(Guid gameSessionId)
+            => Task.CompletedTask;
+
         public Task OpenGroupAsync(string gameKey, Guid groupId, Guid? openGameSessionId, GameSessionStatus? status) {
             Attempts.Add((gameKey, groupId));
             Assert.Null(openGameSessionId);

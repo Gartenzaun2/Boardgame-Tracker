@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Features.Settings.MyGames;
 
+/// <summary>Coordinates game availability switches with local preferences and the restrictions imposed by open games.</summary>
 public partial class MyGamesViewModel : ObservableObject {
     private readonly GamesQuery _gamesQuery;
     private readonly SetGameEnabledUseCase _setGameEnabledUseCase;
@@ -31,6 +32,7 @@ public partial class MyGamesViewModel : ObservableObject {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
+
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     public ObservableCollection<GameSettingsRow> Games { get; } = [];
@@ -45,9 +47,8 @@ public partial class MyGamesViewModel : ObservableObject {
         try {
             IReadOnlyList<GameInfo> games = await _gamesQuery.GetAllAsync(cancellationToken);
             Games.Clear();
-            foreach (GameInfo game in games) {
+            foreach (GameInfo game in games)
                 Games.Add(new(game, _settings.SingleOrDefault(entry => entry.CanHandle(game.Game.Key))?.KindText));
-            }
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load games.");
             ErrorMessage = AppResources.MyGamesLoadFailed;
@@ -137,7 +138,8 @@ public sealed class GameSettingsRow(GameInfo state, string? kindText = null) : O
 
     #endregion
 
-    public void LockEnabled() => Apply(_state with { IsEnabled = true, HasOpenSessions = true });
+    public void LockEnabled()
+        => Apply(_state with { IsEnabled = true, HasOpenSessions = true });
 
     public void Apply(GameInfo state) {
         _state = state;

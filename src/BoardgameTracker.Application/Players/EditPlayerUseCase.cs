@@ -4,23 +4,21 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Players;
 
-public sealed class EditPlayerUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory)
-{
-    public async Task<Player?> GetAsync(Guid playerId, CancellationToken cancellationToken = default)
-    {
-        ArgumentOutOfRangeException.ThrowIfEqual(playerId, Guid.Empty);
-        await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        return await db.Players.SingleOrDefaultAsync(player => player.Id == playerId, cancellationToken);
+/// <summary>Updates the current name and archive flag while keeping guest status and historical references intact.</summary>
+public sealed class EditPlayerUseCase {
+    private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+
+    public EditPlayerUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory) {
+        _contextFactory = contextFactory;
     }
 
-    public async Task UpdatePlayerAsync(Guid playerId, string name, bool isArchived, CancellationToken cancellationToken = default)
-    {
+    public async Task UpdatePlayerAsync(Guid playerId, string name, bool isArchived, CancellationToken cancellationToken = default) {
         ArgumentOutOfRangeException.ThrowIfEqual(playerId, Guid.Empty);
-        await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         Player player = await db.Players.AsTracking().SingleOrDefaultAsync(player => player.Id == playerId, cancellationToken)
             ?? throw new InvalidOperationException("The player does not exist.");
-        player.SetName(name);
-        player.SetArchived(isArchived);
+        player.Name = name;
+        player.IsArchived = isArchived;
         await db.SaveChangesAsync(cancellationToken);
     }
 }

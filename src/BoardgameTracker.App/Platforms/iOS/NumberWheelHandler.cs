@@ -42,8 +42,10 @@ public sealed class NumberWheelHandler() : ViewHandler<NumberWheel, UIPickerView
     private sealed class WheelModel(NumberWheelHandler handler) : UIPickerViewModel {
         public override nint GetComponentCount(UIPickerView pickerView)
             => 1;
+
         public override nint GetRowsInComponent(UIPickerView pickerView, nint component)
             => handler.VirtualView.Maximum - handler.VirtualView.Minimum + 1;
+
         public override nfloat GetRowHeight(UIPickerView pickerView, nint component)
             => 44;
         /// <summary>UIKit requests a row view; reuse its label and apply the current theme and bounded wheel value.</summary>
@@ -55,6 +57,7 @@ public sealed class NumberWheelHandler() : ViewHandler<NumberWheel, UIPickerView
             label.TextColor = handler.VirtualView.TextColor.ToPlatform();
             return label;
         }
+
         public override void Selected(UIPickerView pickerView, nint row, nint component)
             => handler.VirtualView.Value = handler.VirtualView.Minimum + (int)row;
     }

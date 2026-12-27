@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Running;
 
+/// <summary>Keeps the running clock and live display synchronized while preserving the original roster.</summary>
 public partial class ManualRunningViewModel : ObservableObject {
     private readonly ManualSessionQuery _runningGameSessionQuery;
     private readonly ManualRunningGameSessionUseCase _manualRunningGameSessionUseCase;
@@ -47,8 +48,7 @@ public partial class ManualRunningViewModel : ObservableObject {
     public GameSessionTiming? Timing => _timing;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanEnd))]
-    [NotifyPropertyChangedFor(nameof(ShowBusyOverlay))]
+    [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanEnd), nameof(ShowBusyOverlay))]
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
@@ -62,6 +62,7 @@ public partial class ManualRunningViewModel : ObservableObject {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
+
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     // Timing operations share the action lock but never cover the page.

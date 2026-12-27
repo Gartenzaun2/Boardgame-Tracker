@@ -10,8 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BoardgameTracker.Application.Games.ArkNova.Content;
 
 /// <summary>Resolves physical game names from user content and the shipped catalog.</summary>
-public sealed class ArkNovaContent(GameContentLanguagePreference preference, ArkNovaContentCatalog catalog)
-{
+public sealed class ArkNovaContent(GameContentLanguagePreference preference, ArkNovaContentCatalog catalog) {
     public GameContentLanguages Languages => catalog.Languages;
 
     public string ResolveName(string resourceType, string objectId, string? userName = null)
@@ -20,8 +19,7 @@ public sealed class ArkNovaContent(GameContentLanguagePreference preference, Ark
             CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
 
     public async Task<IReadOnlyList<ArkNovaSpecialCardData>> ReadCardCatalogAsync(
-        BoardgameTrackerDbContext db, bool includeArchived, CancellationToken cancellationToken)
-    {
+        BoardgameTrackerDbContext db, bool includeArchived, CancellationToken cancellationToken) {
         var cards = await db.ArkNovaSpecialCards.Where(card => includeArchived || !card.IsArchived)
             .ToArrayAsync(cancellationToken);
         Dictionary<string, string> names = await ReadUserNamesAsync(db, ArkNovaUserContent.SpecialCard, cancellationToken);
@@ -31,8 +29,7 @@ public sealed class ArkNovaContent(GameContentLanguagePreference preference, Ark
     }
 
     public async Task<IReadOnlyDictionary<int, string>> ReadZooPlanNamesAsync(
-        BoardgameTrackerDbContext db, CancellationToken cancellationToken)
-    {
+        BoardgameTrackerDbContext db, CancellationToken cancellationToken) {
         Dictionary<string, string> names = await ReadUserNamesAsync(db, ArkNovaUserContent.ZooPlan, cancellationToken);
         return Enumerable.Range(1, 17).ToDictionary(number => number, number =>
             ResolveName(ArkNovaUserContent.ZooPlan, number.ToString(CultureInfo.InvariantCulture),
@@ -46,21 +43,18 @@ public sealed class ArkNovaContent(GameContentLanguagePreference preference, Ark
 }
 
 // A small Ark Nova catalog, not a registry or engine for hypothetical future modules.
-public sealed class ArkNovaContentCatalog
-{
+public sealed class ArkNovaContentCatalog {
     private readonly Dictionary<(string Type, string Id), Dictionary<string, string>> _names = [];
     public GameContentLanguages Languages { get; }
 
-    public static ArkNovaContentCatalog LoadBuiltIn()
-    {
+    public static ArkNovaContentCatalog LoadBuiltIn() {
         using Stream stream = typeof(ArkNovaContentCatalog).Assembly.GetManifestResourceStream(
             "BoardgameTracker.Application.Games.ArkNova.Content.content.json")
             ?? throw new InvalidDataException("The Ark Nova content file is missing.");
         return new(stream);
     }
 
-    public ArkNovaContentCatalog(Stream stream)
-    {
+    public ArkNovaContentCatalog(Stream stream) {
         using JsonDocument document = JsonDocument.Parse(stream);
         JsonElement root = document.RootElement;
         string defaultLanguage = root.GetProperty("defaultLanguage").GetString()!;
@@ -75,13 +69,10 @@ public sealed class ArkNovaContentCatalog
         ReadNames(root.GetProperty("zooPlans"), ArkNovaUserContent.ZooPlan);
     }
 
-    private void ReadNames(JsonElement objects, string type)
-    {
-        foreach (JsonProperty item in objects.EnumerateObject())
-        {
+    private void ReadNames(JsonElement objects, string type) {
+        foreach (JsonProperty item in objects.EnumerateObject()) {
             Dictionary<string, string> translations = [];
-            foreach (JsonProperty name in item.Value.GetProperty("name").EnumerateObject())
-            {
+            foreach (JsonProperty name in item.Value.GetProperty("name").EnumerateObject()) {
                 if (!Languages.SupportedLanguages.Contains(name.Name) || string.IsNullOrWhiteSpace(name.Value.GetString()))
                     throw new InvalidDataException("Invalid Ark Nova content name.");
                 translations.Add(name.Name, name.Value.GetString()!);
@@ -90,14 +81,11 @@ public sealed class ArkNovaContentCatalog
         }
     }
 
-    public string ResolveName(string resourceType, string objectId, string? userName, string selectedLanguage, string appLanguage)
-    {
+    public string ResolveName(string resourceType, string objectId, string? userName, string selectedLanguage, string appLanguage) {
         if (userName is not null)
             return userName;
-        if (_names.TryGetValue((resourceType, objectId), out Dictionary<string, string>? translations))
-        {
-            foreach (string language in new[] { selectedLanguage, appLanguage, Languages.DefaultContentLanguage }.Distinct(StringComparer.Ordinal))
-            {
+        if (_names.TryGetValue((resourceType, objectId), out Dictionary<string, string>? translations)) {
+            foreach (string language in new[] { selectedLanguage, appLanguage, Languages.DefaultContentLanguage }.Distinct(StringComparer.Ordinal)) {
                 if (Languages.SupportedLanguages.Contains(language) && translations.TryGetValue(language, out string? name))
                     return name;
             }

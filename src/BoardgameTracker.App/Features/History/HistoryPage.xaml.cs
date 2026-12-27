@@ -20,17 +20,19 @@ namespace BoardgameTracker.App.Features.History;
 public partial class HistoryPage : ContentPage {
     private readonly CompletedGameSessionsQuery _query;
     private readonly GamesQuery _gamesQuery;
+    private readonly HistoryTransferQuery _transferQuery;
     private readonly HistoryTransferUseCase _transfer;
     private readonly HistoryExportFlow _exportFlow;
     private readonly ILogger<HistoryPage> _logger;
     private readonly IAppNavigationSettingsStore _navigationSettingsStore;
     private readonly IEnumerable<IGameSessionNavigationHandler> _navigationHandlers;
 
-    public HistoryPage(CompletedGameSessionsQuery query, IAppNavigationSettingsStore navigationSettingsStore, ILogger<HistoryPage> logger, IEnumerable<IGameSessionNavigationHandler> navigationHandlers, HistoryTransferUseCase transfer, HistoryExportFlow exportFlow, GamesQuery gamesQuery) {
+    public HistoryPage(CompletedGameSessionsQuery query, IAppNavigationSettingsStore navigationSettingsStore, ILogger<HistoryPage> logger, IEnumerable<IGameSessionNavigationHandler> navigationHandlers, HistoryTransferQuery transferQuery, HistoryTransferUseCase transfer, HistoryExportFlow exportFlow, GamesQuery gamesQuery) {
         InitializeComponent();
         ExportButton.Text = string.Format(AppResources.TransferExportMany, 0);
         _query = query;
         _gamesQuery = gamesQuery;
+        _transferQuery = transferQuery;
         _transfer = transfer;
         _exportFlow = exportFlow;
         _navigationSettingsStore = navigationSettingsStore;

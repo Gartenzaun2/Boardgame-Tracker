@@ -4,13 +4,11 @@ using BoardgameTracker.Core.Players;
 
 namespace BoardgameTracker.Core.Tests.GameSessions;
 
-public sealed class OptionalSnapshotsTests
-{
-    [Theory]
+public sealed class OptionalSnapshotsTests {
+    [Theory(DisplayName = "Starting order updates group default only when recorded")]
     [InlineData(true)]
     [InlineData(false)]
-    public void StartingOrder_UpdatesGroupDefaultOnlyWhenRecorded(bool recordStartingOrder)
-    {
+    public void StartingOrderUpdatesGroupDefaultOnlyWhenRecorded(bool recordStartingOrder) {
         Guid first = Guid.NewGuid();
         Guid second = Guid.NewGuid();
         Group group = new("Group", [first, second]);
@@ -25,9 +23,8 @@ public sealed class OptionalSnapshotsTests
             session.Players.Select(player => player.Order));
     }
 
-    [Fact]
-    public void StartingOrder_RejectsMixedDuplicateGappedAndNonpositiveValues()
-    {
+    [Fact(DisplayName = "Starting order rejects mixed, duplicate, gapped and nonpositive positions")]
+    public void StartingOrderRejectsMixedDuplicateGappedNonpositivePositions() {
         int?[][] invalid = [[], [null, 1], [1, 1], [1, 3], [0, 1], [-1, 2]];
         foreach (int?[] orders in invalid)
             Assert.Throws<ArgumentException>(() => GameSession.ValidateStartingOrder(orders));
@@ -35,9 +32,8 @@ public sealed class OptionalSnapshotsTests
         GameSession.ValidateStartingOrder([2, 1]);
     }
 
-    [Fact]
-    public void ColorFactories_RejectNonmembersDuplicatesAndUnknownColors()
-    {
+    [Fact(DisplayName = "Color assignments reject nonmembers, duplicates and unknown colors")]
+    public void ColorAssignmentsRejectNonmembersDuplicatesUnknownColors() {
         Guid first = Guid.NewGuid();
         Guid second = Guid.NewGuid();
         Group group = new("Group", [first, second]);
@@ -56,19 +52,17 @@ public sealed class OptionalSnapshotsTests
         Assert.Empty(GameSessionPlayerColor.Create(session, new Dictionary<Guid, PlayerColor>()));
     }
 
-    [Fact]
-    public void Colors_KeepAllTwelveNumericIdentitiesAndHistoricalValues()
-    {
+    [Fact(DisplayName = "Colors keep all twelve numeric identities and historical values")]
+    public void ColorsKeepAllTwelveNumericIdentitiesAndHistoricalValues() {
         PlayerColor[] colors = [PlayerColor.Blue, PlayerColor.Yellow, PlayerColor.Red, PlayerColor.Black,
             PlayerColor.Green, PlayerColor.White, PlayerColor.Orange, PlayerColor.Brown,
             PlayerColor.Purple, PlayerColor.Pink, PlayerColor.Turquoise, PlayerColor.Gray];
         Assert.Equal(Enumerable.Range(1, 12), colors.Select(color => (int)color));
-        foreach (PlayerColor color in colors)
-        {
+        foreach (PlayerColor color in colors) {
             Guid playerId = Guid.NewGuid();
             GroupGamePlayerColor defaults = new(Guid.NewGuid(), Guid.NewGuid(), playerId, color);
             GameSessionPlayerColor historical = new(Guid.NewGuid(), playerId, color);
-            defaults.SetDefaultColor(color == PlayerColor.Blue ? PlayerColor.Red : PlayerColor.Blue);
+            defaults.DefaultColor = color == PlayerColor.Blue ? PlayerColor.Red : PlayerColor.Blue;
             Assert.Equal(color, historical.Color);
         }
     }

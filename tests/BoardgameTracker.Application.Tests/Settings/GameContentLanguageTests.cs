@@ -4,19 +4,16 @@ using BoardgameTracker.Application.Tests.Persistence;
 
 namespace BoardgameTracker.Application.Tests.Settings;
 
-public sealed class GameContentLanguageTests
-{
-    [Theory]
+public sealed class GameContentLanguageTests {
+    [Theory(DisplayName = "Initial language follows supported app settings and persists")]
     [InlineData("en-US", "en")]
     [InlineData("de-DE", "de")]
     [InlineData("it-IT", "de")]
-    public void InitialSelectionUsesSupportedAppLanguageOrDefaultAndIsThenStored(string appCulture, string expected)
-    {
+    public void InitialLanguageFollowsSupportedAppSettingsPersists(string appCulture, string expected) {
         CultureInfo original = CultureInfo.CurrentUICulture;
-        try
-        {
+        try {
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(appCulture);
-            TestGameContentLanguageStore store = new();
+            GameContentLanguageStoreFake store = new();
             GameContentLanguagePreference preference = new(store);
             GameContentLanguages game = new("test-game", "de", ["de", "en"]);
             Assert.Equal(expected, preference.Get(game));
@@ -24,17 +21,14 @@ public sealed class GameContentLanguageTests
             Assert.Equal(appCulture, CultureInfo.CurrentUICulture.Name);
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(expected == "de" ? "en" : "de");
             Assert.Equal(expected, new GameContentLanguagePreference(store).Get(game));
-        }
-        finally
-        {
+        } finally {
             CultureInfo.CurrentUICulture = original;
         }
     }
 
-    [Fact]
-    public void GamesAreIndependentAndSavingNeverChangesAppCulture()
-    {
-        TestGameContentLanguageStore store = new();
+    [Fact(DisplayName = "Games are independent and saving never changes app culture")]
+    public void GamesAreIndependentAndSavingNeverChangesAppCulture() {
+        GameContentLanguageStoreFake store = new();
         GameContentLanguagePreference preference = new(store);
         GameContentLanguages first = new("first", "de", ["de", "en"]);
         GameContentLanguages second = new("second", "de", ["de", "en"]);

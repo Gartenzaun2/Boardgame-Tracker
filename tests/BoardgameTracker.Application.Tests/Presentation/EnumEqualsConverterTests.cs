@@ -9,7 +9,7 @@ public sealed class EnumEqualsConverterTests {
     public enum Choice { None, First, Second }
     public enum OtherChoice { None, First }
 
-    [Theory]
+    [Theory(DisplayName = "Convert requires same defined member and enum type")]
     [InlineData(Choice.None, Choice.None, true)]
     [InlineData(Choice.First, Choice.First, true)]
     [InlineData(OtherChoice.First, OtherChoice.First, true)]
@@ -23,19 +23,19 @@ public sealed class EnumEqualsConverterTests {
     [InlineData(Choice.First, null, false)]
     [InlineData(null, null, false)]
     [InlineData((Choice)99, (Choice)99, false)]
-    public void Convert_RequiresSameDefinedMemberAndEnumType(object? value, object? parameter, bool expected) {
+    public void ConvertRequiresSameDefinedMemberAndEnumType(object? value, object? parameter, bool expected) {
         EnumEqualsConverter converter = new();
         Assert.Equal(expected, converter.Convert(value, typeof(bool), parameter, CultureInfo.InvariantCulture));
     }
 
-    [Fact]
-    public void ConvertBack_LeavesTheSourceUnchanged() {
+    [Fact(DisplayName = "Convert back leaves the source unchanged")]
+    public void ConvertBackLeavesTheSourceUnchanged() {
         EnumEqualsConverter converter = new();
         Assert.Same(BindableProperty.UnsetValue, converter.ConvertBack(true, typeof(Choice), Choice.First, CultureInfo.InvariantCulture));
     }
 
-    [Fact]
-    public void AppResources_RegisterOneSharedEnumEqualsConverter() {
+    [Fact(DisplayName = "App resources register one shared enum equals converter")]
+    public void AppResourcesRegisterOneSharedEnumEqualsConverter() {
         using Stream stream = typeof(EnumEqualsConverterTests).Assembly.GetManifestResourceStream("ThemeContract.App.xaml")!;
         XDocument app = XDocument.Load(stream);
         XName key = XName.Get("Key", "http://schemas.microsoft.com/winfx/2009/xaml");

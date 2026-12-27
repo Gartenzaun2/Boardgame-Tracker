@@ -23,7 +23,7 @@
                 <ScrollView Grid.Row="0" IsEnabled="{Binding CanEdit}">
                     <VerticalStackLayout Spacing="16">
                         <Label Text="{x:Static res:AppResources.SpecialCardName}" FontAttributes="Bold" />
-                        <Entry Text="{Binding NameText}" MaxLength="{x:Static content:ArkNovaUserContent.MaximumNameLength}" Style="{StaticResource InlineFormEntry}" />
+                        <Entry Text="{Binding CardName}" MaxLength="{x:Static content:ArkNovaUserContent.MaximumNameLength}" Style="{StaticResource InlineFormEntry}" />
                         <Border Style="{StaticResource CardBorder}" Padding="12">
                             <ark:ArkNovaSpecialCardView CardName="{Binding PreviewName}" Symbols="{Binding PreviewSymbols}" />
                         </Border>
@@ -56,7 +56,7 @@
                         </Grid>
                         <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsEditing}">
                             <Label Text="{x:Static res:AppResources.Archived}" VerticalOptions="Center" />
-                            <Switch Grid.Column="1" IsToggled="{Binding IsArchived}" />
+                            <Switch Grid.Column="1" IsToggled="{Binding IsCardArchived}" />
                         </Grid>
                     </VerticalStackLayout>
                 </ScrollView>

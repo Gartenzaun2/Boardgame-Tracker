@@ -21,14 +21,14 @@ namespace BoardgameTracker.App.Features.Groups.ListGroups;
 /// </summary>
 public partial class GroupListViewModel : ObservableObject {
     private readonly INavigationService _navigationService;
-    private readonly ListGroupsQuery _listGroupsQuery;
+    private readonly GroupsQuery _groupsQuery;
     private readonly AddGroupGameUseCase _addGroupGameUseCase;
     private readonly GamesQuery _gamesQuery;
     private readonly ILogger<GroupListViewModel> _logger;
     private readonly IEnumerable<IGameSessionNavigationHandler> _handlers;
 
-    public GroupListViewModel(ListGroupsQuery listGroupsQuery, AddGroupGameUseCase addGroupGameUseCase, GamesQuery gamesQuery, ILogger<GroupListViewModel> logger, IEnumerable<IGameSessionNavigationHandler> handlers, INavigationService navigationService) {
-        _listGroupsQuery = listGroupsQuery;
+    public GroupListViewModel(GroupsQuery groupsQuery, AddGroupGameUseCase addGroupGameUseCase, GamesQuery gamesQuery, ILogger<GroupListViewModel> logger, IEnumerable<IGameSessionNavigationHandler> handlers, INavigationService navigationService) {
+        _groupsQuery = groupsQuery;
         _addGroupGameUseCase = addGroupGameUseCase;
         _gamesQuery = gamesQuery;
         _logger = logger;
@@ -61,6 +61,7 @@ public partial class GroupListViewModel : ObservableObject {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
+
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     public string SelectedGameKey { get; private set; } = string.Empty;
@@ -107,7 +108,7 @@ public partial class GroupListViewModel : ObservableObject {
             SelectedGameName = game.Game.Name;
             BadgeText = game.Game.BadgeText;
 
-            GroupPresence presence = await _listGroupsQuery.GetPresenceAsync(cancellationToken);
+            GroupPresence presence = await _groupsQuery.GetPresenceAsync(cancellationToken);
             CanCreate = presence.HasPlayers;
             if (!presence.HasPlayers)
                 EmptyMessage = AppResources.FirstPlayerHint;
@@ -116,7 +117,7 @@ public partial class GroupListViewModel : ObservableObject {
             else
                 EmptyMessage = AppResources.NoGroupsForGame;
 
-            IReadOnlyList<GroupListItem> rows = await _listGroupsQuery.ListGroupsAsync(game.Game.Id, cancellationToken);
+            IReadOnlyList<GroupListItem> rows = await _groupsQuery.ListGroupsAsync(game.Game.Id, cancellationToken);
             Groups.Clear();
             foreach (GroupListItem row in rows) {
                 string lastPlayed = row.LastPlayedAt is DateTimeOffset date ? string.Format(CultureInfo.CurrentCulture,
@@ -126,7 +127,7 @@ public partial class GroupListViewModel : ObservableObject {
             }
 
             AvailableGroups.Clear();
-            foreach (Group group in await _listGroupsQuery.GetAvailableGroupsAsync(game.Game, cancellationToken))
+            foreach (Group group in await _groupsQuery.GetAvailableGroupsAsync(game.Game, cancellationToken))
                 AvailableGroups.Add(new(group.Id, group.Name, string.Join(" · ", group.Players.Select(member => member.Player.Name))));
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load groups for game.");
@@ -160,8 +161,8 @@ public partial class GroupListViewModel : ObservableObject {
     }
 
     [RelayCommand]
-    public async Task SelectExistingAsync(AvailablePlayGroup group) {
-        if (!AvailableGroups.Contains(group) || !TryBeginNavigation())
+    public async Task SelectExistingAsync(AvailablePlayGroup? group) {
+        if (group == null || !AvailableGroups.Any(candidate => ReferenceEquals(candidate, group)) || !TryBeginNavigation())
             return;
 
         ErrorMessage = null;
@@ -192,15 +193,15 @@ public partial class GroupListViewModel : ObservableObject {
     }
 
     [RelayCommand]
-    public async Task OpenGroupAsync(Guid groupId) {
-        if (!TryBeginNavigation())
+    public async Task OpenGroupAsync(GroupListItemViewModel? group) {
+        if (group == null || !Groups.Any(item => ReferenceEquals(item, group)) || !TryBeginNavigation())
             return;
 
         ErrorMessage = null;
 
         try {
-            var session = await _listGroupsQuery.GetOpenSessionAsync(SelectedGameKey, groupId);
-            await _handlers.Single(handler => handler.CanHandle(SelectedGameKey)).OpenGroupAsync(SelectedGameKey, groupId, session.Id, session.Status);
+            var session = await _groupsQuery.GetOpenSessionAsync(SelectedGameKey, group.Id);
+            await _handlers.Single(handler => handler.CanHandle(SelectedGameKey)).OpenGroupAsync(SelectedGameKey, group.Id, session.Id, session.Status);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not open game group.");
             ErrorMessage = UserErrorMessage.Create(AppResources.OpenGroupFailed, exception);
@@ -243,7 +244,6 @@ public partial class GroupListViewModel : ObservableObject {
 
     public void EndNavigation()
         => IsNavigating = false;
-
 }
 
 public sealed record AvailablePlayGroup(Guid Id, string Name, string Members);

@@ -15,31 +15,31 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace BoardgameTracker.Application.Tests.Presentation;
 
-public sealed class PlayNavigationTests
-{
+public sealed class PlayNavigationTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
-    private sealed class Handler(string key) : IGameSessionNavigationHandler
-    {
+    private sealed class Handler(string key) : IGameSessionNavigationHandler {
         public string GameKey => key;
-        public bool CanHandle(string gameKey) => gameKey == key;
+        public bool CanHandle(string gameKey)
+            => gameKey == key;
+
         public string DisplayName => "Localized " + key;
         public string BadgeText => "Badge";
         public List<(Guid Id, Guid? Session)> Opened { get; } = [];
-        public Task OpenGameSessionAsync(Guid gameSessionId) => Task.CompletedTask;
-        public Task OpenGroupAsync(string gameKey, Guid groupId, Guid? session, GameSessionStatus? status)
-        {
+        public Task OpenGameSessionAsync(Guid gameSessionId)
+            => Task.CompletedTask;
+
+        public Task OpenGroupAsync(string gameKey, Guid groupId, Guid? session, GameSessionStatus? status) {
             Opened.Add((groupId, session));
             return Task.CompletedTask;
         }
     }
 
-    [Theory]
+    [Theory(DisplayName = "Play lists current games and retains the game list below groups")]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public async Task PlayRoot_ResolvesCurrentOpenGamesAndKeepsGameListBelowGroups(int scenario)
-    {
+    public async Task PlayListsCurrentGamesRetainsGameListBelowGroupsAsync(int scenario) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         var store = new MainSectionNavigationTests.SettingsStore();
         var shell = MainSectionNavigationTests.CreateShell(store, db);
@@ -48,14 +48,12 @@ public sealed class PlayNavigationTests
         Assert.Single(shell.CurrentItem.CurrentItem.Navigation.NavigationStack);
         if (scenario > 0)
             await db.AddSessionAsync(scoring: true);
-        if (scenario > 1)
-        {
+        if (scenario > 1) {
             await using BoardgameTrackerDbContext seed = db.CreateDbContext();
             Group second = new("Another group", [db.First.Id]);
             seed.Groups.Add(second);
             Guid gameId = db.GameId;
-            if (scenario == 3)
-            {
+            if (scenario == 3) {
                 Game other = new("another-game", "another-game", "another-game", 1, 8);
                 seed.Games.Add(other);
                 gameId = other.Id;
@@ -71,8 +69,7 @@ public sealed class PlayNavigationTests
         Assert.Equal(expectGroups ? 2 : 1, shell.CurrentItem.CurrentItem.Navigation.NavigationStack.Count);
         Assert.Equal(expectGroups ? "//GamesPage/GroupListPage" : "//GamesPage", shell.Calls[^1].Route);
         Assert.Null(store.Value.LastGameSessionId);
-        if (expectGroups)
-        {
+        if (expectGroups) {
             Assert.Equal("ark-nova", shell.Calls[^1].Parameters[NavigationParameters.GameKey]);
             await shell.GoToAsync("..");
             Assert.Single(shell.CurrentItem.CurrentItem.Navigation.NavigationStack);
@@ -80,9 +77,8 @@ public sealed class PlayNavigationTests
         }
     }
 
-    [Fact]
-    public async Task PreparationCaller_IsGameGroupsRatherThanGameListRoot()
-    {
+    [Fact(DisplayName = "Preparation returns to the selected game's groups")]
+    public async Task PreparationReturnsSelectedGameSGroupsAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         var shell = MainSectionNavigationTests.CreateShell(new(), db);
         await shell.NavigateToGroupsForGameAsync("ark-nova");
@@ -96,16 +92,14 @@ public sealed class PlayNavigationTests
         Assert.Equal(2, shell.CurrentItem.CurrentItem.Navigation.NavigationStack.Count);
     }
 
-    [Fact]
-    public async Task AssignedGroups_FilterArchiveAndCurrentLinksAndSortOpenBeforeRecentCompleted()
-    {
+    [Fact(DisplayName = "Active assignments sort open games before recent results")]
+    public async Task ActiveAssignmentsSortOpenGamesBeforeRecentResultsAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         Group noLink = new("Not assigned", [db.First.Id]);
         Group archived = new("Archived", [db.First.Id]);
-        archived.SetArchived(true);
+        archived.IsArchived = true;
         Group recent = new("Recent completed", [db.First.Id]);
-        await using (BoardgameTrackerDbContext seed = db.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             seed.Groups.AddRange(noLink, archived, recent);
             var game = await seed.Games.SingleAsync(game => game.Id == db.GameId, Token);
             seed.GroupGames.AddRange(GroupGame.Create(db.Group, game), GroupGame.Create(archived, game), GroupGame.Create(recent, game));
@@ -120,18 +114,17 @@ public sealed class PlayNavigationTests
             await seed.SaveChangesAsync(Token);
         }
         await db.AddSessionAsync();
-        IReadOnlyList<GroupListItem> groups = await new ListGroupsQuery(db).ListGroupsAsync(db.GameId, Token);
+        IReadOnlyList<GroupListItem> groups = await new GroupsQuery(db).ListGroupsAsync(db.GameId, Token);
         Assert.Equal(new[] { db.Group.Id, recent.Id }, groups.Select(group => group.Group.Id));
         await using BoardgameTrackerDbContext verify = db.CreateDbContext();
         Assert.Equal(3, await verify.GameSessions.CountAsync(Token));
     }
 
-    [Fact]
-    public async Task AvailableSelection_PersistsAssignmentBeforePreparationAndCancelKeepsIt()
-    {
+    [Fact(DisplayName = "Opening preparation persists the assignment even on cancellation")]
+    public async Task OpeningPreparationPersistsAssignmentEvenOnCancellationAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         Handler handler = new("ark-nova");
-        GroupListViewModel vm = new(new(db), new(db), new(db, new TestGameEnabledStore()), NullLogger<GroupListViewModel>.Instance, [handler], new EditorNavigationFake());
+        GroupListViewModel vm = new(new(db), new(db), new(db, new GameEnabledStoreFake()), NullLogger<GroupListViewModel>.Instance, [handler], new EditorNavigationFake());
         vm.SetGameContext(handler.GameKey);
         await vm.LoadAsync(Token);
         Assert.Empty(vm.Groups);
@@ -146,29 +139,30 @@ public sealed class PlayNavigationTests
         Assert.False(vm.CanChoose);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Group save uses actual identity and explicit origin for every action")]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public async Task GroupSave_UsesActualIdentityAndExplicitOriginForEveryAction(int action)
-    {
-        foreach (bool playOrigin in new[] { false, true })
-        {
+    public async Task GroupSaveUsesActualIdentityAndExplicitOriginForEveryActionAsync(int action) {
+        foreach (bool playOrigin in new[] { false, true }) {
             await using SliceDatabase db = await SliceDatabase.CreateAsync(archived: action == 2);
             EditorNavigationFake navigation = new();
-        CreateGroupViewModel vm = new(new(db), new(db), new(db), new(db, new TestGameEnabledStore()), navigation, NullLogger<CreateGroupViewModel>.Instance);
-            if (playOrigin) vm.SetGameContext("ark-nova");
-            else vm.SetManagementOrigin();
+        CreateGroupViewModel vm = new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
+            if (playOrigin)
+                vm.SetGameContext("ark-nova");
+            else
+                vm.SetManagementOrigin();
             await vm.LoadAsync(Token);
             vm.GroupName = "New identity";
             vm.AddExistingPlayerCommand.Execute(vm.AvailablePlayers.Single(player => player.Id == db.First.Id));
             if (action != 0)
-            {
                 vm.AddExistingPlayerCommand.Execute(vm.AvailablePlayers.Single(player => player.Id == db.Second.Id));
-            }
             GroupSaveOutcome? saved = null;
-            navigation.OnGroupCreationCompleted = outcome => { saved = outcome; return Task.CompletedTask; };
+            navigation.OnGroupCreationCompleted = outcome => {
+                saved = outcome;
+                return Task.CompletedTask;
+            };
             await vm.SaveCommand.ExecuteAsync(null);
             if (action is 1 or 2)
                 await vm.ReuseDuplicateCommand.ExecuteAsync(Assert.Single(vm.Duplicates));
@@ -178,8 +172,10 @@ public sealed class PlayNavigationTests
             Assert.NotNull(saved);
             Assert.Equal(playOrigin ? "ark-nova" : null, saved.GameKey);
             Assert.Equal(action != 0, saved.FromDuplicates);
-            if (action is 1 or 2) Assert.Equal(db.Group.Id, saved.GroupId);
-            else Assert.NotEqual(db.Group.Id, saved.GroupId);
+            if (action is 1 or 2)
+                Assert.Equal(db.Group.Id, saved.GroupId);
+            else
+                Assert.NotEqual(db.Group.Id, saved.GroupId);
             await using BoardgameTrackerDbContext verify = db.CreateDbContext();
             Group group = await verify.Groups.SingleAsync(group => group.Id == saved.GroupId, Token);
             Assert.Equal(action is 1 or 2 ? db.Group.Name : "New identity", group.Name);
@@ -187,12 +183,11 @@ public sealed class PlayNavigationTests
         }
     }
 
-    [Fact]
-    public async Task NavigationFailureAfterSave_RetriesSameIdentityWithoutWritingAgain()
-    {
+    [Fact(DisplayName = "Retrying group navigation preserves identity and skips the write")]
+    public async Task RetryingGroupNavigationPreservesIdentitySkipsWriteAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
-        CreateGroupViewModel vm = new(new(db), new(db), new(db), new(db, new TestGameEnabledStore()), navigation, NullLogger<CreateGroupViewModel>.Instance);
+        CreateGroupViewModel vm = new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
         vm.SetGameContext("ark-nova");
         await vm.LoadAsync(Token);
         vm.GroupName = "One save only";
@@ -200,8 +195,7 @@ public sealed class PlayNavigationTests
         vm.AddNewPlayerCommand.Execute(null);
         Guid? id = null;
         int calls = 0;
-        navigation.OnGroupCreationCompleted = outcome =>
-        {
+        navigation.OnGroupCreationCompleted = outcome => {
             Assert.Equal(id ?? outcome.GroupId, outcome.GroupId);
             id = outcome.GroupId;
             calls++;
@@ -217,20 +211,18 @@ public sealed class PlayNavigationTests
         Assert.Equal(id, (await verify.Groups.SingleAsync(group => group.Name == "One save only", Token)).Id);
     }
 
-    [Fact]
-    public async Task StartupAndPlayerCreation_SaveStaysInParticipantsAndOnlyStartupUsesFallback()
-    {
+    [Fact(DisplayName = "Only startup creation uses fallback navigation")]
+    public async Task OnlyStartupCreationUsesFallbackNavigationAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        await using (BoardgameTrackerDbContext clear = db.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext clear = db.CreateDbContext()) {
             await clear.Groups.ExecuteDeleteAsync(Token);
             await clear.Players.ExecuteDeleteAsync(Token);
         }
-        StartupNavigationQuery query = new(db, new(db));
+        StartupNavigationQuery query = new(db);
         StartupNavigation startup = await query.ResolveAsync(AppNavigationSettings.Default with { LastMainSection = AppMainSection.History }, Token);
         Assert.Equal(AppMainSection.Participants, startup.Section);
         Assert.Null(startup.Resume);
-        EditPlayerViewModel first = new(new(db), new(db), new EditorNavigationFake(), NullLogger<EditPlayerViewModel>.Instance);
+        EditPlayerViewModel first = new(new(db), new(db), new(db), new EditorNavigationFake(), NullLogger<EditPlayerViewModel>.Instance);
         first.InitializeNew();
         Assert.False(await first.SaveAsync(Token));
         Assert.True(first.IsCreateMode);
@@ -238,7 +230,7 @@ public sealed class PlayNavigationTests
         Assert.True(await first.SaveAsync(Token));
         Assert.True(first.IsCreateMode);
         Assert.Equal(AppMainSection.Play, (await query.ResolveAsync(AppNavigationSettings.Default, Token)).Section);
-        EditPlayerViewModel second = new(new(db), new(db), new EditorNavigationFake(), NullLogger<EditPlayerViewModel>.Instance);
+        EditPlayerViewModel second = new(new(db), new(db), new(db), new EditorNavigationFake(), NullLogger<EditPlayerViewModel>.Instance);
         second.InitializeNew();
         second.PlayerName = "Second";
         Assert.True(await second.SaveAsync(Token));
@@ -246,16 +238,14 @@ public sealed class PlayNavigationTests
         Assert.Equal(AppMainSection.History, (await query.ResolveAsync(AppNavigationSettings.Default with { LastMainSection = AppMainSection.History }, Token)).Section);
     }
 
-    [Fact]
-    public async Task Startup_ResumesOnlyOpenSessionsAndFallsBackWhenCompletedOrMissing()
-    {
+    [Fact(DisplayName = "Startup resumes open games and falls back for missing or completed games")]
+    public async Task StartupResumesOpenGamesFallsBackMissingOrCompletedGamesAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         GameSession session = await db.AddSessionAsync();
         AppNavigationSettings settings = AppNavigationSettings.Default with { LastGameSessionId = session.Id, LastMainSection = AppMainSection.History };
-        StartupNavigationQuery query = new(db, new(db));
+        StartupNavigationQuery query = new(db);
         Assert.Equal(session.Id, (await query.ResolveAsync(settings, Token)).Resume!.GameSessionId);
-        await using (BoardgameTrackerDbContext change = db.CreateDbContext())
-        {
+        await using (BoardgameTrackerDbContext change = db.CreateDbContext()) {
             GameSession persisted = await change.GameSessions.AsTracking().SingleAsync(Token);
             persisted.BeginScoring(persisted.StartedAt);
             persisted.Complete(persisted.StartedAt);
@@ -267,27 +257,25 @@ public sealed class PlayNavigationTests
         Assert.Null((await query.ResolveAsync(settings with { LastGameSessionId = Guid.NewGuid() }, Token)).Resume);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Current main sections resolve stored values")]
     [InlineData(1, AppMainSection.Play)]
     [InlineData(3, AppMainSection.History)]
     [InlineData(4, AppMainSection.Settings)]
     [InlineData(5, AppMainSection.Participants)]
-    public void CurrentMainSections_ResolveStoredValues(int stored, AppMainSection expected) =>
-        Assert.Equal(expected, AppMainSections.FromStoredValue(stored));
+    public void CurrentMainSectionsResolveStoredValues(int stored, AppMainSection expected)
+        => Assert.Equal(expected, AppMainSections.FromStoredValue(stored));
 
-    [Theory]
+    [Theory(DisplayName = "Invalid main sections fall back to play")]
     [InlineData(null)]
     [InlineData(0)]
     [InlineData(2)]
     [InlineData(-1)]
     [InlineData(999)]
-    public async Task InvalidMainSections_FallBackToPlay(int? stored)
-    {
+    public async Task InvalidMainSectionsFallBackToPlayAsync(int? stored) {
         Assert.Null(AppMainSections.FromStoredValue(stored));
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        StartupNavigationQuery query = new(db, new(db));
-        AppNavigationSettings settings = AppNavigationSettings.Default with
-        {
+        StartupNavigationQuery query = new(db);
+        AppNavigationSettings settings = AppNavigationSettings.Default with {
             LastMainSection = stored.HasValue ? (AppMainSection)stored.Value : null
         };
         Assert.Equal(AppMainSection.Play, (await query.ResolveAsync(settings, Token)).Section);

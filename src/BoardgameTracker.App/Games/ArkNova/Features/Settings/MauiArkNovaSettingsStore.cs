@@ -7,13 +7,11 @@ namespace BoardgameTracker.App.Games.ArkNova.Features.Settings;
 /// Stores local Ark Nova preferences through MAUI Preferences, which maps to the native
 /// platform preference store on Android/iOS.
 /// </summary>
-public sealed class MauiArkNovaSettingsStore : IArkNovaSettingsStore
-{
+public sealed class MauiArkNovaSettingsStore : IArkNovaSettingsStore {
     private const string ScoringModeKey = "ArkNova.ScoringDisplayMode";
     private const string CaptureReputationKey = "ArkNova.CaptureReputation";
 
-    public ArkNovaSettings Get()
-    {
+    public ArkNovaSettings Get() {
         int rawMode = Preferences.Default.Get(ScoringModeKey, (int)ArkNovaScoringDisplayMode.New);
         ArkNovaScoringDisplayMode mode = Enum.IsDefined(typeof(ArkNovaScoringDisplayMode), rawMode)
             ? (ArkNovaScoringDisplayMode)rawMode
@@ -24,8 +22,7 @@ public sealed class MauiArkNovaSettingsStore : IArkNovaSettingsStore
             Preferences.Default.Get(CaptureReputationKey, false));
     }
 
-    public void Save(ArkNovaSettings settings)
-    {
+    public void Save(ArkNovaSettings settings) {
         ArgumentNullException.ThrowIfNull(settings);
         Preferences.Default.Set(ScoringModeKey, (int)settings.ScoringDisplayMode);
         Preferences.Default.Set(CaptureReputationKey, settings.CaptureReputation);

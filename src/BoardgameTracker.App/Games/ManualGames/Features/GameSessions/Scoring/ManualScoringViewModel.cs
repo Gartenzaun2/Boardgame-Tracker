@@ -122,6 +122,7 @@ public partial class ManualScoringViewModel : ObservableObject {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
+
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
     public bool CanInteract => !IsBusy && !IsConfirming;
     public bool CanEdit => CanInteract && _isLoaded && !_isCompleted && !_isDiscarded;

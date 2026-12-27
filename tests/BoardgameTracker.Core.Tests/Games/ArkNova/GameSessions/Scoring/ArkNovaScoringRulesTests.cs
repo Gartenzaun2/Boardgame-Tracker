@@ -3,14 +3,13 @@ using BoardgameTracker.Core.Games.ArkNova.GameSessions.Scoring;
 
 namespace BoardgameTracker.Core.Tests.Games.ArkNova.GameSessions.Scoring;
 
-public sealed class ArkNovaScoringRulesTests
-{
+public sealed class ArkNovaScoringRulesTests {
     // Independent reference: Feuerland rules V2.0, board ranges on pp. 4-5 and scoring on p. 19.
     // For each range, the addend is 100 minus its lowest appeal value (e.g. 100 - 76 = 24 at CP 16).
     // https://www.feuerland-spiele.de/fileadmin/game/Arche_Nova/AN_Rules_DE_V2_0_Web.pdf
     // The initial -14 and the +100 shift are also stated in the translated designer announcement:
     // https://www.boardgame.fr/2023/03/31/ark-nova-2-nouvelles-regles-sur-les-prochains-prints-comptage-des-points-version-solo/
-    [Theory]
+    [Theory(DisplayName = "Conservation points use the official scoring table")]
     [InlineData(0, -14)]
     [InlineData(1, -12)]
     [InlineData(2, -10)]
@@ -53,16 +52,14 @@ public sealed class ArkNovaScoringRulesTests
     [InlineData(39, 93)]
     [InlineData(40, 96)]
     [InlineData(41, 99)]
-    public void GetConservationAddend_ReturnsOfficialLookupValue(int conservation, int expected)
-    {
+    public void ConservationPointsUseOfficialScoringTable(int conservation, int expected) {
         Assert.Equal(expected, ArkNovaScoringRules.GetConservationAddend(conservation));
         Assert.Equal(80 + expected, ArkNovaScoringRules.CalculateNewScore(80, conservation));
         Assert.Equal(expected - 20, ArkNovaScoringRules.CalculateOldScore(80, conservation));
     }
 
-    [Fact]
-    public void OldScore_IsExactlyOneHundredBelowNewScore()
-    {
+    [Fact(DisplayName = "The old score is exactly 100 below the new score")]
+    public void TheOldScoreIsExactly100BelowNewScore() {
         int newScore = ArkNovaScoringRules.CalculateNewScore(67, 24);
         int oldScore = ArkNovaScoringRules.CalculateOldScore(67, 24);
 
@@ -70,15 +67,14 @@ public sealed class ArkNovaScoringRulesTests
         Assert.Equal(15, oldScore);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Rejects out-of-range scoring inputs")]
     [InlineData(-1, 0, null)]
     [InlineData(114, 0, null)]
     [InlineData(0, -1, null)]
     [InlineData(0, 42, null)]
     [InlineData(0, 0, 0)]
     [InlineData(0, 0, 16)]
-    public void ValidateScoreValues_RejectsOutOfRangeValues(int? attractiveness, int? conservation, int? reputation)
-    {
+    public void RejectsOutRangeScoringInputs(int? attractiveness, int? conservation, int? reputation) {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             ArkNovaScoringRules.ValidateScoreValues(attractiveness, conservation, reputation));
     }

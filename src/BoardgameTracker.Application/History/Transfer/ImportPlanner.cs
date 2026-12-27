@@ -2,10 +2,8 @@ using BoardgameTracker.Core.Names;
 
 namespace BoardgameTracker.Application.History.Transfer;
 
-public static class ImportPlanner
-{
-    public static ImportPlan Analyze(BgtFile file, TransferSnapshot local, IReadOnlyList<GroupResolution>? resolutions = null)
-    {
+public static class ImportPlanner {
+    public static ImportPlan Analyze(BgtFile file, TransferSnapshot local, IReadOnlyList<GroupResolution>? resolutions = null) {
         GroupResolution[] decisions = resolutions?.ToArray() ?? [];
         BgtGameSession[] gameSessions = file.GameSessions.Where(gameSession => !local.GameSessionIds.Contains(gameSession.Id)).ToArray();
         HashSet<Guid> neededGroups = gameSessions.Select(gameSession => gameSession.GroupId).ToHashSet();
@@ -16,27 +14,23 @@ public static class ImportPlanner
         // groups again. A mapping chosen for one group constrains every other group in the file.
         Dictionary<Guid, Guid> mappings = [];
         HashSet<Guid> manual = [];
-        foreach (BgtPlayer player in players)
-        {
+        foreach (BgtPlayer player in players) {
             LocalPlayer? match = local.Players.SingleOrDefault(candidate => candidate.Id == player.Id)
                 ?? local.Players.SingleOrDefault(candidate => EntityName.Equals(candidate.Name, player.Name));
             if (match is not null)
                 AddMapping(mappings, player.Id, match.Id);
         }
-        foreach (GroupResolution decision in decisions)
-        {
+        foreach (GroupResolution decision in decisions) {
             BgtGroup imported = groups.Single(group => group.Id == decision.GroupId);
             LocalGroup? target = Candidate(imported, local);
-            if (decision.Split)
-            {
+            if (decision.Split) {
                 if (target?.Id == imported.Id || decision.PlayerMappings.Count != 0)
                     throw new InvalidDataException("InvalidResolution");
                 continue;
             }
             if (target is null || target.PlayerIds.Length != imported.GroupPlayers.Length)
                 throw new InvalidDataException("InvalidResolution");
-            foreach (KeyValuePair<Guid, Guid> mapping in decision.PlayerMappings)
-            {
+            foreach (KeyValuePair<Guid, Guid> mapping in decision.PlayerMappings) {
                 if (!imported.GroupPlayers.Any(player => player.PlayerId == mapping.Key) || !target.PlayerIds.Contains(mapping.Value))
                     throw new InvalidDataException("InvalidResolution");
                 AddMapping(mappings, mapping.Key, mapping.Value);
@@ -49,8 +43,7 @@ public static class ImportPlanner
         List<PlannedGroup> plannedGroups = [];
         List<GroupConflict> conflicts = [];
         HashSet<string> names = new(local.Groups.Select(group => group.Name.Trim()), EntityName.Comparer);
-        foreach (BgtGroup group in groups)
-        {
+        foreach (BgtGroup group in groups) {
             LocalGroup? target = Candidate(group, local);
             bool split = decisions.Any(decision => decision.GroupId == group.Id && decision.Split);
             Guid[] known = group.GroupPlayers.Where(player => mappings.ContainsKey(player.PlayerId)).Select(player => mappings[player.PlayerId]).ToArray();
@@ -64,15 +57,12 @@ public static class ImportPlanner
                 plannedGroups.Add(new(group, target!.Id, target.Name, false));
             else if (!split && possible)
                 conflicts.Add(new(group, target!, new Dictionary<Guid, Guid>(mappings)));
-            else
-            {
+            else {
                 string name = group.Name.Trim();
-                if (names.Contains(name))
-                {
+                if (names.Contains(name)) {
                     string basis = name;
                     int suffix = 1;
-                    do
-                    {
+                    do {
                         string tail = suffix == 1 ? " Import" : $" Import {suffix}";
                         name = basis[..Math.Min(basis.Length, EntityName.MaximumLength - tail.Length)] + tail;
                         suffix++;
@@ -93,8 +83,7 @@ public static class ImportPlanner
         local.Groups.SingleOrDefault(candidate => candidate.Id == group.Id)
         ?? local.Groups.SingleOrDefault(candidate => EntityName.Equals(candidate.Name, group.Name) && candidate.PlayerIds.Length == group.GroupPlayers.Length);
 
-    private static void AddMapping(Dictionary<Guid, Guid> mappings, Guid importedId, Guid localId)
-    {
+    private static void AddMapping(Dictionary<Guid, Guid> mappings, Guid importedId, Guid localId) {
         if (mappings.TryGetValue(importedId, out Guid existing) && existing != localId
             || mappings.Any(mapping => mapping.Key != importedId && mapping.Value == localId))
             throw new InvalidDataException("PlayerMappingConflict");

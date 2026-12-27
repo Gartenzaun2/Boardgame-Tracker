@@ -3,19 +3,15 @@ namespace BoardgameTracker.Core.Games;
 /// <summary>
 /// Represents one supported board game using a stable, language-independent key.
 /// </summary>
-public sealed class Game : Entity<Guid>
-{
+public sealed class Game : Entity<Guid> {
     protected override Guid? Identity
         => Id != Guid.Empty ? Id : null;
 
     public const int MaximumKeyLength = 100;
 
-    private Game()
-    {
-    }
+    private Game() { }
 
-    public Game(string key, string name, string badgeText, int minPlayers, int maxPlayers)
-    {
+    public Game(string key, string name, string badgeText, int minPlayers, int maxPlayers) {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         if (key.Trim().Length > MaximumKeyLength)
             throw new ArgumentException($"The game key must not exceed {MaximumKeyLength} characters.", nameof(key));
@@ -25,8 +21,7 @@ public sealed class Game : Entity<Guid>
     }
 
     /// <summary>Updates shared metadata without changing the game's stable identity.</summary>
-    public void SetMetadata(string name, string badgeText, int minPlayers, int maxPlayers)
-    {
+    public void SetMetadata(string name, string badgeText, int minPlayers, int maxPlayers) {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(badgeText);
         if (name.Trim().Length > Names.EntityName.MaximumLength)
@@ -45,8 +40,12 @@ public sealed class Game : Entity<Guid>
     public Guid Id { get; private set; }
 
     public string Key { get; private set; } = string.Empty;
+
     public string Name { get; private set; } = string.Empty;
+
     public string BadgeText { get; private set; } = string.Empty;
+
     public int MinPlayers { get; private set; }
+
     public int MaxPlayers { get; private set; }
 }

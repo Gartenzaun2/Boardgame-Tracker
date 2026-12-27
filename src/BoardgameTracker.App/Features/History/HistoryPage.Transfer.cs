@@ -53,7 +53,7 @@ public partial class HistoryPage {
                 return;
 
             await using Stream stream = await selected.OpenReadAsync();
-            ImportPlan? plan = await _transfer.AnalyzeAsync(stream);
+            ImportPlan? plan = await _transferQuery.AnalyzeAsync(stream);
             plan = await ResolveImportGroupsAsync(plan);
             if (plan is null)
                 return;
@@ -112,7 +112,7 @@ public partial class HistoryPage {
             }
 
             resolutions.Add(new(conflict.Imported.Id, choice == 1, mappings));
-            plan = _transfer.Resolve(plan, resolutions);
+            plan = _transferQuery.Resolve(plan, resolutions);
         }
 
         return plan;
@@ -128,7 +128,7 @@ public partial class HistoryPage {
             if (picked < 0)
                 return null;
             gameResolutions.Add(new(conflict.SourceId, picked < conflict.Candidates.Length ? conflict.Candidates[picked].Id : null));
-            plan = _transfer.Resolve(plan, games: gameResolutions);
+            plan = _transferQuery.Resolve(plan, games: gameResolutions);
         }
 
         return plan;
@@ -136,7 +136,7 @@ public partial class HistoryPage {
 
     /// <returns>True only when importable sessions exist and the user confirms committing them.</returns>
     private async Task<bool> ConfirmImportAsync(ImportPlan plan) {
-        TransferPreview preview = await _transfer.PreviewAsync(plan);
+        TransferPreview preview = await _transferQuery.PreviewAsync(plan);
         string summary = string.Format(AppResources.TransferPreviewFormat,
             plan.GameSessions.Length, plan.Skipped, preview.GamesExisting,
             plan.Players.Count(player => !player.IsNew && !player.IsManual), plan.Players.Count(player => player.IsManual), plan.Players.Count(player => player.IsNew),
