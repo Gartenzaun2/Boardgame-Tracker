@@ -326,7 +326,12 @@ App-Lokalisierung und Spielmaterial sind getrennt.
 - Ein allgemeiner Preference-Port kennt keine konkreten Spieltypen.
 - Für diese Preference wird keine eigene Content-Sprach-Entity eingeführt.
 - Historie speichert IDs, keine lokalisierten Namenssnapshots.
-- Eine generische Content-Engine entsteht erst aus mehreren realen Spielen.
+- Gemeinsame Content-Verarbeitung aus real nachgewiesenen Gemeinsamkeiten mehrerer
+  Spiele ableiten: insbesondere Sprach-/Namensauflösung, Sprachfallback, lokale
+  Preferences und tatsächlich gleichartige Nutzercontent-/Transfermechanismen.
+  Spielabhängige Kataloge, Identitäts- und Fachregeln bleiben in den Modulen.
+  Kein universelles Content-System oder gemeinsames Persistenzmodell allein aus
+  Symmetrie; neue gemeinsame Infrastruktur muss real genutzt werden.
 
 Die verbindliche Content-Fallbackkette steht in
 [PRODUCT_SPEC.md](PRODUCT_SPEC.md); Persistenzidentitäten in

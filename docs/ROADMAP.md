@@ -22,70 +22,45 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
 
 ## Nächste Arbeitspakete (priorisiert)
 
-### 1. Terraforming Mars (M–L; Aufwand vor Umsetzung neu bewerten)
+### 1. Terraforming Mars (L, grob 4–8 Entwicklungstage; vor Umsetzung neu bewerten)
 
 - [ ] Eigenständiges integriertes Spiel mit Vorbereitung, laufender Partie,
-  Wertung, Ergebnis, Historie und Transfer auf Basis der allgemeinen Erweiterungen.
-- Spielplan pro Partie verpflichtend bei neuen Partien; vollständiger offizieller
-  englischer Katalog, einzeln aktivierbare Pläne, standardmäßig reguläre für vier
-  Spieler geeignete Pläne mit neun Ozeanen. Benutzerdefinierte Fanmade-Pläne
-  ergänzbar. Aktivierte Pläne manuell auswählen oder gleichwahrscheinlich losen
-  (**Plan losen** in gemeinsamer Aktionszeile; Auswahl darunter).
-- Konzerne (Corporations) und Generationserfassung unabhängig konfigurierbar,
-  standardmäßig an. Drafting separat aktivierbar bei Generationstracking,
-  standardmäßig an. Bei aktivierter Konzernerfassung muss jeder Spieler vor
-  Start eine gültige Corporation gewählt haben. Schnelle Suche ab dem ersten
-  Zeichen, Namensanfang bevorzugen, Vorschläge antippen; Mehrfachwahl nur bei
-  fachlich zulässigen Einträgen. Vollständigen offiziellen Katalog einschließlich
-  Erweiterungen/Promos plus benutzerdefinierte Corporations unterstützen.
-- Offizielle Kataloge sprachneutral referenzieren (bei Corporations stabile
-  TFM-ID); Anzeige/Suche nach Materialsprache, Englisch zunächst als Default.
-  Built-in-Namen nicht redundant in SQLite speichern; benutzerdefinierte Namen
-  ohne Übersetzungen. Mit dem zweiten konkreten Anwendungsfall die bestehende
-  Content-Verarbeitung (Namensauflösung, Sprachfallback, Nutzerinhalte und
-  Transfer) prüfen und bedarfsgerecht gemeinsam nutzen, ohne generische Engine
-  auf Vorrat. Katalogquelle, stabile IDs, Vollständigkeit und Nutzungsrechte vor
-  Übernahme verifizieren.
-- Startreihenfolge und Farben gemeinsam erfassen. Generation 1 beginnt mit
-  historischem Startspieler ohne Initial-Draft. Startspieler rotiert zyklisch
-  entlang der Sitzreihenfolge; gerade Generationen Draft im Uhrzeigersinn,
-  ungerade ab G3 gegen Uhrzeigersinn. Aus Generation und Sitzreihenfolge
-  berechnete geschlossene Namenskette ab Startspieler; bei G1 oder deaktiviertem
-  Draft nur Startspieler. Keine zusätzliche Spielreihenfolgen-Zeile.
-- Je Generationswechsel die Netto-Dauer speichern, Verwaltungszeit separat;
-  letzte Generation bei Spielende abschließen. Gemeinsamer fünfsekündiger
-  Prellschutz für App und Live-Anzeige; sichtbarer Countdown soweit tragfähig.
-  App-only Korrektur des letzten Generationswechsels (Dauer der irrtümlich
-  begonnenen Generation zur vorigen addieren; Gesamtzeit unverändert), in G1
-  deaktiviert. Keine manuelle Bearbeitung einzelner Generationszeiten. Aktionen
-  auch bei pausierter Zeitmessung möglich.
-- Laufende Partie: Generation fett/marsrot (Theme-konform), daneben kleine
-  aktuelle Generationsdauer, rechts kompakter destruktiv gestalteter
-  Zurück-IconButton und **Nächste Generation**; darunter Draftkette/Startspieler.
-  Spielerkarte mit Corporation; Spielplan als Partieinformation.
-- Live-Anzeige: bei Generationstracking G3 o. ä. kleiner als die Gesamtzeit,
-  fett/rötlich links daneben; dritte Informationszeile neben dem unveränderten
-  Logo für Draftkette/Startspieler; zweite Funktionsleistenaktion für
-  Generationswechsel mit gemeinsamem Prellschutz. Keine Korrektur und keine
-  Generationsdauer im Widget. Dynamic Island bei geeignetem Platz ergänzen.
-- Endwertung ausschließlich Gesamtpunkte pro Spieler; bestehende automatische
-  Platzierung und Gleichstandsauflösung, optionaler Hinweis auf Megacredits,
-  geteilte Plätze möglich. Keine detaillierten Wertungskategorien.
-- Ergebnis: gemeinsame Kapseln mit Corporation, Spielplan; chronologische
-  Generationsdauer-Balken in einheitlichem Maßstab, Verwaltungszeit im selben
-  Zeitblock, unbekannte historische Angaben ausblenden. Historische Korrektur
-  nur Gesamtpunkte und daraus folgende Plätze/Gleichstände.
-- Transfer einschließlich eigener Katalogeinträge und Zeitdaten; Archivierung und Umbenennung von Nutzerinhalten wahren historische IDs und Referenzen; bei historischen
-  Partien unbekannte Spielpläne, Corporations und Generationsdaten zulassen.
-  Bestehende zwei manuelle TFM-Partien einmalig über formatkonforme Importdateien
-  übernehmen, ohne Doppelbestand; vorhandene ID- und Gruppenmatchingregeln
-  beachten. Keine allgemeine Konvertierungs- oder Nacherfassungsoberfläche.
-- Spätere Auswertungen: Anzahl und Dauer der Generationen, Spielpläne,
-  Corporations, Spielerzahl und Ergebnisse.
-- Kein Ressourcen-/Produktions-/Projektkarten-Tracking, keine Preludes,
-  kein digitaler Spielplan. Offen vor Umsetzung: offizieller Katalogumfang
-  einschließlich Erweiterungen, konkrete Standardpläne, Solo-Unterstützung
-  und endgültige Regelauslegung anhand offizieller Spielregeln.
+  Wertung, Ergebnis, Historie, Einstellungen und Transfer.
+- Konsolidierter Zielumfang: [Produkt](Games/TerraformingMars/PRODUCT_SPEC.md),
+  [Datenmodell](Games/TerraformingMars/DATA_MODEL.md),
+  [Architektur](Games/TerraformingMars/ARCHITECTURE.md),
+  [Gestaltung](Games/TerraformingMars/UI_DESIGN_GUIDE.md),
+  [Wireframes](Games/TerraformingMars/UI_WIREFRAME.md) und
+  [Transfer](Games/TerraformingMars/IMPORT_EXPORT.md).
+- Vor produktiver Content-Übernahme vollständigen offiziellen Corporation-Katalog
+  einschließlich Erweiterungen/Promos, sieben Spielpläne, endgültige Schreibweisen,
+  stabile IDs, Herkunft und Nutzungsrechte gemäß
+  [Lizenzpolicy](THIRD_PARTY_LICENSE_POLICY.md) verifizieren. Die recherchierten
+  48 Corporations (Recherche vom 27.12.2026) sind ein Arbeitsbestand, kein
+  freigegebener Seed. Grundspiel/Venus-Namen und Setzugehörigkeit noch pro Karte
+  verifizieren; außerdem Schreibweisen Septem Tribus und Utopia Invest, neuere/
+  regionale Veröffentlichungen sowie Ozeanziele anhand der Originalquellen
+  abschließend prüfen. Nutzungsrechte sind nicht geklärt. Planungs- und
+  Recherchematerial
+  (`tfm-corporations-research.json` und Planrecherche mit Quellenlinks) gemäß
+  [SETUP.md](../SETUP.md#entwicklungs--und-arbeitsmaterial) als externes
+  Arbeitsmaterial behandeln, nicht als produktiven Katalog. Rechteklärung ist
+  nicht in der Aufwandsschätzung enthalten.
+- Die konkrete Darstellung der iOS-Live-Erweiterung bei Platzmangel (auch fünf
+  Spieler) auf dem realen iPhone abnehmen; Gerätelauf nur nach gesonderter
+  Freigabe. Die Android-Erweiterung verbleibt in Arbeitspaket 3.
+- Nach Fertigstellung des TFM-Transferschemas die zwei vorhandenen manuellen
+  TFM-Partien einmalig anhand ihrer tatsächlichen Exporte übernehmen.
+  Gesicherte Originale, formatkonforme Transferdatei, Testimport und bestätigte
+  ID-/Lösch-/Importreihenfolge sind Voraussetzung. Vorhandene Punkte,
+  Platzierungen, Zeiten, Gruppe/Spieler und ggf. historisch erfasste Reihenfolge
+  und Farben unverändert übernehmen; fehlende Angaben unbekannt lassen.
+  Gleiche Session-IDs werden beim normalen Import übersprungen; keine
+  automatische Konvertierung oder ungefragte Löschung. Am Ende exakt zwei
+  integrierte TFM-Partien ohne manuellen Doppelbestand, bereits bestehende
+  Gruppe gegebenenfalls manuell dem integrierten TFM zuordnen. Die konkrete ID-Strategie
+  und produktive Übernahme sind erst mit Originalexporten abzustimmen und
+  nicht Bestandteil der Modulimplementierung.
 
 ### 2. Kleinere Verbesserungen
 
@@ -104,7 +79,8 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
   Offene technische Nachweise stehen in [TODO.md](TODO.md).
 - [ ] Natives Android-Pendant an dieselben Verträge und Bedienelemente anbinden.
 - [ ] Weitere Bausteine und individuelle Renderer bei konkretem Spielbedarf
-  ergänzen; die TFM-Erweiterung gehört zum TFM-Arbeitspaket.
+  ergänzen; die iOS-TFM-Erweiterung gehört zum TFM-Arbeitspaket, das entsprechende
+  Android-Pendant zur separaten Android-Live-Spielanzeige.
 - Beschlossenes Soll: [Produktverhalten](PRODUCT_SPEC.md#live-spielanzeige),
   [Architektur](ARCHITECTURE.md#live-spielanzeige),
   [Gestaltung](UI_DESIGN_GUIDE.md#live-spielanzeige) und
@@ -153,8 +129,10 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
   Platzierungen und vergleichbare Punkte.
 - Kooperative und kompetitive Ergebnisse getrennt auswerten; fehlende historische
   Informationen nicht als Nullwerte, Niederlagen oder Plätze interpretieren.
-- Spielspezifische Auswertungen (z. B. Zoopläne, Konzerne, Generationen,
-  Rundenverläufe) erst in späteren Ausbaustufen.
+- Spielspezifische Auswertungen (z. B. Zoopläne, Start-Corporations,
+  Spielpläne, Generationen, Rundenverläufe) erst in späteren Ausbaustufen.
+  Für TFM insbesondere Generationenanzahl/-dauer, Plan, Start-Corporation,
+  Spielerzahl und Ergebnisse auswerten, soweit historisch erfasst.
 
 ### Arche Nova – bessere Fotoerkennung (zwei Ausbaustufen)
 

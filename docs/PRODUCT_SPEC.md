@@ -58,7 +58,7 @@ App-Sprache und Spielmaterialsprache sind getrennt. App-Sprache steuert allgemei
 
 Ohne gespeicherte Materialsprache wird die App-Sprache verwendet, wenn unterstützt, sonst die Defaultsprache des Spiels. Die Auswahl wird pro Spiel gespeichert und durch spätere App-Sprachwechsel nicht automatisch überschrieben.
 
-Materialsprache verändert weder App-Kultur noch historische Partiedaten und wird nicht mit Partien exportiert. Nutzerinhalt hat bei der Namensauflösung Vorrang. Weitere Contentregeln stehen in Architektur und Datenmodell.
+Materialsprache verändert weder App-Kultur noch historische Partiedaten und wird nicht mit Partien exportiert. Namensauflösung: vorhandener Nutzername, sonst die vorhandene Übersetzung in gewählter Materialsprache, danach in unterstützter App-Sprache und zuletzt in der Default-Materialsprache des Spiels. Fehlende Übersetzungen ändern keine Contentidentitäten. Weitere Contentregeln stehen in Architektur und Datenmodell.
 
 ## 6. Spielen: Spiele- und Gruppenübersicht
 

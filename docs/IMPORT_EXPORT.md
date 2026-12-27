@@ -80,7 +80,9 @@ enthalten. Der Export enthält sie für jede Session; Zeitentwürfe werden nicht
 Zeitstempel sind `DateTimeOffset` in JSON-ISO-Darstellung. `createdAt` ist der echte
 Anlagezeitpunkt und wird nicht aus Gruppen oder Partien abgeleitet.
 
-Alle IDs sind nichtleere GUIDs. UUIDv7 ist keine Importvoraussetzung.
+Alle ID-Felder des allgemeinen Envelopes sind nichtleere GUIDs. UUIDv7 ist keine
+Importvoraussetzung. Spielmaterial- und sonstige spielabhängige Identitäten
+innerhalb der `data`-Payloads folgen dem jeweiligen Spielschema.
 
 `appVersion` und `exportedAtUtc` sind Metadaten.
 
@@ -380,8 +382,9 @@ Allgemeiner Transfer kennt konkrete Spiele nur über registrierte Verträge.
 Das Spielmodul arbeitet bei Import auf demselben DbContext und derselben Transaktion
 wie der allgemeine Transfer.
 
-Spielschemata: [Arche Nova](Games/ArkNova/IMPORT_EXPORT.md) und
-[ManualGames](Games/ManualGames/IMPORT_EXPORT.md).
+Spielspezifische Schemaverträge: [Arche Nova](Games/ArkNova/IMPORT_EXPORT.md),
+[ManualGames](Games/ManualGames/IMPORT_EXPORT.md) und
+[Terraforming Mars](Games/TerraformingMars/IMPORT_EXPORT.md).
 
 ## 12. Exportziele
 
