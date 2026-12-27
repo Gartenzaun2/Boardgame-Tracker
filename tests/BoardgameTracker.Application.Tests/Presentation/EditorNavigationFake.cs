@@ -29,6 +29,18 @@ internal sealed class EditorNavigationFake : INavigationService {
             await NavigateAsync("group-completed", null);
     }
 
+    public Task OpenPlayerCreationAsync()
+        => NavigateAsync("create-player", null);
+
+    public Task OpenPlayerEditorAsync(Guid playerId)
+        => NavigateAsync("edit-player:" + playerId, null);
+
+    public Task OpenGroupEditorAsync(Guid groupId)
+        => NavigateAsync("edit-group:" + groupId, null);
+
+    public Task OpenGroupCreationAsync()
+        => NavigateAsync("create-group", null);
+
     public Task OpenGroupCreationAsync(string gameKey)
         => NavigateAsync("create-group:" + gameKey, null);
 

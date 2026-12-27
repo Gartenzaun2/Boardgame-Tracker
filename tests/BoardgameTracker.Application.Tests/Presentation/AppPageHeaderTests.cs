@@ -37,7 +37,7 @@ public sealed class AppPageHeaderTests {
         Assert.Null(header.Attribute("Margin"));
         Assert.DoesNotContain(header.Ancestors(), element => element.Attribute("Padding") is not null);
         if (page == "PlayerListPage") {
-            var segments = document.Descendants().Where(element => (string?)element.Attribute("Clicked") is "OnPlayersSegmentClicked" or "OnGroupsSegmentClicked").ToArray();
+            var segments = document.Descendants().Where(element => (string?)element.Attribute("Command") is "{Binding SelectPlayersCommand}" or "{Binding SelectGroupsCommand}").ToArray();
             Assert.Equal(2, segments.Length);
             foreach (var segment in segments) {
                 Assert.DoesNotContain(header, segment.Ancestors());

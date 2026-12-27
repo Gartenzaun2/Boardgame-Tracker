@@ -19,24 +19,26 @@ public sealed class GroupsQueryTests {
         GroupsQuery query = new(database);
         RunningGameSessionUseCase lifecycle = new(database);
 
-        GroupListItem running = Assert.Single(await query.ListGroupsAsync(database.GameId, token));
+        GroupGameSessionOverview running = Assert.Single(await query.ListAssignedByGameAsync(database.GameId, token));
         Assert.Equal(session.Id, running.OpenGameSessionId);
+        Assert.Equal(session.StartedAt, running.LastStartedAt);
         Assert.False(running.IsOpenGameSessionPaused);
         await lifecycle.SetPausedAsync(session.Id, true, session.StartedAt.AddMinutes(10), token);
-        GroupListItem paused = Assert.Single(await query.ListGroupsAsync(database.GameId, token));
+        GroupGameSessionOverview paused = Assert.Single(await query.ListAssignedByGameAsync(database.GameId, token));
         Assert.Equal(session.Id, paused.OpenGameSessionId);
         Assert.Equal(GameSessionStatus.Running, paused.OpenGameSessionStatus);
         Assert.True(paused.IsOpenGameSessionPaused);
+        Assert.Equal(session.StartedAt, paused.LastStartedAt);
 
         await lifecycle.SetPausedAsync(session.Id, false, session.StartedAt.AddMinutes(20), token);
-        GroupListItem resumed = Assert.Single(await query.ListGroupsAsync(database.GameId, token));
+        GroupGameSessionOverview resumed = Assert.Single(await query.ListAssignedByGameAsync(database.GameId, token));
         Assert.Equal(session.Id, resumed.OpenGameSessionId);
         Assert.Equal(GameSessionStatus.Running, resumed.OpenGameSessionStatus);
         Assert.False(resumed.IsOpenGameSessionPaused);
     }
 
-    [Fact(DisplayName = "Managed groups filter only by archive state")]
-    public async Task ManagedGroupsFilterOnlyByArchiveStateAsync() {
+    [Fact(DisplayName = "Assigned groups exclude archived groups even when management includes them")]
+    public async Task ExcludeArchivedGroupsFromGameSelectionAsync() {
         CancellationToken token = TestContext.Current.CancellationToken;
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         Group archived = new("Archived", [database.First.Id]);
@@ -48,11 +50,12 @@ public sealed class GroupsQueryTests {
             await seed.SaveChangesAsync(token);
         }
         GroupsQuery query = new(database);
-        GroupListItem active = Assert.Single(await query.ListGroupsAsync(database.GameId, cancellationToken: token));
+        GroupGameSessionOverview active = Assert.Single(await query.ListAssignedByGameAsync(database.GameId, cancellationToken: token));
         Assert.Equal(database.Group.Id, active.Group.Id);
         Assert.False(active.Group.IsArchived);
-        Assert.Equal(new[] { database.First.Name, database.Second.Name }, active.Group.Players.Select(member => member.Player.Name));
-        IReadOnlyList<Group> all = await new GroupsQuery(database).ListManagedGroupsAsync(includeArchived: true, cancellationToken: token);
+        Assert.Null(active.LastStartedAt);
+        Assert.Equal(new[] { database.First.Name, database.Second.Name }, active.Group.Players.Select(groupPlayer => groupPlayer.Player.Name));
+        IReadOnlyList<Group> all = await new GroupsQuery(database).ListAsync(includeArchived: true, cancellationToken: token);
         Assert.Equal(2, all.Count);
         Assert.Contains(all, group => group.Id == archived.Id && group.IsArchived);
     }

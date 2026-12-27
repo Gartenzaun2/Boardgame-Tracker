@@ -28,7 +28,7 @@ public sealed class GroupManagementTests {
         Assert.Equal(3, await verify.Players.CountAsync(Token));
         Assert.Equal(withGames ? 2 : 0, await verify.GroupGames.CountAsync(assignment => assignment.GroupId == id, Token));
         Assert.Empty(await verify.GroupGamePlayerColors.ToArrayAsync(Token));
-        Assert.Contains(await new BoardgameTracker.Application.Games.GamesQuery(database, new GameEnabledStoreFake()).GetAllAsync(Token), game => game.Game.Id == other.Id && game.Game.Key == other.Key);
+        Assert.Contains(await new BoardgameTracker.Application.Games.GamesQuery(database, new GameEnabledStoreFake()).ListAsync(Token), game => game.Game.Id == other.Id && game.Game.Key == other.Key);
     }
 
     [Fact(DisplayName = "Failed assignments roll back new players and group membership")]
@@ -71,25 +71,25 @@ public sealed class GroupManagementTests {
             await db.SaveChangesAsync(Token);
         }
         GroupsQuery query = new(database);
-        IReadOnlyList<Group> matches = await query.FindDuplicatesAsync(
+        IReadOnlyList<Group> matches = await query.FindByExactMembershipAsync(
             [new(database.Second.Id, "Ignored", false), new(database.First.Id, "Ignored too", false)], Token);
         Assert.Equal(2, matches.Count);
         Assert.Contains(matches, group => group.Id == database.Group.Id && !group.IsArchived);
         Group archived = Assert.Single(matches, group => group.Id == duplicate.Id);
         Assert.True(archived.IsArchived);
         Assert.Equal(new[] { database.Second.Id, database.First.Id }, archived.Players.OrderBy(member => member.DefaultOrder).Select(member => member.PlayerId).ToArray());
-        Assert.Empty(await query.FindDuplicatesAsync([new(null, database.Second.Name, false), new(database.First.Id, database.First.Name, false)], Token));
-        Assert.Empty(await query.FindDuplicatesAsync([new(database.First.Id, "Ignored", false), new(Guid.NewGuid(), "Other", false)], Token));
+        Assert.Empty(await query.FindByExactMembershipAsync([new(null, database.Second.Name, false), new(database.First.Id, database.First.Name, false)], Token));
+        Assert.Empty(await query.FindByExactMembershipAsync([new(database.First.Id, "Ignored", false), new(Guid.NewGuid(), "Other", false)], Token));
     }
 
     [Fact(DisplayName = "Explicit creation allows identical group membership")]
     public async Task ExplicitCreationAllowsIdenticalGroupMembershipAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         CreateGroupPlayerInput[] players = [new(database.Second.Id, "Ben", false), new(database.First.Id, "Anna", false)];
-        Assert.Single(await new GroupsQuery(database).FindDuplicatesAsync(players, Token));
+        Assert.Single(await new GroupsQuery(database).FindByExactMembershipAsync(players, Token));
         Guid id = await new CreateGroupUseCase(database).CreateGroupAsync(new("Deliberate duplicate", players, []), Token);
         Assert.NotEqual(database.Group.Id, id);
-        Assert.Equal(2, (await new GroupsQuery(database).FindDuplicatesAsync(players, Token)).Count);
+        Assert.Equal(2, (await new GroupsQuery(database).FindByExactMembershipAsync(players, Token)).Count);
     }
 
     [Theory(DisplayName = "Reusing a group merges assignments and preserves identity and order")]
@@ -176,12 +176,12 @@ public sealed class GroupManagementTests {
         Game other = await AddGameAsync(database);
         await new AddGroupGameUseCase(database).AddGroupGameAsync(database.Group.Id, database.GameId, Token);
         EditGroupUseCase useCase = new(database);
-        EditGroupDetails before = (await new GroupsQuery(database).GetAsync(database.Group.Id, Token))!;
+        EditGroupDetails before = (await new GroupsQuery(database).GetEditDetailsAsync(database.Group.Id, Token))!;
         Assert.True(before.CanArchive);
         await database.AddSessionAsync(scoring);
         await Assert.ThrowsAsync<InvalidOperationException>(() => useCase.UpdateGroupAsync(new(database.Group.Id,
             "Must roll back", archive, [database.Second.Id, database.First.Id], [other.Id]), Token));
-        EditGroupDetails after = (await new GroupsQuery(database).GetAsync(database.Group.Id, Token))!;
+        EditGroupDetails after = (await new GroupsQuery(database).GetEditDetailsAsync(database.Group.Id, Token))!;
         Assert.Equal(before.Group.Name, after.Group.Name);
         Assert.False(after.Group.IsArchived);
         Assert.Equal(before.Group.Players.OrderBy(member => member.DefaultOrder).ToArray(), after.Group.Players.OrderBy(member => member.DefaultOrder).ToArray());
@@ -217,7 +217,7 @@ public sealed class GroupManagementTests {
             await Assert.ThrowsAsync<ArgumentException>(() => new EditGroupUseCase(database).UpdateGroupAsync(command, Token));
         else
             await Assert.ThrowsAsync<InvalidOperationException>(() => new EditGroupUseCase(database).UpdateGroupAsync(command, Token));
-        EditGroupDetails group = (await new GroupsQuery(database).GetAsync(database.Group.Id, Token))!;
+        EditGroupDetails group = (await new GroupsQuery(database).GetEditDetailsAsync(database.Group.Id, Token))!;
         Assert.Equal(database.Group.Name, group.Group.Name);
         Assert.False(group.Group.IsArchived);
         Assert.Equal(database.First.Id, group.Group.Players.OrderBy(member => member.DefaultOrder).ToArray()[0].PlayerId);

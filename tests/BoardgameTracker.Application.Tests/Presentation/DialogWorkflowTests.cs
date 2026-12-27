@@ -83,6 +83,24 @@ public sealed class DialogWorkflowTests {
         Assert.True(draft.HasAvailablePlayers);
     }
 
+    [Fact(DisplayName = "Copies of player and duplicate rows cannot change the group draft or trigger reuse")]
+    public async Task RejectCopiedGroupChoicesAsync() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        EditorNavigationFake navigation = new();
+        CreateGroupViewModel draft = CreateDraft(db, navigation);
+        await draft.LoadAsync(Token);
+        draft.GroupName = "Draft";
+        draft.AddExistingPlayerCommand.Execute(draft.AvailablePlayers[0] with { });
+        Assert.Empty(draft.Players);
+
+        foreach (SelectablePlayer player in draft.AvailablePlayers.ToArray())
+            draft.AddExistingPlayerCommand.Execute(player);
+        await draft.SaveCommand.ExecuteAsync(null);
+        await draft.ReuseDuplicateCommand.ExecuteAsync(Assert.Single(draft.Duplicates) with { });
+        Assert.False(draft.IsSaveCompleted);
+        Assert.Empty(navigation.GroupOutcomes);
+    }
+
     [Theory(DisplayName = "Retrying duplicate navigation skips the completed write")]
     [InlineData(false, false)]
     [InlineData(true, false)]
@@ -243,7 +261,7 @@ public sealed class DialogWorkflowTests {
         GroupListViewModel model = new(new(db), new(db), new(db, new GameEnabledStoreFake()), NullLogger<GroupListViewModel>.Instance, [handler], new EditorNavigationFake());
         model.SetGameContext("ark-nova");
         await model.LoadAsync(Token);
-        AvailablePlayGroup group = Assert.Single(model.AvailableGroups);
+        AvailableGroupRow group = Assert.Single(model.AvailableGroups);
         model.ChooseExistingCommand.Execute(null);
         Assert.Equal(GroupListSubdialog.SelectExistingGroup, model.ActiveSubdialog);
         await model.SelectExistingAsync(group);

@@ -29,7 +29,7 @@ public sealed class PlayerManagementTests {
     public async Task FilterPlayersAsync(bool guests, bool archived, params string[] expectedNames) {
         await using Database database = await Database.CreateAsync();
 
-        IReadOnlyList<PlayerListItem> rows = await database.Query.ListPlayersAsync(guests, archived, Token);
+        IReadOnlyList<PlayerGameSessionOverview> rows = await database.Query.ListWithLatestGameSessionAsync(guests, archived, Token);
 
         Assert.Equal(expectedNames, rows.Select(row => row.Player.Name));
         Assert.Contains(rows, row => row.Player.Id == database.Players[0].Id);
@@ -47,7 +47,7 @@ public sealed class PlayerManagementTests {
         await using Database database = await Database.CreateAsync();
         Guid archivedGuestId = database.Players[4].Id;
 
-        IReadOnlyList<Player> players = await database.Query.GetSelectablePlayersAsync(Token);
+        IReadOnlyList<Player> players = await database.Query.ListSelectableForGroupAsync(Token);
         Player? archivedGuest = await database.Query.GetAsync(archivedGuestId, Token);
 
         Assert.Equal(new[] { "Anna", "Guest", "No games" }, players.Select(player => player.Name));
@@ -66,19 +66,19 @@ public sealed class PlayerManagementTests {
         DateTimeOffset before = DateTimeOffset.UtcNow;
         await using Database database = await Database.CreateAsync(latestStatus);
         DateTimeOffset after = DateTimeOffset.UtcNow;
-        IReadOnlyList<PlayerListItem> rows = await database.Query.ListPlayersAsync(cancellationToken: Token);
-        PlayerListItem player = rows.Single(row => row.Player.Id == database.Players[0].Id);
+        IReadOnlyList<PlayerGameSessionOverview> rows = await database.Query.ListWithLatestGameSessionAsync(cancellationToken: Token);
+        PlayerGameSessionOverview player = rows.Single(row => row.Player.Id == database.Players[0].Id);
         Assert.Equal(database.Players[0].CreatedAt, player.Player.CreatedAt);
         Assert.InRange(player.Player.CreatedAt, before, after);
         Assert.Equal(database.Latest.Id, player.LastGameSessionId);
-        Assert.Equal(database.Latest.StartedAt, player.LastPlayedAt);
+        Assert.Equal(database.Latest.StartedAt, player.LastStartedAt);
         Assert.Equal("test-game", player.LastGameKey);
         Assert.Equal(latestStatus, player.LastGameSessionStatus);
         Assert.Equal(isOpen, player.LastGameSessionStatus is GameSessionStatus.Running or GameSessionStatus.Scoring);
-        PlayerListItem unused = rows.Single(row => row.Player.Id == database.Players[1].Id);
+        PlayerGameSessionOverview unused = rows.Single(row => row.Player.Id == database.Players[1].Id);
         Assert.Null(unused.LastGameSessionId);
         Assert.Null(unused.LastGameKey);
-        Assert.Null(unused.LastPlayedAt);
+        Assert.Null(unused.LastStartedAt);
         Assert.Null(unused.LastGameSessionStatus);
         Assert.Null(typeof(PlayerListViewModel).GetMethod("OpenLastGameSessionAsync"));
     }
@@ -133,7 +133,7 @@ public sealed class PlayerManagementTests {
     [Fact(DisplayName = "Management filters players and switches segments")]
     public async Task ManagementFiltersPlayersAndSwitchesSegmentsAsync() {
         await using Database database = await Database.CreateAsync();
-        PlayerListViewModel viewModel = new(database.Query, new(database), NullLogger<PlayerListViewModel>.Instance);
+        PlayerListViewModel viewModel = new(database.Query, new(database), new EditorNavigationFake(), NullLogger<PlayerListViewModel>.Instance);
         await viewModel.LoadAsync(Token);
         Assert.False(viewModel.IncludeGuests);
         Assert.False(viewModel.IncludeArchived);
@@ -180,8 +180,13 @@ public sealed class PlayerManagementTests {
             Group group = new("Group", database.Players.Select(player => player.Id).ToArray());
             db.AddRange(database.Players);
             db.AddRange(game, group);
-            foreach (GameSessionStatus status in new[] { GameSessionStatus.Completed, GameSessionStatus.Running, GameSessionStatus.Scoring }) {
-                int day = status == latestStatus ? 4 : status == GameSessionStatus.Completed ? 1 : status == GameSessionStatus.Running ? 2 : 3;
+            (GameSessionStatus Status, int Day)[] starts = [
+                (GameSessionStatus.Completed, 1),
+                (GameSessionStatus.Running, 2),
+                (GameSessionStatus.Scoring, 3)
+            ];
+            foreach ((GameSessionStatus status, int originalDay) in starts) {
+                int day = status == latestStatus ? 4 : originalDay;
                 DateTimeOffset start = new(2026, 10, day, 12, 0, 0, TimeSpan.Zero);
                 GameSession session = new(game.Id, group.Id, start, [database.Players[0].Id, database.Players[3].Id]);
                 if (status != GameSessionStatus.Running)

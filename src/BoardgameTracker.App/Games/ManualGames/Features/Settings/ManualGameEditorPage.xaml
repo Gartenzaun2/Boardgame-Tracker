@@ -97,7 +97,7 @@
                         <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="{DynamicResource Danger}" />
                         <Button Text="{Binding SaveText}" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryCompactButton}" />
                         <Button Text="{x:Static res:AppResources.DeleteManualGame}" Clicked="OnDeleteClicked" Style="{StaticResource DangerButton}" IsVisible="{Binding IsEditing}" IsEnabled="{Binding CanDelete}" />
-                        <Label Text="{x:Static res:AppResources.ManualDeleteBlocked}" IsVisible="{Binding HasSessions}" Style="{StaticResource SettingsHintLabel}" />
+                        <Label Text="{x:Static res:AppResources.ManualDeleteBlocked}" IsVisible="{Binding HasGameSessions}" Style="{StaticResource SettingsHintLabel}" />
                     </VerticalStackLayout>
                 </ScrollView>
             </Grid>

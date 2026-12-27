@@ -79,7 +79,7 @@ public partial class GroupListViewModel : ObservableObject {
     [NotifyPropertyChangedFor(nameof(CanChoose))]
     public partial bool CanCreate { get; private set; }
 
-    public ObservableCollection<AvailablePlayGroup> AvailableGroups { get; } = [];
+    public ObservableCollection<AvailableGroupRow> AvailableGroups { get; } = [];
     public bool CanChoose => CanCreate && AvailableGroups.Count > 0;
 
     [ObservableProperty]
@@ -104,31 +104,36 @@ public partial class GroupListViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            GameInfo game = await _gamesQuery.GetAsync(SelectedGameKey, cancellationToken);
+            GameEnablement game = await _gamesQuery.GetByKeyAsync(SelectedGameKey, cancellationToken);
             SelectedGameName = game.Game.Name;
             BadgeText = game.Game.BadgeText;
 
-            GroupPresence presence = await _groupsQuery.GetPresenceAsync(cancellationToken);
-            CanCreate = presence.HasPlayers;
-            if (!presence.HasPlayers)
+            PlayerAndGroupAvailability availability = await _groupsQuery.GetPlayerAndGroupAvailabilityAsync(cancellationToken);
+            CanCreate = availability.HasPlayers;
+            if (!availability.HasPlayers)
                 EmptyMessage = AppResources.FirstPlayerHint;
-            else if (!presence.HasGroups)
+            else if (!availability.HasGroups)
                 EmptyMessage = AppResources.FirstGroupHint;
             else
                 EmptyMessage = AppResources.NoGroupsForGame;
 
-            IReadOnlyList<GroupListItem> rows = await _groupsQuery.ListGroupsAsync(game.Game.Id, cancellationToken);
+            IReadOnlyList<GroupGameSessionOverview> rows = await _groupsQuery.ListAssignedByGameAsync(game.Game.Id, cancellationToken);
             Groups.Clear();
-            foreach (GroupListItem row in rows) {
-                string lastPlayed = row.LastPlayedAt is DateTimeOffset date ? string.Format(CultureInfo.CurrentCulture,
-                    AppResources.LastPlayedFormat, date.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)) : string.Empty;
-                Groups.Add(new(row.Group.Id, row.Group.Name, string.Join(" · ", row.Group.Players.Select(member => member.Player.Name)), lastPlayed,
+            foreach (GroupGameSessionOverview row in rows) {
+                string lastStartedText = string.Empty;
+                if (row.LastStartedAt is DateTimeOffset lastStartedAt) {
+                    string localStart = lastStartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
+                    lastStartedText = string.Format(CultureInfo.CurrentCulture, AppResources.LastPlayedFormat, localStart);
+                }
+
+                string playerNames = string.Join(" · ", row.Group.Players.Select(groupPlayer => groupPlayer.Player.Name));
+                Groups.Add(new(row.Group.Id, row.Group.Name, playerNames, lastStartedText,
                     row.OpenGameSessionId, row.OpenGameSessionStatus, row.IsOpenGameSessionPaused));
             }
 
             AvailableGroups.Clear();
-            foreach (Group group in await _groupsQuery.GetAvailableGroupsAsync(game.Game, cancellationToken))
-                AvailableGroups.Add(new(group.Id, group.Name, string.Join(" · ", group.Players.Select(member => member.Player.Name))));
+            foreach (Group group in await _groupsQuery.ListAvailableForGameAsync(game.Game, cancellationToken))
+                AvailableGroups.Add(new(group.Id, group.Name, string.Join(" · ", group.Players.Select(groupPlayer => groupPlayer.Player.Name))));
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load groups for game.");
             ErrorMessage = AppResources.LoadGroupsFailed;
@@ -161,14 +166,14 @@ public partial class GroupListViewModel : ObservableObject {
     }
 
     [RelayCommand]
-    public async Task SelectExistingAsync(AvailablePlayGroup? group) {
-        if (group == null || !AvailableGroups.Any(candidate => ReferenceEquals(candidate, group)) || !TryBeginNavigation())
+    public async Task SelectExistingAsync(AvailableGroupRow? group) {
+        if (group == null || group.Id == Guid.Empty || !AvailableGroups.Any(candidate => ReferenceEquals(candidate, group)) || !TryBeginNavigation())
             return;
 
         ErrorMessage = null;
 
         try {
-            GameInfo current = await _gamesQuery.GetAsync(SelectedGameKey);
+            GameEnablement current = await _gamesQuery.GetByKeyAsync(SelectedGameKey);
             if (!current.IsEnabled)
                 throw new InvalidOperationException("The selected game is disabled.");
             await _addGroupGameUseCase.AddGroupGameAsync(group.Id, current.Game.Id);
@@ -194,14 +199,14 @@ public partial class GroupListViewModel : ObservableObject {
 
     [RelayCommand]
     public async Task OpenGroupAsync(GroupListItemViewModel? group) {
-        if (group == null || !Groups.Any(item => ReferenceEquals(item, group)) || !TryBeginNavigation())
+        if (group == null || group.Id == Guid.Empty || !Groups.Any(item => ReferenceEquals(item, group)) || !TryBeginNavigation())
             return;
 
         ErrorMessage = null;
 
         try {
-            var session = await _groupsQuery.GetOpenSessionAsync(SelectedGameKey, group.Id);
-            await _handlers.Single(handler => handler.CanHandle(SelectedGameKey)).OpenGroupAsync(SelectedGameKey, group.Id, session.Id, session.Status);
+            var openGameSession = await _groupsQuery.GetOpenGameSessionAsync(SelectedGameKey, group.Id);
+            await _handlers.Single(handler => handler.CanHandle(SelectedGameKey)).OpenGroupAsync(SelectedGameKey, group.Id, openGameSession.Id, openGameSession.Status);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not open game group.");
             ErrorMessage = UserErrorMessage.Create(AppResources.OpenGroupFailed, exception);
@@ -246,11 +251,11 @@ public partial class GroupListViewModel : ObservableObject {
         => IsNavigating = false;
 }
 
-public sealed record AvailablePlayGroup(Guid Id, string Name, string Members);
-public sealed record GroupListItemViewModel(Guid Id, string Name, string PlayerNames, string LastPlayedText,
+public sealed record AvailableGroupRow(Guid Id, string Name, string PlayerNames);
+public sealed record GroupListItemViewModel(Guid Id, string Name, string PlayerNames, string LastStartedText,
     Guid? OpenGameSessionId, GameSessionStatus? OpenGameSessionStatus, bool IsOpenGameSessionPaused) {
     public bool HasOpenGameSession => OpenGameSessionId.HasValue;
-    public bool HasLastPlayed => !string.IsNullOrWhiteSpace(LastPlayedText);
+    public bool HasLastStartedAt => !string.IsNullOrWhiteSpace(LastStartedText);
 }
 
 public enum GroupListSubdialog {

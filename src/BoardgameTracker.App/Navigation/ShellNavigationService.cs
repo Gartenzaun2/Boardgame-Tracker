@@ -1,3 +1,5 @@
+using BoardgameTracker.App.Features.Groups.EditGroup;
+using BoardgameTracker.App.Features.Players.EditPlayer;
 using BoardgameTracker.App.Features.Groups.CreateGroup;
 using BoardgameTracker.Application.Settings.Navigation;
 
@@ -18,6 +20,22 @@ public sealed class ShellNavigationService : INavigationService {
 
     public Task NavigateToMainSectionAsync(AppMainSection section)
         => AppShell.CurrentInstance.NavigateToMainSectionAsync(section);
+
+    public Task OpenPlayerCreationAsync()
+        => AppShell.CurrentInstance.GoToAsync(nameof(EditPlayerPage), false,
+            new ShellNavigationQueryParameters { [NavigationParameters.NewPlayer] = true });
+
+    public Task OpenPlayerEditorAsync(Guid playerId)
+        => AppShell.CurrentInstance.GoToAsync(nameof(EditPlayerPage), false,
+            new ShellNavigationQueryParameters { [NavigationParameters.PlayerId] = playerId });
+
+    public Task OpenGroupEditorAsync(Guid groupId)
+        => AppShell.CurrentInstance.GoToAsync(nameof(EditGroupPage), false,
+            new ShellNavigationQueryParameters { [NavigationParameters.GroupId] = groupId });
+
+    public Task OpenGroupCreationAsync()
+        => AppShell.CurrentInstance.GoToAsync(nameof(CreateGroupPage), false,
+            new ShellNavigationQueryParameters { [NavigationParameters.GroupManagement] = true });
 
     public Task OpenGroupCreationAsync(string gameKey)
         => AppShell.CurrentInstance.GoToAsync(nameof(CreateGroupPage), false,

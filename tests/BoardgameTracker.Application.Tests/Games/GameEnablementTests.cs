@@ -48,26 +48,26 @@ public sealed class GameEnablementTests {
         MauiGameEnabledStore store = new(new TestPreferences());
         store.SetEnabled("ark-nova", false);
         GamesQuery query = new(db, store);
-        GameInfo hidden = await query.GetAsync("ark-nova", Token);
+        GameEnablement hidden = await query.GetByKeyAsync("ark-nova", Token);
         Assert.Equal(db.GameId, hidden.Game.Id);
         Assert.Equal(BoardgameTracker.Core.Games.ArkNova.ArkNovaGame.Name, hidden.Game.Name);
         Assert.False(hidden.IsEnabled);
-        Assert.False(hidden.HasOpenSessions);
-        Assert.Equal(hidden, Assert.Single(await query.GetAllAsync(Token)));
-        Assert.Empty(await query.GetEnabledAsync(Token));
+        Assert.False(hidden.HasOpenGameSessions);
+        Assert.Equal(hidden, Assert.Single(await query.ListAsync(Token)));
+        Assert.Empty(await query.ListEnabledAsync(Token));
 
         await db.AddSessionAsync(scoring);
 
-        GameInfo enabled = Assert.Single(await query.GetEnabledAsync(Token));
+        GameEnablement enabled = Assert.Single(await query.ListEnabledAsync(Token));
         Assert.True(enabled.IsEnabled);
-        Assert.True(enabled.HasOpenSessions);
+        Assert.True(enabled.HasOpenGameSessions);
         Assert.Equal(hidden.Game.Id, enabled.Game.Id);
         Assert.Equal(hidden.Game.BadgeText, enabled.Game.BadgeText);
         Assert.Equal(hidden.Game.MinPlayers, enabled.Game.MinPlayers);
         Assert.Equal(hidden.Game.MaxPlayers, enabled.Game.MaxPlayers);
-        Assert.Equal(enabled, await query.GetAsync("ark-nova", Token));
+        Assert.Equal(enabled, await query.GetByKeyAsync("ark-nova", Token));
         Assert.False(store.IsEnabled("ark-nova"));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => query.GetAsync("missing", Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => query.GetByKeyAsync("missing", Token));
     }
 
     private sealed class Handler(string key, string name) : IGameSessionNavigationHandler {
@@ -111,18 +111,18 @@ public sealed class GameEnablementTests {
         TestPreferences preferences = new();
         MauiGameEnabledStore store = new(preferences);
         SetGameEnabledUseCase useCase = new(db, store);
-        Assert.True(Assert.Single(await new GamesQuery(db, store).GetAllAsync(Token)).IsEnabled);
+        Assert.True(Assert.Single(await new GamesQuery(db, store).ListAsync(Token)).IsEnabled);
         await useCase.SetEnabledAsync("ark-nova", false, Token);
         Game other = new("new-game", "new-game", "new-game", 1, 8);
         await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             seed.Games.Add(other);
             await seed.SaveChangesAsync(Token);
         }
-        IReadOnlyList<GameInfo> states = await new GamesQuery(db, new MauiGameEnabledStore(preferences)).GetAllAsync(Token);
+        IReadOnlyList<GameEnablement> states = await new GamesQuery(db, new MauiGameEnabledStore(preferences)).ListAsync(Token);
         Assert.False(states.Single(game => game.Game.Key == "ark-nova").IsEnabled);
         Assert.True(states.Single(game => game.Game.Key == other.Key).IsEnabled);
         await useCase.SetEnabledAsync("ark-nova", true, Token);
-        Assert.All(await new GamesQuery(db, store).GetAllAsync(Token), game => Assert.True(game.IsEnabled));
+        Assert.All(await new GamesQuery(db, store).ListAsync(Token), game => Assert.True(game.IsEnabled));
     }
 
     [Theory(DisplayName = "Only open games block deactivation")]
@@ -199,19 +199,21 @@ public sealed class GameEnablementTests {
         }
         TestPreferences preferences = new();
         MauiGameEnabledStore store = new(preferences);
-        PlayOverviewQuery query = new(db, new(db, store));
-        string[] before = (await query.ListAsync(Token)).Select(game => game.Game.Key).ToArray();
-        Assert.Equal(new[] { "ark-nova", other.Key }, before);
+        GamesQuery query = new(db, store);
+        string[] expectedKeys = ["ark-nova", "second-game"];
+        IReadOnlyList<GameSelectionOverview> games = await query.ListEnabledForSelectionAsync(Token);
+        Assert.Equal(expectedKeys, games.Select(game => game.Game.Key));
+        Assert.Null(games[1].LastStartedAt);
         SetGameEnabledUseCase useCase = new(db, store);
         await useCase.SetEnabledAsync("ark-nova", false, Token);
-        Assert.Equal(other.Key, Assert.Single(await query.ListAsync(Token)).Game.Key);
+        Assert.Equal(other.Key, Assert.Single(await query.ListEnabledForSelectionAsync(Token)).Game.Key);
         GamesViewModel vm = new(query, [new Handler("ark-nova", "Game one"), new Handler(other.Key, "Game two")], NullLogger<GamesViewModel>.Instance);
         await vm.LoadAsync(Token);
         Assert.Equal(other.Key, Assert.Single(vm.Games).Key);
         await useCase.SetEnabledAsync("ark-nova", true, Token);
-        Assert.Equal(before, (await query.ListAsync(Token)).Select(game => game.Game.Key));
+        Assert.Equal(expectedKeys, (await query.ListEnabledForSelectionAsync(Token)).Select(game => game.Game.Key));
         await vm.LoadAsync(Token);
-        Assert.Equal(before, vm.Games.Select(game => game.Key));
+        Assert.Equal(expectedKeys, vm.Games.Select(game => game.Key));
     }
 
     [Fact(DisplayName = "Deactivation preserves history, assignments, players and defaults")]
@@ -247,8 +249,8 @@ public sealed class GameEnablementTests {
             Assert.Equal(2, persisted.Players.Count);
         }
         await useCase.SetEnabledAsync("ark-nova", true, Token);
-        Assert.Equal(db.GameId, Assert.Single(await new PlayOverviewQuery(db, new(db, store)).ListAsync(Token)).Game.Id);
-        Assert.Equal(db.Group.Id, Assert.Single(await new BoardgameTracker.Application.Groups.GroupsQuery(db).ListGroupsAsync(db.GameId, Token)).Group.Id);
+        Assert.Equal(db.GameId, Assert.Single(await new GamesQuery(db, store).ListEnabledForSelectionAsync(Token)).Game.Id);
+        Assert.Equal(db.Group.Id, Assert.Single(await new BoardgameTracker.Application.Groups.GroupsQuery(db).ListAssignedByGameAsync(db.GameId, Token)).Group.Id);
     }
 
     [Fact(DisplayName = "Startup skips disabled games but keeps open games reachable")]
@@ -257,20 +259,20 @@ public sealed class GameEnablementTests {
         MauiGameEnabledStore store = new(new TestPreferences());
         await new SetGameEnabledUseCase(db, store).SetEnabledAsync("ark-nova", false, Token);
         var settings = new Presentation.MainSectionNavigationTests.SettingsStore();
-        AppShell shell = new(new(), new(), new(), new(), settings, new(db, new(db, store)));
+        AppShell shell = new(new(), new(), new(), new(), settings, new(db, store));
         shell.EnableNavigationMemory();
         await shell.NavigateToMainSectionAsync(AppMainSection.Play);
         Assert.Single(shell.CurrentItem.CurrentItem.Navigation.NavigationStack);
-        Assert.Empty(await new PlayOverviewQuery(db, new(db, store)).ListAsync(Token));
+        Assert.Empty(await new GamesQuery(db, store).ListEnabledForSelectionAsync(Token));
         // A session started from a preparation already on the stack must never disappear.
         GameSession session = await db.AddSessionAsync(scoring: true);
         await shell.NavigateFromMainTabTapAsync(shell.CurrentItem.Items[0]);
         Assert.Equal("//GamesPage/GroupListPage", shell.Calls[^1].Route);
-        Assert.True(Assert.Single(await new PlayOverviewQuery(db, new(db, store)).ListAsync(Token)).HasOpenSession);
+        Assert.True(Assert.Single(await new GamesQuery(db, store).ListEnabledForSelectionAsync(Token)).HasOpenGameSessions);
         Assert.Equal(session.Id, (await new OpenGameSessionQuery(db).GetAsync(session.Id, Token))!.GameSessionId);
-        GameInfo state = Assert.Single(await new GamesQuery(db, store).GetAllAsync(Token));
+        GameEnablement state = Assert.Single(await new GamesQuery(db, store).ListAsync(Token));
         Assert.True(state.IsEnabled);
-        Assert.True(state.HasOpenSessions);
+        Assert.True(state.HasOpenGameSessions);
     }
 
     [Fact(DisplayName = "Game activation can change without repeating registration")]

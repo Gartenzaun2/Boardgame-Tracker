@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns:header="clr-namespace:BoardgameTracker.App.Presentation.Controls" xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:local="clr-namespace:BoardgameTracker.App.Features.Players.ListPlayers" xmlns:res="clr-namespace:BoardgameTracker.App.Resources.Localization"
-    x:Class="BoardgameTracker.App.Features.Players.ListPlayers.PlayerListPage" x:DataType="local:PlayerListViewModel" Shell.NavBarIsVisible="False">
+    x:Name="Page" x:Class="BoardgameTracker.App.Features.Players.ListPlayers.PlayerListPage" x:DataType="local:PlayerListViewModel" Shell.NavBarIsVisible="False">
     <Grid>
         <Grid RowDefinitions="Auto,*" RowSpacing="12" IsEnabled="{Binding IsBusy, Converter={StaticResource NegateBool}}">
             <VerticalStackLayout Spacing="8">
@@ -16,8 +16,8 @@
                 </header:AppPageHeader>
                 <VerticalStackLayout Padding="18,0,18,0" Spacing="8">
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
-                        <header:SegmentButton Text="{x:Static res:AppResources.Players}" Clicked="OnPlayersSegmentClicked" Style="{StaticResource SegmentButton}" IsSelected="{Binding ShowGroups, Converter={StaticResource NegateBool}}" />
-                        <header:SegmentButton Grid.Column="1" Text="{x:Static res:AppResources.Groups}" Clicked="OnGroupsSegmentClicked" IsEnabled="{Binding HasPlayers}" Style="{StaticResource SegmentButton}" IsSelected="{Binding ShowGroups}" />
+                        <header:SegmentButton Text="{x:Static res:AppResources.Players}" Command="{Binding SelectPlayersCommand}" Style="{StaticResource SegmentButton}" IsSelected="{Binding ShowGroups, Converter={StaticResource NegateBool}}" />
+                        <header:SegmentButton Grid.Column="1" Text="{x:Static res:AppResources.Groups}" Command="{Binding SelectGroupsCommand}" IsEnabled="{Binding HasPlayers}" Style="{StaticResource SegmentButton}" IsSelected="{Binding ShowGroups}" />
                     </Grid>
                     <Label Text="{x:Static res:AppResources.FirstPlayerHint}" IsVisible="{Binding HasPlayers, Converter={StaticResource NegateBool}}" />
                 </VerticalStackLayout>
@@ -61,7 +61,7 @@
                                         </HorizontalStackLayout>
                                     </VerticalStackLayout>
                                     <ImageButton Grid.Column="1" Source="icon_edit.png" Style="{StaticResource IconButton}"
-                                        Clicked="OnEditClicked" CommandParameter="{Binding .}"
+                                        Command="{Binding Source={x:Reference Page}, Path=ViewModel.EditPlayerCommand, x:DataType=local:PlayerListPage}" CommandParameter="{Binding .}"
                                         SemanticProperties.Description="{x:Static res:AppResources.EditPlayer}" />
                                 </Grid>
                             </Border>
@@ -78,16 +78,16 @@
                         <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
                     </CollectionView.ItemsLayout>
                     <CollectionView.ItemTemplate>
-                        <DataTemplate x:DataType="local:ManagedGroupRow">
+                        <DataTemplate x:DataType="local:GroupManagementRow">
                             <Border Style="{StaticResource CardBorder}" Padding="12">
                                 <Grid ColumnDefinitions="*,Auto">
                                     <VerticalStackLayout Spacing="4">
                                         <Label Text="{Binding Name}" FontSize="17" FontAttributes="Bold" />
-                                        <Label Text="{Binding Members}" />
+                                        <Label Text="{Binding PlayerNames}" />
                                         <Label Text="{x:Static res:AppResources.Archived}" IsVisible="{Binding IsArchived}" FontSize="12" />
                                     </VerticalStackLayout>
                                     <ImageButton Grid.Column="1" Source="icon_edit.png" Style="{StaticResource IconButton}"
-                                        Clicked="OnEditGroupClicked" CommandParameter="{Binding .}"
+                                        Command="{Binding Source={x:Reference Page}, Path=ViewModel.EditGroupCommand, x:DataType=local:PlayerListPage}" CommandParameter="{Binding .}"
                                         SemanticProperties.Description="{x:Static res:AppResources.EditGroup}" />
                                 </Grid>
                             </Border>
@@ -98,8 +98,8 @@
                 <!-- Inline errors and the current segment's creation action. -->
                 <VerticalStackLayout Grid.Row="2" Spacing="8">
                     <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="{DynamicResource Danger}" />
-                    <Button Text="{x:Static res:AppResources.AddPlayer}" IsVisible="{Binding ShowGroups, Converter={StaticResource NegateBool}}" Clicked="OnAddPlayerClicked" Style="{StaticResource PrimaryCompactButton}" />
-                    <Button Text="{x:Static res:AppResources.CreateGroup}" IsVisible="{Binding ShowGroups}" Clicked="OnAddGroupClicked" Style="{StaticResource PrimaryCompactButton}" />
+                    <Button Text="{x:Static res:AppResources.AddPlayer}" IsVisible="{Binding ShowGroups, Converter={StaticResource NegateBool}}" Command="{Binding CreatePlayerCommand}" Style="{StaticResource PrimaryCompactButton}" />
+                    <Button Text="{x:Static res:AppResources.CreateGroup}" IsVisible="{Binding ShowGroups}" Command="{Binding CreateGroupCommand}" Style="{StaticResource PrimaryCompactButton}" />
                 </VerticalStackLayout>
             </Grid>
         </Grid>

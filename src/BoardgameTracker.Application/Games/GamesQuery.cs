@@ -15,32 +15,69 @@ public sealed class GamesQuery {
         _enabledStore = enabledStore;
     }
 
-    public Task<IReadOnlyList<GameInfo>> GetAllAsync(CancellationToken cancellationToken = default)
-        => ReadGamesAsync(null, cancellationToken);
+    public Task<IReadOnlyList<GameEnablement>> ListAsync(CancellationToken cancellationToken = default)
+        => ReadEnablementAsync(null, cancellationToken);
 
-    public async Task<IReadOnlyList<GameInfo>> GetEnabledAsync(CancellationToken cancellationToken = default)
-        => (await GetAllAsync(cancellationToken)).Where(game => game.IsEnabled).ToArray();
+    public async Task<IReadOnlyList<GameEnablement>> ListEnabledAsync(CancellationToken cancellationToken = default)
+        => (await ListAsync(cancellationToken)).Where(game => game.IsEnabled).ToArray();
 
-    public async Task<GameInfo> GetAsync(string gameKey, CancellationToken cancellationToken = default)
-        => (await ReadGamesAsync(gameKey, cancellationToken)).Single(game => game.Game.Key == gameKey);
+    public async Task<GameEnablement> GetByKeyAsync(string gameKey, CancellationToken cancellationToken = default)
+        => (await ReadEnablementAsync(gameKey, cancellationToken)).Single(game => game.Game.Key == gameKey);
 
-    private async Task<IReadOnlyList<GameInfo>> ReadGamesAsync(string? gameKey, CancellationToken cancellationToken) {
+    /// <summary>Several open game sessions still identify a single target if they belong to the same game.</summary>
+    public async Task<string?> GetSingleGameKeyWithOpenGameSessionsAsync(CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        return await ReadGamesAsync(db, gameKey, cancellationToken);
+        string[] gameKeys = await db.GameSessions
+            .Where(gameSession => GameSessionStatusSets.Open.Contains(gameSession.Status))
+            .Select(gameSession => gameSession.Game.Key)
+            .Distinct().Take(2).ToArrayAsync(cancellationToken);
+
+        return gameKeys.Length == 1 ? gameKeys[0] : null;
     }
 
-    internal async Task<IReadOnlyList<GameInfo>> ReadGamesAsync(BoardgameTrackerDbContext db, string? gameKey, CancellationToken cancellationToken) {
-        var games = await db.Games.Where(game => gameKey == null || game.Key == gameKey).OrderBy(game => game.Key)
+    /// <summary>Prioritizes open game sessions, then recent starts. Games without a start remain selectable.</summary>
+    public async Task<IReadOnlyList<GameSelectionOverview>> ListEnabledForSelectionAsync(CancellationToken cancellationToken = default) {
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        IReadOnlyList<GameEnablement> games = await ReadEnablementAsync(db, null, cancellationToken);
+
+        // Compare DateTimeOffset values in memory because SQLite cannot aggregate them by instant.
+        var starts = await db.GameSessions
+            .Select(gameSession => new { gameSession.GameId, gameSession.StartedAt })
+            .ToArrayAsync(cancellationToken);
+        Dictionary<Guid, DateTimeOffset?> lastStartedAtByGameId = starts
+            .GroupBy(start => start.GameId)
+            .ToDictionary(group => group.Key, group => group.Max(start => (DateTimeOffset?)start.StartedAt));
+
+        return games.Where(game => game.IsEnabled)
+            .Select(game => new GameSelectionOverview(game.Game, game.HasOpenGameSessions, lastStartedAtByGameId.GetValueOrDefault(game.Game.Id)))
+            .OrderByDescending(game => game.HasOpenGameSessions)
+            .ThenByDescending(game => game.LastStartedAt)
+            .ThenBy(game => game.Game.Key, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private async Task<IReadOnlyList<GameEnablement>> ReadEnablementAsync(string? gameKey, CancellationToken cancellationToken) {
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        return await ReadEnablementAsync(db, gameKey, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<GameEnablement>> ReadEnablementAsync(BoardgameTrackerDbContext db, string? gameKey, CancellationToken cancellationToken) {
+        var games = await db.Games
+            .Where(game => gameKey == null || game.Key == gameKey)
+            .OrderBy(game => game.Key)
             .Select(game => new {
                 Game = game,
-                HasOpenSessions = db.GameSessions.Any(session => session.GameId == game.Id
-                    && GameSessionStatusSets.Open.Contains(session.Status))
+                HasOpenGameSessions = db.GameSessions.Any(gameSession => gameSession.GameId == game.Id
+                    && GameSessionStatusSets.Open.Contains(gameSession.Status))
             }).ToArrayAsync(cancellationToken);
 
-        // An open session stays reachable even if an opt-out predates its start.
-        return games.Select(game => new GameInfo(game.Game,
-            game.HasOpenSessions || _enabledStore.IsEnabled(game.Game.Key), game.HasOpenSessions)).ToArray();
+        // An open game session stays reachable even if an opt-out predates its start.
+        return games.Select(game => {
+            bool isEnabled = game.HasOpenGameSessions || _enabledStore.IsEnabled(game.Game.Key);
+            return new GameEnablement(game.Game, isEnabled, game.HasOpenGameSessions);
+        }).ToArray();
     }
 }
 
-public sealed record GameInfo(Game Game, bool IsEnabled, bool HasOpenSessions);
+public sealed record GameEnablement(Game Game, bool IsEnabled, bool HasOpenGameSessions);
+public sealed record GameSelectionOverview(Game Game, bool HasOpenGameSessions, DateTimeOffset? LastStartedAt);

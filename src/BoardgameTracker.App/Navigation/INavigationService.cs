@@ -19,7 +19,14 @@ public interface INavigationService {
     /// <summary>Selects a main section using the application's existing navigation behavior.</summary>
     Task NavigateToMainSectionAsync(AppMainSection section);
 
-    /// <summary>Opens a new group draft with the selected play context.</summary>
+    Task OpenPlayerCreationAsync();
+    Task OpenPlayerEditorAsync(Guid playerId);
+    Task OpenGroupEditorAsync(Guid groupId);
+
+    /// <summary>Starts a group draft in management without preselecting a game.</summary>
+    Task OpenGroupCreationAsync();
+
+    /// <summary>Opens a new group draft with the selected game context.</summary>
     Task OpenGroupCreationAsync(string gameKey);
 
     /// <summary>Opens duplicate selection for the checked, unsaved group draft.</summary>

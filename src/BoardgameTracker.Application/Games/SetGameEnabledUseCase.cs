@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Games;
 
-/// <summary>Checks for open games before writing a local opt-out so an unfinished game remains reachable.</summary>
+/// <summary>Checks for open game sessions before writing a local opt-out so an unfinished game remains reachable.</summary>
 public sealed class SetGameEnabledUseCase {
     private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
     private readonly IGameEnabledStore _gameEnabledStore;
@@ -15,7 +15,7 @@ public sealed class SetGameEnabledUseCase {
         _gameEnabledStore = store;
     }
 
-    public async Task<GameInfo> SetEnabledAsync(string gameKey, bool enabled, CancellationToken cancellationToken = default) {
+    public async Task<GameEnablement> SetEnabledAsync(string gameKey, bool enabled, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(gameKey);
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         // Keep the current session check protected through the preference write.
@@ -24,12 +24,12 @@ public sealed class SetGameEnabledUseCase {
         Game? game = await db.Games.SingleOrDefaultAsync(game => game.Key == gameKey, cancellationToken);
         if (game is null)
             throw new InvalidOperationException("The game does not exist.");
-        bool hasOpenSessions = await db.GameSessions.AnyAsync(session => session.GameId == game.Id
-            && GameSessionStatusSets.Open.Contains(session.Status), cancellationToken);
-        if (!enabled && hasOpenSessions)
+        bool hasOpenGameSessions = await db.GameSessions.AnyAsync(gameSession => gameSession.GameId == game.Id
+            && GameSessionStatusSets.Open.Contains(gameSession.Status), cancellationToken);
+        if (!enabled && hasOpenGameSessions)
             throw new GameEnablementBlockedException();
         _gameEnabledStore.SetEnabled(gameKey, enabled);
-        return new(game, enabled || hasOpenSessions, hasOpenSessions);
+        return new(game, enabled || hasOpenGameSessions, hasOpenGameSessions);
     }
 }
 

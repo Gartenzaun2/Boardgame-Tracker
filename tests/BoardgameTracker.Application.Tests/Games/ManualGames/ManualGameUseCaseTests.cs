@@ -64,7 +64,7 @@ public sealed class ManualGameUseCaseTests {
         }
         Assert.True(store.IsEnabled(key));
         await useCase.SaveAsync(Command("Renamed", 2) with { GameId = id, Options = new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual) }, Token);
-        ManualGameDetails changed = (await new ManualGameQuery(db, store).GetAsync(key, Token))!;
+        ManualGameDetails changed = (await new ManualGameQuery(db, store).GetEditDetailsAsync(key, Token))!;
         Assert.Equal(id, changed.Configuration.GameId);
         Assert.Equal(key, changed.Configuration.Game.Key);
         Assert.Equal("Renamed", changed.Configuration.Game.Name);
@@ -146,16 +146,16 @@ public sealed class ManualGameUseCaseTests {
         GameEnabledStoreFake store = new();
         Guid id = await new ManualGameUseCase(db, store).SaveAsync(Command(), Token);
         SetGameEnabledUseCase setGameEnabledUseCase = new(db, store);
-        GameInfo state = (await new GamesQuery(db, store).GetAllAsync(Token)).Single(game => game.Game.Name == "Manual");
-        PlayOverviewQuery query = new(db, new(db, store));
+        GamesQuery query = new(db, store);
+        GameEnablement state = (await query.ListAsync(Token)).Single(game => game.Game.Name == "Manual");
         GamesViewModel viewModel = new(query, [], NullLogger<GamesViewModel>.Instance);
         await viewModel.LoadAsync(Token);
         Assert.False(viewModel.Games.Single(game => game.Key == state.Game.Key).CanOpen);
         await setGameEnabledUseCase.SetEnabledAsync(state.Game.Key, false, Token);
-        Assert.DoesNotContain(await query.ListAsync(Token), game => game.Game.Id == id);
-        Assert.False((await new GamesQuery(db, store).GetAllAsync(Token)).Single(game => game.Game.Key == state.Game.Key).IsEnabled);
+        Assert.DoesNotContain(await query.ListEnabledForSelectionAsync(Token), game => game.Game.Id == id);
+        Assert.False((await query.GetByKeyAsync(state.Game.Key, Token)).IsEnabled);
         await setGameEnabledUseCase.SetEnabledAsync(state.Game.Key, true, Token);
-        Assert.Contains(await query.ListAsync(Token), game => game.Game.Id == id);
+        Assert.Contains(await query.ListEnabledForSelectionAsync(Token), game => game.Game.Id == id);
     }
 
     [Theory(DisplayName = "Deletion rechecks all game states and preserves referenced data")]
@@ -178,7 +178,7 @@ public sealed class ManualGameUseCaseTests {
             seed.GameSessions.Add(session);
             await seed.SaveChangesAsync(Token);
         }
-        Assert.True((await new ManualGameQuery(db, store).GetAsync(key, Token))!.HasSessions);
+        Assert.True((await new ManualGameQuery(db, store).GetEditDetailsAsync(key, Token))!.HasGameSessions);
         ManualGameValidationException blocked = await Assert.ThrowsAsync<ManualGameValidationException>(() => useCase.DeleteAsync(id, Token));
         Assert.Equal(ManualGameError.HasSessions, blocked.Error);
         SetGameEnabledUseCase setGameEnabledUseCase = new(db, store);
@@ -232,7 +232,7 @@ public sealed class ManualGameUseCaseTests {
             await seed.SaveChangesAsync(Token);
         }
         store.SetEnabled(key, false);
-        Assert.False((await new ManualGameQuery(db, store).GetAsync(key, Token))!.HasSessions);
+        Assert.False((await new ManualGameQuery(db, store).GetEditDetailsAsync(key, Token))!.HasGameSessions);
         await useCase.DeleteAsync(id, Token);
         Assert.True(store.IsEnabled(key));
         await using BoardgameTrackerDbContext verify = db.CreateDbContext();

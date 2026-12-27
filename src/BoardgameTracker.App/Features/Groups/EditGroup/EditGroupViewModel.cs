@@ -102,14 +102,14 @@ public partial class EditGroupViewModel : ObservableObject {
             IsBusy = true;
             ErrorMessage = null;
 
-            EditGroupDetails? details = await _groupsQuery.GetAsync(groupId, cancellationToken);
+            EditGroupDetails? details = await _groupsQuery.GetEditDetailsAsync(groupId, cancellationToken);
 
             if (details is null) {
                 ErrorMessage = AppResources.GroupNotFound;
                 return;
             }
 
-            HashSet<string> enabledGameKeys = (await _gamesQuery.GetEnabledAsync(cancellationToken)).Select(game => game.Game.Key).ToHashSet(StringComparer.Ordinal);
+            HashSet<string> enabledGameKeys = (await _gamesQuery.ListEnabledAsync(cancellationToken)).Select(game => game.Game.Key).ToHashSet(StringComparer.Ordinal);
             GameSelections.Clear();
             foreach (EditGroupGame game in details.Games)
                 GameSelections.Add(new(game.Game.Id, game.Game.Name, game.IsAssigned, game.CanRemove, enabledGameKeys.Contains(game.Game.Key)));
@@ -213,9 +213,9 @@ public partial class EditGroupViewModel : ObservableObject {
                 Guid[] selectedGameIds = GameSelections.Where(game => game.IsSelected).Select(game => game.Id).ToArray();
                 EditGroupCommand command = new(GroupId, GroupName, IsGroupArchived, orderedPlayerIds, selectedGameIds);
                 await _editGroupUseCase.UpdateGroupAsync(command);
-                if (_liveGames is not null)
-                    await _liveGames.RefreshAsync();
                 IsSaveCompleted = true;
+                if (_liveGames != null)
+                    await _liveGames.RefreshAsync();
             }
 
             await NavigateFromEditorAsync();

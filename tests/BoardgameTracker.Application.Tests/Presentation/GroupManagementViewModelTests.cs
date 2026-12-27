@@ -398,6 +398,56 @@ public sealed class GroupManagementViewModelTests {
         Assert.Equal(new[] { 1, 2 }, editor.Players.Select(player => player.Position));
     }
 
+    [Fact(DisplayName = "Only current management rows can open player and group editors")]
+    public async Task RejectForeignManagementRowsAsync() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        EditorNavigationFake navigation = new();
+        PlayerListViewModel list = new(new(db), new(db), navigation, NullLogger<PlayerListViewModel>.Instance);
+        await list.LoadAsync(Token);
+        PlayerListRow player = list.Players.Single(row => row.Player.Id == db.First.Id);
+        GroupManagementRow group = Assert.Single(list.Groups);
+
+        await list.EditPlayerCommand.ExecuteAsync(null);
+        await list.EditPlayerCommand.ExecuteAsync(player with { });
+        await list.EditGroupCommand.ExecuteAsync(group with { });
+        await list.EditGroupCommand.ExecuteAsync(null);
+        Assert.Empty(navigation.Calls);
+
+        await list.EditPlayerCommand.ExecuteAsync(player);
+        list.SelectGroupsCommand.Execute(null);
+        await list.EditGroupCommand.ExecuteAsync(group);
+        Assert.Equal(new[] { "edit-player:" + db.First.Id, "edit-group:" + db.Group.Id }, navigation.Calls.Select(call => call.Route));
+    }
+
+    [Fact(DisplayName = "Management blocks competing navigation and allows retry after failure")]
+    public async Task RetryOpeningPlayerEditorAsync() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        EditorNavigationFake navigation = new() { NavigationGate = gate.Task, FailNavigation = true };
+        PlayerListViewModel list = new(new(db), new(db), navigation, NullLogger<PlayerListViewModel>.Instance);
+        await list.LoadAsync(Token);
+        List<bool> availability = [];
+        list.CreateGroupCommand.CanExecuteChanged += (_, _) => availability.Add(list.CreateGroupCommand.CanExecute(null));
+
+        Task opening = list.CreatePlayerCommand.ExecuteAsync(null);
+        await navigation.NavigationStarted.Task.WaitAsync(Token);
+        Assert.True(list.IsBusy);
+        Assert.False(list.CreateGroupCommand.CanExecute(null));
+        await list.CreateGroupCommand.ExecuteAsync(null);
+        Assert.Single(navigation.Calls);
+        gate.SetResult();
+        await opening;
+
+        Assert.False(list.IsBusy);
+        Assert.Equal(AppResources.PlayerNavigationFailed, list.ErrorMessage);
+        Assert.Contains(false, availability);
+        Assert.True(availability.Last());
+        navigation.FailNavigation = false;
+        await list.CreatePlayerCommand.ExecuteAsync(null);
+        Assert.Null(list.ErrorMessage);
+        Assert.Equal(new[] { "create-player", "create-player" }, navigation.Calls.Select(call => call.Route));
+    }
+
     [Fact(DisplayName = "Player creation and management switching do not write before save")]
     public async Task PlayerCreationAndManagementSwitchingDoNotWriteBeforeSaveAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
@@ -405,7 +455,7 @@ public sealed class GroupManagementViewModelTests {
         editor.InitializeNew();
         editor.PlayerName = "Guest";
         editor.IsPlayerGuest = true;
-        PlayerListViewModel list = new(new(db), new(db), NullLogger<PlayerListViewModel>.Instance);
+        PlayerListViewModel list = new(new(db), new(db), new EditorNavigationFake(), NullLogger<PlayerListViewModel>.Instance);
         await list.LoadAsync(Token);
         list.SelectGroups();
         Assert.True(list.ShowGroups);
@@ -418,7 +468,7 @@ public sealed class GroupManagementViewModelTests {
         await using BoardgameTrackerDbContext final = db.CreateDbContext();
         Assert.True((await final.Players.SingleAsync(player => player.Name == "Guest", Token)).IsGuest);
         Assert.Null(typeof(PlayerListViewModel).GetMethod("OpenLastGameSessionAsync"));
-        Assert.Null(typeof(ManagedGroupRow).GetProperty("LastPlayedAt"));
+        Assert.Null(typeof(GroupManagementRow).GetProperty("LastStartedAt"));
     }
 
     [Fact(DisplayName = "Overlay cancellation preserves the form without persisting players")]

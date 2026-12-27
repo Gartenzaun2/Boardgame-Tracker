@@ -31,7 +31,7 @@ public partial class AppShell : Shell {
 
     private readonly IAppNavigationSettingsStore _navigationSettingsStore;
     private readonly Tab _gamesTab;
-    private readonly PlayOverviewQuery _playOverview;
+    private readonly GamesQuery _gamesQuery;
     private readonly Tab _historyTab;
     private readonly Tab _settingsTab;
     private readonly Tab _participantsTab;
@@ -48,10 +48,10 @@ public partial class AppShell : Shell {
         AppSettingsPage settingsPage,
         PlayerListPage playerListPage,
         IAppNavigationSettingsStore navigationSettingsStore,
-        PlayOverviewQuery playOverview) {
+        GamesQuery gamesQuery) {
         InitializeComponent();
         _navigationSettingsStore = navigationSettingsStore;
-        _playOverview = playOverview;
+        _gamesQuery = gamesQuery;
 
         Routing.RegisterRoute(nameof(GroupListPage), typeof(GroupListPage));
         Routing.RegisterRoute(nameof(CreateGroupPage), typeof(CreateGroupPage));
@@ -89,7 +89,7 @@ public partial class AppShell : Shell {
             return;
         }
         if (section == AppMainSection.Play)
-            openGameKey = await _playOverview.GetSingleOpenGameKeyAsync();
+            openGameKey = await _gamesQuery.GetSingleGameKeyWithOpenGameSessionsAsync();
         Tab target = section switch {
             AppMainSection.Play => _gamesTab,
             AppMainSection.History => _historyTab,

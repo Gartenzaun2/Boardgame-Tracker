@@ -1,4 +1,7 @@
+using BoardgameTracker.App.Navigation;
+using CommunityToolkit.Mvvm.Input;
 using BoardgameTracker.Core.Groups;
+using BoardgameTracker.Core.Players;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using BoardgameTracker.App.Resources.Localization;
@@ -12,11 +15,13 @@ namespace BoardgameTracker.App.Features.Players.ListPlayers;
 public partial class PlayerListViewModel : ObservableObject {
     private readonly PlayersQuery _playersQuery;
     private readonly GroupsQuery _groupsQuery;
+    private readonly INavigationService _navigationService;
     private readonly ILogger<PlayerListViewModel> _logger;
 
-    public PlayerListViewModel(PlayersQuery playersQuery, GroupsQuery groupsQuery, ILogger<PlayerListViewModel> logger) {
+    public PlayerListViewModel(PlayersQuery playersQuery, GroupsQuery groupsQuery, INavigationService navigationService, ILogger<PlayerListViewModel> logger) {
         _playersQuery = playersQuery;
         _groupsQuery = groupsQuery;
+        _navigationService = navigationService;
         _logger = logger;
     }
 
@@ -24,10 +29,13 @@ public partial class PlayerListViewModel : ObservableObject {
     private bool _isReloadRequested;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    [NotifyCanExecuteChangedFor(nameof(CreatePlayerCommand), nameof(CreateGroupCommand), nameof(EditPlayerCommand), nameof(EditGroupCommand))]
     public partial bool IsBusy { get; private set; }
+    private bool IsNotBusy => !IsBusy;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
+    [NotifyPropertyChangedFor(nameof(HasError), nameof(IsEmpty))]
     public partial string? ErrorMessage { get; private set; }
     public bool HasError => ErrorMessage is not null;
 
@@ -35,7 +43,9 @@ public partial class PlayerListViewModel : ObservableObject {
     public partial bool ShowGroups { get; set; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CreateGroupCommand))]
     public partial bool HasPlayers { get; private set; }
+    private bool CanCreateGroup => IsNotBusy && HasPlayers;
 
     public ObservableCollection<PlayerListRow> Players { get; } = [];
     public bool IsEmpty => Players.Count == 0 && !IsBusy && !HasError;
@@ -46,19 +56,71 @@ public partial class PlayerListViewModel : ObservableObject {
     [ObservableProperty]
     public partial bool IncludeArchived { get; set; }
 
-    public ObservableCollection<ManagedGroupRow> Groups { get; } = [];
+    public ObservableCollection<GroupManagementRow> Groups { get; } = [];
 
     [ObservableProperty]
     public partial bool IncludeArchivedGroups { get; set; }
 
+    [RelayCommand]
     public void SelectPlayers() {
         if (!IsBusy)
             ShowGroups = false;
     }
 
+    [RelayCommand]
     public void SelectGroups() {
-        if (!IsBusy && HasPlayers)
+        if (IsNotBusy && HasPlayers)
             ShowGroups = true;
+    }
+
+    [RelayCommand(CanExecute = nameof(IsNotBusy))]
+    private async Task CreatePlayerAsync() {
+        if (!IsNotBusy)
+            return;
+
+        await OpenEditorAsync(_navigationService.OpenPlayerCreationAsync);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCreateGroup))]
+    private async Task CreateGroupAsync() {
+        if (!CanCreateGroup)
+            return;
+
+        await OpenEditorAsync(_navigationService.OpenGroupCreationAsync);
+    }
+
+    [RelayCommand(CanExecute = nameof(IsNotBusy))]
+    private async Task EditPlayerAsync(PlayerListRow? row) {
+        if (!IsNotBusy || row == null || !Players.Any(player => ReferenceEquals(player, row)))
+            return;
+
+        Guid playerId = row.Player.Id;
+        if (playerId != Guid.Empty)
+            await OpenEditorAsync(() => _navigationService.OpenPlayerEditorAsync(playerId));
+    }
+
+    [RelayCommand(CanExecute = nameof(IsNotBusy))]
+    private async Task EditGroupAsync(GroupManagementRow? row) {
+        if (!IsNotBusy || row == null || row.Id == Guid.Empty || !Groups.Any(group => ReferenceEquals(group, row)))
+            return;
+
+        await OpenEditorAsync(() => _navigationService.OpenGroupEditorAsync(row.Id));
+    }
+
+    private async Task OpenEditorAsync(Func<Task> navigateAsync) {
+        IsBusy = true;
+        ErrorMessage = null;
+        try {
+            await navigateAsync();
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Could not open management editor.");
+            ErrorMessage = AppResources.PlayerNavigationFailed;
+        } finally {
+            IsBusy = false;
+        }
+
+        if (_isReloadRequested)
+            await LoadAsync();
     }
 
     partial void OnIncludeGuestsChanged(bool value)
@@ -83,36 +145,35 @@ public partial class PlayerListViewModel : ObservableObject {
                 _isReloadRequested = false;
                 ErrorMessage = null;
 
-                IReadOnlyList<PlayerListItem> rows = await _playersQuery.ListPlayersAsync(IncludeGuests, IncludeArchived, cancellationToken);
+                IReadOnlyList<PlayerGameSessionOverview> rows = await _playersQuery.ListWithLatestGameSessionAsync(IncludeGuests, IncludeArchived, cancellationToken);
                 HasPlayers = rows.Count > 0 || await _playersQuery.HasPlayersAsync(cancellationToken);
                 if (!HasPlayers)
                     ShowGroups = false;
 
-                IReadOnlyList<Group> groups = await _groupsQuery.ListManagedGroupsAsync(IncludeArchivedGroups, cancellationToken);
+                IReadOnlyList<Group> groups = await _groupsQuery.ListAsync(IncludeArchivedGroups, cancellationToken);
                 Groups.Clear();
                 foreach (Group group in groups)
-                    Groups.Add(new(group.Id, group.Name, string.Join(" · ", group.Players.Select(member => member.Player.Name)), group.IsArchived));
+                    Groups.Add(new(group.Id, group.Name, string.Join(" · ", group.Players.Select(groupPlayer => groupPlayer.Player.Name)), group.IsArchived));
 
                 Players.Clear();
-                foreach (PlayerListItem row in rows)
-                    Players.Add(new PlayerListRow(row));
+                foreach (PlayerGameSessionOverview row in rows)
+                    Players.Add(new(row.Player));
             } while (_isReloadRequested && !cancellationToken.IsCancellationRequested);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load players.");
             ErrorMessage = AppResources.PlayersLoadFailed;
         } finally {
             IsBusy = false;
-            OnPropertyChanged(nameof(IsEmpty));
         }
     }
 }
 
-public sealed record PlayerListRow(PlayerListItem Data) {
-    public string Name => Data.Player.Name;
-    public bool IsGuest => Data.Player.IsGuest;
-    public bool IsArchived => Data.Player.IsArchived;
+public sealed record PlayerListRow(Player Player) {
+    public string Name => Player.Name;
+    public bool IsGuest => Player.IsGuest;
+    public bool IsArchived => Player.IsArchived;
     public bool HasStatus => IsGuest || IsArchived;
-    public string CreatedText => string.Format(AppResources.PlayerCreatedFormat, Data.Player.CreatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture));
+    public string CreatedText => string.Format(AppResources.PlayerCreatedFormat, Player.CreatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture));
 }
 
-public sealed record ManagedGroupRow(Guid Id, string Name, string Members, bool IsArchived);
+public sealed record GroupManagementRow(Guid Id, string Name, string PlayerNames, bool IsArchived);

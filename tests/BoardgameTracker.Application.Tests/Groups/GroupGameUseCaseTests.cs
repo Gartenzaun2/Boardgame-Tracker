@@ -118,7 +118,7 @@ public sealed class GroupGameUseCaseTests {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         EditGroupUseCase useCase = new(database);
         // Simulate an editor loaded before a session was started in another game.
-        EditGroupDetails details = (await new GroupsQuery(database).GetAsync(database.Group.Id, cancellationToken: Token))!;
+        EditGroupDetails details = (await new GroupsQuery(database).GetEditDetailsAsync(database.Group.Id, cancellationToken: Token))!;
         Game other = new("other", "other", "other", 1, 8);
         await using (BoardgameTrackerDbContext seed = database.CreateDbContext()) {
             seed.Games.Add(other);

@@ -39,6 +39,11 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.27.4.4 – 2026-12-27
+
+- Spieleauswahl und Ermittlung des einzigen Spiels mit offenen Partien in GamesQuery zusammengeführt. Gruppen- und Spielerübersichten benennen den letzten Partiestart ausdrücklich.
+- Editoraufrufe aus der Mitspielerverwaltung auf gebundene Commands und den gemeinsamen Navigationsdienst umgestellt. Die Auswahl prüft die Identität der aktuellen Zeilen auch bei der Gruppenanlage und der Spezialkartenbearbeitung.
+
 ## 0.27.4.3 – 2026-12-27
 
 - Eigenständige Leseoperationen für Spieler, Gruppen, manuelle Spiele, Arche Nova und Historientransfer in Queries gebündelt. Schreibvorgänge prüfen ihre Voraussetzungen weiter im eigenen Datenbankkontext.

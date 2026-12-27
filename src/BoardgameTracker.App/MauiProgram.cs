@@ -87,7 +87,6 @@ public static class MauiProgram {
         builder.Services.AddTransient<LiveGameNavigation>();
 
         builder.Services.AddSingleton<GroupsQuery>();
-        builder.Services.AddSingleton<PlayOverviewQuery>();
         builder.Services.AddSingleton<GamesQuery>();
         builder.Services.AddSingleton<IGameEnabledStore>(_ => new MauiGameEnabledStore(Preferences.Default));
         builder.Services.AddTransient<SetGameEnabledUseCase>();

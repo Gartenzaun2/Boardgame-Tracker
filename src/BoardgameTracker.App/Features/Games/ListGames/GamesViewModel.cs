@@ -9,12 +9,12 @@ namespace BoardgameTracker.App.Features.Games.ListGames;
 
 /// <summary>Lists available games and marks rows that have a navigation handler for the current game key.</summary>
 public partial class GamesViewModel : ObservableObject {
-    private readonly PlayOverviewQuery _playOverviewQuery;
+    private readonly GamesQuery _gamesQuery;
     private readonly IEnumerable<IGameSessionNavigationHandler> _gameSessionNavigationHandlers;
     private readonly ILogger<GamesViewModel> _logger;
 
-    public GamesViewModel(PlayOverviewQuery playOverviewQuery, IEnumerable<IGameSessionNavigationHandler> gameSessionNavigationHandlers, ILogger<GamesViewModel> logger) {
-        _playOverviewQuery = playOverviewQuery;
+    public GamesViewModel(GamesQuery gamesQuery, IEnumerable<IGameSessionNavigationHandler> gameSessionNavigationHandlers, ILogger<GamesViewModel> logger) {
+        _gamesQuery = gamesQuery;
         _gameSessionNavigationHandlers = gameSessionNavigationHandlers;
         _logger = logger;
     }
@@ -25,7 +25,7 @@ public partial class GamesViewModel : ObservableObject {
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
 
-    public ObservableCollection<PlayGameRow> Games { get; } = [];
+    public ObservableCollection<GameSelectionRow> Games { get; } = [];
 
     public async Task LoadAsync(CancellationToken cancellationToken = default) {
         if (IsBusy)
@@ -35,11 +35,11 @@ public partial class GamesViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            IReadOnlyList<PlayGame> games = await _playOverviewQuery.ListAsync(cancellationToken);
+            IReadOnlyList<GameSelectionOverview> games = await _gamesQuery.ListEnabledForSelectionAsync(cancellationToken);
             Games.Clear();
-            foreach (PlayGame game in games) {
+            foreach (GameSelectionOverview game in games) {
                 IGameSessionNavigationHandler? handler = _gameSessionNavigationHandlers.SingleOrDefault(handler => handler.CanHandle(game.Game.Key));
-                Games.Add(new(game.Game.Key, game.Game.Name, game.HasOpenSession, handler is not null));
+                Games.Add(new(game.Game.Key, game.Game.Name, game.HasOpenGameSessions, handler is not null));
             }
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load games.");
@@ -50,4 +50,4 @@ public partial class GamesViewModel : ObservableObject {
     }
 }
 
-public sealed record PlayGameRow(string Key, string Name, bool HasOpenSession, bool CanOpen);
+public sealed record GameSelectionRow(string Key, string Name, bool HasOpenGameSessions, bool CanOpen);

@@ -45,9 +45,9 @@ public partial class MyGamesViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            IReadOnlyList<GameInfo> games = await _gamesQuery.GetAllAsync(cancellationToken);
+            IReadOnlyList<GameEnablement> games = await _gamesQuery.ListAsync(cancellationToken);
             Games.Clear();
-            foreach (GameInfo game in games)
+            foreach (GameEnablement game in games)
                 Games.Add(new(game, _settings.SingleOrDefault(entry => entry.CanHandle(game.Game.Key))?.KindText));
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load games.");
@@ -122,15 +122,15 @@ public partial class MyGamesViewModel : ObservableObject {
     }
 }
 
-public sealed class GameSettingsRow(GameInfo state, string? kindText = null) : ObservableObject {
-    private GameInfo _state = state;
+public sealed class GameSettingsRow(GameEnablement state, string? kindText = null) : ObservableObject {
+    private GameEnablement _state = state;
 
     public string? KindText { get; } = kindText;
     public bool HasKind => !string.IsNullOrWhiteSpace(KindText);
     public string GameKey => _state.Game.Key;
     public string Name => _state.Game.Name;
     public bool IsEnabled => _state.IsEnabled;
-    public bool IsLocked => _state.HasOpenSessions;
+    public bool IsLocked => _state.HasOpenGameSessions;
     public bool CanToggle => !IsLocked;
     #region Localized UI Text
 
@@ -139,9 +139,9 @@ public sealed class GameSettingsRow(GameInfo state, string? kindText = null) : O
     #endregion
 
     public void LockEnabled()
-        => Apply(_state with { IsEnabled = true, HasOpenSessions = true });
+        => Apply(_state with { IsEnabled = true, HasOpenGameSessions = true });
 
-    public void Apply(GameInfo state) {
+    public void Apply(GameEnablement state) {
         _state = state;
         RefreshBindings();
     }

@@ -118,18 +118,18 @@ gespeicherte Nutzerauswahlen erhalten.
 
 ## Architektur
 
-### Weitere Editierdialoge auf den gemeinsamen Navigationsvertrag umstellen
+### Spielbezogene Einstiege in Editoren
 
-`INavigationService` mit Shell-Adapter ist vorhanden. `EditGroup` und `EditPlayer`
-verwenden XAML-Commands, ViewModel-gesteuertes Speichern und Navigation mit
-Inline-Fehlern sowie Navigation-Retry ohne erneuten Write. Die Spielauswahl im
-Gruppeneditor aktualisiert ihre gefilterten Ansichten nach erfolgreichen Commands.
-
-Weitere Editierdialoge nur in ausdrücklich beauftragten Folgeschritten auf diesen
-Ablauf umstellen. Verbleibende `SavedAsync`-Callbacks und Page-Navigationsabläufe
-jeweils anhand ihrer tatsächlichen Verantwortung prüfen; Spielnavigation und
-Sonderaktionen dabei erhalten. Die abgeschlossene Pilotumstellung ist keine
-Freigabe für ein projektweites Refactoring.
+- In `GamesPage.OnCreateGameClicked` öffnet der registrierte
+  `IGameCreationNavigation` das Anlegen eines Spiels. In
+  `ArkNovaSpecialCardsPage.NavigateAsync` liegen die modulinternen Routen für
+  Anlage und Bearbeitung. Beide Pages sperren konkurrierende Navigation,
+  zeigen bei einem Fehler dieser Aufrufe aber keine eigene Fehlermeldung.
+  Bei der nächsten Bearbeitung Fehler am jeweiligen Einstieg behandeln und
+  die Zuständigkeit für den Modulaufruf prüfen. Spielrouten im Modul belassen.
+- `ManualGameEditorPage` koordiniert vor und nach dem Löschen Bestätigung und
+  mögliche Bereinigungswarnung. Bei Änderungen am Löschablauf die Reihenfolge
+  einschließlich Zurück-Navigation nach der Warnung separat testen.
 
 ### Verbleibende Stil- und Plattformprüfungen
 
@@ -137,9 +137,8 @@ Freigabe für ein projektweites Refactoring.
   Wertauswahl bei der nächsten Bearbeitung entflechten. Die Priorität von
   globaler Einstellung, Spiel und Partie bzw. abgeschlossenem Speichern und
   historischer Korrektur muss erhalten bleiben.
-- In `ManualHistoricalResultTests`, `ManualTransferTests` und
-  `PlayerManagementTests` die verbleibenden verschachtelten Fallunterscheidungen
-  für Ränge und Testzeitpunkte durch explizite Falldaten ersetzen. Die
+- In `ManualHistoricalResultTests` und `ManualTransferTests` die verbleibenden verschachtelten Fallunterscheidungen
+  für Ränge durch explizite Falldaten ersetzen. Die
   resultierenden Kombinationen einschließlich fehlender Platzierungen erhalten.
 - Android `ThemeShellRenderer.MainTabRenderer` (CS9107) prüft den Shell-Kontext
   beim Tab-Tap. Klären, ob der Basistyp den benötigten Kontext bereits zugänglich
@@ -168,11 +167,3 @@ Bei einer späteren Plattformmodernisierung verifizieren, ob
 System-Zurückaktionen einschließlich Gesten zuverlässig erfasst. Bestehende
 Speicher-/Navigationssperren erhalten; keine vorsorgliche Änderung ohne
 nachgewiesenes Problem. Geräte- und Simulatorläufe nur mit gesonderter Freigabe.
-
-### AsyncOperationGate: optionaler Lesbarkeitstest (zurückgestellt)
-
-Einen kleinen Gate-Prototyp zuerst nur am Spielereditor erwägen, **nach** der
-vereinbarten Codestyle-Überarbeitung. Ziel wäre weniger wiederholte Busy-/
-`try/finally`-Verwaltung bei gleicher Nebenläufigkeits- und Fehlersemantik.
-Nicht pauschal auf ViewModels mit Autosave, Flush oder eigener Semaphore-Logik
-übertragen; nur übernehmen, wenn der Gesamtcode verständlicher wird.

@@ -127,6 +127,9 @@ public sealed class SpecialCardTests {
         Assert.Contains(nameof(editor.CanSave), notifications);
 
         editor.OpenSymbolPicker(0);
+        editor.SelectSymbolCommand.Execute(editor.SymbolOptions.Single(option => option.Symbol == ArkNovaCardSymbol.Science) with { });
+        Assert.Equal(ArkNovaSpecialCardEditorSubdialog.SelectSymbol, editor.ActiveSubdialog);
+        Assert.Empty(editor.PreviewSymbols);
         editor.OpenSymbolPicker(1); // Background actions must not retarget an open picker.
         editor.SelectSymbol(editor.SymbolOptions.Single(option => option.Symbol == ArkNovaCardSymbol.Science));
         Assert.Equal(ArkNovaSpecialCardEditorSubdialog.None, editor.ActiveSubdialog);

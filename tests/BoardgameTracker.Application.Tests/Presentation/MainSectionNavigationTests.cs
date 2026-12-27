@@ -141,7 +141,7 @@ public sealed class MainSectionNavigationTests {
     }
 
     internal static AppShell CreateShell(SettingsStore store, IDbContextFactory<BoardgameTrackerDbContext> factory) {
-        AppShell shell = new(new(), new(), new(), new(), store, new(factory, new(factory, new GameEnabledStoreFake())));
+        AppShell shell = new(new(), new(), new(), new(), store, new(factory, new GameEnabledStoreFake()));
         shell.EnableNavigationMemory();
         return shell;
     }

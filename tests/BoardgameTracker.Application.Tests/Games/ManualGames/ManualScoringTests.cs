@@ -179,7 +179,7 @@ public sealed class ManualScoringTests {
         var store = new MainSectionNavigationTests.SettingsStore();
         store.Value = store.Value with { SelectedGameKey = fixture.Key, LastGameSessionId = fixture.Id,
             LastMainSection = BoardgameTracker.Application.Settings.Navigation.AppMainSection.History };
-        AppShell shell = new(new(), new(), new(), new(), store, new(fixture.Database, new(fixture.Database, new GameEnabledStoreFake())));
+        AppShell shell = new(new(), new(), new(), new(), store, new(fixture.Database, new GameEnabledStoreFake()));
         Shell.Current = shell;
         var startup = new BoardgameTracker.Application.Settings.Navigation.StartupNavigationQuery(fixture.Database);
         var first = await startup.ResolveAsync(store.Value, Token);

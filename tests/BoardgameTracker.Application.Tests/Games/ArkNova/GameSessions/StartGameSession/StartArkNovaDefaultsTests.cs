@@ -51,7 +51,7 @@ public sealed class StartArkNovaDefaultsTests {
         }
 
         // The general group query is shared by other games and sees the new global order.
-        var group = await new GroupsQuery(database).GetAsync(database.Group.Id, Token);
+        var group = await new GroupsQuery(database).GetEditDetailsAsync(database.Group.Id, Token);
         Assert.Equal(first.Players.Select(player => player.PlayerId), group!.Group.Players.Select(player => player.PlayerId));
         await using (var db = database.CreateDbContext()) {
             var session = await db.GameSessions.AsTracking().Include(session => session.Players).SingleAsync(Token);

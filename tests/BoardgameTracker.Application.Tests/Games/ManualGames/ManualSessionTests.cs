@@ -509,10 +509,10 @@ public sealed class ManualSessionTests {
         Assert.EndsWith("/ManualPointsPage", shell.Calls.Last().Route);
         Assert.Equal(id, settings.Value.LastGameSessionId);
         Assert.Equal(fixture.Key, settings.Value.SelectedGameKey);
-        GamesViewModel games = new(new(fixture.Database, new(fixture.Database, new GameEnabledStoreFake())), [handler], NullLogger<GamesViewModel>.Instance);
+        GamesViewModel games = new(new(fixture.Database, new GameEnabledStoreFake()), [handler], NullLogger<GamesViewModel>.Instance);
         await games.LoadAsync(Token);
         Assert.True(games.Games.Single(game => game.Key == fixture.Key).CanOpen);
-        Assert.True(games.Games.First().HasOpenSession);
+        Assert.True(games.Games.First().HasOpenGameSessions);
         Assert.Empty(await new BoardgameTracker.Application.History.CompletedGameSessionsQuery(fixture.Database).ListAsync(cancellationToken: Token));
     }
 

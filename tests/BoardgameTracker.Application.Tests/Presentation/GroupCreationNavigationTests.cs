@@ -73,6 +73,28 @@ public sealed class GroupCreationNavigationTests {
         Assert.All(shell.Animations, animation => Assert.False(animation));
     }
 
+    [Fact(DisplayName = "Management opens each editor with its own creation flag or identity")]
+    public async Task OpenManagementEditorsAsync() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        AppShell shell = MainSectionNavigationTests.CreateShell(new(), db);
+        Shell.Current = shell;
+        ShellNavigationService navigation = new([]);
+
+        await navigation.OpenPlayerCreationAsync();
+        Assert.Equal("EditPlayerPage", shell.Calls[^1].Route);
+        Assert.Equal(true, shell.Calls[^1].Parameters[NavigationParameters.NewPlayer]);
+        await navigation.OpenPlayerEditorAsync(db.First.Id);
+        Assert.Equal("EditPlayerPage", shell.Calls[^1].Route);
+        Assert.Equal(db.First.Id, shell.Calls[^1].Parameters[NavigationParameters.PlayerId]);
+        await navigation.OpenGroupCreationAsync();
+        Assert.Equal("CreateGroupPage", shell.Calls[^1].Route);
+        Assert.Equal(true, shell.Calls[^1].Parameters[NavigationParameters.GroupManagement]);
+        Assert.False(shell.Calls[^1].Parameters.ContainsKey(NavigationParameters.GameKey));
+        await navigation.OpenGroupEditorAsync(db.Group.Id);
+        Assert.Equal("EditGroupPage", shell.Calls[^1].Route);
+        Assert.Equal(db.Group.Id, shell.Calls[^1].Parameters[NavigationParameters.GroupId]);
+    }
+
     private static CreateGroupViewModel Draft(SliceDatabase db, INavigationService navigation)
         => new(new(db), new(db), new(db), new(db), new(db, new GameEnabledStoreFake()), navigation, NullLogger<CreateGroupViewModel>.Instance);
 

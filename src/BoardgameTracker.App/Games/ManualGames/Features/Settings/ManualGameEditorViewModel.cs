@@ -125,8 +125,8 @@ public partial class ManualGameEditorViewModel : ObservableObject {
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanDelete))]
-    public partial bool HasSessions { get; private set; }
-    public bool CanDelete => _isInitialLoadCompleted && IsEditing && !HasSessions && !IsSaveCompleted;
+    public partial bool HasGameSessions { get; private set; }
+    public bool CanDelete => _isInitialLoadCompleted && IsEditing && !HasGameSessions && !IsSaveCompleted;
 
     public string? DeletionWarning { get; private set; }
 
@@ -158,7 +158,7 @@ public partial class ManualGameEditorViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            ManualGameDetails details = await _manualGameQuery.GetAsync(gameKey, cancellationToken)
+            ManualGameDetails details = await _manualGameQuery.GetEditDetailsAsync(gameKey, cancellationToken)
                 ?? throw new ManualGameValidationException(ManualGameError.NotFound);
 
             _gameId = details.Configuration.GameId;
@@ -177,10 +177,10 @@ public partial class ManualGameEditorViewModel : ObservableObject {
             CapturePlayerOrder = details.Configuration.CapturePlayerOrder;
             CapturePlayerColors = details.Configuration.CapturePlayerColors;
 
-            HasSessions = details.HasSessions;
+            HasGameSessions = details.HasGameSessions;
 
             IsEnabled = details.IsEnabled;
-            IsEnablementLocked = details.HasOpenSessions;
+            IsEnablementLocked = details.HasOpenGameSessions;
 
             CompleteInitialization();
         } catch (Exception exception) {
@@ -219,9 +219,9 @@ public partial class ManualGameEditorViewModel : ObservableObject {
                 ManualGameOptions options = new(ResultMode, PointsMode, AllowNegativePoints, AllowTies,
                     PointsResultMode, CapturePlayerOrder, CapturePlayerColors);
                 _gameId = await _manualGameUseCase.SaveAsync(new(_gameId, GameName, BadgeText, min, max, options), cancellationToken);
-                if (_liveGames is not null)
-                    await _liveGames.RefreshAsync();
                 IsSaveCompleted = true;
+                if (_liveGames != null)
+                    await _liveGames.RefreshAsync();
             }
 
             return await NavigateFromEditorAsync();
@@ -270,9 +270,9 @@ public partial class ManualGameEditorViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            GameInfo state = await _setGameEnabledUseCase.SetEnabledAsync(_gameKey, isEnabled, cancellationToken);
+            GameEnablement state = await _setGameEnabledUseCase.SetEnabledAsync(_gameKey, isEnabled, cancellationToken);
             IsEnabled = state.IsEnabled;
-            IsEnablementLocked = state.HasOpenSessions;
+            IsEnablementLocked = state.HasOpenGameSessions;
         } catch (GameEnablementBlockedException) {
             IsEnabled = true;
             IsEnablementLocked = true;
@@ -295,10 +295,10 @@ public partial class ManualGameEditorViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            ManualGameDetails? details = await _manualGameQuery.GetAsync(_gameKey, cancellationToken);
+            ManualGameDetails? details = await _manualGameQuery.GetEditDetailsAsync(_gameKey, cancellationToken);
             if (details is null)
                 return false;
-            HasSessions = details.HasSessions;
+            HasGameSessions = details.HasGameSessions;
             return CanDelete;
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not check manual game deletion.");
@@ -328,7 +328,7 @@ public partial class ManualGameEditorViewModel : ObservableObject {
             return true;
         } catch (ManualGameValidationException exception) {
             if (exception.Error == ManualGameError.HasSessions)
-                HasSessions = true;
+                HasGameSessions = true;
             ErrorMessage = ValidationMessage(exception.Error);
             return false;
         } catch (Exception exception) {

@@ -58,8 +58,8 @@ public sealed class GroupPlayerLimitTests {
         Assert.Equal(route == "reactivate", saved.IsArchived);
         Assert.Equal(players, saved.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId));
         Assert.Empty(await verify.GroupGames.ToArrayAsync(Token));
-        Assert.DoesNotContain(await new GroupsQuery(database).GetAvailableGroupsAsync(await verify.Games.SingleAsync(Token), Token), group => group.Id == id);
-        Assert.Empty((await new GroupsQuery(database).GetAsync(id, Token))!.Games);
+        Assert.DoesNotContain(await new GroupsQuery(database).ListAvailableForGameAsync(await verify.Games.SingleAsync(Token), Token), group => group.Id == id);
+        Assert.Empty((await new GroupsQuery(database).GetEditDetailsAsync(id, Token))!.Games);
     }
 
     [Theory(DisplayName = "Four stored members permit assignment through every write path")]
@@ -141,7 +141,7 @@ public sealed class GroupPlayerLimitTests {
         Assert.Equal(count < 3 && route == "reactivate", stored.IsArchived);
         if (count < 3)
             Assert.Equal("Minimum", stored.Name);
-        Assert.Equal(count >= 3, (await new GroupsQuery(database).GetAvailableGroupsAsync(await verify.Games.SingleAsync(Token), Token))
+        Assert.Equal(count >= 3, (await new GroupsQuery(database).ListAvailableForGameAsync(await verify.Games.SingleAsync(Token), Token))
             .Any(group => group.Id == id) || await verify.GroupGames.AnyAsync(assignment => assignment.GroupId == id, Token));
     }
 

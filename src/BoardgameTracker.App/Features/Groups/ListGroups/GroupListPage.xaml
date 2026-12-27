@@ -37,7 +37,7 @@
                                             </Image>
                                         </HorizontalStackLayout>
                                         <Label Text="{Binding PlayerNames}" />
-                                        <Label Text="{Binding LastPlayedText}" IsVisible="{Binding HasLastPlayed}" FontSize="12" TextColor="{DynamicResource TextSecondary}" />
+                                        <Label Text="{Binding LastStartedText}" IsVisible="{Binding HasLastStartedAt}" FontSize="12" TextColor="{DynamicResource TextSecondary}" />
                                     </VerticalStackLayout>
                                     <Image Grid.Column="1" Source="icon_chevron.png" Style="{StaticResource NavigationChevron}" />
                                 </Grid>
@@ -73,14 +73,14 @@
                             <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
                         </CollectionView.ItemsLayout>
                         <CollectionView.ItemTemplate>
-                            <DataTemplate x:DataType="local:AvailablePlayGroup">
+                            <DataTemplate x:DataType="local:AvailableGroupRow">
                                 <Border Style="{StaticResource CardBorder}" Padding="12">
                                     <Border.GestureRecognizers>
                                         <TapGestureRecognizer Command="{Binding Source={x:Reference Page}, Path=ViewModel.SelectExistingCommand, x:DataType=local:GroupListPage}" CommandParameter="{Binding .}" />
                                     </Border.GestureRecognizers>
                                     <VerticalStackLayout Spacing="4">
                                         <Label Text="{Binding Name}" FontAttributes="Bold" />
-                                        <Label Text="{Binding Members}" />
+                                        <Label Text="{Binding PlayerNames}" />
                                     </VerticalStackLayout>
                                 </Border>
                             </DataTemplate>

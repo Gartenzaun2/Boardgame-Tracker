@@ -418,7 +418,7 @@ public sealed class BoundaryElement { public bool IsEnabled { get; set; } = true
 public sealed class BoundaryViewModel {
     public bool CanCreate => true;
     public string SelectedGameKey => "game";
-    public List<PlayGameRow> Games { get; } = [new("game", "Game", false, true)];
+    public List<GameSelectionRow> Games { get; } = [new("game", "Game", false, true)];
     public bool CanStart { get; set; } = true;
     public bool CanInteract => !IsBusy;
     public bool IsBusy { get; set; }
@@ -475,7 +475,7 @@ public sealed class BoundaryViewModel {
 }
 
 public sealed class BoundaryPlayer { public int Color => 0; }
-public sealed class BoundaryTappedEventArgs(PlayGameRow row) : EventArgs {
+public sealed class BoundaryTappedEventArgs(GameSelectionRow row) : EventArgs {
     public object Parameter => row;
 }
 public sealed class BoundaryWindow { public object? Page { get; set; } }

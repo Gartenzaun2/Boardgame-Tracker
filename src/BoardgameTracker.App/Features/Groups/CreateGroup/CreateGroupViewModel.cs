@@ -138,14 +138,14 @@ public partial class CreateGroupViewModel : ObservableObject {
             IsBusy = true;
             ErrorMessage = null;
 
-            IReadOnlyList<GameInfo> games = await _gamesQuery.GetEnabledAsync(cancellationToken);
+            IReadOnlyList<GameEnablement> games = await _gamesQuery.ListEnabledAsync(cancellationToken);
             string? selectedGameKey = _gameKey;
             Games.Clear();
-            foreach (GameInfo game in games)
+            foreach (GameEnablement game in games)
                 Games.Add(new(game.Game.Id, game.Game.Name, game.Game.Key == selectedGameKey, maximumPlayers: game.Game.MaxPlayers, minimumPlayers: game.Game.MinPlayers));
             RefreshGameSelectionBindings();
 
-            IReadOnlyList<Player> players = await _playersQuery.GetSelectablePlayersAsync(cancellationToken);
+            IReadOnlyList<Player> players = await _playersQuery.ListSelectableForGroupAsync(cancellationToken);
 
             AvailablePlayers.Clear();
             foreach (Player player in players) {
@@ -170,7 +170,8 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void AddExistingPlayer(SelectablePlayer? player) {
-        if (!CanEdit || player is null || !AvailablePlayers.Contains(player) || Players.Any(candidate => candidate.PlayerId == player.Id))
+        if (!CanEdit || player == null || player.Id == Guid.Empty || !AvailablePlayers.Any(candidate => ReferenceEquals(candidate, player))
+            || Players.Any(candidate => candidate.PlayerId == player.Id))
             return;
 
         Players.Add(new GroupMemberDraft(player.Id, player.Name, player.IsGuest));
@@ -321,10 +322,13 @@ public partial class CreateGroupViewModel : ObservableObject {
             _pendingCommand = new CreateGroupCommand(GroupName,
                 [.. Players.Select(player => new CreateGroupPlayerInput(player.PlayerId, player.Name, player.IsGuest))],
                 Games.Where(game => game.IsSelected).Select(game => game.Id).ToArray());
-            IReadOnlyList<Group> matches = await _groupsQuery.FindDuplicatesAsync(_pendingCommand.Players);
+            IReadOnlyList<Group> matches = await _groupsQuery.FindByExactMembershipAsync(_pendingCommand.Players);
             Duplicates.Clear();
-            foreach (Group match in matches)
-                Duplicates.Add(new(match.Id, match.Name, string.Join(" · ", match.Players.OrderBy(member => member.DefaultOrder).Select(member => member.Player.Name)), match.IsArchived));
+            foreach (Group match in matches) {
+                IEnumerable<string> playerNames = match.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder)
+                    .Select(groupPlayer => groupPlayer.Player.Name);
+                Duplicates.Add(new(match.Id, match.Name, string.Join(" · ", playerNames), match.IsArchived));
+            }
             if (Duplicates.Count > 0) {
                 await _navigationService.ShowGroupDuplicatesAsync(this);
                 _isDuplicateSelectionOpen = true;
@@ -343,7 +347,8 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private async Task ReuseDuplicateAsync(DuplicateGroupRow? row) {
-        if (IsBusy || _pendingCommand is null || row is null || !Duplicates.Contains(row))
+        if (IsBusy || _pendingCommand == null || row == null || row.Id == Guid.Empty
+            || !Duplicates.Any(candidate => ReferenceEquals(candidate, row)))
             return;
 
         IsBusy = true;

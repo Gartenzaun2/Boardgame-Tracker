@@ -58,10 +58,9 @@ public sealed class GameMetadataTests {
         Assert.Equal(2, await verify.Players.CountAsync(Token));
         Assert.Single(await verify.Groups.ToArrayAsync(Token));
         GamesQuery gamesQuery = new(database, new GameEnabledStoreFake());
-        PlayOverviewQuery query = new(database, gamesQuery);
-        Assert.Equal("Registered name", (await gamesQuery.GetAsync(ArkNovaGame.Key, Token)).Game.Name);
-        Assert.Equal("Badge", Assert.Single(await query.ListAsync(Token)).Game.BadgeText);
-        Assert.Equal("Registered name", Assert.Single(await gamesQuery.GetAllAsync(Token)).Game.Name);
+        Assert.Equal("Registered name", (await gamesQuery.GetByKeyAsync(ArkNovaGame.Key, Token)).Game.Name);
+        Assert.Equal("Badge", Assert.Single(await gamesQuery.ListEnabledForSelectionAsync(Token)).Game.BadgeText);
+        Assert.Equal("Registered name", Assert.Single(await gamesQuery.ListAsync(Token)).Game.Name);
     }
 
     [Theory(DisplayName = "Fresh schema rejects invalid metadata at database boundary")]

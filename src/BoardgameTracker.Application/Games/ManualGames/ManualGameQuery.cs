@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Games.ManualGames;
 
-/// <summary>Loads the editor configuration with deletion, player limit and activation constraints.</summary>
+/// <summary>Loads the editor configuration with deletion, player limit and enablement constraints.</summary>
 public sealed class ManualGameQuery {
     private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
     private readonly IGameEnabledStore _enabledStore;
@@ -18,18 +18,21 @@ public sealed class ManualGameQuery {
         _enabledStore = enabledStore;
     }
 
-    public async Task<ManualGameDetails?> GetAsync(string gameKey, CancellationToken cancellationToken = default) {
+    public async Task<ManualGameDetails?> GetEditDetailsAsync(string gameKey, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         var row = await db.ManualGames.Where(manual => manual.Game.Key == gameKey)
             .Select(manual => new {
                 Configuration = manual,
-                HasSessions = db.GameSessions.Any(session => session.GameId == manual.GameId),
-                HasOpenSessions = db.GameSessions.Any(session => session.GameId == manual.GameId
-                    && GameSessionStatusSets.Open.Contains(session.Status))
+                HasGameSessions = db.GameSessions.Any(gameSession => gameSession.GameId == manual.GameId),
+                HasOpenGameSessions = db.GameSessions.Any(gameSession => gameSession.GameId == manual.GameId
+                    && GameSessionStatusSets.Open.Contains(gameSession.Status))
             }).SingleOrDefaultAsync(cancellationToken);
-        return row is null ? null : new(row.Configuration, row.HasSessions, row.HasOpenSessions,
-            row.HasOpenSessions || _enabledStore.IsEnabled(gameKey));
+        if (row == null)
+            return null;
+
+        bool isEnabled = row.HasOpenGameSessions || _enabledStore.IsEnabled(gameKey);
+        return new(row.Configuration, row.HasGameSessions, row.HasOpenGameSessions, isEnabled);
     }
 }
 
-public sealed record ManualGameDetails(ManualGame Configuration, bool HasSessions, bool HasOpenSessions, bool IsEnabled);
+public sealed record ManualGameDetails(ManualGame Configuration, bool HasGameSessions, bool HasOpenGameSessions, bool IsEnabled);

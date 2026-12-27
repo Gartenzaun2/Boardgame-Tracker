@@ -42,7 +42,7 @@ public partial class GamesPage : ContentPage {
         => await AppDialogPage.ShowAsync(this, AppResources.Games, AppResources.GameCatalogHint, AppResources.Ok);
 
     private async void OnGameTapped(object? sender, TappedEventArgs e) {
-        if (_isNavigating || _viewModel.IsBusy || e.Parameter is not PlayGameRow { CanOpen: true } row
+        if (_isNavigating || _viewModel.IsBusy || e.Parameter is not GameSelectionRow { CanOpen: true } row
             || !_viewModel.Games.Any(game => ReferenceEquals(game, row)))
             return;
         _isNavigating = true;

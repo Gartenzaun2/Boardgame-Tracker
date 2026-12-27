@@ -89,7 +89,7 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
     public ObservableCollection<ArkNovaSymbolOption> SymbolOptions { get; } = [];
 
     public async Task LoadAsync(Guid? id) {
-        if (!IsNotBusy || ActiveSubdialog != ArkNovaSpecialCardEditorSubdialog.None)
+        if (!IsEditorContentEnabled)
             return;
 
         try {
@@ -138,7 +138,7 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
     [RelayCommand]
     public void SelectSymbol(ArkNovaSymbolOption option) {
         if (ActiveSubdialog != ArkNovaSpecialCardEditorSubdialog.SelectSymbol || IsBusy || IsSaveCompleted
-            || option is null || !SymbolOptions.Contains(option))
+            || option == null || !SymbolOptions.Any(candidate => ReferenceEquals(candidate, option)))
             return;
 
         ArkNovaCardSymbol? symbol = option.Symbol;
