@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:BoardgameTracker.App.Presentation.Controls"
+    xmlns:presentation="clr-namespace:BoardgameTracker.App.Presentation"
+    xmlns:res="clr-namespace:BoardgameTracker.App.Resources.Localization"
+    xmlns:local="clr-namespace:BoardgameTracker.App.Games.TerraformingMars.Features.GameSessions.Result"
+    x:Class="BoardgameTracker.App.Games.TerraformingMars.Features.GameSessions.Result.TerraformingMarsResultPage"
+    x:DataType="local:TerraformingMarsResultViewModel" Shell.NavBarIsVisible="False">
+    <Grid>
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+            <controls:AppPageHeader Title="{x:Static res:AppResources.Result}" BadgeText="{Binding BadgeText}" GameName="{Binding GameName}" Subtitle="{Binding GroupName}"
+                Metadata="{Binding Metadata}" Variant="Subpage" BackClicked="OnDoneClicked">
+                <controls:AppPageHeader.Actions>
+                    <ImageButton IsVisible="{Binding CanCorrect}" IsEnabled="{Binding CanCorrect}" Source="icon_edit.png" Style="{StaticResource HeaderIconButton}"
+                        Clicked="OnEditClicked" SemanticProperties.Description="{x:Static res:AppResources.EditResult}" />
+                </controls:AppPageHeader.Actions>
+            </controls:AppPageHeader>
+            <!-- Session result: show the outcome and the recorded scores or placements. -->
+            <ScrollView Grid.Row="1">
+                <VerticalStackLayout Padding="18,0" Spacing="8">
+                    <controls:StartingOrderView BindingContext="{Binding Order}" />
+                    <Border Style="{StaticResource MaterialCapsule}" IsVisible="{Binding HasPlan}">
+                        <Label Text="{Binding Plan}" TextColor="{DynamicResource TextPrimary}" />
+                    </Border>
+                    <Label Text="{Binding ErrorMessage}" TextColor="{DynamicResource Danger}" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Players}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="local:TerraformingMarsResultPlayerViewModel">
+                                <Border Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,8">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding HasColor}" Value="True">
+                                            <Setter Property="BackgroundColor" Value="{Binding ColorBrush}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                        <Label Text="{Binding PlacementText}" TextColor="{DynamicResource TextPrimary}" WidthRequest="44" FontSize="22" VerticalOptions="Center" FontAttributes="Bold">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding HasColor}" Value="True">
+                                                    <Setter Property="TextColor" Value="{Binding PlayerTextColor}" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                        <controls:PlayerName Grid.Column="1" Player="{Binding Name}" ColorName="{Binding ColorName}" TextColor="{DynamicResource TextPrimary}" VerticalOptions="Center">
+                                            <controls:PlayerName.Triggers>
+                                                <DataTrigger TargetType="controls:PlayerName" Binding="{Binding HasColor}" Value="True">
+                                                    <Setter Property="TextColor" Value="{Binding PlayerTextColor}" />
+                                                </DataTrigger>
+                                            </controls:PlayerName.Triggers>
+                                        </controls:PlayerName>
+                                        <Border Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource MaterialCapsule}" IsVisible="{Binding HasCorporation}">
+                                            <Label Text="{Binding Corporation.Name}" TextColor="{DynamicResource TextPrimary}" />
+                                        </Border>
+                                        <Label Text="{Binding PointsText}" FontSize="16" TextColor="{DynamicResource TextPrimary}" Grid.Column="2" FontAttributes="Bold">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding HasColor}" Value="True">
+                                                    <Setter Property="TextColor" Value="{Binding PlayerTextColor}" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                    <!-- Chronological net durations, scaled against the longest displayed interval. -->
+                    <Label Text="{x:Static res:AppResources.MarsTimes}" Style="{StaticResource SettingsSectionTitle}">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding Times.Count}" Value="0">
+                                <Setter Property="IsVisible" Value="False" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Times}" Spacing="6">
+                        <VerticalStackLayout.Triggers>
+                            <DataTrigger TargetType="VerticalStackLayout" Binding="{Binding Times.Count}" Value="0">
+                                <Setter Property="IsVisible" Value="False" />
+                            </DataTrigger>
+                        </VerticalStackLayout.Triggers>
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="local:TerraformingMarsTimeRow">
+                                <Grid ColumnDefinitions="130,52,*" ColumnSpacing="6">
+                                    <Label Text="{Binding Title}" />
+                                    <Label Grid.Column="1" Text="{Binding Duration}" />
+                                    <ProgressBar Grid.Column="2" Progress="{Binding Fraction}" ProgressColor="{DynamicResource Primary}" VerticalOptions="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                    <Label Text="{Binding AdministrationText}" IsVisible="{Binding HasAdministration}" />
+                </VerticalStackLayout>
+            </ScrollView>
+            <Button Grid.Row="2" Margin="18,0,18,18" Text="{x:Static res:AppResources.Done}" Clicked="OnDoneClicked" Style="{StaticResource PrimaryCompactButton}" />
+        </Grid>
+        <!-- Busy overlay: block interaction while loading the result. -->
+        <Grid IsVisible="{Binding IsBusy}" BackgroundColor="{DynamicResource BusyOverlay}">
+            <ActivityIndicator IsRunning="{Binding IsBusy}" Color="{DynamicResource BusyIndicator}" HorizontalOptions="Center" VerticalOptions="Center" />
+        </Grid>
+    </Grid>
+</ContentPage>

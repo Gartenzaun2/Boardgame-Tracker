@@ -104,20 +104,18 @@ public sealed class HistoryTransferPersistence {
     public async Task<TransferPreview> PreviewAsync(ImportPlan plan, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         int games = 0;
-        int existing = 0;
-        int added = 0;
+        List<TransferReferenceCount> references = [];
         foreach (BgtGame game in plan.Source.Games.Where(game => plan.GameSessions.Any(gameSession => gameSession.GameId == game.Id))) {
             if (!plan.Games.Any(candidate => candidate.SourceId == game.Id)
                 && !await db.Games.AnyAsync(candidate => candidate.Key == game.Key, cancellationToken))
                 throw new InvalidDataException("UpdateRequired");
-            (int found, int created) = await _transferModules.Single(module => module.CanHandle(game.Key)).PreviewAsync(db, game,
+            TransferReferenceCount[] counts = await _transferModules.Single(module => module.CanHandle(game.Key)).PreviewAsync(db, game,
                 plan.GameSessions.Where(gameSession => gameSession.GameId == game.Id).ToArray(), cancellationToken);
             if (!plan.Games.Any(planned => planned.SourceId == game.Id && planned.IsNew))
                 games++;
-            existing += found;
-            added += created;
+            references.AddRange(counts);
         }
-        return new(games, existing, added);
+        return new(games, references);
     }
 
     public async Task CommitAsync(ImportPlan plan, CancellationToken cancellationToken = default) {

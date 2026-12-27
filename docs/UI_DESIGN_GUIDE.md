@@ -85,6 +85,7 @@ Konkrete Anordnung, Umfang und Varianten: [UI_WIREFRAME.md](UI_WIREFRAME.md).
 | NavigationText | `#4F696B` | `#625047` | `#AEBBB4` | `#B8AAA2` |
 | NavigationSelectedSurface | `#DCECC7` | `#E8DCD2` | `#34594E` | `#5A3332` |
 | NavigationSelectedText | `#263D32` | `#43342E` | `#F0F5F6` | `#FFF7F1` |
+| MarsStatus | `#A33722` | `#A33722` | `#FF9A80` | `#FF9A80` |
 | Danger | `#B3261E` | `#B3261E` | `#FFB4AB` | `#FFB4AB` |
 | DangerSurface | `#F9DEDC` | `#F9DEDC` | `#5F2423` | `#5F2423` |
 | DisabledSurface | `#DAE4DF` | `#E8E3DE` | `#222A26` | `#231C1D` |

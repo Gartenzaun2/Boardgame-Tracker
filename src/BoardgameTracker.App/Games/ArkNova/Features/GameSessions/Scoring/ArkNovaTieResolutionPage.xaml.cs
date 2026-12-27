@@ -37,11 +37,6 @@ public partial class ArkNovaTieResolutionPage : ContentPage, IQueryAttributable 
         await _viewModel.LoadAsync(_gameSessionId);
     }
 
-    private void OnPlacementClicked(object? sender, EventArgs e) {
-        if (sender is Button { CommandParameter: ArkNovaPlacementOptionViewModel option })
-            _viewModel.SelectPlacement(option.PlayerId, option.Placement);
-    }
-
     private async void OnInfoClicked(object? sender, EventArgs e)
         => await AppDialogPage.ShowAsync(this, AppResources.ResolveTies, AppResources.ResolveTiesHint, AppResources.Ok);
 

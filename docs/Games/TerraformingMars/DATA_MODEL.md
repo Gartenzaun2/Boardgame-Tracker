@@ -121,6 +121,11 @@ und gegebenenfalls app-eigene Referenzzeilen werden durch passende relationale
 Constraints geschützt; Katalogreferenzen müssen auch beim Start und Transfer
 fachlich validiert werden. Referenzierte Nutzerinhalte nicht physisch entfernen.
 
+Die Tabelle `TerraformingMarsMaterials` verwendet den Schlüssel aus `Kind`
+und `Id`. Offizielle Zeilen tragen keinen Nutzernamen. Die typgebundenen
+Fremdschlüssel der Session und ihrer Teilnehmer verwenden restriktives
+Löschen. Nur die Composition-Beziehungen kaskadieren.
+
 ### Lokale Settings und Aktivierung
 
 Erfassungsvoreinstellungen, gewünschtes Drafting, Materialsprache und Aktivierung
@@ -143,7 +148,8 @@ TerraformingMarsGameSession
 - CaptureGenerations?       bool
 - Drafting?                 bool (wirksames Drafting)
 - Generations               geordnete abgeschlossene Dauersegmente
-- Fortschrittsstand         Konkurrenz-/Sperrreferenz für Running (Abschnitt 5)
+- Revision                  monotoner Fortschrittsstand
+- LockedUntil?              Ende der realen Advance-Sperre
 
 TerraformingMarsGameSessionPlayer
 - GameSessionId

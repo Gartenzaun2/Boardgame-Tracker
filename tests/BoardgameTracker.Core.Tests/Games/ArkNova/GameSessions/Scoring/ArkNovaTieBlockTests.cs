@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova.GameSessions.Scoring;
 
 namespace BoardgameTracker.Core.Tests.Games.ArkNova.GameSessions.Scoring;
@@ -8,8 +9,8 @@ public sealed class ArkNovaTieBlockTests {
         Guid[] ids = Enumerable.Range(0, 6).Select(_ => Guid.NewGuid()).ToArray();
         int[] values = [120, 120, 110, 100, 100, 90];
         Dictionary<Guid, int> scores = ids.Select((id, index) => (id, score: values[index])).ToDictionary(player => player.id, player => player.score);
-        IReadOnlyDictionary<Guid, int> defaults = ArkNovaPlacementRules.CreateDefaultPlacements(scores);
-        IReadOnlyList<ArkNovaTieBlock> blocks = ArkNovaTieBlock.Create(scores, defaults);
+        IReadOnlyDictionary<Guid, int> defaults = PlacementRules.CreateDefaultPlacements(scores);
+        IReadOnlyList<TieBlock> blocks = TieBlock.Create(scores, defaults);
 
         Assert.Equal(2, blocks.Count);
         Assert.Equal([ids[0], ids[1]], blocks[0].PlayerIds);
@@ -38,13 +39,13 @@ public sealed class ArkNovaTieBlockTests {
         Assert.Throws<ArgumentException>(() => blocks[0].SelectPlacement(ids[4], 1));
 
         Dictionary<Guid, int> resolved = defaults.ToDictionary(player => player.Key, player => player.Value);
-        foreach (ArkNovaTieBlock block in blocks) {
+        foreach (TieBlock block in blocks) {
             foreach (KeyValuePair<Guid, int> placement in block.Placements)
                 resolved[placement.Key] = placement.Value;
         }
         Assert.Equal(3, resolved[ids[2]]);
         Assert.Equal(6, resolved[ids[5]]);
-        ArkNovaPlacementRules.ValidateResolution(scores, resolved);
+        PlacementRules.ValidateResolution(scores, resolved);
     }
 
     [Theory(DisplayName = "Three player block can resolve every order")]
@@ -60,7 +61,7 @@ public sealed class ArkNovaTieBlockTests {
         Dictionary<Guid, int> scores = new() { [leader] = 130 };
         foreach (Guid id in tiedPlayers)
             scores[id] = 120;
-        ArkNovaTieBlock block = Assert.Single(ArkNovaTieBlock.Create(scores, ArkNovaPlacementRules.CreateDefaultPlacements(scores)));
+        TieBlock block = Assert.Single(TieBlock.Create(scores, PlacementRules.CreateDefaultPlacements(scores)));
         Assert.Equal([2, 3, 4], block.AvailablePlacements);
 
         int[] order = [first, second, third];
@@ -83,8 +84,8 @@ public sealed class ArkNovaTieBlockTests {
         Guid leader = Guid.NewGuid();
         Guid[] ids = [Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()];
         Dictionary<Guid, int> scores = new() { [leader] = 130, [ids[0]] = 120, [ids[1]] = 120, [ids[2]] = 120 };
-        IReadOnlyDictionary<Guid, int> defaults = ArkNovaPlacementRules.CreateDefaultPlacements(scores);
-        ArkNovaTieBlock block = Assert.Single(ArkNovaTieBlock.Create(scores, defaults));
+        IReadOnlyDictionary<Guid, int> defaults = PlacementRules.CreateDefaultPlacements(scores);
+        TieBlock block = Assert.Single(TieBlock.Create(scores, defaults));
         Assert.All(block.Placements.Values, placement => Assert.Equal(2, placement));
         int[] selected = [a, b, c];
         for (int index = 0; index < ids.Length; index++)
@@ -93,7 +94,7 @@ public sealed class ArkNovaTieBlockTests {
         Dictionary<Guid, int> resolved = new() { [leader] = 1 };
         foreach (KeyValuePair<Guid, int> player in block.Placements)
             resolved[player.Key] = player.Value;
-        ArkNovaPlacementRules.ValidateResolution(scores, resolved);
+        PlacementRules.ValidateResolution(scores, resolved);
 
         block.SelectPlacement(ids[1], 2);
         block.SelectPlacement(ids[2], 2);
@@ -105,7 +106,7 @@ public sealed class ArkNovaTieBlockTests {
         Guid a = Guid.NewGuid();
         Guid b = Guid.NewGuid();
         Dictionary<Guid, int> scores = new() { [a] = 100, [b] = 100 };
-        ArkNovaTieBlock block = Assert.Single(ArkNovaTieBlock.Create(scores, new Dictionary<Guid, int> { [a] = 2, [b] = 1 }));
+        TieBlock block = Assert.Single(TieBlock.Create(scores, new Dictionary<Guid, int> { [a] = 2, [b] = 1 }));
         block.SelectPlacement(b, 1);
         Assert.Equal(1, block.Placements[b]);
         Assert.Equal(2, block.Placements[a]);

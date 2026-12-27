@@ -11,6 +11,13 @@ Diese Datei wird nicht bei normalen Aufgaben vorsorglich gelesen. Neue Einträge
 nur aufnehmen, wenn ein konkreter technischer Punkt bewusst offen bleibt.
 Erledigte Einträge entfernen; relevante Historie gehört in Git/CHANGELOG.
 
+## Temporäre SQLite-Upgrades
+
+- Der Stand aller Entwicklungsinstallationen nach Einführung der Verwaltungszeit
+  und der TFM-Tabellen ist noch unbestätigt. Beide Upgradepfade bis zum Nachweis
+  gemäß [SETUP.md](../SETUP.md#lebenszyklus-temporärer-entwicklungsmigrationen)
+  beibehalten. Vor dem Geräteupdate eine geprüfte externe Sicherung sicherstellen.
+
 ## Live-Spielanzeige – ausstehende Plattformnachweise
 
 Der separate iOS-Spike hat Sperrbildschirmanzeige, Minutenwechsel und Fortsetzen
@@ -24,8 +31,13 @@ Die folgenden Prüfungen betreffen die reguläre App-Integration.
   sowie das Ende bei Scoring und Verwerfen abnehmen.
 - Die drei Dynamic-Island-Varianten auf geeigneter Hardware oder im Simulator
   prüfen. Das iPhone 12 Pro besitzt keine Dynamic Island.
-- Unter Windows den verwalteten iOS-Build der regulären App mit
-  Live-Activity-Integration ohne lokales Xcode prüfen.
+- Auf dem Mac Swift-Framework und Widget bauen und beide App Intents im
+  Host-Bundle prüfen. Auf dem iPhone die TFM-Darstellung mit fünf langen Namen,
+  Startspieler und Draftkette, Generationswechsel bei Pause und nach Prozessende,
+  Sperrfrist und Synchronisierung nach App-Korrektur prüfen. Zusätzlich die
+  Standardanzeige ohne Generationserfassung und die Bedienung der TFM-Seiten
+  einschließlich Suche, Wertung und Korrektur abnehmen. Geräteprüfungen nur
+  nach ausdrücklicher Freigabe.
 
 ## .NET 11 / MAUI 11: ausstehende Plattformabnahme
 

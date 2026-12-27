@@ -22,24 +22,9 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
 
 ## Nächste Arbeitspakete (priorisiert)
 
-### 1. Terraforming Mars (L, grob 4–8 Entwicklungstage; vor Umsetzung neu bewerten)
+### 1. Historische Terraforming-Mars-Partien übernehmen
 
-- [ ] Eigenständiges integriertes Spiel mit Vorbereitung, laufender Partie,
-  Wertung, Ergebnis, Historie, Einstellungen und Transfer.
-- Konsolidierter Zielumfang: [Produkt](Games/TerraformingMars/PRODUCT_SPEC.md),
-  [Datenmodell](Games/TerraformingMars/DATA_MODEL.md),
-  [Architektur](Games/TerraformingMars/ARCHITECTURE.md),
-  [Gestaltung](Games/TerraformingMars/UI_DESIGN_GUIDE.md),
-  [Wireframes](Games/TerraformingMars/UI_WIREFRAME.md) und
-  [Transfer](Games/TerraformingMars/IMPORT_EXPORT.md).
-- Den festgelegten initialen Katalog mit 48 Corporations und sieben Spielplänen
-  gemäß [Datenmodell](Games/TerraformingMars/DATA_MODEL.md#2-spielmaterial)
-  als modul-eigene Content-Ressource umsetzen. Keine erneute Katalogrecherche
-  oder gesonderte Verlagsfreigabe für die reinen Identifikationsdaten.
-- Die konkrete Darstellung der iOS-Live-Erweiterung bei Platzmangel (auch fünf
-  Spieler) auf dem realen iPhone abnehmen; Gerätelauf nur nach gesonderter
-  Freigabe. Die Android-Erweiterung verbleibt in Arbeitspaket 3.
-- Nach Fertigstellung des TFM-Transferschemas die zwei vorhandenen manuellen
+- [ ] Die zwei vorhandenen manuellen
   TFM-Partien einmalig anhand ihrer tatsächlichen Exporte übernehmen.
   Gesicherte Originale, formatkonforme Transferdatei, Testimport und bestätigte
   ID-/Lösch-/Importreihenfolge sind Voraussetzung. Vorhandene Punkte,
@@ -63,14 +48,10 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
 
 ### 3. Live-Spielanzeige / Sperrbildschirm (M–L, 2–5 Tage)
 
-- [x] Gemeinsame Auswahl, Freigaben, Präsentation und Erweiterungspunkte für alle Spiele.
-- [x] iOS-Standardanzeige für Sperrbildschirm und Dynamic Island mit Pause,
-  Fortsetzen, Direkteinstieg und den drei Aktivierungsebenen implementiert.
-  Offene technische Nachweise stehen in [TODO.md](TODO.md).
 - [ ] Natives Android-Pendant an dieselben Verträge und Bedienelemente anbinden.
 - [ ] Weitere Bausteine und individuelle Renderer bei konkretem Spielbedarf
-  ergänzen; die iOS-TFM-Erweiterung gehört zum TFM-Arbeitspaket, das entsprechende
-  Android-Pendant zur separaten Android-Live-Spielanzeige.
+  ergänzen. Unter Android auch die Generationsanzeige und den Wechsel für
+  Terraforming Mars anbieten.
 - Beschlossenes Soll: [Produktverhalten](PRODUCT_SPEC.md#live-spielanzeige),
   [Architektur](ARCHITECTURE.md#live-spielanzeige),
   [Gestaltung](UI_DESIGN_GUIDE.md#live-spielanzeige) und

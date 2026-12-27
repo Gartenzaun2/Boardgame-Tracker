@@ -8,6 +8,34 @@ namespace BoardgameTracker.App.Resources.Localization;
 /// Provides strongly named access to localized UI strings used by the MAUI app.
 /// </summary>
 public static class AppResources {
+    public static string MarsTimes => GetString(nameof(MarsTimes));
+    public static string TransferReferenceCountFormat => GetString(nameof(TransferReferenceCountFormat));
+    public static string MarsPlanCategory => GetString(nameof(MarsPlanCategory));
+    public static string MarsCorporationCategory => GetString(nameof(MarsCorporationCategory));
+    public static string MarsPoints => GetString(nameof(MarsPoints));
+    public static string MarsDraw => GetString(nameof(MarsDraw));
+    public static string MarsChoosePlan => GetString(nameof(MarsChoosePlan));
+    public static string MarsNoPlans => GetString(nameof(MarsNoPlans));
+    public static string MarsSearch => GetString(nameof(MarsSearch));
+    public static string MarsAdvance => GetString(nameof(MarsAdvance));
+    public static string MarsCorrect => GetString(nameof(MarsCorrect));
+    public static string MarsChangeFailed => GetString(nameof(MarsChangeFailed));
+    public static string MarsStart => GetString(nameof(MarsStart));
+    public static string MarsDraft => GetString(nameof(MarsDraft));
+    public static string MarsAdministration => GetString(nameof(MarsAdministration));
+    public static string MarsTie => GetString(nameof(MarsTie));
+    public static string MarsScoreFailed => GetString(nameof(MarsScoreFailed));
+    public static string MarsCaptureCorporations => GetString(nameof(MarsCaptureCorporations));
+    public static string MarsCaptureGenerations => GetString(nameof(MarsCaptureGenerations));
+    public static string MarsDrafting => GetString(nameof(MarsDrafting));
+    public static string MarsEnglish => GetString(nameof(MarsEnglish));
+    public static string MarsPlans => GetString(nameof(MarsPlans));
+    public static string MarsCorporations => GetString(nameof(MarsCorporations));
+    public static string MarsMaterialFailed => GetString(nameof(MarsMaterialFailed));
+    public static string MarsAdd => GetString(nameof(MarsAdd));
+    public static string MarsName => GetString(nameof(MarsName));
+    public static string MarsPreparationFailed => GetString(nameof(MarsPreparationFailed));
+    public static string MarsLoadFailed => GetString(nameof(MarsLoadFailed));
     public static string ManualResultModeLabel => GetString(nameof(ManualResultModeLabel));
     public static string ManualRecordOnly => GetString(nameof(ManualRecordOnly));
     public static string ManualCooperative => GetString(nameof(ManualCooperative));

@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova;
 using BoardgameTracker.Core.Games.ArkNova.GameSessions.Scoring;
 
@@ -11,8 +12,8 @@ public sealed class ArkNovaPlacementRulesTests {
         Guid c = Guid.NewGuid();
         Guid d = Guid.NewGuid();
         Dictionary<Guid, int> scores = new() { [a] = 102, [b] = 96, [c] = 96, [d] = 80 };
-        ArkNovaPlacementRules.ValidateResolution(scores, new Dictionary<Guid, int> { [a] = 1, [b] = 3, [c] = 3, [d] = 4 });
-        Assert.Throws<ArgumentException>(() => ArkNovaPlacementRules.ValidateResolution(scores,
+        PlacementRules.ValidateResolution(scores, new Dictionary<Guid, int> { [a] = 1, [b] = 3, [c] = 3, [d] = 4 });
+        Assert.Throws<ArgumentException>(() => PlacementRules.ValidateResolution(scores,
             new Dictionary<Guid, int> { [a] = 1, [b] = 4, [c] = 3, [d] = 4 }));
     }
 
@@ -29,7 +30,7 @@ public sealed class ArkNovaPlacementRulesTests {
             [maria] = 82
         };
 
-        IReadOnlyDictionary<Guid, int> result = ArkNovaPlacementRules.CreateDefaultPlacements(scores);
+        IReadOnlyDictionary<Guid, int> result = PlacementRules.CreateDefaultPlacements(scores);
 
         Assert.Equal(1, result[anna]);
         Assert.Equal(2, result[paul]);
@@ -44,10 +45,10 @@ public sealed class ArkNovaPlacementRulesTests {
         Guid third = Guid.NewGuid();
         Dictionary<Guid, int> scores = new() { [first] = 10, [second] = 5, [third] = 5 };
 
-        ArkNovaPlacementRules.ValidateResolution(scores, new Dictionary<Guid, int> {
+        PlacementRules.ValidateResolution(scores, new Dictionary<Guid, int> {
             [first] = 1, [second] = 2, [third] = 2
         });
-        ArkNovaPlacementRules.ValidateResolution(scores, new Dictionary<Guid, int> {
+        PlacementRules.ValidateResolution(scores, new Dictionary<Guid, int> {
             [first] = 1, [second] = 2, [third] = 3
         });
     }
@@ -58,7 +59,7 @@ public sealed class ArkNovaPlacementRulesTests {
         Guid second = Guid.NewGuid();
         Dictionary<Guid, int> scores = new() { [first] = 10, [second] = 5 };
 
-        Assert.Throws<ArgumentException>(() => ArkNovaPlacementRules.ValidateResolution(
+        Assert.Throws<ArgumentException>(() => PlacementRules.ValidateResolution(
             scores,
             new Dictionary<Guid, int> { [first] = 2, [second] = 1 }));
     }
@@ -71,10 +72,10 @@ public sealed class ArkNovaPlacementRulesTests {
         Guid winner = Guid.NewGuid();
         Dictionary<Guid, int> scores = new() { [winner] = 10, [a] = 5, [b] = 5, [c] = 5 };
 
-        ArkNovaPlacementRules.ValidateResolution(scores, new Dictionary<Guid, int> {
+        PlacementRules.ValidateResolution(scores, new Dictionary<Guid, int> {
             [winner] = 1, [a] = 2, [b] = 2, [c] = 4
         });
-        ArkNovaPlacementRules.ValidateResolution(scores, new Dictionary<Guid, int> {
+        PlacementRules.ValidateResolution(scores, new Dictionary<Guid, int> {
             [winner] = 1, [a] = 2, [b] = 3, [c] = 3
         });
     }

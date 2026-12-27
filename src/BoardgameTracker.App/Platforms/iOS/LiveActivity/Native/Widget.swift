@@ -49,6 +49,29 @@ private extension GameState {
         .buttonStyle(.plain)
     }
 
+    @ViewBuilder var progress: some View {
+        if let status {
+            Text(status).font(.subheadline.bold()).foregroundStyle(color("MarsStatus"))
+        }
+    }
+
+    func actions(backgroundOpacity: Double) -> some View {
+        HStack(spacing: 6) {
+            action(backgroundOpacity: backgroundOpacity)
+            if let actionTitle {
+                // ActivityKit snapshots cannot guarantee a redraw at the unlock instant.
+                let unlock = Date(timeIntervalSince1970: Double(availableAt ?? 0) / 1000)
+                Button(intent: AdvanceBGTLiveIntent(reference: reference, availableAt: unlock)) {
+                    Text(actionTitle).font(.subheadline).lineLimit(1).minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .foregroundStyle(color("PrimaryForeground"))
+                        .background(color("Primary").opacity(backgroundOpacity), in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
     var capsule: some View {
         Text(badge).font(.system(size: 13, weight: .bold)).lineLimit(1)
             .foregroundStyle(color("GameContextText")).padding(.horizontal, 8).frame(height: 24)
@@ -93,13 +116,20 @@ struct BGTLiveActivityWidget: Widget {
                     Logo(size: 76)
                     VStack(alignment: .leading, spacing: 2) {
                         state.capsule
-                        Text(state.group).font(.subheadline).lineLimit(2)
+                        HStack {
+                            Text(state.group).font(.subheadline).lineLimit(state.status == nil ? 2 : 1)
+                            Spacer(minLength: 2)
+                            state.progress
+                        }
+                        if let detail = state.detail {
+                            Text(detail).font(.caption).lineLimit(2).accessibilityLabel(Text(detail))
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     state.clock(width: 72, font: .title3.weight(.semibold))
                 }
                 .foregroundStyle(state.color("TextPrimary"))
-                state.action(backgroundOpacity: actionOpacity)
+                state.actions(backgroundOpacity: actionOpacity)
             }
             .padding([.horizontal, .bottom])
             .padding(.top, 4)
@@ -112,9 +142,9 @@ struct BGTLiveActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.trailing) { state.clock(width: 66, font: .subheadline) }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 6) {
-                        state.capsule
+                        HStack { state.capsule; state.progress }
                         Text(state.group).font(.subheadline).lineLimit(1)
-                        state.action(backgroundOpacity: actionOpacity)
+                        state.actions(backgroundOpacity: actionOpacity)
                     }
                     .foregroundStyle(state.color("TextPrimary"))
                     .padding(8).background(state.color("Surface").opacity(surfaceOpacity), in: RoundedRectangle(cornerRadius: 16))

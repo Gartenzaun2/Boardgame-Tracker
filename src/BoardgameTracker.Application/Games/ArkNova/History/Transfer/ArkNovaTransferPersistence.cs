@@ -64,7 +64,7 @@ public sealed class ArkNovaTransferPersistence : IGameTransferPersistence {
         });
     }
 
-    public async Task<(int Existing, int New)> PreviewAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, CancellationToken cancellationToken) {
+    public async Task<TransferReferenceCount[]> PreviewAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, CancellationToken cancellationToken) {
         HashSet<Guid> needed = gameSessions.SelectMany(gameSession => ArkNovaTransferSchema.ReadGameSession(game.SchemaVersion, gameSession.Data).Players).SelectMany(player => player.SpecialCardIds).ToHashSet();
         Guid[] local = await db.ArkNovaSpecialCards.Select(card => card.Id).ToArrayAsync(cancellationToken);
         int existing = 0;
@@ -75,7 +75,7 @@ public sealed class ArkNovaTransferPersistence : IGameTransferPersistence {
             else
                 added++;
         }
-        return (existing, added);
+        return [new(existing, added)];
     }
 
     public async Task ImportAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions,

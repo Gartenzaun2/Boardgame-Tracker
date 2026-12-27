@@ -4,7 +4,8 @@
 
 Boardgame Tracker erfasst, setzt fort und wertet Brettspielpartien aus. Spieler, Gruppen, Spielkontext, Partielebenszyklus und Historie sind spielübergreifend; Vorbereitung, Wertung und weitere Fachfunktionen werden von Spielmodulen ergänzt.
 
-Aktuell vollständig unterstütztes Spiel: **Arche Nova**. Dessen Anforderungen stehen in [Games/ArkNova/PRODUCT_SPEC.md](Games/ArkNova/PRODUCT_SPEC.md).
+Integrierte Spiele sind [Arche Nova](Games/ArkNova/PRODUCT_SPEC.md) und
+[Terraforming Mars](Games/TerraformingMars/PRODUCT_SPEC.md).
 
 Diese Datei beschreibt Produktverhalten. Datenstrukturen, UI-Details, Architektur sowie Import-/Lizenzdetails stehen in ihren eigenen kanonischen Dokumenten.
 

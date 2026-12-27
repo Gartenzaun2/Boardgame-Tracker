@@ -38,4 +38,9 @@ public sealed class HistoryTransferQuery {
         => _persistence.PreviewAsync(plan, cancellationToken);
 }
 
-public sealed record TransferPreview(int GamesExisting, int ReferencesExisting, int ReferencesNew);
+public sealed record TransferReferenceCount(int Existing, int New, string? Category = null);
+
+public sealed record TransferPreview(int GamesExisting, IReadOnlyList<TransferReferenceCount> References) {
+    public int ReferencesExisting => References.Sum(item => item.Existing);
+    public int ReferencesNew => References.Sum(item => item.New);
+}

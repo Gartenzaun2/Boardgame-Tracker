@@ -100,7 +100,7 @@ public sealed class ArkNovaScoringUseCase {
         if (gameSession.Players.Any(player => player.ColorSnapshot is null))
             throw new InvalidOperationException("A color is required for every Ark Nova player.");
         Dictionary<Guid, int> scores = ArkNovaGameSessionCompletionPlan.CreateScores(gameSession);
-        ArkNovaPlacementRules.ValidateResolution(scores, placements);
+        PlacementRules.ValidateResolution(scores, placements);
 
         foreach (GameSessionPlayer player in gameSession.Players)
             player.Placement = placements[player.PlayerId];

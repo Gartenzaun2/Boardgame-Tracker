@@ -22,13 +22,13 @@ public sealed class ArkNovaHistoryCorrectionUseCase {
         Dictionary<Guid, int> scores = draft.Data.Session.Players.ToDictionary(p => p.PlayerId, p =>
             ArkNovaScoringRules.CalculateNewScore(p.ArkNova!.Attractiveness ?? throw new InvalidOperationException("Required score missing."),
                 p.ArkNova!.Conservation ?? throw new InvalidOperationException("Required score missing.")));
-        IReadOnlyDictionary<Guid, int> defaultPlacements = ArkNovaPlacementRules.CreateDefaultPlacements(scores);
+        IReadOnlyDictionary<Guid, int> defaultPlacements = PlacementRules.CreateDefaultPlacements(scores);
         bool unchanged = draft.OriginalScores.All(pair => scores[pair.Key] == pair.Value);
         // Renaming a player or changing reputation/cards must not discard a saved tie decision.
         // Only changed calculated scores require new default placements.
         if (unchanged) {
             Dictionary<Guid, int> savedPlacements = draft.Data.Session.Players.ToDictionary(p => p.PlayerId, p => p.Placement ?? 0);
-            ArkNovaPlacementRules.ValidateResolution(scores, savedPlacements);
+            PlacementRules.ValidateResolution(scores, savedPlacements);
             return new(scores, savedPlacements, false);
         }
         return new(scores, defaultPlacements, scores.Values.Distinct().Count() != scores.Count);
@@ -36,7 +36,7 @@ public sealed class ArkNovaHistoryCorrectionUseCase {
 
     public async Task SaveCorrectionAsync(ArkNovaHistoryCorrectionDraft draft, IReadOnlyDictionary<Guid, int> placements, CancellationToken cancellationToken = default) {
         ArkNovaGameSessionCompletionPlan completionPlan = CreateCorrectionCompletionPlan(draft);
-        ArkNovaPlacementRules.ValidateResolution(completionPlan.Scores, placements);
+        PlacementRules.ValidateResolution(completionPlan.Scores, placements);
         await PersistCorrectionAsync(draft.Data, placements, cancellationToken);
         draft.Saved = true;
     }

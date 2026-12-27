@@ -42,9 +42,8 @@ oder zusätzliche ID-Auflösung bereits verfügbarer Entities.
 
 Fach- und Persistenzverträge: [PRODUCT_SPEC.md](PRODUCT_SPEC.md) und
 [DATA_MODEL.md](DATA_MODEL.md). Das Modul ergänzt die bestehende Datenbank additiv.
-Erforderliches datenbewahrendes Schema-Upgrade, Initialisierung und idempotentes
-Seeding nach [SETUP.md](../../../SETUP.md#5-entwicklungsdatenbank) im selben
-Implementierungsauftrag klären; bestehende Nutzerdaten und andere Module erhalten.
+Der SQLite-Schritt `TerraformingMarsSchemaUpgrade` ergänzt die Modultabellen
+vor dem idempotenten Referenzdaten-Seeding gemäß [SETUP.md](../../../SETUP.md#upgrade-für-terraforming-mars).
 
 ## 3. Game Content
 
@@ -63,6 +62,12 @@ von Content-Tabellen oder Fremdmodul-Migration allein aus Symmetrie.
 Ein gemeinsames Persistenzmodell nur bei konkretem belegbaren Nutzen und sicherem
 Erhalt bestehender Daten. Modul-Kataloge, Referenzprüfung, fachliche Metadaten und
 Erfassungsregeln bleiben spielabhängig.
+
+Der gemeinsame `GameContentCatalog` prüft die Sprachmetadaten und löst Namen
+auf. `TerraformingMarsCatalog` verwaltet die typbezogenen Schlüssel und
+Mehrfachvergaben. Die lokalen Einstellungen bleiben getrennt von den
+Materialzeilen. Für die Gleichstandsauflösung nutzen Arche Nova und TFM
+`PlacementRules`, `TieBlock` und das MAUI-Control `PlacementSelection`.
 
 Der initiale Namenskatalog ist im [Datenmodell](DATA_MODEL.md#2-spielmaterial)
 festgelegt. Er enthält ausschließlich sachliche Identifikationsdaten mit eigenen

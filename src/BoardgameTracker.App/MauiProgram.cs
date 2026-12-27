@@ -1,3 +1,4 @@
+using BoardgameTracker.App.Games.TerraformingMars;
 using BoardgameTracker.App.Features.Games;
 using BoardgameTracker.Application.Settings;
 using BoardgameTracker.App.Features.Settings;
@@ -64,6 +65,7 @@ public static class MauiProgram {
 
         builder.Services.AddSingleton<IGameContentLanguageStore, MauiGameContentLanguageStore>();
         builder.Services.AddSingleton<GameContentLanguagePreference>();
+        builder.Services.AddTerraformingMars();
         builder.Services.AddArkNova();
         builder.Services.AddManualGames();
         builder.Services.AddSingleton<BgtFormat>();

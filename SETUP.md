@@ -343,7 +343,7 @@ Diese Dateien und Hilfsbuilds bleiben lokal; die obigen Freigaberegeln gelten.
 Xcode extrahiert die App-Intent-Metadaten beim Framework-Build. MSBuild übernimmt
 dessen `Metadata.appintents` vor dem Signieren ins Host-Bundle. Bei der Paketprüfung
 neben Bundle-IDs, Signaturen, Profilen, Entitlements und `NSSupportsLiveActivities`
-den konkreten Eintrag `SetBGTLivePauseIntent` in
+die Einträge `SetBGTLivePauseIntent` und `AdvanceBGTLiveIntent` in
 `Metadata.appintents/extract.actionsdata` des Hosts prüfen. Dieser Schritt hängt
 vom Xcode-Metadatenformat ab, siehe [dotnet/macios #24863](https://github.com/dotnet/macios/issues/24863).
 
@@ -532,6 +532,23 @@ Schemawechsel; vorhandene Sicherungen bleiben erhalten.
 Nach Freigabe über den bestehenden lokalen Deploymentweg mit identischer Bundle-ID
 aktualisieren. Für diese Migration genügt zur Geräteabnahme der Start der bedienbaren
 App; kein erneuter Containerexport. Freigaberegeln aus Abschnitt 4 beachten.
+
+### Upgrade für Terraforming Mars
+
+Nach dem Verwaltungszeit-Schritt und vor den Seedern prüft das Modul die
+vier Tabellen für Material, Partien, Teilnehmer und Generationen einschließlich
+ihrer Indizes. Bei vollständigem aktuellem Schema entfällt das Upgrade.
+Bei fehlendem Modul prüft es unter SQLite-Schreibsperre die vorhandenen
+EF-Tabellen und legt eine geprüfte Online-Sicherung neben der Datenbank an
+(`.before-terraforming-mars-0.28.0.0-<GUID>.db`). Es ergänzt ausschließlich
+die Modulstruktur und prüft Integrität, Fremdschlüssel sowie den unveränderten
+Altbestand vor Commit. Unbekannte oder teilweise vorhandene Modulstrukturen
+führen zum Abbruch. Die anschließende Initialisierung ergänzt Spielmetadaten
+und fehlende Materialschlüssel, ohne Nutzernamen zu überschreiben.
+
+Für bestehende Geräte gelten dieselben Anforderungen an externe Sicherung,
+Wiederherstellbarkeit und Freigabe wie beim Verwaltungszeit-Upgrade. Die
+Übernahme manueller Partien ist kein Bestandteil des Schemawechsels.
 
 Historische einzelne Schemaumbrüche gehören in `CHANGELOG.md`.
 

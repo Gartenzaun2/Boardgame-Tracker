@@ -1,3 +1,4 @@
+using BoardgameTracker.App.Presentation.GameSessions;
 using BoardgameTracker.App.Persistence.SQLite;
 using BoardgameTracker.Application.Tests.Persistence;
 using BoardgameTracker.Application.History.Transfer;
@@ -153,7 +154,7 @@ public sealed class TieResolutionTests {
 
         viewModel.SelectPlacement(database.Players[1].Id, 3);
         Assert.Equal(database.Players[2].Id, Assert.Single(viewModel.PlacementGroups[1].Players).PlayerId);
-        ArkNovaPlacementPlayerViewModel moved = Assert.Single(viewModel.PlacementGroups[2].Players);
+        PlacementPlayerViewModel moved = Assert.Single(viewModel.PlacementGroups[2].Players);
         Assert.Equal(database.Players[1].Id, moved.PlayerId);
         Assert.Equal(PlayerColor.Yellow, moved.Color);
         Assert.Equal([2, 3], moved.PlacementOptions.Select(option => option.Placement));
@@ -175,7 +176,7 @@ public sealed class TieResolutionTests {
 
     [Fact(DisplayName = "Player without color leaves neutral theme style in effect")]
     public void PlayerWithoutColorLeavesNeutralThemeStyleInEffect() {
-        ArkNovaPlacementPlayerViewModel player = new(Guid.NewGuid(), "Player", 100, 1, [], null);
+        PlacementPlayerViewModel player = new(Guid.NewGuid(), "Player", 100, 1, [], null);
         Assert.False(player.HasColor);
         Assert.Null(player.ColorStyle);
     }
@@ -264,7 +265,7 @@ public sealed class TieResolutionTests {
         Assert.True(viewModel.CanFinish);
         Assert.Empty(viewModel.Players.Single(player => player.PlayerId == database.Players[0].Id).PlacementOptions);
         Assert.Empty(viewModel.Players.Single(player => player.PlayerId == database.Players[3].Id).PlacementOptions);
-        foreach (ArkNovaPlacementPlayerViewModel player in viewModel.Players.Skip(1).Take(2)) {
+        foreach (PlacementPlayerViewModel player in viewModel.Players.Skip(1).Take(2)) {
             Assert.Equal([2, 3], player.PlacementOptions.Select(option => option.Placement));
             Assert.Equal(player.Placement, Assert.Single(player.PlacementOptions, option => option.IsSelected).Placement);
         }

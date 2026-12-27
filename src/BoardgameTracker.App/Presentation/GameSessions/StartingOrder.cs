@@ -2,8 +2,8 @@ using BoardgameTracker.App.Resources.Localization;
 
 namespace BoardgameTracker.App.Presentation.GameSessions;
 
-public sealed record StartingOrderPlayer(string Name, bool HasPrevious) {
-    public string LeadingText => HasPrevious ? string.Empty : string.Format(AppResources.StartingOrderFormat, string.Empty).TrimEnd();
+public sealed record StartingOrderPlayer(string Name, bool HasPrevious, string? Format = null) {
+    public string LeadingText => HasPrevious ? string.Empty : string.Format(Format ?? AppResources.StartingOrderFormat, string.Empty).TrimEnd();
 }
 
 /// <summary>Keep arrows paired with names and expose the whole order to screen readers.</summary>
@@ -13,8 +13,19 @@ public sealed class StartingOrder {
         if (ordered.Length == 0 || ordered.Any(player => player.Order is null))
             return;
 
-        StartingOrderPlayers = ordered.Select((player, index) => new StartingOrderPlayer(player.Name, index > 0)).ToArray();
-        StartingOrderText = string.Format(AppResources.StartingOrderFormat, string.Join(" → ", ordered.Select(player => player.Name)));
+        string[] names = [.. ordered.Select(player => player.Name)];
+        StartingOrderPlayers = CreatePlayers(names, AppResources.StartingOrderFormat);
+        StartingOrderText = string.Format(AppResources.StartingOrderFormat, string.Join(" → ", names));
+    }
+
+    /// <summary>Displays an already ordered route, including the repeated endpoint of a closed route.</summary>
+    public StartingOrder(IReadOnlyList<string> names, string format) {
+        StartingOrderPlayers = CreatePlayers(names, format);
+        StartingOrderText = string.Format(format, string.Join(" → ", names));
+    }
+
+    private static StartingOrderPlayer[] CreatePlayers(IEnumerable<string> names, string format) {
+        return names.Select((name, index) => new StartingOrderPlayer(name, index > 0, format)).ToArray();
     }
 
     public IReadOnlyList<StartingOrderPlayer> StartingOrderPlayers { get; } = [];

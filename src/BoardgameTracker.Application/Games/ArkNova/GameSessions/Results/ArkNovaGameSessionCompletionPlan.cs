@@ -12,7 +12,7 @@ public sealed record ArkNovaGameSessionCompletionPlan(
         if (session.Status != GameSessionStatus.Scoring)
             throw new InvalidOperationException("Only a session in scoring can be completed.");
         Dictionary<Guid, int> scores = CreateScores(session);
-        IReadOnlyDictionary<Guid, int> placements = ArkNovaPlacementRules.CreateDefaultPlacements(scores);
+        IReadOnlyDictionary<Guid, int> placements = PlacementRules.CreateDefaultPlacements(scores);
 
         return new ArkNovaGameSessionCompletionPlan(
             scores,

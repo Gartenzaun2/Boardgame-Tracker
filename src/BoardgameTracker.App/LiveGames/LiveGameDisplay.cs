@@ -4,15 +4,17 @@ using Theme = BoardgameTracker.Application.Settings.Navigation.AppTheme;
 
 namespace BoardgameTracker.App.LiveGames;
 
-public enum LiveGameAction { Pause = 1, Resume }
+public enum LiveGameAction { Pause = 1, Resume, Advance }
 
-public sealed record LiveGameReference(Guid SessionId, Guid DisplayId, DateTimeOffset ModifiedAt, GameSessionTiming Timing);
+public sealed record LiveGameReference(Guid SessionId, Guid DisplayId, DateTimeOffset ModifiedAt, GameSessionTiming Timing, long? Revision = null);
 
-public sealed record LiveGameItem(string Text, int Priority, bool Visible, bool Available, string? ActionKey = null);
+public sealed record LiveGameItem(string Text, int Priority, bool Visible, bool Available, string? ActionKey = null,
+    long? Revision = null, string? Detail = null, string? ActionTitle = null, DateTimeOffset? AvailableAt = null);
 
 /// <summary>Modules supply only public information suitable for the lock screen.</summary>
 public interface ILiveGameExtension {
     bool CanHandle(string gameKey);
+    Task<bool> AdvanceAsync(LiveGameReference reference) => Task.FromResult(false);
     Task<IReadOnlyList<LiveGameItem>> GetItemsAsync(RunningSession session);
 }
 

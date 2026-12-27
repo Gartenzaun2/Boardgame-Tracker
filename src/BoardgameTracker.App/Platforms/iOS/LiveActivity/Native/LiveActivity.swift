@@ -14,10 +14,15 @@ public struct BGTLiveAttributes: ActivityAttributes {
         public let badge: String
         public let start: Int64?
         public let frozen: String?
+        public let status: String?
+        public let detail: String?
+        public let actionTitle: String?
+        public let availableAt: Int64?
         public let colors: [String: String]
 
         enum CodingKeys: String, CodingKey {
             case reference = "Reference", game = "Game", group = "Group", badge = "Badge"
+            case status = "Status", detail = "Detail", actionTitle = "ActionTitle", availableAt = "AvailableAt"
             case start = "Start", frozen = "Frozen", colors = "Colors"
         }
     }
@@ -51,6 +56,34 @@ public struct SetBGTLivePauseIntent: LiveActivityIntent {
         let changed: Bool = await withCheckedContinuation { continuation in
             let context = Unmanaged.passRetained(PendingAction(continuation)).toOpaque()
             reference.withCString { callback($0, paused ? 1 : 2, context, completeAction) }
+        }
+        guard changed else { throw LiveError.unavailable }
+        return .result()
+    }
+}
+
+@available(iOS 27, *)
+public struct AdvanceBGTLiveIntent: LiveActivityIntent {
+    public static let title: LocalizedStringResource = "Nächste Generation"
+    public static let supportedModes: IntentModes = .background
+    public static let allowedExecutionTargets: IntentExecutionTargets = .main
+
+    @Parameter(title: "Partiestand") public var reference: String
+    @Parameter(title: "Verfügbar ab") public var availableAt: Date
+
+    public init() {}
+
+    public init(reference: String, availableAt: Date) {
+        self.reference = reference
+        self.availableAt = availableAt
+    }
+
+    public func perform() async throws -> some IntentResult {
+        guard Date() >= availableAt else { return .result() }
+        guard let callback = hostLock.withLock({ hostCallback }) else { throw LiveError.unavailable }
+        let changed: Bool = await withCheckedContinuation { continuation in
+            let context = Unmanaged.passRetained(PendingAction(continuation)).toOpaque()
+            reference.withCString { callback($0, 3, context, completeAction) }
         }
         guard changed else { throw LiveError.unavailable }
         return .result()

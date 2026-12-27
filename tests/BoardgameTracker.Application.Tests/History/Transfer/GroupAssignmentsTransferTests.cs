@@ -241,8 +241,8 @@ public sealed class GroupAssignmentsTransferTests {
         public Task<IReadOnlyDictionary<Guid, JsonElement>> ExportGameSessionsAsync(BoardgameTrackerDbContext db, Guid[] gameSessionIds, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyDictionary<Guid, JsonElement>>(gameSessionIds.ToDictionary(id => id, _ => Empty));
 
-        public Task<(int Existing, int New)> PreviewAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, CancellationToken cancellationToken)
-            => Task.FromResult((0, 0));
+        public Task<TransferReferenceCount[]> PreviewAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, CancellationToken cancellationToken)
+            => Task.FromResult<TransferReferenceCount[]>([]);
 
         public async Task ImportAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions,
             IReadOnlyDictionary<Guid, Guid> players, CancellationToken cancellationToken) {

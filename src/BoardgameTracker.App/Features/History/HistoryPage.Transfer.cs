@@ -141,6 +141,8 @@ public partial class HistoryPage {
             plan.GameSessions.Length, plan.Skipped, preview.GamesExisting,
             plan.Players.Count(player => !player.IsNew && !player.IsManual), plan.Players.Count(player => player.IsManual), plan.Players.Count(player => player.IsNew),
             plan.Groups.Count(group => !group.IsNew), plan.Groups.Count(group => group.IsNew), preview.ReferencesExisting, preview.ReferencesNew);
+        foreach (TransferReferenceCount count in preview.References.Where(item => item.Category != null))
+            summary += Environment.NewLine + string.Format(AppResources.TransferReferenceCountFormat, count.Category, count.Existing, count.New);
         summary += Environment.NewLine + string.Join(Environment.NewLine, plan.Groups.Where(group => group.IsNew).Select(group => group.Name));
         summary += Environment.NewLine + string.Join(Environment.NewLine, plan.Games.Select(game =>
             string.Format(game.IsNew ? AppResources.TransferGameCreated : AppResources.TransferGameMatched,

@@ -1,3 +1,4 @@
+using BoardgameTracker.App.Presentation.GameSessions;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using System.Collections.ObjectModel;
 using BoardgameTracker.App.Presentation.PlayerColors;
@@ -12,7 +13,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring;
 
 /// <summary>Limits each rank choice to its tied players and keeps independent decisions while the form remains open.</summary>
-public partial class ArkNovaTieResolutionViewModel : ObservableObject {
+public partial class ArkNovaTieResolutionViewModel : ObservableObject, IPlacementSelection {
     private readonly ArkNovaGameSessionResultQuery _resultQuery;
     private readonly ArkNovaScoringUseCase _scoringUseCase;
     private readonly ArkNovaHistoryCorrectionUseCase _historyCorrectionUseCase;
@@ -28,15 +29,15 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
     private readonly Dictionary<Guid, int> _placementsByPlayerId = [];
     private readonly Dictionary<Guid, string> _namesByPlayerId = [];
     private readonly Dictionary<Guid, PlayerColor?> _colorsByPlayerId = [];
-    private IReadOnlyList<ArkNovaTieBlock> _tieBlocks = [];
+    private IReadOnlyList<TieBlock> _tieBlocks = [];
     private bool _isLoaded;
     private bool _isCompleted;
 
     [ObservableProperty]
     public partial string GroupName { get; private set; } = string.Empty;
 
-    public ObservableCollection<ArkNovaPlacementPlayerViewModel> Players { get; } = [];
-    public ObservableCollection<ArkNovaPlacementGroupViewModel> PlacementGroups { get; } = [];
+    public ObservableCollection<PlacementPlayerViewModel> Players { get; } = [];
+    public ObservableCollection<PlacementGroupViewModel> PlacementGroups { get; } = [];
     [ObservableProperty]
     public partial Guid GameSessionId { get; private set; }
 
@@ -79,8 +80,8 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
                 _colorsByPlayerId[player.PlayerId] = player.ColorSnapshot!.Color;
             }
 
-            _tieBlocks = ArkNovaTieBlock.Create(_scoresByPlayerId, _placementsByPlayerId);
-            foreach (ArkNovaTieBlock block in _tieBlocks)
+            _tieBlocks = TieBlock.Create(_scoresByPlayerId, _placementsByPlayerId);
+            foreach (TieBlock block in _tieBlocks)
                 CopyPlacements(block);
 
             _isCompleted = false;
@@ -95,7 +96,7 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
         if (IsBusy || _isCompleted)
             return;
 
-        ArkNovaTieBlock? block = _tieBlocks.FirstOrDefault(candidate => candidate.PlayerIds.Contains(playerId));
+        TieBlock? block = _tieBlocks.FirstOrDefault(candidate => candidate.PlayerIds.Contains(playerId));
         if (block is null || !block.AvailablePlacements.Contains(placement))
             return;
 
@@ -110,7 +111,7 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
 
         IsBusy = true;
         try {
-            ArkNovaPlacementRules.ValidateResolution(_scoresByPlayerId, _placementsByPlayerId);
+            PlacementRules.ValidateResolution(_scoresByPlayerId, _placementsByPlayerId);
             if (Draft is not null)
                 await _historyCorrectionUseCase.SaveCorrectionAsync(Draft, _placementsByPlayerId, cancellationToken);
             else
@@ -122,7 +123,7 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
         }
     }
 
-    private void CopyPlacements(ArkNovaTieBlock block) {
+    private void CopyPlacements(TieBlock block) {
         foreach (KeyValuePair<Guid, int> player in block.Placements)
             _placementsByPlayerId[player.Key] = player.Value;
     }
@@ -130,38 +131,20 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
     private void RefreshPlayers() {
         Players.Clear();
         foreach (Guid playerId in _scoresByPlayerId.Keys.OrderByDescending(id => _scoresByPlayerId[id])) {
-            ArkNovaTieBlock? block = _tieBlocks.FirstOrDefault(candidate => candidate.PlayerIds.Contains(playerId));
-            ArkNovaPlacementOptionViewModel[] options = block is null ? [] : block.AvailablePlacements
-                .Select(placement => new ArkNovaPlacementOptionViewModel(playerId, placement, placement == _placementsByPlayerId[playerId])).ToArray();
+            TieBlock? block = _tieBlocks.FirstOrDefault(candidate => candidate.PlayerIds.Contains(playerId));
+            PlacementOptionViewModel[] options = block is null ? [] : block.AvailablePlacements
+                .Select(placement => new PlacementOptionViewModel(playerId, placement, placement == _placementsByPlayerId[playerId])).ToArray();
             Players.Add(new(playerId, _namesByPlayerId[playerId], _scoresByPlayerId[playerId], _placementsByPlayerId[playerId], options, _colorsByPlayerId[playerId]));
         }
         PlacementGroups.Clear();
         for (int placement = 1; placement <= Players.Count; placement++)
             PlacementGroups.Add(new(placement, Players.Where(player => player.Placement == placement).ToArray()));
         try {
-            ArkNovaPlacementRules.ValidateResolution(_scoresByPlayerId, _placementsByPlayerId);
+            PlacementRules.ValidateResolution(_scoresByPlayerId, _placementsByPlayerId);
             ValidationMessage = null;
         } catch (ArgumentException) {
             ValidationMessage = AppResources.TieInvalid;
         }
         OnPropertyChanged(nameof(CanFinish));
     }
-}
-
-public sealed record ArkNovaPlacementPlayerViewModel(
-    Guid PlayerId, string Name, int Score, int Placement, IReadOnlyList<ArkNovaPlacementOptionViewModel> PlacementOptions, PlayerColor? Color) {
-    public string ColorName => Color is PlayerColor color ? PlayerColorPresentation.GetName(color) : string.Empty;
-    public bool HasColor => Color is not null;
-    public PlayerColorStyle? ColorStyle => Color is PlayerColor color ? PlayerColorPalette.Get(color) : null;
-    public string ScoreText => string.Format(AppResources.PointsFormat, Score);
-    public bool HasPlacementOptions => PlacementOptions.Count > 0;
-}
-
-public sealed record ArkNovaPlacementGroupViewModel(int Placement, IReadOnlyList<ArkNovaPlacementPlayerViewModel> Players) {
-    public string Title => string.Format(AppResources.PlaceFormat, Placement);
-}
-
-public sealed record ArkNovaPlacementOptionViewModel(Guid PlayerId, int Placement, bool IsSelected) {
-    public string Text => Placement.ToString();
-    public string Description => string.Format(AppResources.PlaceFormat, Placement);
 }

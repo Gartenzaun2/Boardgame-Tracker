@@ -318,7 +318,9 @@ Es zeigt mindestens:
 - zu importierende und bereits vorhandene/übersprungene `GameSession`s;
 - neue und vorhandene spielabhängige Referenzen.
 
-Spielspezifische Preview-Zählung kommt vom registrierten Transfermodul.
+Die Referenzzählung kommt vom registrierten Transfermodul. Das Modul kann
+getrennte Kategorien liefern. Die Vorschau zeigt dann zusätzlich zur Gesamtsumme
+für jede Kategorie die vorhandenen und neuen Referenzen.
 
 ## 10. Commit und Atomarität
 

@@ -153,6 +153,13 @@ public sealed class GameSession : Entity<Guid> {
             throw new ArgumentException("Starting order must be absent for every participant or complete and contiguous from one.", nameof(orders));
     }
 
+    /// <summary>Invalidates earlier live action references without changing the running clock.</summary>
+    internal void RecordProgress(DateTimeOffset now) {
+        if (Status != GameSessionStatus.Running || now < ModifiedAt)
+            throw new InvalidOperationException("Invalid progress timestamp.");
+        ModifiedAt = now;
+    }
+
     public void BeginScoring(DateTimeOffset modifiedAt) {
         if (Status != GameSessionStatus.Running) {
             throw new InvalidOperationException(

@@ -95,8 +95,8 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
         });
     }
 
-    public Task<(int Existing, int New)> PreviewAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, CancellationToken cancellationToken)
-        => Task.FromResult((0, 0));
+    public Task<TransferReferenceCount[]> PreviewAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, CancellationToken cancellationToken)
+        => Task.FromResult<TransferReferenceCount[]>([]);
 
     public Task ImportAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, IReadOnlyDictionary<Guid, Guid> players, CancellationToken cancellationToken) {
         foreach (BgtGameSession session in gameSessions) {

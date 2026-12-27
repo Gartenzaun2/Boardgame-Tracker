@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using BoardgameTracker.Application.Games.ArkNova.SpecialCards;
@@ -42,11 +41,7 @@ public sealed class ArkNovaContent(GameContentLanguagePreference preference, Ark
             .ToDictionaryAsync(content => content.ObjectId, content => content.Name, cancellationToken);
 }
 
-// A small Ark Nova catalog, not a registry or engine for hypothetical future modules.
-public sealed class ArkNovaContentCatalog {
-    private readonly Dictionary<(string Type, string Id), Dictionary<string, string>> _names = [];
-    public GameContentLanguages Languages { get; }
-
+public sealed class ArkNovaContentCatalog : GameContentCatalog {
     public static ArkNovaContentCatalog LoadBuiltIn() {
         using Stream stream = typeof(ArkNovaContentCatalog).Assembly.GetManifestResourceStream(
             "BoardgameTracker.Application.Games.ArkNova.Content.content.json")
@@ -54,45 +49,12 @@ public sealed class ArkNovaContentCatalog {
         return new(stream);
     }
 
-    public ArkNovaContentCatalog(Stream stream) {
-        using JsonDocument document = JsonDocument.Parse(stream);
-        JsonElement root = document.RootElement;
-        string defaultLanguage = root.GetProperty("defaultLanguage").GetString()!;
-        string[] supportedLanguages = root.GetProperty("supportedLanguages").EnumerateArray()
-            .Select(language => language.GetString()!).ToArray();
-        if (string.IsNullOrWhiteSpace(defaultLanguage) || !supportedLanguages.Contains(defaultLanguage)
-            || supportedLanguages.Any(language => language.Length != 2 || language.Any(character => character is < 'a' or > 'z'))
-            || supportedLanguages.Distinct(StringComparer.Ordinal).Count() != supportedLanguages.Length)
-            throw new InvalidDataException("Invalid Ark Nova content languages.");
-        Languages = new(ArkNovaGame.Key, defaultLanguage, Array.AsReadOnly(supportedLanguages));
-        ReadNames(root.GetProperty("specialCards"), ArkNovaUserContent.SpecialCard);
-        ReadNames(root.GetProperty("zooPlans"), ArkNovaUserContent.ZooPlan);
-    }
+    public ArkNovaContentCatalog(Stream stream) : this(JsonDocument.Parse(stream)) { }
 
-    private void ReadNames(JsonElement objects, string type) {
-        foreach (JsonProperty item in objects.EnumerateObject()) {
-            Dictionary<string, string> translations = [];
-            foreach (JsonProperty name in item.Value.GetProperty("name").EnumerateObject()) {
-                if (!Languages.SupportedLanguages.Contains(name.Name) || string.IsNullOrWhiteSpace(name.Value.GetString()))
-                    throw new InvalidDataException("Invalid Ark Nova content name.");
-                translations.Add(name.Name, name.Value.GetString()!);
-            }
-            _names.Add((type, item.Name), translations);
+    private ArkNovaContentCatalog(JsonDocument document) : base(ArkNovaGame.Key, document) {
+        using (document) {
+            ReadNames(document.RootElement.GetProperty("specialCards"), ArkNovaUserContent.SpecialCard);
+            ReadNames(document.RootElement.GetProperty("zooPlans"), ArkNovaUserContent.ZooPlan);
         }
-    }
-
-    public string ResolveName(string resourceType, string objectId, string? userName, string selectedLanguage, string appLanguage) {
-        if (userName is not null)
-            return userName;
-        if (_names.TryGetValue((resourceType, objectId), out Dictionary<string, string>? translations)) {
-            foreach (string language in new[] { selectedLanguage, appLanguage, Languages.DefaultContentLanguage }.Distinct(StringComparer.Ordinal)) {
-                if (Languages.SupportedLanguages.Contains(language) && translations.TryGetValue(language, out string? name))
-                    return name;
-            }
-        }
-        // Stable diagnostics make missing shipped resources visible during development.
-        string missing = $"[missing:ark-nova/{resourceType}/{objectId}/name]";
-        Debug.WriteLine(missing);
-        return missing;
     }
 }

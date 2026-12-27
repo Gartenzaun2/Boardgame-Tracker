@@ -96,7 +96,7 @@ public sealed class LiveGameCoordinator(LiveGamePreferences preferences, ILiveGa
 
     public async Task<bool> HandleAsync(LiveGameReference reference, LiveGameAction action) {
         bool changed = false;
-        if (action is not (LiveGameAction.Pause or LiveGameAction.Resume)
+        if (action is not (LiveGameAction.Pause or LiveGameAction.Resume or LiveGameAction.Advance)
             || reference.SessionId == Guid.Empty || reference.DisplayId == Guid.Empty)
             return false;
         await ExecuteAsync(async () => {
@@ -109,9 +109,14 @@ public sealed class LiveGameCoordinator(LiveGamePreferences preferences, ILiveGa
                 || !preferences.Get(session.GameKey, session.Id).Enabled)
                 return;
 
-            PauseResult result = await running.TrySetPausedAsync(session.Id, action == LiveGameAction.Pause,
-                reference.Timing, reference.ModifiedAt);
-            changed = result.Changed;
+            if (action == LiveGameAction.Advance) {
+                ILiveGameExtension? extension = extensions.FirstOrDefault(item => item.CanHandle(session.GameKey));
+                changed = extension != null && reference.Revision.HasValue && await extension.AdvanceAsync(reference);
+            } else {
+                PauseResult result = await running.TrySetPausedAsync(session.Id, action == LiveGameAction.Pause,
+                    reference.Timing, reference.ModifiedAt);
+                changed = result.Changed;
+            }
             if (changed)
                 TimingChanged?.Invoke(session.Id);
         });
@@ -176,7 +181,8 @@ public sealed class LiveGameCoordinator(LiveGamePreferences preferences, ILiveGa
         if (extension != null)
             items = await extension.GetItemsAsync(session);
 
-        LiveGameDisplay display = new(new(session.Id, current.DisplayId, session.ModifiedAt, session.Timing),
+        LiveGameDisplay display = new(new(session.Id, current.DisplayId, session.ModifiedAt, session.Timing,
+                items.FirstOrDefault(item => item.Visible && item.Revision.HasValue)?.Revision),
             session.GameKey, session.GameName, session.BadgeText, session.GroupName, navigation.Get().Theme,
             paused ? null : now - duration, paused ? duration : null, GameSessionDurationText.Format(duration),
             paused ? LiveGameAction.Resume : LiveGameAction.Pause,

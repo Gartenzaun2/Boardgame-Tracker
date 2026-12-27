@@ -39,6 +39,19 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.28.0.0 – 2026-12-27
+
+- Terraforming Mars ist als eigenes Spiel für zwei bis fünf Spieler integriert.
+  Die Vorbereitung nutzt sieben Spielpläne, 48 Corporations und eigene Inhalte.
+  Erfassung, Draftanzeige, Generationszeiten und Rückkorrektur ergänzen den
+  Partieablauf bis zur Gesamtwertung und historischen Ergebniskorrektur.
+- Die iOS-Live-Spielanzeige unterstützt den Generationswechsel mit derselben
+  persistenten Sperre und Fortschrittsprüfung wie die App.
+- Das additive SQLite-Upgrade sichert bestehende Daten. Das TFM-Spielschema 1
+  im bisherigen History-Format 3 überträgt eigene Referenzen und erhält
+  unbekannte historische Angaben. Namensauflösung und Gleichstandsauswahl
+  werden mit Arche Nova geteilt.
+
 ## 0.27.5.2 – 2026-12-27
 
 - Die Spielerübersicht lädt nur Spielerprofile. Der bisherige Datenvertrag für die letzte Partie pro Spieler entfällt.

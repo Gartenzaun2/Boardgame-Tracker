@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Application.Games.ArkNova.Content;
 using BoardgameTracker.Application.Games.ArkNova.Persistence.Seeding;
 using System.Text.Json;
@@ -91,7 +92,7 @@ public sealed class ArkNovaTransferSchema : IGameTransferSchema {
                 if (player.SpecialCardIds.Any(id => !cards.Contains(id)))
                     throw new InvalidDataException("MissingSpecialCard");
             }
-            ArkNovaPlacementRules.ValidateResolution(data.Players.ToDictionary(player => player.PlayerId,
+            PlacementRules.ValidateResolution(data.Players.ToDictionary(player => player.PlayerId,
                 player => ArkNovaScoringRules.CalculateNewScore(player.Attractiveness, player.Conservation)),
                 gameSession.Players.ToDictionary(player => player.PlayerId, player => player.Placement ?? throw new InvalidDataException("MissingArkNovaPlacement")));
         }

@@ -1,0 +1,286 @@
+{
+  "defaultLanguage": "en",
+  "supportedLanguages": [
+    "en"
+  ],
+  "plans": {
+    "tharsis": {
+      "name": {
+        "en": "Tharsis"
+      }
+    },
+    "hellas": {
+      "name": {
+        "en": "Hellas"
+      }
+    },
+    "elysium": {
+      "name": {
+        "en": "Elysium"
+      }
+    },
+    "utopia-planitia": {
+      "name": {
+        "en": "Utopia Planitia"
+      }
+    },
+    "terra-cimmeria": {
+      "name": {
+        "en": "Terra Cimmeria"
+      }
+    },
+    "vastitas-borealis": {
+      "name": {
+        "en": "Vastitas Borealis"
+      }
+    },
+    "amazonis-planitia": {
+      "name": {
+        "en": "Amazonis Planitia"
+      }
+    }
+  },
+  "corporations": {
+    "aphrodite": {
+      "name": {
+        "en": "Aphrodite"
+      }
+    },
+    "arcadian-communities": {
+      "name": {
+        "en": "Arcadian Communities"
+      }
+    },
+    "aridor": {
+      "name": {
+        "en": "Aridor"
+      }
+    },
+    "arklight": {
+      "name": {
+        "en": "Arklight"
+      }
+    },
+    "astrodrill": {
+      "name": {
+        "en": "AstroDrill"
+      }
+    },
+    "beginner-corporation": {
+      "name": {
+        "en": "Beginner Corporation"
+      },
+      "repeatable": true
+    },
+    "celestic": {
+      "name": {
+        "en": "Celestic"
+      }
+    },
+    "cheung-shing-mars": {
+      "name": {
+        "en": "Cheung Shing MARS"
+      }
+    },
+    "credicor": {
+      "name": {
+        "en": "CrediCor"
+      }
+    },
+    "ecoline": {
+      "name": {
+        "en": "Ecoline"
+      }
+    },
+    "ecotec": {
+      "name": {
+        "en": "EcoTec"
+      }
+    },
+    "factorum": {
+      "name": {
+        "en": "Factorum"
+      }
+    },
+    "helion": {
+      "name": {
+        "en": "Helion"
+      }
+    },
+    "interplanetary-cinematics": {
+      "name": {
+        "en": "Interplanetary Cinematics"
+      }
+    },
+    "inventrix": {
+      "name": {
+        "en": "Inventrix"
+      }
+    },
+    "kuiper-cooperative": {
+      "name": {
+        "en": "Kuiper Cooperative"
+      }
+    },
+    "lakefront-resorts": {
+      "name": {
+        "en": "Lakefront Resorts"
+      }
+    },
+    "manutech": {
+      "name": {
+        "en": "Manutech"
+      }
+    },
+    "mining-guild": {
+      "name": {
+        "en": "Mining Guild"
+      }
+    },
+    "mons-insurance": {
+      "name": {
+        "en": "Mons Insurance"
+      }
+    },
+    "morning-star-inc": {
+      "name": {
+        "en": "Morning Star Inc."
+      }
+    },
+    "nirgal-enterprises": {
+      "name": {
+        "en": "Nirgal Enterprises"
+      }
+    },
+    "palladin-shipping": {
+      "name": {
+        "en": "Palladin Shipping"
+      }
+    },
+    "pharmacy-union": {
+      "name": {
+        "en": "Pharmacy Union"
+      }
+    },
+    "philares": {
+      "name": {
+        "en": "Philares"
+      }
+    },
+    "phobolog": {
+      "name": {
+        "en": "PhoboLog"
+      }
+    },
+    "point-luna": {
+      "name": {
+        "en": "Point Luna"
+      }
+    },
+    "polyphemos": {
+      "name": {
+        "en": "Polyphemos"
+      }
+    },
+    "poseidon": {
+      "name": {
+        "en": "Poseidon"
+      }
+    },
+    "pristar": {
+      "name": {
+        "en": "Pristar"
+      }
+    },
+    "recyclon": {
+      "name": {
+        "en": "Recyclon"
+      }
+    },
+    "robinson-industries": {
+      "name": {
+        "en": "Robinson Industries"
+      }
+    },
+    "sagitta-frontier-services": {
+      "name": {
+        "en": "Sagitta Frontier Services"
+      }
+    },
+    "saturn-systems": {
+      "name": {
+        "en": "Saturn Systems"
+      }
+    },
+    "septem-tribus": {
+      "name": {
+        "en": "Septem Tribus"
+      }
+    },
+    "spire": {
+      "name": {
+        "en": "Spire"
+      }
+    },
+    "splice": {
+      "name": {
+        "en": "Splice"
+      }
+    },
+    "stormcraft-incorporated": {
+      "name": {
+        "en": "Stormcraft Incorporated"
+      }
+    },
+    "teractor": {
+      "name": {
+        "en": "Teractor"
+      }
+    },
+    "terralabs-research": {
+      "name": {
+        "en": "TerraLabs Research"
+      }
+    },
+    "tharsis-republic": {
+      "name": {
+        "en": "Tharsis Republic"
+      }
+    },
+    "thorgate": {
+      "name": {
+        "en": "ThorGate"
+      }
+    },
+    "tycho-magnetics": {
+      "name": {
+        "en": "Tycho Magnetics"
+      }
+    },
+    "united-nations-mars-initiative": {
+      "name": {
+        "en": "United Nations Mars Initiative"
+      }
+    },
+    "utopia-invest": {
+      "name": {
+        "en": "Utopia Invest"
+      }
+    },
+    "valley-trust": {
+      "name": {
+        "en": "Valley Trust"
+      }
+    },
+    "viron": {
+      "name": {
+        "en": "Viron"
+      }
+    },
+    "vitor": {
+      "name": {
+        "en": "Vitor"
+      }
+    }
+  }
+}

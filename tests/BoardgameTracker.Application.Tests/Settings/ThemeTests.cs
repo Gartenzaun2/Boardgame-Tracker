@@ -35,7 +35,7 @@ public sealed class ThemeTests {
             "SelectedSurface", "SelectedBorder", "TextPrimary", "TextSecondary", "Outline", "NavigationBackground",
             "NavigationText", "NavigationSelectedSurface", "NavigationSelectedText", "Danger", "DangerSurface",
             "DisabledSurface", "DisabledText", "RecognitionHigh", "RecognitionMedium", "GameContextText", "GameContextBorder",
-            "IconSurface", "GameGraphicText", "ModalOverlay", "BusyOverlay", "BusyIndicator"];
+            "IconSurface", "GameGraphicText", "MarsStatus", "ModalOverlay", "BusyOverlay", "BusyIndicator"];
         Assert.Equal(roles.Order(), palette.Keys.Order());
         foreach (var surface in new[] { "AppBackground", "Surface", "CardSurface", "SurfaceSecondary", "SelectedSurface" })
             Assert.True(Contrast(palette["TextPrimary"], palette[surface]) >= 4.5, surface);
@@ -44,6 +44,9 @@ public sealed class ThemeTests {
         Assert.True(Contrast(palette["NavigationText"], palette["NavigationBackground"]) >= 4.5);
         Assert.True(Contrast(palette["PrimaryForeground"], palette["Primary"]) >= 4.5);
         Assert.True(Contrast(palette["PrimaryForeground"], palette["PrimaryPressed"]) >= 4.5);
+        Assert.True(Contrast(palette["MarsStatus"], palette["AppBackground"]) >= 4.5);
+        Assert.True(Contrast(palette["MarsStatus"], palette["Surface"]) >= 4.5);
+        Assert.NotEqual(palette["Danger"], palette["MarsStatus"]);
         Assert.True(Contrast(palette["Danger"], palette["DangerSurface"]) >= 4.5);
         Assert.True(Contrast(palette["NavigationSelectedText"], palette["NavigationSelectedSurface"]) >= 4.5);
         Assert.True(Contrast(palette["DisabledText"], palette["DisabledSurface"]) >= 4.5);

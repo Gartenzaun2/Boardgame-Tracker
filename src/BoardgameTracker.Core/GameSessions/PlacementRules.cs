@@ -1,10 +1,10 @@
-namespace BoardgameTracker.Core.Games.ArkNova.GameSessions.Scoring;
+namespace BoardgameTracker.Core.GameSessions;
 
 /// <summary>
 /// Creates default competition-ranking placements. Manual changes are restricted to
 /// players that had the same calculated score and to that tie's original rank range.
 /// </summary>
-public static class ArkNovaPlacementRules {
+public static class PlacementRules {
     public static IReadOnlyDictionary<Guid, int> CreateDefaultPlacements(
         IReadOnlyDictionary<Guid, int> scores) {
         ArgumentNullException.ThrowIfNull(scores);

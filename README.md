@@ -5,7 +5,7 @@ Fortsetzen und Auswerten von Brettspielpartien. Spieler, Gruppen, Historie und
 Navigation sind spielübergreifend; konkrete Spiele ergänzen Vorbereitung, Wertung
 und weitere Fachfunktionen als eigene Module.
 
-Aktuell vollständig unterstütztes Spiel: **Arche Nova**.
+Integrierte Spiele sind **Arche Nova** und **Terraforming Mars**. Eigene Spiele lassen sich manuell konfigurieren.
 
 Das Projekt ist zugleich ein Lernprojekt. Architektur und Code sollen verständlich,
 wartbar und nachvollziehbar bleiben; zusätzliche Abstraktionen oder Patterns sind
@@ -26,9 +26,14 @@ Arche Nova ergänzt unter anderem Zoopläne, Spielerfarben, Attraktivität,
 Artenschutz, optionalen Ruf, Spezialkarten, Gleichstandsauflösung und assistierte
 Fotoerkennung.
 
+Terraforming Mars erfasst für zwei bis fünf Spieler Spielplan, Startreihenfolge,
+Farben, optional Corporations und Generationen sowie die Gesamtpunkte. Die
+iOS-Live-Spielanzeige ergänzt bei aktiver Erfassung den Generationswechsel.
+
 Der vollständige aktuelle Produktstand steht in
-[docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) und
-[docs/Games/ArkNova/PRODUCT_SPEC.md](docs/Games/ArkNova/PRODUCT_SPEC.md).
+[docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md),
+[Arche Nova](docs/Games/ArkNova/PRODUCT_SPEC.md) und
+[Terraforming Mars](docs/Games/TerraformingMars/PRODUCT_SPEC.md).
 
 ## Technologie
 

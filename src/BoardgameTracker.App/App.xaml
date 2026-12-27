@@ -154,6 +154,13 @@
             </Style>
 
             <!-- Cards and player color overrides -->
+            <Style x:Key="MaterialCapsule" TargetType="Border">
+                <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
+                <Setter Property="Stroke" Value="{DynamicResource Outline}" />
+                <Setter Property="StrokeShape" Value="RoundRectangle 14" />
+                <Setter Property="Padding" Value="10,3" />
+                <Setter Property="HorizontalOptions" Value="Start" />
+            </Style>
             <Style x:Key="CardBorder" TargetType="Border">
                 <Setter Property="BackgroundColor" Value="{DynamicResource CardSurface}" />
                 <Setter Property="Stroke" Value="{DynamicResource CardOutline}" />
