@@ -18,9 +18,13 @@ unterschiedliche Anforderungen nicht künstlich vereinheitlichen.
 
 ### Leseschlüssel: verbindliche Regeln und illustrative Beispiele
 
-- **Muss/nicht**: verbindlich. **Bevorzugt**: Standard mit konkret begründbaren
-  technischen, semantischen oder Lesbarkeitsausnahmen. **Darf**: erlaubt ohne
-  Rechtfertigungspflicht.
+- Die Guidelines sind verbindliche Projektvorgaben. Gebote und Verbote (auch
+  ohne ausdrückliches „muss“) einhalten; notwendige Abweichungen mit dem
+  Entwickler klären.
+- **Bevorzugt/grundsätzlich**: einzuhaltender Standard mit konkret begründbaren
+  technischen, semantischen oder Lesbarkeitsausnahmen. Bestehende Formatierung,
+  verbreitete abweichende Muster oder erfolgreiche Builds und Tests allein
+  rechtfertigen keine Ausnahme. **Darf**: erlaubt ohne Rechtfertigungspflicht.
 - Codebeispiele erläutern das jeweilige Muster, nicht den verbindlichen
   Fach-/Architekturvertrag. Sie sind keine Implementierungsaufträge oder
   Kopiervorlagen, keine Vorgabe für Typen/Membernamen und kein Beleg vorhandener APIs.
@@ -39,7 +43,10 @@ ausgeführt wird – möglichst ohne die Implementierung öffnen zu müssen.
   die Aufgabe verdeutlichen (z. B. `RunningGameSessionQuery`). Kein Pflichtsuffix
   für jede Rolle. `Helper`, `Manager`, `Service`, `Data` oder `Model` allein
   erklären keine Aufgabe. `Data` kann etwa das Ergebnis einer konkret
-  benannten Abfrage von deren ausführendem Typ unterscheiden.
+  benannten Abfrage von deren ausführendem Typ unterscheiden. Records und
+  Projektionen nach fachlicher Bedeutung und Verwendung ihres Inhalts benennen.
+  Zusätze wie `Projection`, `Result`, `Data`, `Item`, `Info` oder `Details`
+  dürfen eine verständliche Bezeichnung ergänzen, aber nicht ersetzen.
 - Vergleichbare Typen und Methoden über Spielmodule hinweg nach demselben
   Muster benennen. Zuerst Gegenstand, Vertrag und Ergebnis vergleichen.
   Für das Laden einer laufenden Partie nach ID genügt z. B. einheitlich
@@ -47,10 +54,22 @@ ausgeführt wird – möglichst ohne die Implementierung öffnen zu müssen.
   offenen Partie für Spiel und Gruppe wie `FindOpenAsync` bleibt unterscheidbar.
 - Methoden bevorzugen **Verb + Gegenstand**, etwa `LoadCorrectionDraftAsync()` oder
   `RefreshPositionsAndMoveAvailability()`. Kurze Namen wie `SaveAsync()` sind in
-  einem eindeutig benannten Editor sinnvoll. Asynchrone Methoden enden auf `Async`.
+  einem eindeutig benannten Editor sinnvoll. Typ- und Methodenname müssen
+  gemeinsam Zweck, wesentliches Ergebnis und fachlich relevante Auswahlkriterien
+  erkennen lassen. Generische Query-Namen wie `GetAsync`, `ListAsync` oder
+  `FindAsync` nur bei eindeutigem und mit vergleichbaren Queries konsistentem
+  Vertrag verwenden. Abweichende Ergebnisformen und fachliche Auswahlkriterien
+  im Namen ausdrücken (z. B. `ListByGameAsync` oder `GetEditDetailsAsync`),
+  ohne den im Typ bereits eindeutigen Gegenstand redundant zu wiederholen.
+  Verständlichkeit und semantische Genauigkeit haben Vorrang vor Namenslänge.
+  Keine Namen allein zur Verkürzung abkürzen oder verallgemeinern; längere
+  Namen sind bei entsprechendem Informationsgehalt ausdrücklich erwünscht.
+  Asynchrone Methoden enden auf `Async`.
 - Fachliche IDs eindeutig benennen (`groupId`, `playerId`, `gameSessionId`), keine
   unnötigen Abkürzungen oder konkurrierenden Begriffe für denselben Sachverhalt.
-  Auch lokale Variablen und LINQ-Bereichsvariablen folgen dem Domänenvokabular,
+  Etablierte Domänenbegriffe durchgängig verwenden; neue Begriffe nur für
+  tatsächlich eigenständige Bedeutungen einführen. Auch lokale Variablen,
+  Records, Projektionen und LINQ-Bereichsvariablen folgen dem Domänenvokabular,
   etwa `gameSessionPlayer` für einen Eintrag aus `GameSessionPlayers`.
 - Bei mehreren DI-Abhängigkeiten Rolle und Typ erkennen lassen, z. B.
   `_editGroupUseCase`, `_gamesQuery`, `_navigationService`, nicht `_activation`
@@ -76,6 +95,11 @@ ausgeführt wird – möglichst ohne die Implementierung öffnen zu müssen.
   Compatibility-Aliase allein für alte interne Namen.
 - Bei Feldern, Properties, Variablen und Parametern einschließlich Lambdas
   Inhalt und relevante Bedeutung ausdrücken. Name und Typ ergänzen sich.
+  Namen müssen dem tatsächlichen Inhalt und Verhalten entsprechen. Adjektive
+  und Zustandsbezeichnungen nur für tatsächlich definierte Eigenschaften nutzen
+  (z. B. `archivedGroups` statt eines nicht definierten `managedGroups`).
+  Zeitangaben nach dem tatsächlich erfassten Ereignis benennen, etwa
+  `lastStartedAt` statt `lastPlayedAt`, wenn der Partiestart ermittelt wird.
   Bei Zuordnungen auch den Schlüssel benennen, etwa `playerNamesByGroupId`
   oder `scoresByPlayerId`. Ein Typzusatz wie `Lookup` allein erklärt ihn nicht.
 - Spezifische Rollen wie Reader, Loader, Provider, Resolver, Factory oder Store
@@ -90,6 +114,23 @@ ausgeführt wird – möglichst ohne die Implementierung öffnen zu müssen.
   `SetX` stellt einen Zielzustand her, wenn eine Property dafür nicht genügt.
   Bool-Parameter passen für Zielzustände und Optionen wie `SetEnabled`.
   Bei mehreren fachlichen Modi ein Enum prüfen.
+
+**Beispiele zur Benennung** (jeweils unter der genannten Voraussetzung):
+
+| Weniger geeignet | Bevorzugt | Voraussetzung / Grund |
+|---|---|---|
+| `GroupsQuery.GetGroupByIdAsync` | `GroupsQuery.GetAsync` | Einheitlicher Entity-Ladevertrag nach ID; Typ benennt Gegenstand. |
+| `GroupsQuery.GetAsync` | `GroupsQuery.GetEditDetailsAsync` | Liefert Bearbeitungsdaten einschließlich weiterer Informationen statt nur der Gruppe. |
+| `GroupsQuery.ListGroupsAsync` | `GroupsQuery.ListAssignedByGameAsync` | Liefert einem Spiel zugeordnete Gruppen. |
+| `GetPresenceAsync` | `GetPlayerAndGroupAvailabilityAsync` | Prüft das Vorhandensein sowohl von Spielern als auch Gruppen. |
+| `GroupPresence` | `PlayerAndGroupAvailability` | Ergebnis enthält beide Verfügbarkeitsangaben. |
+| `GroupGameSessionDateProjection` | `GroupGameSessionStart` | Enthält Gruppen-ID und Partiestart; technische Projektionsform ist nicht die Bedeutung. |
+| `managedGroups` | `groups` | Keine besondere fachliche Eigenschaft der geladenen Gruppen. |
+| `lastPlayedByGroup` | `lastStartedAtByGroupId` | Schlüssel ist Gruppen-ID, Wert ist letzter Partiestart. |
+
+Die Beispiele zeigen, dass sowohl kurze als auch lange Namen richtig sein können.
+Bei temporären Projektionen zuerst prüfen, ob überhaupt ein eigener Typ nötig ist
+(siehe Abschnitt 5, Werte und Verträge).
 
 Verbindliche Domänenbegriffe und Rollen stehen in `ARCHITECTURE.md`. Die formale
 Groß-/Kleinschreibung und Feldpräfixe stehen in `.editorconfig`.
@@ -342,7 +383,16 @@ Methoden mit mehreren zusammengehörigen Nebenwirkungen entsprechend benennen
   Lebenszyklen bündeln, z. B. mehrere Gruppenabfragen. Innerhalb einer Klasse
   direkt zusammenarbeiten. Keine künstliche Aufteilung mit anschließender
   DI-Verdrahtung. Fachlich getrennte Verantwortungen, stark abweichende
-  Abhängigkeiten oder Lebensdauern sprechen für eigene Klassen.
+  Abhängigkeiten oder Lebensdauern sprechen für eigene Klassen. Query-Klassen
+  nach fachlicher Verantwortung zuschneiden, nicht allein nach aufrufendem
+  Screen, ViewModel oder Ergebnisform. Nutzt eine Query überwiegend Operationen
+  einer anderen Query, die Verantwortungsgrenze prüfen; eine Trennung braucht
+  einen konkreten fachlichen oder technischen Nutzen. Beispiel: Eine Übersicht
+  aktivierter Spiele mit letztem Partiestart und offenen Partien gehört in die
+  zuständige `GamesQuery`, wenn sie dieselbe fachliche Verantwortung und
+  Datenbasis nutzt; keine zusätzliche `PlayOverviewQuery` allein für den Screen.
+  Eine eigenständige spielübergreifende Auswertung mit eigener Verantwortung
+  kann dagegen eine eigene Query rechtfertigen.
 - Eigenständige Klassen jeweils in `<Typname>.cs` ablegen. Das gilt auch für
   eigenständige Queries und Use Cases desselben Slices. Keine Klasse pro
   aufrufbarer Methode und keine Sammelklassen. Die fachliche Ordnerstruktur
@@ -528,12 +578,36 @@ private void RefreshScores() {
 }
 ```
 
-Parameterlisten – auch **DI-Konstruktoren** – grundsätzlich auf einer Zeile
-schreiben. Nur umbrechen, wenn ein Umbruch die Lesbarkeit tatsächlich verbessert;
+Parameter- und Argumentlisten von Methoden, Aufrufen, Konstruktoren
+(einschließlich DI und Primary Constructors) und positionalen Records
+grundsätzlich auf einer Zeile schreiben. Anzahl der Parameter, Generics oder
+optionale Parameter allein begründen keinen Umbruch. Nur umbrechen, wenn ein
+Umbruch die Lesbarkeit tatsächlich verbessert;
 **keine starre oder versteckte maximale Zeilenlänge**, kein willkürlicher
 Umbruch nach dem zweiten Parameter und keine Pflicht "ein Parameter pro Zeile".
 Ein längerer, aber noch übersichtlicher Konstruktor darf vollständig auf einer
 Zeile stehen. Projekt-Typen über `using` einbinden, außer bei Namenskonflikten.
+
+**Beispiel: kompakte Deklarationen.** Ohne konkreten Lesbarkeitsgewinn nicht
+allein wegen mehrerer Parameter umbrechen:
+
+```csharp
+// Not preferred: unnecessary line breaks.
+public Task<Group?> GetAsync(
+    Guid groupId,
+    CancellationToken cancellationToken = default);
+
+public sealed record GroupGameSessionStart(
+    Guid GroupId,
+    DateTime StartedAt);
+
+// Preferred: related parameters on one line.
+public Task<Group?> GetAsync(Guid groupId, CancellationToken cancellationToken = default);
+
+public sealed record GroupGameSessionStart(Guid GroupId, DateTime StartedAt);
+```
+
+Die Methodensignaturen stehen beispielhaft für einen Interface-Vertrag.
 
 Auto-Properties verwenden, wenn kein explizites Backing-Field nötig ist,
 z. B. `public Guid PlayerId { get; private set; }` statt einer privaten
@@ -548,8 +622,7 @@ Property-Initialisierung ohne DI. Positionale Records ersetzen nicht jedes ViewM
 Einfache Auto-Properties und leere Konstruktoren wie `private Group() { }`
 kompakt schreiben. Bei längerem Setter ein einfaches `get;` direkt nach der
 öffnenden Klammer bevorzugen, sofern der Formatter dies unterstützt.
-Parameterlisten auch bei Primary Constructors, Aufrufen und Records möglichst
-zusammenhalten. Ein komplexes Argument erfordert keine Umbrüche bei allen
+Ein komplexes Argument erfordert keine Umbrüche bei allen
 übrigen Argumenten. Keine isolierten Klammerzeilen in Parameterlisten oder
 Block-Lambdas allein für die Formatierung. Einfache zusammengehörige Bedingungen
 in einer Zeile halten, mehrzeilige gleichrangige Teilausdrücke horizontal ausrichten.
@@ -685,12 +758,20 @@ Guid[] activePlayerIds = players
   [ARCHITECTURE.md](ARCHITECTURE.md#7-application-und-persistenz).
 - Zusammengehörige Transformationen auch nach `await` direkt verketten, wenn
   verständlich. Zwischenwerte für Klarheit, Wiederverwendung und getrennte
-  Verantwortung benennen, insbesondere komplexe Berechnungen vor der Rückgabe.
-  Möglicher Debugging-Komfort allein genügt nicht. Komplexe Beschaffung von der
-  Entscheidung trennen und bedingte Abfragen bedingt lassen. Unabhängige
-  I/O-Schritte sichtbar machen, wenn dies den Ablauf verdeutlicht.
+  Verantwortung benennen. Mehrstufige Beschaffung, Berechnung, Filterung und
+  Ergebniszusammenstellung durch fachlich benannte Zwischenwerte trennen, wenn
+  verschachtelte Ausdrücke sonst den Ablauf verdecken. Unabhängige asynchrone
+  Datenabfragen vor der Ergebniszusammenstellung als eigene Schritte ausdrücken,
+  nicht als mehrere `await`-Argumente im Rückgabeausdruck verschachteln.
+  Einfache Ergebnisse direkt zurückgeben; keine künstlichen Zwischenvariablen
+  allein für Debugging-Komfort. Komplexe Beschaffung von der Entscheidung
+  trennen und bedingte Abfragen bedingt lassen.
 
 ```csharp
+// Not preferred: independent I/O hidden in the return expression.
+return new(await db.Players.AnyAsync(cancellationToken), await db.Groups.AnyAsync(cancellationToken));
+
+// Preferred: independent queries followed by result construction.
 bool hasPlayers = await db.Players.AnyAsync(cancellationToken);
 bool hasGroups = await db.Groups.AnyAsync(cancellationToken);
 

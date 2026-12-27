@@ -148,8 +148,13 @@ nur um einen grünen Lauf zu erreichen.
   bestehende Kompatibilitätsmaßnahmen nicht eigenständig ändern. Konkrete
   Kompatibilitätsprobleme dokumentieren und notwendige Produktentscheidungen klären.
 - Bei beauftragten Konsolidierungen oder Regelreviews den ganzen beauftragten
-  Scope gegen die relevanten kanonischen Regeln prüfen; grüne Builds/Tests
-  ersetzen diese Prüfung nicht.
+  Scope in einem eigenen abschließenden Review-Schritt gegen die relevanten
+  kanonischen Regeln prüfen. Bei sonstigen Codeänderungen den Änderungsumfang
+  entsprechend prüfen. Naming, Lesbarkeit und Formatierung direkt am Code
+  beurteilen; grüne Builds/Tests und Formatter ersetzen diese Prüfung nicht.
+  Regelabweichungen im Scope beheben oder notwendige Ausnahmen nach den
+  zuständigen Regeln klären. Verbleibende Abweichungen und begründete Ausnahmen
+  im Abschlussbericht konkret benennen.
 
 Sind Zielzustand und erforderliche Verifikation erreicht, die Aufgabe beenden.
 Keine zusätzlichen Prüfungen allein zur Sicherheit.
