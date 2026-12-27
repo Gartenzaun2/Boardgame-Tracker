@@ -184,15 +184,27 @@ entfernt, Stammdaten nicht.
 
 Die Identität einer persistierten Entity ist ihr konkreter Typ zusammen mit dem
 vollständigen, unveränderlichen Primärschlüssel. `Entity<TKey>` verwendet für
-zusammengesetzte Schlüssel benannte Werttupel. Nur Instanzen ohne festgelegten
-Schlüssel vergleichen per Referenz. Die Gültigkeit bestimmt der jeweilige Typ.
-Die Basisklasse gehört nicht zum relationalen Modell. Navigation Collections und ihre Änderungsoperationen müssen die von EF benötigte
-Referenzsemantik wahren. Die fachliche Entity-Gleichheit darf Relationship Fixup
-nicht verfälschen. Die Collection-Art richtet sich nach ihrer Verantwortung;
-keine pauschale Umstellung von Listen auf Mengen.
+zusammengesetzte Schlüssel benannte Werttupel. Verschiedene Instanzen sind nur bei
+vollständig festgelegter, übereinstimmender Identität gleich. Die Gültigkeit
+bestimmt der jeweilige Typ.
+Ein gültiger Schlüssel darf dem Standardwert seines Typs entsprechen.
+Dieselbe Referenz ist immer gleich. `Equals`, `GetHashCode`, `==` und `!=`
+bilden dieselbe Identität nullsicher ab. Veränderliche Nichtschlüsselwerte
+bleiben unberücksichtigt. Entities erst mit endgültigem Schlüssel als
+Dictionary-Schlüssel oder Set-Elemente verwenden. Basisklasse und
+Identitätszugriff bleiben EF-frei und außerhalb des relationalen Modells.
+Keine zusätzlichen IDs, Spalten oder Vererbungsmappings dafür einführen.
+
+EF-Navigationen benötigen Referenzgleichheit für Relationship Fixup.
+Bei HashSets `ReferenceEqualityComparer.Instance` verwenden. Bei Listen
+`Contains`, `Remove` und ähnliche Operationen auf die beabsichtigte Gleichheit
+prüfen und erforderliche Reihenfolgen erhalten.
+
+Navigationen bevorzugt gerichtet modellieren. Gegenrichtungen nur bei Bedarf.
 
 Erforderliche Referenznavigationen sind nicht nullable, optionale Referenzen
-nullable und Collections nicht nullable. Reguläre Erstellungspfade initialisieren
+nullable. Collection-Navigationen sind nicht nullable und starten mit einer
+leeren Collection. Reguläre Erstellungspfade initialisieren
 erforderliche Navigationen konsistent mit ihren Fremdschlüsseln, wenn die
 referenzierten Entities bereits verfügbar sind. Die Erstellung bevorzugt dann
 Entity-Parameter statt bloßer IDs. ID-basierte Pfade bleiben nur bei konkretem
@@ -201,13 +213,23 @@ sie dürfen keine unvollständigen Graphen als vollständig verwendbar ausgeben.
 Keine parallelen öffentlichen Konstruktoren allein zur Kompatibilität.
 `null!` ist keine Initialisierung und keine Zusicherung eines geladenen Werts.
 
+Keine Platzhalter-Entities. Eine erforderliche Beziehung bleibt auch dann
+erforderlich, wenn sie in einer reduzierten Abfrage fehlt. Eine leere Collection
+belegt bei unvollständigem Laden keine leere Beziehung. Nur für den geladenen
+Umfang geeignete Operationen ausführen. Maßgeblich ist das EF-Mapping.
+AutoIncludes gelten weder für neue Objekte noch uneingeschränkt für abweichende
+Abfragen. Die Abfragestrategie steht in [ARCHITECTURE.md](ARCHITECTURE.md#7-application-und-persistenz).
+
 Eine Session lädt Spiel, Gruppe und Teilnehmer mit Spieler und optionalem
 Farb-Snapshot. Die Gruppenmitgliedschaft wird separat angefordert und lädt
 pro Mitglied den Spieler. Historien werden nie automatisch geladen. Die
 manuelle Konfiguration lädt das Spiel. Spielbezogene Session-Ergänzungen und
 deren Teilnehmerdaten werden gezielt geladen. Sortierung und historische
-Wertung richten sich nach den gespeicherten Session-Werten.
-`GameSessionTiming` fasst Start, Ende, Pausen und die optionale Verwaltungszeit
+Wertung richten sich nach den gespeicherten Session-Werten. Aktuelle Spiel-
+oder Gruppeneinstellungen dürfen historische Snapshots nicht ersetzen.
+
+`GameSessionTiming` ist ein `readonly record struct` aus gültigem Session-Zustand.
+`default` ist keine gültige Momentaufnahme. Der Typ fasst Start, Ende, Pausen und die optionale Verwaltungszeit
 zusammen. Die Verwaltungszeit wird nicht zusätzlich von der Nettozeit abgezogen.
 
 Spielabhängige Ergänzungen verwenden denselben Schlüssel als PK/FK und duplizieren

@@ -97,9 +97,12 @@ Konkrete Felder und Invarianten: [DATA_MODEL.md](DATA_MODEL.md).
 
 Application und UI werden primär nach Fachfeature/Use Case organisiert.
 
-Kleine sliceeigene Commands, Inputs, Results und Read Models dürfen beim Haupttyp
-bleiben. Eigene Dateien/Ordner entstehen nur bei eigenständigem Fachbegriff,
-Wiederverwendung, relevanter Logik oder unabhängigen Änderungsgründen.
+Eng verbundene Operationen eines Features bündeln. Eigenständige Leseangebote
+gehören in Queries. Schreibende Use Cases laden die für ihre Entscheidungen
+benötigten Daten selbst und müssen dafür keine öffentliche Query aufrufen.
+Keine eigene Klasse pro Methode. Eigene Ordner nur bei eigenständigem Fachbegriff,
+echter Wiederverwendung, relevanter Logik oder unabhängigen Änderungsgründen.
+Für Klassen, Begleittypen und Dateien gilt [Abschnitt 4 der Code Guidelines](CODE_GUIDELINES.md#4-dateien-klassen-und-methoden-gliedern).
 
 Keine Standardhierarchie aus `Commands/`, `Queries/`, `Services/`, `Validators/`
 oder `DTOs/` nur um einer Schablone zu folgen.
@@ -147,22 +150,35 @@ Werteblöcke eingeführt, nicht als technische Pflicht.
 
 Application verwendet EF Core direkt.
 
-- Keine Repositories/DbContext-Interfaces nur zum Verstecken von EF; Interfaces
-  nur für echte Polymorphie, Plattformgrenzen oder Modul-Erweiterung.
-- Kurzlebiger DbContext pro Operation über `IDbContextFactory`, nie parallel oder
-  als Singleton verwenden.
-- Standard ist `NoTrackingWithIdentityResolution`. Dieselbe Identität erhält innerhalb
-  einer Abfrage dieselbe Instanz, nicht abfrageübergreifend. Zusammengehörige
-  Abfragen bündeln.
-- Kein Lazy Loading. Kleine regelmäßig benötigte Strukturen per `AutoInclude` laden,
-  weitere Beziehungen gezielt einschließen. Transitive Joins und Zyklen beachten.
-  Reduzierte Abfragen verwenden Projektionen oder `IgnoreAutoIncludes` mit passenden
-  Includes. Der Aufrufer verantwortet den reduzierten Ladeumfang.
-- Für Änderungen die benötigten Entities im Schreibkontext mit `AsTracking` laden.
-  Keine Graphen aus UI oder Leseabfragen ungeprüft anbinden. Mengenoperationen
-  aktualisieren den Change Tracker nicht.
-- Writes: Domainmethoden + `SaveChangesAsync`; explizite Transaktion bei
-  zusammengehörigen Multi-Writes.
+- Keine Repository-, Unit-of-Work- oder DbContext-Abstraktion allein zum
+  Verstecken von EF. Schnittstellen folgen Abschnitt 8.
+- Pro zusammengehöriger Operation einen kurzlebigen DbContext über
+  `IDbContextFactory` erzeugen und zuverlässig freigeben. Nie parallel, als
+  Singleton oder über die Lebensdauer einer Seite verwenden.
+- Standard ist `NoTrackingWithIdentityResolution`. Gleiche Schlüssel desselben
+  Typs ergeben innerhalb eines Abfrageergebnisses dieselbe Instanz, über
+  Abfragen hinweg besteht keine solche Zusage. Maßgeblich ist der gemappte
+  Schlüssel. `AsNoTracking()` nur bei bewusstem Verzicht auf Identitätsauflösung.
+- Kein Lazy Loading. Kleine regelmäßig benötigte Strukturen per `AutoInclude`
+  laden. Transitive Joins, Zyklen und Umfang von Collections berücksichtigen.
+  Für Übersichten gezielt projizieren oder aggregieren. Bei Bedarf Split Queries
+  nach Prüfung der konkreten Abfrage einsetzen.
+- `IgnoreAutoIncludes()` schaltet alle benutzerdefinierten AutoIncludes der
+  Abfrage ab. Owned-Navigationen bleiben davon ausgenommen. Benötigte Pfade per
+  `Include`/`ThenInclude` ergänzen. Der Aufrufer verantwortet den Ladeumfang
+  gemäß [Datenmodell](DATA_MODEL.md#7-referenzen-und-composition).
+- Ungetrackte Objekte sind veränderbar. Für Änderungen über Domainlogik und
+  `SaveChangesAsync` bestehende Entities im Schreibkontext mit `AsTracking()`
+  laden. Keine UI- oder Lesegraphen ungeprüft anbinden. Bei `FindAsync`/`Find`
+  sowie Add, Attach, Update und Remove die jeweilige Tracking- und Graphwirkung
+  auch in Import, Initialisierung und Upgrades beachten.
+- Lesen, Prüfen und Schreiben konsistent zusammenhalten. Ein einzelnes
+  `SaveChangesAsync` genügt üblicherweise für seine atomaren Änderungen.
+  Zusammengehörige Mehrfachschreibvorgänge und atomar erforderliche
+  Lese-Prüf-Schreibfolgen explizit in einer Transaktion sichern.
+  `ExecuteUpdate`/`ExecuteDelete` und direktes SQL wirken sofort und
+  aktualisieren den Change Tracker nicht. Veralteten Zustand nicht zurückschreiben.
+
 - Allgemeine EF-Konfiguration: `Application/Persistence`.
 - Spielkonfiguration: `Application/Games/<GameName>/Persistence`.
 
@@ -189,21 +205,18 @@ UI-Zustände, Benachrichtigungen, Statistik- und Transferverträge bleiben zulä
 Die direkte Nutzung von Entities in Application und ViewModels hebt die
 Präsentationsgrenze zu XAML nicht auf.
 
-Navigationen bevorzugt gerichtet modellieren; Gegenrichtungen nur bei konkretem
-Bedarf. Regelmäßig benötigte, begrenzte Beziehungen standardmäßig laden, ohne
-unbegrenzte Historien oder zyklische Ladepfade einzuführen. Reduzierte Graphen
-nicht für Operationen verwenden, die vollständige Beziehungen voraussetzen.
+### Konfiguration und Initialisierung
 
 Ein gemeinsamer `sealed partial BoardgameTrackerDbContext` wird durch modul-eigene
 Partial-Dateien/Konfigurationen ergänzt.
 
 `DatabaseInitializer` bleibt allgemein und führt registrierte
 `IDatabaseInitializationStep`-Implementierungen **sequenziell** aus; konkrete Spiele
-registrieren ihre eigenen Schritte. Referenzdaten-Seeder gleichen app-eigene
-Stammdaten anhand stabiler Schlüssel wiederholbar ab. Sie ergänzen fehlende Zeilen
+registrieren ihre eigenen Schritte. Bei Installation, Start oder Update gleichen
+Seeder app-eigene Referenzdaten anhand stabiler Schlüssel idempotent ab. Sie ergänzen fehlende Zeilen
 und korrigieren feste Metadaten. Benutzerinhalte, veränderlicher Fachzustand und
-historische Snapshots bleiben erhalten. Einmalige Transformationen gehören zum
-Schema-Upgrade.
+historische Snapshots bleiben erhalten. Schemaänderungen und daran gebundene
+Datentransformationen gehören zum Schema-Upgrade bzw. zur Migration.
 
 SQLite-Providerwahl, Registrierung und SQLite-spezifische Konfiguration nur am
 App-/Host-Rand (Schichtgrenzen siehe Abschnitt 2).
@@ -237,6 +250,27 @@ Builddatei ausgelagert werden.
 
 Ein neuer Erweiterungspunkt entsteht erst, wenn allgemeiner Code tatsächlich eine
 austauschbare oder spielabhängige Implementierung benötigt.
+
+### Abhängigkeiten und Lebensdauer
+
+Die App verbindet im Composition Root die produktiven Implementierungen und
+Plattformadapter. MAUI-Registrierungen bleiben im Host. Komponenten zuerst nach
+Verantwortung schneiden, dann Abhängigkeiten bestimmen. Konkrete Typen direkt
+injizieren, sofern kein eigenständiger Vertrag benötigt wird. Interfaces dienen
+realen Schicht-, Modul- und Plattformgrenzen, gemeinsamen Verträgen, tatsächlich
+austauschbaren Implementierungen oder dem gezielten Ersatz externer Abhängigkeiten
+in Tests. DI oder hypothetische Testbarkeit allein rechtfertigen kein Interface.
+
+- Für zustandslose Application-Operationen wie Queries und Use Cases bevorzugt
+  Transient verwenden. Bei bewusst gemeinsam genutzten Diensten, Inhalten oder
+  Ressourcen kommen Singletons infrage, sofern Abhängigkeiten und parallele
+  Nutzung das erlauben. Die EF-Factory behält ihre eigene Lebensdauer (Abschnitt 7).
+- Scopes brauchen eine definierte Grenze und Freigabe. Eine Seite, Partie oder
+  Transaktion bildet nicht automatisch einen DI-Scope. Kurzlebige Abhängigkeiten
+  nicht unbeabsichtigt festhalten. Ressourcen entsprechend ihrer Lebensdauer freigeben.
+- Wenn Vertrag und konkreter Typ dieselbe gemeinsame Instanz liefern müssen,
+  die zweite Auflösung an die erste binden. Zwei unabhängige Singleton-
+  Registrierungen können zwei Instanzen erzeugen.
 
 ## 9. Gemeinsame Querschnittskonzepte
 
@@ -339,6 +373,12 @@ Vergleichbare Editierdialoge: Save-Command validiert und speichert im ViewModel,
 fordert anschließend Navigation über den Vertrag an. Navigationsfehler ändern
 den abgeschlossenen Write nicht; Retry darf keinen zweiten Write auslösen.
 
+Kleine lokale Einstellungen bevorzugt über MAUI Preferences speichern.
+Fachspezifische Stores kapseln stabile Schlüssel, Serialisierung und Standardwerte
+am Host-Rand. Keine generische Kopie der Framework-API. Sensible Daten geschützt
+speichern. Umfangreiche, relationale oder gemeinsam transaktionale Daten gehören
+nicht in den Key-Value-Speicher.
+
 Navigation, Theme, aktivierte Spiele und andere nicht-historische Preferences
 sind Hostzustand, keine GameSession-Daten.
 
@@ -422,7 +462,7 @@ Details: [IMPORT_EXPORT.md](IMPORT_EXPORT.md).
 Entscheidend ist die Verantwortung. Eine Rolle erfordert weder einen eigenen
 Typ noch eine zusätzliche Schicht. **Model** allein unterscheidet keine Rollen.
 Ein **Vertrag** legt die Zusagen an Aufrufer fest. Ein Interface ist eine
-mögliche Darstellung (Abschnitt 7). Auch Record und Enum sind Sprachmittel.
+mögliche Darstellung (Abschnitt 8). Auch Record und Enum sind Sprachmittel.
 
 ### Core und Application
 
@@ -489,9 +529,9 @@ C#-/Async-/Naming-Regeln: [CODE_GUIDELINES.md](CODE_GUIDELINES.md).
 
 ## 11. Tests und Architekturschutz
 
-Core-Tests bleiben ohne EF/SQLite. Application-Tests für relationale Regeln verwenden
-echtes EF/SQLite mit isolierter Lebensdauer; EF InMemory ersetzt keine
-SQL-/Constraint-/Transaktionsprüfung.
+Core-Tests bleiben ohne EF/SQLite. Relationale Application-Tests verwenden
+den echten SQLite-Provider. Für Testgestaltung, Isolation und Testhilfen
+gelten die [Test Guidelines](TEST_GUIDELINES.md).
 
 Architekturtests sollen schützen:
 
@@ -502,9 +542,6 @@ Architekturtests sollen schützen:
 - keine konkrete Spielabhängigkeit im allgemeinen Code;
 - Unabhängigkeit der Spielmodule.
 
-Tests spiegeln die fachliche Modul-/Slicestruktur. Eine **Fixture** stellt
-die Testumgebung bereit, ein **Test-Double** ersetzt eine Abhängigkeit
-(z. B. Stub mit vorgegebenen Antworten oder Fake mit vereinfachtem Verhalten).
 Entwicklungswerkzeuge und Builddateien dienen der Entwicklung bzw. Paketierung
 und begründen keine weiteren Anwendungsschichten.
 

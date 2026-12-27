@@ -31,9 +31,10 @@ erheblicher UX-Auswirkung wird der Entwickler gefragt.
 | Dokument | Zuständigkeit | Nicht zuständig für |
 |---|---|---|
 | `PRODUCT_SPEC.md` | gewünschtes aktuelles Produktverhalten | Layout, Persistenz, Architektur |
-| `ARCHITECTURE.md` | Schichten, Modulgrenzen, Abhängigkeiten, Extension Points | Produktabläufe, UI-Layout, Historie |
-| `DATA_MODEL.md` | Domain-/Persistenzmodell und Invarianten | UI, Workflows, Setup |
+| `ARCHITECTURE.md` | Schichten, Modulgrenzen, Abhängigkeiten, DI, Extension Points und Architekturschutz | Produktabläufe, UI-Layout, Historie |
+| `DATA_MODEL.md` | Domain-/Persistenzmodell, Identität, Ladeumfang und Invarianten | UI, Workflows, Setup |
 | `CODE_GUIDELINES.md` | Code/XAML/Async/Naming/Kommentare/Fehlerbehandlung | Produkt, Facharchitektur, Screenlayout |
+| [TEST_GUIDELINES.md](TEST_GUIDELINES.md) | Testmethodik, Testcode, Daten, Isolation und Integration | allgemeiner Codestil, Schichtgrenzen, Runner und Ausführungsfreigaben |
 | `UI_DESIGN_GUIDE.md` | Designsystem, Themes, Tokens, Interaction, Accessibility, visuelle Asset-Aufbereitung | konkrete Screens, Produktlogik |
 | `UI_WIREFRAME.md` | Screens, Controls, Maße, Navigation, Screen-/Modalzustände, Wireframes und Pflege visueller Referenzen | Fachvalidierung, Speicherlogik, Styles |
 | `IMPORT_EXPORT.md` | Format, Versionierung, Validierung, Matching, Commit/Transfer | Screenlayout, allgemeine UI-Regeln |

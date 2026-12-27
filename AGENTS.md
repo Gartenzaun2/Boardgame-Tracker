@@ -104,6 +104,7 @@ existiert. Spezialdokumente nur bei entsprechendem Aufgabenbezug.
 | Architektur, Schichten, Module | `docs/ARCHITECTURE.md` |
 | Domain und Persistenz | `docs/DATA_MODEL.md` |
 | Code, C#, XAML, Async, Naming | `docs/CODE_GUIDELINES.md` |
+| Testauswahl, Testcode, Doubles, DI- und Persistenztests | [docs/TEST_GUIDELINES.md](docs/TEST_GUIDELINES.md) |
 | Designsystem und Interaktion | `docs/UI_DESIGN_GUIDE.md` |
 | Screens und Navigation | `docs/UI_WIREFRAME.md` |
 | Import/Export | `docs/IMPORT_EXPORT.md` |

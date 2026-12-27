@@ -9,6 +9,7 @@ Dateien (Scope und Verifikation: `../AGENTS.md`).
 - `.editorconfig`: maschinenprüfbare Formatierungs- und Naming-Regeln; hier
   stehen ihre Anwendung und nicht zuverlässig maschinell prüfbare Regeln.
 - `ARCHITECTURE.md`: Schichten, Abhängigkeiten, Rollen und Navigationsverträge.
+- [TEST_GUIDELINES.md](TEST_GUIDELINES.md) ergänzt diese Regeln für Tests.
 - `UI_DESIGN_GUIDE.md` / `UI_WIREFRAME.md`: Design/Interaktion bzw. konkrete Screens.
 
 Zuerst die kanonische Regel anwenden, dann regelkonforme Stellen mit gleicher
@@ -73,26 +74,177 @@ ausgeführt wird – möglichst ohne die Implementierung öffnen zu müssen.
   fachlich andere Speicherzustände davon unterscheiden.
 - Interne Umbenennungen vollständig in Aufrufern und Bindings nachziehen; keine
   Compatibility-Aliase allein für alte interne Namen.
+- Bei Feldern, Properties, Variablen und Parametern einschließlich Lambdas
+  Inhalt und relevante Bedeutung ausdrücken. Name und Typ ergänzen sich.
+  Bei Zuordnungen auch den Schlüssel benennen, etwa `playerNamesByGroupId`
+  oder `scoresByPlayerId`. Ein Typzusatz wie `Lookup` allein erklärt ihn nicht.
+- Spezifische Rollen wie Reader, Loader, Provider, Resolver, Factory oder Store
+  bevorzugen, wenn sie die Aufgabe genauer als Service beschreiben.
+- `Is`, `Has`, `Can` und `Allows` stellen Fragen mit regulärem negativem Ergebnis.
+  `Validate` prüft Eingaben, `Ensure` sichert konkrete Voraussetzungen.
+  Beide werfen bei Verletzung eine Exception. Gemeinsame Prüflogik nur einmal
+  implementieren und keine parallelen APIs auf Vorrat anbieten.
+- Fachlich verschiedene Aktionen eigenständig benennen, etwa `Pause` und
+  `Resume`. Eine gemeinsame private Implementierung darf die Logik teilen.
+  `ToggleX` kehrt einen binären Zustand um und ist nicht idempotent.
+  `SetX` stellt einen Zielzustand her, wenn eine Property dafür nicht genügt.
+  Bool-Parameter passen für Zielzustände und Optionen wie `SetEnabled`.
+  Bei mehreren fachlichen Modi ein Enum prüfen.
 
 Verbindliche Domänenbegriffe und Rollen stehen in `ARCHITECTURE.md`. Die formale
 Groß-/Kleinschreibung und Feldpräfixe stehen in `.editorconfig`.
 
 ## 3. Lernorientierter Code und Kommentare
 
-Lesbarer, idiomatischer Produktionscode hat Vorrang vor kürzerer oder besonders
-cleverer Syntax. Gute Namen erklären die Aufgabe; Kommentare erklären ausdrücklich
-das **Warum** nicht offensichtlicher Entscheidungen: welches Problem sie verhindern,
-welche Invariante sie schützen oder welche Folge ihr Weglassen hätte.
+Verständlichkeit hat Vorrang vor Kürze. Passende C#- und .NET-Standardmittel
+gegenüber eigenen Sonderlösungen bevorzugen. Bezeichner, Code und Kommentare müssen zusammen die Aufgabe,
+fachliche Bedeutung und relevanten Zusammenhänge auch für Entwickler verständlich
+machen, die den Feature-Bereich noch nicht kennen.
 
-Insbesondere bei ungewöhnlichen Zuständen, Retry-/Fehlerpfaden, zeitlichen
-Abläufen, Transaktionsgrenzen und Framework-/Provider-Einschränkungen die
-entscheidende Begründung nicht für Kürze opfern. Selbsterklärender Code und
-offensichtliche Getter brauchen dagegen keine Kommentare. Hilfreiche Kommentare
-bei Refactorings erhalten und dem geänderten Verhalten anpassen.
+XML-Dokumentation erklärt Deklarationen aus Sicht ihrer Benutzer.
+Implementierungskommentare erklären nicht offensichtliche Zusammenhänge und
+Entscheidungen innerhalb der Implementierung.
 
-**Beispiel (nur für einen Dialog mit Save-/Navigations-Retry):** Ein
-notwendiger Warum-Kommentar an einem nicht offensichtlichen Zustand; keine
-generelle Kommentarpflicht für jeden Speichervorgang:
+### 3.1 Kommentierungsbedarf
+
+XML-Dokumentation ist erforderlich für:
+
+- Zentrale Klassen, Interfaces und Architekturverträge.
+- Member, Parameter, Rückgabewerte und Zustände mit nicht unmittelbar
+  verständlicher fachlicher oder technischer Bedeutung.
+- Framework-Overrides, deren Aufrufgrund oder Zweck nicht offensichtlich ist.
+- Nicht offensichtliche private Ablaufzustände, insbesondere bei Lifecycle,
+  Entwürfen, Fehlerbehandlung und Retry.
+
+Nicht offensichtliche fachliche Regeln, Algorithmen, Guards, Early Returns,
+Reihenfolgen, Transaktionsgrenzen, Seiteneffekte und Framework-/Provider-
+Einschränkungen müssen an der zuständigen Stelle erläutert werden, soweit sie
+nicht bereits durch verständlichen Code oder den dokumentierten Vertrag erklärt sind.
+
+Keine Kommentare allein aufgrund der Sichtbarkeit einer Deklaration verlangen.
+Triviale Getter und selbsterklärender Code benötigen keine Kommentare.
+
+### 3.2 Inhalt und Informationsgehalt
+
+Die Summary erklärt zuerst die konkrete Aufgabe oder Bedeutung der Deklaration.
+Technische Details, Invarianten und Begründungen ergänzen diese Beschreibung,
+ersetzen sie aber nicht. Projektspezifische Begriffe bei Bedarf erläutern.
+
+Je nach Deklaration die nicht offensichtlichen Informationen dokumentieren:
+
+- **Klassen und Interfaces:** Verantwortung, Verwendung und relevante Verträge.
+  Bei bewussten Schicht- und Framework-Abstraktionen zusätzlich erklären, warum
+  die Trennung existiert, wer die technische Umsetzung übernimmt und welchen
+  konkreten Nutzen sie hat. Bei Kapselung vorhandener Framework-, Plattform-
+  oder Bibliotheksfunktionen den konkreten Zusammenhang zwischen Abstraktion,
+  Implementierung und gekapselter Technologie erklären. Die bloße Aussage,
+  welche Abhängigkeit vermieden wird, reicht nicht. Ein konkretes
+  Implementierungsbeispiel verwenden, wenn es das Verständnis verbessert.
+- **Methoden:** Zweck, Voraussetzungen, Ergebnis, Seiteneffekte und Sonderfälle.
+- **Properties, Felder und Enum-Werte:** fachliche oder technische Bedeutung,
+  relevante Zustandsübergänge sowie Bedeutung von Standard- und Sonderwerten.
+- **Parameter und Rückgabewerte:** Bedeutung, Einschränkungen und besondere
+  Ergebnisfälle.
+- **Implementierungsabschnitte:** nicht offensichtliche Funktionsweise und
+  Gründe für Entscheidungen; insbesondere welches Problem verhindert oder
+  welche Invariante geschützt wird.
+
+Bei komplexen ViewModels darf die Typ-Summary den tatsächlichen fachlichen Ablauf
+mit Schritten und wichtigen Zustands- oder Persistenzgrenzen erläutern.
+Im Gruppeneditor können nummerierte Schritte etwa Entwurf, Mitgliederauswahl,
+Spielzuordnung, Duplikatentscheidung und tatsächliches Speichern unterscheiden.
+Bei einfachen Typen ist keine Ablaufbeschreibung erforderlich.
+
+Die grundlegende Aufgabe und Bedeutung müssen ohne Untersuchung der Implementierung
+oder mehrerer Aufrufstellen verständlich sein. Kommentare dürfen nicht lediglich
+Bezeichner, Typen oder offensichtlichen Code umformulieren. Missverständliche
+Bezeichner und unnötig komplizierten Code bevorzugt verbessern, soweit dies zum
+Auftrag gehört. Informationsgehalt hat Vorrang vor Kürze; unnötige Wiederholungen
+vermeiden.
+
+### 3.3 Form und Platzierung
+
+C#-Bezeichner und Code-/XML-Kommentare sind **Englisch**; Projektdokumentation ist
+**Deutsch**. Kommentare in verständlicher Sprache und vollständigen Sätzen schreiben.
+
+XML-Dokumentation (`///`) steht unmittelbar vor der Deklaration einschließlich
+ihrer Attribute. Kurze Summaries dürfen einzeilig, umfangreichere mehrzeilig sein.
+XML-Tags gezielt nach ihrem Zweck verwenden:
+
+- `<summary>`: eigenständig verständliche grundlegende Aufgabe, Bedeutung und relevantes Verhalten
+  (auch in der IntelliSense-Kurzinformation verständlich).
+- `<remarks>`: ergänzende technische Zusammenhänge, Hintergründe, Einschränkungen und Invarianten.
+- `<param>`, `<typeparam>`, `<returns>`, `<value>`: relevante Parameter- und
+  Wertbeschreibungen, insbesondere nicht offensichtliche Ergebnisfälle und die konkrete
+  Bedeutung optionaler Standardwerte (z. B. null bedeutet Erzeugung einer neuen ID bzw.
+  Verwendung der aktuellen UTC-Zeit). Selektive Param-Dokumentation auch ohne Summary
+  zulässig, wenn keine weiteren Informationen benötigt werden; Compilerwarnungen wie CS1573
+  gezielt prüfen und nicht durch redundante Dokumentation beseitigen.
+- `<exception>`: relevante Ausnahmebedingungen des Vertrags.
+- `<example>`: bei Bedarf einen konkreten Anwendungs- oder Implementierungsfall zeigen.
+- `<see cref="..."/>`, `<seealso cref="..."/>`: hilfreiche Verweise auf auflösbare Typen und Member.
+- `<paramref name="..."/>`, `<typeparamref name="..."/>`: Verweise auf Parameter und Typparameter.
+- `<c>`: kurze Codeausdrücke und nicht auflösbare Codebezeichner.
+- `<code>`: mehrzeilige Quellcodebeispiele, auch innerhalb von `<example>`.
+- `<para>`: Absätze in längeren Erläuterungen. Bei komplexeren Kommentaren strukturierte, unterstützte XML-Dokumentationstags verwenden, z. B. `<para><b>Heading</b></para>`, `<b>`, `<i>` sowie `<list type="bullet">`, `<list type="number">` oder `<list type="table">` mit passenden `<item>`, `<term>` und `<description>`-Elementen. Nur gültige und vom relevanten Dokumentationswerkzeug unterstützte Formatierung verwenden, keine beliebigen HTML-Strukturen. Dies gilt für alle XML-Kommentare einschließlich Tests.
+- `<inheritdoc/>`: geeignete bestehende Vertragsdokumentation übernehmen.
+
+Informationen nicht zwischen XML-Elementen wiederholen. Keine zusätzlichen Projekt- oder Bibliotheksreferenzen nur zur Auflösung von cref einführen. Keine IDE-spezifischen Formatierungstricks oder künstlichen Längenlimits; die Hover-Darstellung bestimmt die IDE.
+
+Bei einem Rückgabewert wie `bool` erläutern, wie sich ein blockierter Aufruf,
+ein fehlgeschlagener und ein bereits abgeschlossener Schreibvorgang auf das
+Ergebnis auswirken, sofern das zum Vertrag gehört. Bei Overrides wie
+`OnBackButtonPressed()` gegebenenfalls System-Zurück vom Header-Button abgrenzen.
+
+Gemeinsame Verträge an ihrer maßgeblichen Deklaration dokumentieren.
+Implementierungen ergänzen nur relevante Besonderheiten. Begründungen nicht an
+jeder Aufrufstelle wiederholen. Eine Notiz an der DI-Registrierung darf eine
+nicht offensichtliche Adapterwahl erklären.
+
+Implementierungskommentare (`//`) unmittelbar am erklärungsbedürftigen Abschnitt
+platzieren. Private Ablaufzustände direkt am Feld mit XML-Summary dokumentieren,
+nicht zusätzlich mit einem inhaltsgleichen Implementierungskommentar.
+Ausführliche Architekturentscheidungen, Alternativen und Kosten gehören in
+`ARCHITECTURE.md`; fachliche Detailregeln in die zuständigen kanonischen Dokumente.
+
+### 3.4 Pflege und Beispiele
+
+Hilfreiche Kommentare bei Änderungen erhalten und an das tatsächliche Verhalten
+anpassen. Betroffene Dokumentation auf Korrektheit und Informationsgehalt prüfen.
+Keine nicht beauftragte flächendeckende Kommentarüberarbeitung durchführen.
+
+**Beispiel: Architekturvertrag.** Die Summary erklärt Aufgabe, Zuständigkeit
+und Nutzen der Trennung. Die wesentlichen Gründe gehören in die Summary, da das Example je nach Editor
+fehlen kann. Die Trennung betrifft nur die Navigation. Das Example zeigt die Verwendung.
+
+```csharp
+/// <summary>
+/// Lets ViewModels request navigation without depending on MAUI Shell.
+/// A Shell adapter performs the navigation, while tests can replace
+/// this interface with a fake to verify navigation without a running UI.
+/// </summary>
+/// <example>
+/// After a successful save: <c>await _navigationService.GoBackAsync();</c>
+/// </example>
+public interface INavigationService {
+    Task GoBackAsync();
+    Task NavigateToMainSectionAsync(AppMainSection section);
+}
+```
+
+**Beispiel: Nicht offensichtliche Property.** Der Kommentar erklärt die Bedeutung
+und den Sonderwert statt lediglich den Property-Namen zu wiederholen.
+
+```csharp
+/// <summary>
+/// Optional localized label identifying the type of game in the My Games overview.
+/// Returns null when no additional label is needed.
+/// </summary>
+string? KindText => null;
+```
+
+**Beispiel: Ablaufzustand bei Save-/Navigations-Retry.** Die Summary erklärt
+Zustand und geschützte Invariante.
 
 ```csharp
 /// <summary>
@@ -104,25 +256,8 @@ generelle Kommentarpflicht für jeden Speichervorgang:
 public partial bool IsSaveCompleted { get; private set; }
 ```
 
-Der Kommentar erhält die Begründung für den abgeschlossenen Write trotz
-Navigationsfehler; eine kürzere Form muss denselben Informationsgehalt besitzen.
-
-XML-`<summary>` steht **vor** den Attributen der dokumentierten Deklaration.
-Eine kurze Erklärung darf einzeilig, eine begründende Erklärung mehrzeilig sein.
-XML-Dokumentation gezielt an nicht offensichtlichen Zuständen und zentralen
-Verträgen, nicht flächendeckend bei trivialen Properties, verwenden.
-
-Nicht offensichtliche Rückgabebedeutungen – beispielsweise `bool`, das zwischen
-fehlgeschlagenem Speichern, blockiertem Aufruf und bereits abgeschlossenem Save
-unterscheidet – gezielt in XML-`<returns>` erklären. Framework-Overrides mit
-einer kurzen XML-`<summary>` versehen, wenn Aufrufgrund und Zweck nicht aus
-dem Methodennamen hervorgehen (z. B. `OnBackButtonPressed()` für System-Zurück
-unabhängig vom Header-Button). Auch ungewöhnliche Guards und Early Returns
-kommentieren, sofern ihr Grund ohne Kommentar unverständlich wäre.
-
-**Beispiel (nur bei entsprechender Lifecycle-Gefahr):** Ein Warum-Kommentar
-an einem MAUI-Override, dessen erneuter Aufruf ungespeicherte Eingaben
-überschreiben könnte:
+**Beispiel: Lifecycle-Override bei entsprechender Gefahr.** Der Kommentar erklärt
+Aufrufgrund und die Notwendigkeit des Guards.
 
 ```csharp
 /// <summary>
@@ -140,68 +275,35 @@ protected override async void OnAppearing() {
 }
 ```
 
-### Bewusste Architekturabstraktionen für Einsteiger dokumentieren
 
-Bewusste Abstraktionen an Schicht- und Framework-Grenzen (Interfaces, Ports,
-Adapter) direkt am zentralen Vertrag für Einsteiger nachvollziehbar erklären:
-
-- `<summary>`: warum die Abstraktion existiert, wer die technische Umsetzung
-  übernimmt und welchen konkreten Nutzen die Trennung hat.
-- `<example>`: bei Bedarf einen echten Aufruf zeigen, nicht die Begründung
-  wiederholen; bei trivialer Verwendung entbehrlich.
-- `<remarks>`: nur zusätzliche wichtige Informationen; ausführliche
-  Architekturentscheidungen, Alternativen und Kosten stehen in `ARCHITECTURE.md`.
-
-**Beispiel (illustrativer Navigationsvertrag):** Kurz, aber mit vollständiger
-Begründung. Verbindliche Operationen und deren Verantwortung legt
-`ARCHITECTURE.md` fest, nicht dieser Stilcode.
+**Beispiel: technischer Speichervertrag.**
 
 ```csharp
 /// <summary>
-/// Lets ViewModels request navigation without depending on MAUI Shell.
-/// A Shell adapter performs the navigation, while tests can replace
-/// this interface with a fake to verify navigation without a running UI.
+/// Reads and persists local game activation settings.
+/// Games are enabled by default unless explicitly disabled.
 /// </summary>
+/// <remarks>
+/// Implementations wrap the platform's preference API, keeping storage
+/// keys and storage-specific logic outside Application.
+/// </remarks>
 /// <example>
-/// After a successful save: <c>await _navigationService.GoBackAsync();</c>
+/// In .NET MAUI, <c>MauiGameEnabledStore</c> wraps <c>IPreferences</c>,
+/// which uses <c>SharedPreferences</c> on Android and
+/// <c>NSUserDefaults</c> on iOS.
 /// </example>
-public interface INavigationService {
-    Task GoBackAsync();
-    Task NavigateToMainSectionAsync(AppMainSection section);
+public interface IGameEnabledStore {
+    bool IsEnabled(string gameKey);
+    void SetEnabled(string gameKey, bool enabled);
 }
 ```
 
-Im Beispiel erklärt die Summary Entkopplung, Adapterverantwortung und Testbarkeit;
-das Example zeigt die Anwendung nach erfolgreichem Speichern. `<example>` ist ein
-separates C#-XML-Tag. Die Summary erscheint in der IntelliSense-Kurzinformation,
-das Example je nach Editor. Wichtige Gründe daher in `<summary>` festhalten.
-
-Die Trennung macht die **Navigation**, nicht automatisch sämtliche anderen
-ViewModel-Abhängigkeiten, unabhängig von MAUI-Navigations-APIs. Eine kurze
-Notiz bei der DI-Registrierung darf eine nicht offensichtliche Adapterwahl
-erklären. Die Begründung nicht an jeder Aufrufstelle wiederholen und keine
-Interfaces allein für ein Architekturbeispiel einführen.
-
-Bei **komplexen ViewModels mit mehreren fachlichen Schritten** darf die XML-
-`<summary>` am Typ den tatsächlichen Ablauf mit nummerierten Schritten und
-Unterpunkten erläutern, etwa Gruppendaten erfassen, Mitglieder auswählen oder
-im Entwurf neu anlegen, optionale Spiele zuordnen, Duplikate behandeln und
-den Abschlussweg unterscheiden. Der Kommentar erklärt den Zusammenhang und
-wichtige Grenzen wie „Entwurf noch nicht gespeichert“, statt den Klassennamen
-in anderen Worten zu wiederholen. Bei einfachen Typen ist eine solche
-Ablaufbeschreibung nicht nötig. Nicht offensichtliche private Ablaufzustände
-(z. B. einmaliges Laden trotz erneutem `OnAppearing`, ein während der
-Duplikatentscheidung gesicherter Entwurf oder ein Navigation-Retry nach
-bereits erfolgreichem Write) direkt am Feld mit einer eigenen XML-`<summary>`
-und ihrem **Warum** erklären. Keinen inhaltsgleichen zusätzlichen `//`-
-Kommentar daneben anlegen.
-
-C#-Bezeichner und Code-/XML-Kommentare sind **Englisch**; Projektdokumentation ist
-**Deutsch**.
+Da Application MAUI nicht referenziert, steht hier `<c>` für den Typnamen.
+In der MAUI-Implementierung ist `<see cref="IPreferences"/>` geeignet.
 
 ## 4. Dateien, Klassen und Methoden gliedern
 
-**Klassen:** ViewModels bevorzugt gliedern in Konstanten/statische Felder,
+**ViewModels** bevorzugt gliedern in Konstanten/statische Felder,
 explizite `readonly`-DI-Felder, Konstruktor, eigenen Zustand (private Felder und
 Properties), Lifecycle-/Load-Methoden und weitere Methoden entlang des Ablaufs.
 Hilfsmethoden beim zugehörigen Ablauf halten.
@@ -234,16 +336,39 @@ keine Leerzeile setzen.
 Methoden mit mehreren zusammengehörigen Nebenwirkungen entsprechend benennen
 (z. B. `RefreshPositionsAndMoveAvailability()` statt `UpdatePositions()`).
 
-**Dateien:** Eigenständige Klassen jeweils in einer nach dem Typ benannten
-Datei (`<Typname>.cs`) ablegen. Das gilt auch für Query und UseCase desselben
-Slices oder zwei unabhängig aufrufbare UseCases. Bei begründeten Partials,
-XAML-Code-behind und Plattformdateien die jeweilige Projektkonvention erhalten.
+### Komponenten und Dateien
 
-Kleine, nur einem Slice gehörende Inputs, Results, Records und Hilfstypen
-bevorzugt beim Haupttyp lassen. Eine eigene Datei ist sinnvoll bei
-Wiederverwendung, eigenständigem Vertrag oder relevantem unabhängigen
-Änderungsgrund. Öffentliche Verträge und Extension Points separat halten;
-keine künstlichen Ordner oder Partials nur zum Verkürzen einer Datei.
+- Fachlich zusammengehörige Operationen mit gemeinsamen Abhängigkeiten und
+  Lebenszyklen bündeln, z. B. mehrere Gruppenabfragen. Innerhalb einer Klasse
+  direkt zusammenarbeiten. Keine künstliche Aufteilung mit anschließender
+  DI-Verdrahtung. Fachlich getrennte Verantwortungen, stark abweichende
+  Abhängigkeiten oder Lebensdauern sprechen für eigene Klassen.
+- Eigenständige Klassen jeweils in `<Typname>.cs` ablegen. Das gilt auch für
+  eigenständige Queries und Use Cases desselben Slices. Keine Klasse pro
+  aufrufbarer Methode und keine Sammelklassen. Die fachliche Ordnerstruktur
+  folgt [ARCHITECTURE.md](ARCHITECTURE.md#5-vertical-slices-und-ordner).
+- Bei rein organisatorischem Bedarf durch den Umfang einer Klasse sind
+  fachlich gegliederte Partials wie `GroupQueries.Search.cs` zulässig.
+  Sie ändern keine Verantwortungsgrenze. Keine künstliche Aufteilung nach
+  Zeilen-, Methoden- oder Typenzahl. XAML- und Plattformkonventionen erhalten.
+- Reine Ein-/Ausgaberecords einer Komponente grundsätzlich beim Haupttyp
+  belassen, auch mehrere kurze öffentliche Records mit mehreren Aufrufern.
+  Dasselbe bevorzugt für kleine sliceeigene Commands, Inputs und Hilfstypen.
+  Eigenständige öffentliche Verträge und Extension Points separat halten.
+  Unabhängige Verwendung, Verhalten, Komplexität oder ein eigener Änderungsgrund
+  können eine eigene Datei rechtfertigen.
+- Reine Implementierungsdetails einer Klasse als private verschachtelte Typen
+  abbilden. Öffentlich nur mit konkretem Nutzen der expliziten Zuordnung.
+  Häufig genügt schon der fachliche Namespace.
+- Methoden bei eigenständiger Verantwortung, Komplexität oder echter
+  Wiederverwendung auslagern. Bei verschiedenen Abläufen nur die gemeinsamen
+  Schritte teilen. Weiterleitungen dürfen die öffentliche Absicht verdeutlichen.
+- Zustandslose Regeln bevorzugt statisch implementieren, auch umfangreiche
+  Berechnungen. Bei Zustand, gemeinsamer Konfiguration, Abhängigkeiten oder
+  eigenem Lebenszyklus Instanzen nutzen. Konfiguration nicht allein für eine
+  statische Implementierung immer wieder durchreichen.
+
+### Regionen
 
 `#region` ist zur Navigation erlaubt, aber ersetzt keine klare Verantwortung.
 Für lokalisierte Titel und Buttontexte z. B. `#region Localized UI Text` mit
@@ -263,6 +388,7 @@ Property-Accessors. Beispiele verdeutlichen auch nicht maschinell prüfbare Rege
 - Typen überwiegend **explizit** schreiben (`string`, `bool`, `Guid`, Enums,
   übersichtliche Modelltypen); `var` nur, wenn es für komplexe Typen lesbarer oder
   erforderlich ist. Keine rein mechanische `var`-Umstellung.
+  Bei eindeutigem Zieltyp target-typed `new()` verwenden.
 - Bei `if`, `foreach` und vergleichbaren Kontrollstrukturen mit **genau einer
   einfachen Anweisung** gewöhnlich **keine** Klammern; die Anweisung steht
   eingerückt auf einer eigenen Zeile. Bei **mehreren Anweisungen** einen
@@ -274,6 +400,7 @@ Property-Accessors. Beispiele verdeutlichen auch nicht maschinell prüfbare Rege
   Ablauf abflachen. Unabhängige Validierungs-Guards mit Rückgabe nicht künstlich
   zu `else if`-Ketten verbinden; `if`/`else` ist für echte gegenseitig
   ausschließende Alternativen (etwa Erstellen oder Aktualisieren) sinnvoll.
+  Nach abschließendem `return` oder `throw` kein überflüssiges `else`.
   Unerwartete Fehler nicht stillschweigend als erfolgreichen No-op behandeln.
   Ein lesbares einzeiliges `?? throw` ist für einen unerwarteten fehlenden
   Pflichtwert erlaubt; keine Pflicht, dafür einen künstlichen Mehrzeilenblock
@@ -287,10 +414,18 @@ Property-Accessors. Beispiele verdeutlichen auch nicht maschinell prüfbare Rege
   Beispiel: Bei bereits erfolgreichem Save nur den Write überspringen, danach
   denselben Navigationsaufruf verwenden.
 - Ternäre Ausdrücke nur für offensichtliche **Wertauswahl**; keine komplexen
-  `if`-Bedingungen oder Auswahl unterschiedlicher (insbesondere asynchroner)
+  `if`-Bedingungen, verschachtelten ternären Ausdrücke oder Auswahl unterschiedlicher (insbesondere asynchroner)
   Methodenaufrufe per `?:`. Benannte boolesche Bedingungen nur bei echtem Gewinn.
 - Boolesche Parameter, die wesentlich unterschiedliche Abläufe steuern,
   kritisch prüfen; keine zusätzlichen Methoden/Delegates ohne Lesbarkeitsgewinn.
+- Switch Expressions bei mehreren gleichrangigen Wertzuordnungen bevorzugen,
+  wenn übersichtlicher. Für umfangreiche Zweige eignen sich Switch Statements.
+  Einfache Entscheidungen nicht künstlich umformen.
+- Pattern Matching für echte Typ-, Struktur- und Wertemuster einsetzen. Bei
+  reiner Nullprüfung direkte Vergleiche bevorzugen, auch vor `.Value`.
+  `HasValue` ist zulässig. Null-Forgiving nur bei gesicherter Voraussetzung
+  verwenden und eine nicht offensichtliche Garantie erklären. Die besondere
+  EF-Initialisierung ist unten beschrieben.
 
 **Beispiele (nur C#-Form und Kontrollfluss):** Sie zeigen zulässige
 Klammerformen und einen verschachtelten Fall, in dem Klammern die Lesbarkeit
@@ -346,11 +481,10 @@ Lernen; solche Kommentare sind im selbsterklärenden Produktionscode nicht nöti
 
 ### Attribute, Properties und Konstruktoren
 
-Erforderliche EF-Referenznavigationen sind nicht nullable und dürfen für die
-Materialisierung mit `null!` initialisiert werden. Optionale Referenzen sind
-nullable, Collections immer initialisiert. Bekannte Referenzen und Fremdschlüssel
-bei der Erzeugung konsistent setzen. Den Standardladeumfang an der Navigation
-dokumentieren. In SQL-Prädikaten explizite Schlüsselvergleiche verwenden.
+Für Navigationen gilt [DATA_MODEL.md](DATA_MODEL.md#7-referenzen-und-composition).
+Bei erst durch EF gesetzten erforderlichen Referenzen ist `= null!;` zulässig.
+Den regulären Ladeumfang direkt an der Navigation knapp dokumentieren und mit
+dem Mapping synchron halten. Keine pauschalen Ladeprüfungen in Gettern.
 
 Attribute stehen **oberhalb** der Deklaration, ohne Leerzeile dazwischen.
 Parameterlose Attribute mit identischem Attributziel bevorzugt in einer
@@ -374,8 +508,8 @@ zusammengehörige kompakte, nicht annotierte Hilfsproperties dürfen direkt
 beieinander stehen. Triviale Getter und Methoden, deren Implementierung aus
 einem übersichtlichen Ausdruck besteht, bevorzugt expression-bodied schreiben.
 Komplexe Ausdrücke nicht künstlich verdichten. Berechnete Properties können
-einzeilig sein;
-**expression-bodied Methoden** setzen `=>` eingerückt an den Anfang der
+einzeilig sein.
+**Expression-bodied Methoden** setzen `=>` eingerückt an den Anfang der
 nächsten Zeile. Blockmethoden folgen dem Klammerstil.
 
 ```csharp
@@ -406,13 +540,181 @@ z. B. `public Guid PlayerId { get; private set; }` statt einer privaten
 Variablen mit bloß weiterleitendem Getter. Zwischen Auto-Property,
 `[ObservableProperty]`, `field` und explizitem Backing-Field entsprechend dem
 tatsächlichen Benachrichtigungs- und Kapselungsbedarf entscheiden; nicht
-pauschal umstellen. ViewModels bevorzugen klassische Konstruktoren mit
-sichtbaren `readonly`-DI-Feldern; Primary Constructors können sehr kleine,
-übersichtliche Typen vereinfachen. Positional Records sind datenorientierte Typen,
-kein Ersatz für jedes ViewModel.
+pauschal umstellen. Für injizierte Abhängigkeiten insbesondere in Application und
+ViewModels klassische Konstruktoren mit expliziten `readonly`-Feldern bevorzugen.
+Primary Constructors können kleine Typen vereinfachen, etwa zur einfachen
+Property-Initialisierung ohne DI. Positionale Records ersetzen nicht jedes ViewModel.
+
+Einfache Auto-Properties und leere Konstruktoren wie `private Group() { }`
+kompakt schreiben. Bei längerem Setter ein einfaches `get;` direkt nach der
+öffnenden Klammer bevorzugen, sofern der Formatter dies unterstützt.
+Parameterlisten auch bei Primary Constructors, Aufrufen und Records möglichst
+zusammenhalten. Ein komplexes Argument erfordert keine Umbrüche bei allen
+übrigen Argumenten. Keine isolierten Klammerzeilen in Parameterlisten oder
+Block-Lambdas allein für die Formatierung. Einfache zusammengehörige Bedingungen
+in einer Zeile halten, mehrzeilige gleichrangige Teilausdrücke horizontal ausrichten.
 
 Moderne C#-Features verwenden, wenn sie Absicht und Lesbarkeit verbessern;
 keine Modernisierung unberührter Stellen allein wegen neuer Syntax.
+
+### Eigenschaften, Erzeugung und Validierung
+
+- Gespeicherten und einfach abgeleiteten Zustand als Property ausdrücken,
+  auch kleine zusammengesetzte Werte. Methoden für eigenständige Operationen,
+  aufwendige Berechnungen, Nebenwirkungen und I/O verwenden.
+- Sichtbarkeit nach Verantwortung wählen. `private` begrenzt auf den Typ,
+  `internal` auf die Assembly (mit möglichen Freund-Assemblies), nicht auf
+  das Aggregat. `public` für projektübergreifend vorgesehenen Zugriff.
+  Getter und Setter dürfen unterschiedliche Sichtbarkeiten haben.
+- Bei einer einfachen zulässigen Änderung einen öffentlichen Setter einer
+  bloß zuweisenden Methode vorziehen. Im Setter validieren und normalisieren,
+  dafür bei Bedarf bevorzugt `field` verwenden. Im Konstruktor dieselbe
+  Property zuweisen. Keine Datenbankabfrage im Setter. Objektübergreifende
+  Invarianten an der zuständigen Grenze schützen.
+- Für einen eindeutigen Erzeugungsfall Konstruktoren und passende Überladungen
+  verwenden. Verschiedene fachliche Ausgangszustände über benannte Factories
+  anbieten, auch bei Records und DTOs. Kein öffentlicher Konstruktor darf die
+  Szenarioauswahl umgehen. Gemeinsame Initialisierung darf privat bleiben.
+  Factories auch bei echtem technischem Nutzen wie asynchroner Erzeugung nutzen.
+  Neue Instanzen mit `CreateX` oder `TryCreateX` nach Szenario benennen.
+  Etablierte Semantik wie `Parse` oder `GetOrCreate` bleibt zulässig.
+- Sinnvolle Defaults wie neue UUID v7 oder aktuelle UTC-Zeit zulassen.
+  Externen Kontext verlangen, wo Konsistenz, Reproduzierbarkeit oder Technik
+  dies erfordern. Kein Zeitprovider allein für einfache Standardwerte.
+- Vor der ersten zusammengehörigen Änderung alle vorab prüfbaren
+  Voraussetzungen validieren. Ein Datenbank-Rollback setzt veränderte
+  Objekte nicht zurück. Strukturelle und fachliche Prüfungen gruppieren,
+  unterschiedliche Ursachen mit präzisen Fehlern trennen. Beispielsweise
+  bei einer Reihenfolge erst Anzahl, Duplikate und unbekannte Spieler prüfen,
+  dann Positionen ändern. Standard-Guards wie `ArgumentNullException.ThrowIfNull`
+  verwenden. Nur sinnvoll wiederkehrende Prüfungen bündeln.
+
+### Werte und Verträge
+
+- Standardtypen für einfache Werte verwenden. Eigene Werttypen brauchen
+  eigenständige Bedeutung, Validierung oder zusammengehörige Regeln.
+  Keine Strongly Typed IDs oder Wrapper allein für ein Muster.
+- Kleine temporäre Strukturen bevorzugt als benannte Tupel ausdrücken.
+  Anonyme Typen sind bei technischen Grenzen oder besserer Lesbarkeit zulässig.
+  Keine Records allein zur Vermeidung von `var`. Eigenen Typ bei eigenständigem
+  Vertrag, Verhalten, Invarianten oder klarerem Verständnis wählen.
+- Für kleine Werte mit Kopiersemantik bevorzugt `readonly record struct`,
+  normalen `struct` bei unpassender Record-Semantik verwenden. `default(T)`
+  umgeht Konstruktoren. Bei zwingend gültigen Zuständen Referenztyp prüfen,
+  keine künstlichen Default-Zustände oder Prüfflags. Kopierkosten bei Bedarf
+  berücksichtigen, keine festen Größenlimits oder vorsorglichen `in`/`ref`.
+- `sealed record` eignet sich für Datenverträge mit Wertgleichheit, eine
+  Klasse für Identität, Lebenszyklus oder entsprechendes Verhalten.
+  Positionale Records bevorzugen, wenn Initialisierung und Gleichheit passen.
+  Unabhängige Werte können über `init` initialisiert werden, veränderliche
+  über `set`. Übergreifende Invarianten mit Konstruktor oder Factory und
+  passenden Gettern sichern. Struct-Kopien und reguläre `with`-Kopien teilen
+  enthaltene Referenzen. Record-Gleichheit vergleicht Collections nicht
+  automatisch elementweise. Nur bei Bedarf eigene Kopier- oder Gleichheitslogik.
+- Eingaben nur so weit einschränken, wie benötigte Operationen erfordern.
+  Rückgaben konkret typisieren, sofern die Struktur feststeht und keine
+  bewusst eingeschränkte Schnittstelle benötigt wird. `IReadOnlyList<T>` bietet
+  Index und Count, garantiert aber weder unveränderliche Elemente noch einen
+  unveränderlichen Bestand. Array-Elemente sind ersetzbar. Übergebene Collections
+  direkt übernehmen, sofern keine unabhängige Momentaufnahme oder tatsächliche
+  Unveränderlichkeit nötig ist. Keine Kopien allein zum Schutz vor bewussten Casts.
+
+### Fachliche Werte und Tabellen
+
+- Gegenseitig ausschließende Zustände als Enum modellieren. Flags nur für
+  unabhängig kombinierbare Optionen. Wiederkehrende fachliche Gruppen in
+  einer statischen Klasse `<EnumName>Sets` in der Enum-Datei bündeln und vor
+  Änderung schützen. Keine Sets für einmalige Kombinationen. Bei EF-Nutzung
+  SQL-Übersetzung prüfen.
+- Fachliche Tabellen als Daten erhalten, selbst bei erkennbarem mathematischem
+  Muster. Fortlaufende Indizes passen zu Arrays, unabhängige Schlüssel zu
+  Dictionaries. Herkunft, Bedeutung und unklare Indexzuordnung erläutern,
+  gültigen Bereich sichern. Vorgegebene Berechnungsregeln als Berechnung umsetzen.
+- Verständliche Literale sind zulässig. Konstanten bei echtem Gewinn für
+  Verständnis, Pflege oder Wiederverwendung einsetzen. Dieselbe fachliche
+  Grenze an einer abhängigkeitsgerechten Stelle definieren und in Validierung,
+  Mapping, UI und Meldungen konsistent nutzen. Bloß gleiche Zahlenwerte trennen.
+
+### LINQ und Datenorganisation
+
+Standardmethoden für Filtern, Suchen, Sortieren, Transformieren und Mengen
+bevorzugen. Für Aktionen und fortlaufenden Berechnungszustand ist häufig
+`foreach` klarer. Beides kombinieren, etwa beim Gruppieren und Vergeben von
+Plätzen. Tupel und Schlüssel-Wert-Paare bei Gewinn an Klarheit dekonstruieren
+und ungenutzte Bestandteile mit `_` verwerfen.
+
+- Daten in der benötigten Form bereitstellen. Array für materialisierte Folgen,
+  List für veränderbare Folgen, HashSet für Mengen und wiederholte Mitgliedstests,
+  Dictionary für eindeutige Schlüssel und ILookup für 1:n. Wiederholtes Filtern
+  in Projektionen durch passende Zuordnung vereinfachen. Ein Lookup liefert bei
+  fehlendem Schlüssel eine leere Folge.
+- Collection Expressions für Erzeugen, Zusammenführen und einfache Umwandlungen
+  verwenden. Bei mehrstufiger Verarbeitung die passende Materialisierung
+  bevorzugen. Kein pauschaler Geschwindigkeitsvorteil.
+- Methodensyntax als Standard. Kurze Ketten kompakt halten, mehrstufige nach
+  Verarbeitungsschritten umbrechen und verschachtelte Ketten entsprechend
+  einrücken. Bei verständlicheren Joins oder mehreren Quellen Query-Syntax
+  bevorzugen, je Klausel eine Zeile, `join` und `on` zusammen.
+- Prädikate möglichst direkt an `Any`, `Count`, `FirstOrDefault` usw. übergeben.
+  Bei Extremwerten `MaxBy`/`MinBy` erwägen. Sortieren und erstes Element wählen
+  bleibt zulässig. Leere Folgen und Nullability berücksichtigen.
+  `Except`, `Intersect`, `Overlaps` und `SetEquals` bei klarerer Absicht nutzen.
+  Mengenvergleiche sichern keine Häufigkeiten.
+- Eigene Extensions nur für verständliche, wiederverwendbare Operationen ohne
+  passende Standardlösung. `OfType<T>` bevorzugt für echte Typfilter verwenden.
+  Keine zusätzlichen `WhereHasValue`- oder `IsNotNull(out ...)`-Helfer.
+  Statusgruppen direkt verwenden, keine speziellen Query-Wrapper dafür.
+
+```csharp
+Group[] allGroups = [.. activeGroups, .. archivedGroups];
+Guid[] groupIds = [.. allGroups.Select(group => group.Id)];
+
+Guid[] activePlayerIds = players
+    .Where(player => !player.IsArchived)
+    .OrderBy(player => player.Name)
+    .Select(player => player.Id)
+    .ToArray();
+```
+
+### Queries, Persistenz und Registrierung
+
+- Abfragen nach Zweck und Auswahl benennen. Nur bei sonst gleicher Abfrage und
+  echtem Bedarf ist ein benanntes `includeNavigations: false` mit Standard
+  `true` sinnvoll. Für fachlich andere Auswahl oder Projektion eigene Methoden.
+  Keine vorsorglichen Optionen. Datenverträge und Tracking gemäß
+  [ARCHITECTURE.md](ARCHITECTURE.md#7-application-und-persistenz).
+- Zusammengehörige Transformationen auch nach `await` direkt verketten, wenn
+  verständlich. Zwischenwerte für Klarheit, Wiederverwendung und getrennte
+  Verantwortung benennen, insbesondere komplexe Berechnungen vor der Rückgabe.
+  Möglicher Debugging-Komfort allein genügt nicht. Komplexe Beschaffung von der
+  Entscheidung trennen und bedingte Abfragen bedingt lassen. Unabhängige
+  I/O-Schritte sichtbar machen, wenn dies den Ablauf verdeutlicht.
+
+```csharp
+bool hasPlayers = await db.Players.AnyAsync(cancellationToken);
+bool hasGroups = await db.Groups.AnyAsync(cancellationToken);
+
+return new(hasPlayers, hasGroups);
+```
+
+- In SQL-Prädikaten explizite Schlüsselvergleiche verwenden. In-Memory dürfen
+  identifizierte Entities direkt Schlüssel sein. EF-Übersetzung eigener
+  Operatoren und Methoden nicht voraussetzen. Abweichendes Tracking und Laden
+  sichtbar ausdrücken. Keine Aufrufe, die nur den Default wiederholen.
+- Fluent-Konfiguration getrennt von Fachlogik nach Tabelle und Schlüssel,
+  Properties, Indizes, Beziehungen und Ladeverhalten gliedern. Einstellungen
+  einer Property verketten. Eindeutige Konventionen wie Required aus Nullability
+  nutzen. Schlüssel, Beziehungen, Löschverhalten, Indizes, Constraints und
+  Ladepolitik explizit abbilden. Bestehende Mappings vor Vereinfachung prüfen.
+  Keine zusätzlichen Mapping-Wrapper oder Attribute ohne Nutzen.
+- `PropertyAccessMode` gezielt bei relevantem Feld- oder Property-Zugriff
+  konfigurieren. Setter-Ausführung und Backing Field bei Bedarf tatsächlich
+  verifizieren. Besondere Collation-, Lade- oder Zugriffseffekte erklären.
+  Seeder nach zusammengehörigen Stammdaten mit erkennbaren Schlüsseln gliedern.
+- Registrierungen nach Verantwortung am zuständigen Einstieg gruppieren.
+  Nur tatsächlich aufgelöste Dienste und benötigte Erweiterungspunkte
+  registrieren. Kleine Gruppen direkt belassen, bei Wachstum sinnvoll
+  auslagern. Keine Registrierungshelfer nur für Symmetrie.
 
 ## 6. ViewModels, Commands und Collections
 
@@ -815,10 +1117,8 @@ Core und Application sind von MAUI `MainThread`, `Dispatcher` und anderen
 UI-Thread-APIs unabhängig. UI-Marshalling nur im App-/Presentation-Layer und
 nur bei echtem Bedarf, nicht zum Verbergen von Nebenläufigkeitsfehlern.
 
-Bei Refactorings relevanter Dialogabläufe mindestens folgende Semantik prüfen:
-erfolgreicher Write, Fehler vor dem Write, Navigationsfehler und Retry ohne
-weiteren Write, Busy-/Doppelaufrufschutz sowie korrekte Collection-/Command-
-Benachrichtigungen. Testumfang und Ausführungsfreigaben: `../AGENTS.md`.
+Die [Test Guidelines](TEST_GUIDELINES.md) nennen die bei Dialogänderungen
+zu prüfenden Abläufe einschließlich Fehlern und Retry.
 
 ## 9. Performance und Änderungsdisziplin
 
