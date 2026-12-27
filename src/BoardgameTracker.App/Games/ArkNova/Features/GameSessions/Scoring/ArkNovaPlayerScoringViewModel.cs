@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using BoardgameTracker.App.Presentation.Controls;
 using BoardgameTracker.App.Resources.Localization;
@@ -104,8 +105,9 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
     public async Task LoadAsync(Guid gameSessionId, Guid playerId, CancellationToken cancellationToken = default) {
         _isLoading = true;
         try {
-            ArkNovaGameSessionResultData? gameSession = Draft?.Data ?? await _scoringUseCase.LoadGameSessionResultAsync(gameSessionId, cancellationToken);
-            ArkNovaGameSessionResultPlayerData? player = gameSession?.Players.SingleOrDefault(x => x.PlayerId == playerId);
+            GameSessionPlayer? player = Draft is null
+                ? await _scoringUseCase.GetScoringPlayerAsync(gameSessionId, playerId, cancellationToken)
+                : Draft.Data.Session.Players.SingleOrDefault(x => x.PlayerId == playerId);
             if (player is null)
                 throw new InvalidOperationException("The scoring player does not exist.");
 
@@ -113,10 +115,10 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
             _displayMode = settings.ScoringDisplayMode;
             GameSessionId = gameSessionId;
             PlayerId = playerId;
-            Name = player.Name;
-            AttractivenessText = player.Attractiveness?.ToString() ?? string.Empty;
-            ConservationText = player.Conservation?.ToString() ?? string.Empty;
-            ReputationText = player.Reputation?.ToString() ?? string.Empty;
+            Name = player.Player.Name;
+            AttractivenessText = player.ArkNova!.Attractiveness?.ToString() ?? string.Empty;
+            ConservationText = player.ArkNova!.Conservation?.ToString() ?? string.Empty;
+            ReputationText = player.ArkNova!.Reputation?.ToString() ?? string.Empty;
             IsReputationVisible = settings.CaptureReputation;
             RefreshCalculatedScore();
         } finally {

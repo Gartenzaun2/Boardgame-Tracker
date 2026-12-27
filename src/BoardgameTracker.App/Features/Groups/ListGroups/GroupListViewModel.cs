@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Groups;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using BoardgameTracker.App.Diagnostics;
@@ -103,8 +104,8 @@ public partial class GroupListViewModel : ObservableObject {
 
         try {
             GameInfo game = await _gamesQuery.GetAsync(SelectedGameKey, cancellationToken);
-            SelectedGameName = game.Name;
-            BadgeText = game.BadgeText;
+            SelectedGameName = game.Game.Name;
+            BadgeText = game.Game.BadgeText;
 
             GroupPresence presence = await _listGroupsQuery.GetPresenceAsync(cancellationToken);
             CanCreate = presence.HasPlayers;
@@ -115,18 +116,18 @@ public partial class GroupListViewModel : ObservableObject {
             else
                 EmptyMessage = AppResources.NoGroupsForGame;
 
-            IReadOnlyList<GroupListItem> rows = await _listGroupsQuery.ListGroupsAsync(SelectedGameKey, cancellationToken);
+            IReadOnlyList<GroupListItem> rows = await _listGroupsQuery.ListGroupsAsync(game.Game.Id, cancellationToken);
             Groups.Clear();
             foreach (GroupListItem row in rows) {
                 string lastPlayed = row.LastPlayedAt is DateTimeOffset date ? string.Format(CultureInfo.CurrentCulture,
                     AppResources.LastPlayedFormat, date.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)) : string.Empty;
-                Groups.Add(new(row.Id, row.Name, string.Join(" · ", row.PlayerNames), lastPlayed,
+                Groups.Add(new(row.Group.Id, row.Group.Name, string.Join(" · ", row.Group.Players.Select(member => member.Player.Name)), lastPlayed,
                     row.OpenGameSessionId, row.OpenGameSessionStatus, row.IsOpenGameSessionPaused));
             }
 
             AvailableGroups.Clear();
-            foreach (ManagedGroup group in await _listGroupsQuery.GetAvailableGroupsAsync(SelectedGameKey, cancellationToken))
-                AvailableGroups.Add(new(group.Id, group.Name, string.Join(" · ", group.PlayerNames)));
+            foreach (Group group in await _listGroupsQuery.GetAvailableGroupsAsync(game.Game, cancellationToken))
+                AvailableGroups.Add(new(group.Id, group.Name, string.Join(" · ", group.Players.Select(member => member.Player.Name))));
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load groups for game.");
             ErrorMessage = AppResources.LoadGroupsFailed;
@@ -166,8 +167,10 @@ public partial class GroupListViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            Guid gameId = (await _gamesQuery.GetEnabledAsync()).Single(game => game.Key == SelectedGameKey).Id;
-            await _addGroupGameUseCase.AddGroupGameAsync(group.Id, gameId);
+            GameInfo current = await _gamesQuery.GetAsync(SelectedGameKey);
+            if (!current.IsEnabled)
+                throw new InvalidOperationException("The selected game is disabled.");
+            await _addGroupGameUseCase.AddGroupGameAsync(group.Id, current.Game.Id);
             // The assignment is complete even if preparation cannot open. Retry from the
             // assigned list rather than offering an already assigned group for another write.
             AvailableGroups.Remove(group);
@@ -196,8 +199,8 @@ public partial class GroupListViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            GroupListItem group = (await _listGroupsQuery.ListGroupsAsync(SelectedGameKey)).Single(group => group.Id == groupId);
-            await _handlers.Single(handler => handler.CanHandle(SelectedGameKey)).OpenGroupAsync(SelectedGameKey, group.Id, group.OpenGameSessionId, group.OpenGameSessionStatus);
+            var session = await _listGroupsQuery.GetOpenSessionAsync(SelectedGameKey, groupId);
+            await _handlers.Single(handler => handler.CanHandle(SelectedGameKey)).OpenGroupAsync(SelectedGameKey, groupId, session.Id, session.Status);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not open game group.");
             ErrorMessage = UserErrorMessage.Create(AppResources.OpenGroupFailed, exception);

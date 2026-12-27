@@ -56,7 +56,7 @@ public sealed class SpecialCardTests
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
         Assert.Equal(6, await verify.ArkNovaSpecialCards.CountAsync(Token));
         Assert.Equal(savedId.ToString(), (await verify.ArkNovaUserContent.SingleAsync(Token)).ObjectId);
-        Assert.Equal("Einmalige Karte", (await database.Cards.ListAsync(true, Token)).Single(card => card.Id == savedId).Name);
+        Assert.Equal("Einmalige Karte", (await database.Cards.ListAsync(true, Token)).Single(card => card.Card.Id == savedId).Name);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class SpecialCardTests
             await db.SaveChangesAsync(Token);
             await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectCardArchive BEFORE UPDATE OF IsArchived ON ArkNovaSpecialCards WHEN NEW.IsArchived = 1 BEGIN SELECT RAISE(ABORT, 'test'); END;", Token);
         }
-        var before = (await database.Cards.ListAsync(true, Token)).Single(card => card.Id == id);
+        var before = (await database.Cards.ListAsync(true, Token)).Single(card => card.Card.Id == id);
         ArkNovaSpecialCardEditorViewModel editor = new(database.Cards, new EditorNavigationFake(), NullLogger<ArkNovaSpecialCardEditorViewModel>.Instance);
         await editor.LoadAsync(id);
         editor.NameText = "Atomare Änderung";
@@ -81,10 +81,10 @@ public sealed class SpecialCardTests
         Assert.False(await editor.SaveAsync());
         Assert.False(editor.IsSaveCompleted);
         Assert.True(editor.CanEdit);
-        var failed = (await database.Cards.ListAsync(true, Token)).Single(card => card.Id == id);
+        var failed = (await database.Cards.ListAsync(true, Token)).Single(card => card.Card.Id == id);
         Assert.Equal(before.Name, failed.Name);
         Assert.Equal(before.Symbols, failed.Symbols);
-        Assert.False(failed.IsArchived);
+        Assert.False(failed.Card.IsArchived);
         await using (BoardgameTrackerDbContext verify = database.CreateDbContext())
         {
             Assert.Empty(await verify.ArkNovaUserContent.ToArrayAsync(Token));
@@ -92,10 +92,10 @@ public sealed class SpecialCardTests
             await verify.Database.ExecuteSqlRawAsync("DROP TRIGGER RejectCardArchive;", Token);
         }
         Assert.True(await editor.SaveAsync());
-        var saved = (await database.Cards.ListAsync(true, Token)).Single(card => card.Id == id);
+        var saved = (await database.Cards.ListAsync(true, Token)).Single(card => card.Card.Id == id);
         Assert.Equal("Atomare Änderung", saved.Name);
-        Assert.Equal(ArkNovaCardSymbol.Science, saved.Symbol1);
-        Assert.True(saved.IsArchived);
+        Assert.Equal(ArkNovaCardSymbol.Science, saved.Card.Symbol1);
+        Assert.True(saved.Card.IsArchived);
         await using BoardgameTrackerDbContext final = database.CreateDbContext();
         Assert.Equal(id, (await final.ArkNovaGameSessionSpecialCardAssignments.SingleAsync(Token)).SpecialCardId);
         Assert.Equal(GameSessionStatus.Completed, (await final.GameSessions.SingleAsync(Token)).Status);
@@ -137,8 +137,8 @@ public sealed class SpecialCardTests
         editor.SelectSymbol(editor.SymbolOptions.Single(option => option.Symbol == ArkNovaCardSymbol.Science));
         Assert.Equal(ArkNovaSpecialCardEditorSubdialog.None, editor.ActiveSubdialog);
         Assert.True(editor.IsEditorContentEnabled);
-        Assert.Equal(ArkNovaCardSymbol.Science, editor.Preview.Symbol1);
-        Assert.Null(editor.Preview.Symbol2);
+        Assert.Equal(ArkNovaCardSymbol.Science, editor.PreviewSymbols.Cast<ArkNovaCardSymbol?>().ElementAtOrDefault(0));
+        Assert.Null(editor.PreviewSymbols.Cast<ArkNovaCardSymbol?>().ElementAtOrDefault(1));
     }
 
     [Fact]
@@ -184,13 +184,13 @@ public sealed class SpecialCardTests
             editor.OpenSymbolPicker(index);
             editor.SelectSymbol(editor.SymbolOptions.Single(option => option.Symbol == ArkNovaCardSymbol.Africa));
         }
-        Assert.Equal(new[] { ArkNovaCardSymbol.Africa, ArkNovaCardSymbol.Africa, ArkNovaCardSymbol.Africa }, editor.Preview.Symbols);
+        Assert.Equal(new[] { ArkNovaCardSymbol.Africa, ArkNovaCardSymbol.Africa, ArkNovaCardSymbol.Africa }, editor.PreviewSymbols);
         editor.OpenSymbolPicker(0);
         editor.SelectSymbol(editor.SymbolOptions.Single(option => option.Symbol == null));
-        Assert.Equal(2, editor.Preview.Symbols.Count);
-        Assert.Equal(ArkNovaCardSymbol.Africa, editor.Preview.Symbol1);
-        Assert.Equal(ArkNovaCardSymbol.Africa, editor.Preview.Symbol2);
-        Assert.Null(editor.Preview.Symbol3);
+        Assert.Equal(2, editor.PreviewSymbols.Count);
+        Assert.Equal(ArkNovaCardSymbol.Africa, editor.PreviewSymbols.Cast<ArkNovaCardSymbol?>().ElementAtOrDefault(0));
+        Assert.Equal(ArkNovaCardSymbol.Africa, editor.PreviewSymbols.Cast<ArkNovaCardSymbol?>().ElementAtOrDefault(1));
+        Assert.Null(editor.PreviewSymbols.Cast<ArkNovaCardSymbol?>().ElementAtOrDefault(2));
         Assert.True(await editor.SaveAsync());
         Assert.Contains(await f.Cards.ListAsync(cancellationToken: Token), c => c.Name == "Dreifach" && c.Symbols.Count == 2);
     }
@@ -208,18 +208,18 @@ public sealed class SpecialCardTests
         Assert.False(editor.IsArchived);
 
         editor.IsArchived = true;
-        Assert.Contains(await database.Cards.ListAsync(cancellationToken: Token), card => card.Id == id);
+        Assert.Contains(await database.Cards.ListAsync(cancellationToken: Token), card => card.Card.Id == id);
         await editor.LoadAsync(id);
         Assert.False(editor.IsArchived);
 
         editor.IsArchived = true;
         Assert.True(await editor.SaveAsync());
-        Assert.DoesNotContain(await database.Cards.ListAsync(cancellationToken: Token), card => card.Id == id);
+        Assert.DoesNotContain(await database.Cards.ListAsync(cancellationToken: Token), card => card.Card.Id == id);
         await editor.LoadAsync(id);
         Assert.True(editor.IsArchived);
         editor.IsArchived = false;
         Assert.True(await editor.SaveAsync());
-        Assert.Contains(await database.Cards.ListAsync(cancellationToken: Token), card => card.Id == id);
+        Assert.Contains(await database.Cards.ListAsync(cancellationToken: Token), card => card.Card.Id == id);
     }
 
     [Fact]
@@ -232,9 +232,9 @@ public sealed class SpecialCardTests
         await editor.LoadAsync(id);
         editor.NameText = "Mein Bär";
         Assert.True(await editor.SaveAsync());
-        ArkNovaSpecialCardData edited = (await f.Cards.ListAsync(true, Token)).Single(c => c.Id == id);
+        ArkNovaSpecialCardData edited = (await f.Cards.ListAsync(true, Token)).Single(c => c.Card.Id == id);
         Assert.Equal("Mein Bär", edited.Name);
-        Assert.True(edited.IsArchived);
+        Assert.True(edited.Card.IsArchived);
         Assert.Equal(5, (await f.Cards.ListAsync(true, Token)).Count);
     }
 
@@ -244,18 +244,18 @@ public sealed class SpecialCardTests
         await using SpecialCardDatabase f = await SpecialCardDatabase.CreateAsync();
         Assert.Equal(5, (await f.Cards.ListAsync(cancellationToken: Token)).Count);
         Guid id = await f.Cards.CreateAsync("  Nashorn  ", ArkNovaCardSymbol.Africa, ArkNovaCardSymbol.Predator, ArkNovaCardSymbol.Bear, Token);
-        Assert.Equal("Nashorn", (await f.Cards.ListAsync(cancellationToken: Token)).Single(c => c.Id == id).Name);
+        Assert.Equal("Nashorn", (await f.Cards.ListAsync(cancellationToken: Token)).Single(c => c.Card.Id == id).Name);
         await f.Cards.UpdateAsync(id, "Ohne Symbole", null, null, null, Token);
-        Assert.Empty((await f.Cards.ListAsync(cancellationToken: Token)).Single(c => c.Id == id).Symbols);
+        Assert.Empty((await f.Cards.ListAsync(cancellationToken: Token)).Single(c => c.Card.Id == id).Symbols);
         await f.Cards.UpdateAsync(id, "Doppelt", ArkNovaCardSymbol.Africa, ArkNovaCardSymbol.Africa, ArkNovaCardSymbol.Herbivore, Token);
         await f.Cards.SetArchivedAsync(id, true, Token);
-        Assert.DoesNotContain(await f.Cards.ListAsync(cancellationToken: Token), c => c.Id == id);
-        Assert.True((await f.Cards.ListAsync(true, Token)).Single(c => c.Id == id).IsArchived);
+        Assert.DoesNotContain(await f.Cards.ListAsync(cancellationToken: Token), c => c.Card.Id == id);
+        Assert.True((await f.Cards.ListAsync(true, Token)).Single(c => c.Card.Id == id).Card.IsArchived);
         await f.Cards.SetArchivedAsync(id, false, Token);
         Assert.Equal(new[] { ArkNovaCardSymbol.Africa, ArkNovaCardSymbol.Africa, ArkNovaCardSymbol.Herbivore },
-            (await f.Cards.ListAsync(cancellationToken: Token)).Single(c => c.Id == id).Symbols);
+            (await f.Cards.ListAsync(cancellationToken: Token)).Single(c => c.Card.Id == id).Symbols);
         await f.Cards.UpdateAsync(id, "Forschung", ArkNovaCardSymbol.Science, null, null, Token);
-        Assert.Equal(ArkNovaCardSymbol.Science, (await f.Cards.ListAsync(cancellationToken: Token)).Single(c => c.Id == id).Symbol1);
+        Assert.Equal(ArkNovaCardSymbol.Science, (await f.Cards.ListAsync(cancellationToken: Token)).Single(c => c.Card.Id == id).Card.Symbol1);
         await Assert.ThrowsAsync<ArgumentException>(() => f.Cards.CreateAsync(" ", null, null, null, Token));
         await Assert.ThrowsAsync<ArgumentException>(() => f.Cards.UpdateAsync(id, "Gap", null, ArkNovaCardSymbol.Bird, null, Token));
     }
@@ -265,7 +265,7 @@ public sealed class SpecialCardTests
     {
         await using SpecialCardDatabase f = await SpecialCardDatabase.CreateAsync();
         GameSession session = await f.AddSessionAsync(false);
-        ArkNovaScoringUseCase scoring = new(f, f.Scoring);
+        ArkNovaScoringUseCase scoring = new(f);
         Guid card = ArkNovaSpecialCardDefaults.SunBear;
         await scoring.AssignSpecialCardAsync(session.Id, f.A.Id, card, Token);
         await scoring.AssignSpecialCardAsync(session.Id, f.B.Id, card, Token);
@@ -294,10 +294,10 @@ public sealed class SpecialCardTests
         ArkNovaHistoryCorrectionUseCase correction = new(f, new(f, TestGameContent.Create()));
         ArkNovaHistoryCorrectionDraft draft = await correction.LoadCorrectionDraftAsync(session.Id, Token);
         Assert.Contains(draft.Data.SpecialCards, c => c.SpecialCardId == card);
-        ArkNovaSpecialCardData current = draft.Data.CardCatalog.Single(c => c.Id == card);
+        ArkNovaSpecialCardData current = draft.Data.CardCatalog.Single(c => c.Card.Id == card);
         Assert.Equal("Bär", current.Name);
         Assert.Equal(new[] { ArkNovaCardSymbol.Bear, ArkNovaCardSymbol.Bear }, current.Symbols);
-        Assert.True(current.IsArchived);
+        Assert.True(current.Card.IsArchived);
         Assert.Throws<InvalidOperationException>(() => draft.SetCard(f.B.Id, card, true));
         await correction.SaveCorrectionAsync(draft, correction.CreateCorrectionCompletionPlan(draft).DefaultPlacements, Token);
         draft = await correction.LoadCorrectionDraftAsync(session.Id, Token);
@@ -306,7 +306,7 @@ public sealed class SpecialCardTests
         Assert.Throws<InvalidOperationException>(() => draft.SetCard(f.A.Id, card, true));
         await correction.SaveCorrectionAsync(draft, correction.CreateCorrectionCompletionPlan(draft).DefaultPlacements, Token);
         Assert.Empty((await f.Scoring.LoadGameSessionResultAsync(session.Id, Token))!.SpecialCards);
-        Assert.Equal(GameSessionStatus.Completed, (await f.Scoring.LoadGameSessionResultAsync(session.Id, Token))!.Status);
+        Assert.Equal(GameSessionStatus.Completed, (await f.Scoring.LoadGameSessionResultAsync(session.Id, Token))!.Session.Status);
     }
 
     [Fact]
@@ -374,14 +374,14 @@ public sealed class SpecialCardTests
 
         IReadOnlyList<ArkNovaSpecialCardData> cards = await fixture.Cards.ListAsync(true, Token);
         Assert.Equal(6, cards.Count);
-        Assert.Contains(cards, card => card.Id == customId);
-        ArkNovaSpecialCardData edited = cards.Single(card => card.Id == cardId);
+        Assert.Contains(cards, card => card.Card.Id == customId);
+        ArkNovaSpecialCardData edited = cards.Single(card => card.Card.Id == cardId);
         Assert.Equal("Mein Bär", edited.Name);
-        Assert.Equal(ArkNovaCardSymbol.Science, edited.Symbol1);
-        Assert.True(edited.IsArchived);
+        Assert.Equal(ArkNovaCardSymbol.Science, edited.Card.Symbol1);
+        Assert.True(edited.Card.IsArchived);
         ArkNovaGameSessionResultData data = (await fixture.Scoring.LoadGameSessionResultAsync(session.Id, Token))!;
-        Assert.Equal(GameSessionStatus.Completed, data.Status);
-        Assert.Equal(2, data.Players.Count);
+        Assert.Equal(GameSessionStatus.Completed, data.Session.Status);
+        Assert.Equal(2, data.Session.Players.Count);
         Assert.Equal(cardId, Assert.Single(data.SpecialCards).SpecialCardId);
     }
 }

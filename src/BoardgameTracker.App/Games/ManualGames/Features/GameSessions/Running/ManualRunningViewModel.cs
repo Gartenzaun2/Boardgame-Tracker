@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Games.ManualGames;
 using System.Collections.ObjectModel;
 using BoardgameTracker.App.LiveGames;
 using BoardgameTracker.Application.GameSessions;
@@ -11,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Running;
 
 public partial class ManualRunningViewModel : ObservableObject {
-    private readonly ManualRunningGameSessionQuery _runningGameSessionQuery;
+    private readonly ManualSessionQuery _runningGameSessionQuery;
     private readonly ManualRunningGameSessionUseCase _manualRunningGameSessionUseCase;
     private readonly RunningGameSessionUseCase _runningGameSessionUseCase;
     private readonly ILogger<ManualRunningViewModel> _logger;
@@ -19,7 +20,7 @@ public partial class ManualRunningViewModel : ObservableObject {
     internal LiveGameCoordinator? LiveGames { get; }
     private Guid? _pendingRefresh;
 
-    public ManualRunningViewModel(ManualRunningGameSessionQuery runningGameSessionQuery, ManualRunningGameSessionUseCase manualRunningGameSessionUseCase,
+    public ManualRunningViewModel(ManualSessionQuery runningGameSessionQuery, ManualRunningGameSessionUseCase manualRunningGameSessionUseCase,
         RunningGameSessionUseCase runningGameSessionUseCase, ILogger<ManualRunningViewModel> logger,
         LiveGameCoordinator? liveGames = null) {
         LiveGames = liveGames;
@@ -29,9 +30,9 @@ public partial class ManualRunningViewModel : ObservableObject {
         _logger = logger;
     }
 
-    private ManualRunningData? _data;
-    internal string? GameKey => _data?.Game.Key;
-    public Guid SessionId => _data?.SessionId ?? Guid.Empty;
+    private ManualGameSession? _data;
+    internal string? GameKey => _data?.Session.Game.Key;
+    public Guid SessionId => _data?.GameSessionId ?? Guid.Empty;
     public ObservableCollection<ManualParticipantViewModel> Players { get; } = [];
     [ObservableProperty]
     public partial string GameName { get; private set; } = string.Empty;
@@ -42,7 +43,8 @@ public partial class ManualRunningViewModel : ObservableObject {
     [ObservableProperty]
     public partial string GroupName { get; private set; } = string.Empty;
 
-    public GameSessionTiming? Timing => _data?.Timing;
+    private GameSessionTiming? _timing;
+    public GameSessionTiming? Timing => _timing;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanEnd))]
@@ -56,7 +58,7 @@ public partial class ManualRunningViewModel : ObservableObject {
     public bool CanEnd => CanInteract && _data is not null;
     public bool ShowEnd => _data is not null;
     public string EndText => IsScoring ? AppResources.ResumeScoring : AppResources.EndGame;
-    public bool IsScoring => _data?.Status == GameSessionStatus.Scoring;
+    public bool IsScoring => Timing?.EndedAt is not null;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
@@ -91,8 +93,8 @@ public partial class ManualRunningViewModel : ObservableObject {
                     continue;
 
                 GameSessionTiming? latest = await LiveGames.ReadTimingAsync(id);
-                if (_pendingRefresh is null && latest is { } timing && _data is { } current)
-                    SetProperty(ref _data, current with { Timing = timing }, nameof(Timing));
+                if (_pendingRefresh is null && latest is { } timing && _data is not null)
+                    SetProperty(ref _timing, timing, nameof(Timing));
             }
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not synchronize session timing.");
@@ -118,15 +120,16 @@ public partial class ManualRunningViewModel : ObservableObject {
         }
     }
 
-    private void Apply(ManualRunningData data) {
-        if (data.Status is not (GameSessionStatus.Running or GameSessionStatus.Scoring))
+    private void Apply(ManualGameSession data) {
+        if (data.Session.Status is not (GameSessionStatus.Running or GameSessionStatus.Scoring))
             throw new InvalidOperationException("The session is not open.");
-        SetProperty(ref _data, data, nameof(Timing));
-        GameName = data.Game.Name;
-        BadgeText = data.Game.BadgeText;
-        GroupName = data.Group.Name;
+        _data = data;
+        SetProperty(ref _timing, data.Session.GetTiming(), nameof(Timing));
+        GameName = data.Session.Game.Name;
+        BadgeText = data.Session.Game.BadgeText;
+        GroupName = data.Session.Group.Name;
         Players.Clear();
-        foreach (GameSessionPlayer player in data.Players)
+        foreach (GameSessionPlayer player in data.OrderedParticipants())
             Players.Add(new(player.PlayerId, player.Player.Name) { Position = player.Order, Color = player.ColorSnapshot?.Color });
         OnPropertyChanged(nameof(ShowEnd));
         OnPropertyChanged(nameof(IsScoring));
@@ -135,15 +138,15 @@ public partial class ManualRunningViewModel : ObservableObject {
 
     [RelayCommand]
     private async Task TogglePauseAsync() {
-        if (!CanInteract || _data is not { Status: GameSessionStatus.Running } data)
+        if (!CanInteract || Timing is not { EndedAt: null } current)
             return;
 
         _timingOnly = true;
         IsBusy = true;
         ErrorMessage = null;
         try {
-            PauseResult result = await _runningGameSessionUseCase.TrySetPausedAsync(SessionId, !data.Timing.IsPaused, data.Timing);
-            SetProperty(ref _data, data with { Timing = result.Timing }, nameof(Timing));
+            PauseResult result = await _runningGameSessionUseCase.TrySetPausedAsync(SessionId, !current.IsPaused, current);
+            SetProperty(ref _timing, result.Timing, nameof(Timing));
             if (LiveGames is not null && result.Changed) {
                 if (result.Timing.IsPaused)
                     await LiveGames.RefreshAsync();
@@ -170,7 +173,7 @@ public partial class ManualRunningViewModel : ObservableObject {
             GameSessionTiming timing = await _manualRunningGameSessionUseCase.BeginScoringAsync(SessionId, DateTimeOffset.UtcNow, cancellationToken);
             if (LiveGames is not null)
                 await LiveGames.EndedAsync(SessionId);
-            SetProperty(ref _data, data with { Status = GameSessionStatus.Scoring, Timing = timing }, nameof(Timing));
+            SetProperty(ref _timing, timing, nameof(Timing));
             OnPropertyChanged(nameof(IsScoring));
             OnPropertyChanged(nameof(EndText));
             return true;
@@ -193,7 +196,8 @@ public partial class ManualRunningViewModel : ObservableObject {
             await _manualRunningGameSessionUseCase.DiscardAsync(SessionId, cancellationToken);
             if (LiveGames is not null)
                 await LiveGames.EndedAsync(SessionId);
-            SetProperty(ref _data, null, nameof(Timing));
+            _data = null;
+            SetProperty(ref _timing, null, nameof(Timing));
             Players.Clear();
             OnPropertyChanged(nameof(ShowEnd));
             OnPropertyChanged(nameof(IsScoring));

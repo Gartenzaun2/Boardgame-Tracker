@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Groups;
 using BoardgameTracker.Application.Games.ArkNova.Content;
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
@@ -22,49 +23,24 @@ public sealed class ArkNovaPreparationQuery(
         await using BoardgameTrackerDbContext dbContext =
             await contextFactory.CreateDbContextAsync(cancellationToken);
 
-        var group = await dbContext.Groups
-            .Where(candidate => candidate.Id == groupId)
-            .Select(candidate => new
-            {
-                candidate.Id,
-                candidate.Name,
-                candidate.IsArchived
-            })
-            .SingleOrDefaultAsync(cancellationToken);
-
+        Group? group = await dbContext.Groups.Include(candidate => candidate.Players.OrderBy(member => member.DefaultOrder))
+            .SingleOrDefaultAsync(candidate => candidate.Id == groupId, cancellationToken);
         if (group is null)
-        {
             return null;
-        }
-
-        var players = await (
-            from membership in dbContext.GroupPlayers
-            let player = membership.Player
-            join arkNovaPlayer in dbContext.GroupGamePlayerColors.Where(color => dbContext.Games.Any(game => game.Id == color.GameId && game.Key == ArkNovaGame.Key))
-                on new { membership.GroupId, membership.PlayerId }
-                equals new { arkNovaPlayer.GroupId, arkNovaPlayer.PlayerId }
-                into arkNovaPlayers
-            from arkNovaPlayer in arkNovaPlayers.DefaultIfEmpty()
-            where membership.GroupId == groupId
-            orderby membership.DefaultOrder
-            select new ArkNovaPreparationPlayer(
-                player.Id,
-                player.Name,
-                membership.DefaultOrder,
-                arkNovaPlayer == null
-                    ? (PlayerColor?)null
-                    : arkNovaPlayer.DefaultColor))
-            .ToArrayAsync(cancellationToken);
 
         Guid? arkNovaGameId = await dbContext.Games
             .Where(game => game.Key == ArkNovaGame.Key)
             .Select(game => (Guid?)game.Id)
             .SingleOrDefaultAsync(cancellationToken);
 
+        Dictionary<Guid, PlayerColor> colors = [];
         ArkNovaLastGameSession? lastGameSessionData = null;
 
         if (arkNovaGameId is Guid gameId)
         {
+            colors = await dbContext.GroupGamePlayerColors
+                .Where(color => color.GroupId == groupId && color.GameId == gameId)
+                .ToDictionaryAsync(color => color.PlayerId, color => color.DefaultColor, cancellationToken);
             // SQLite cannot translate ORDER BY for DateTimeOffset. The number of
             // completed gameSessions for one group is small, so load the minimal
             // projection and choose the latest gameSession on the client.
@@ -104,40 +80,12 @@ public sealed class ArkNovaPreparationQuery(
             }
         }
 
-        return new ArkNovaPreparationData(
-            group.Id,
-            group.Name,
-            group.IsArchived,
-            lastGameSessionData,
-            players,
-            await content.ReadZooPlanNamesAsync(dbContext, cancellationToken));
+        return new(group, colors, lastGameSessionData, await content.ReadZooPlanNamesAsync(dbContext, cancellationToken));
     }
 }
 
-/// <summary>
-/// Application read model for the preparation screen. It combines group defaults
-/// and the previous completed gameSession without exposing persistence entities.
-/// </summary>
-public sealed record ArkNovaPreparationData(
-    Guid GroupId,
-    string GroupName,
-    bool IsArchived,
-    ArkNovaLastGameSession? LastGameSession,
-    IReadOnlyList<ArkNovaPreparationPlayer> Players,
-    IReadOnlyDictionary<int, string> ZooPlanNames);
+public sealed record ArkNovaPreparationData(Group Group, IReadOnlyDictionary<Guid, PlayerColor> DefaultColors,
+    ArkNovaLastGameSession? LastGameSession, IReadOnlyDictionary<int, string> ZooPlanNames);
 
-/// <summary>
-/// Snapshot of the last completed Ark Nova GameSession needed by preparation.
-/// </summary>
-public sealed record ArkNovaLastGameSession(
-    DateTimeOffset StartedAt,
-    IReadOnlyList<ArkNovaPreviousPlacement> Placements);
-
-/// <summary>
-/// Group player plus Ark Nova defaults required to initialize one preparation tile.
-/// </summary>
-public sealed record ArkNovaPreparationPlayer(
-    Guid PlayerId,
-    string Name,
-    int DefaultOrder,
-    PlayerColor? DefaultColor);
+// Only the values required by the preparation rules are read for the previous session.
+public sealed record ArkNovaLastGameSession(DateTimeOffset StartedAt, IReadOnlyList<ArkNovaPreviousPlacement> Placements);

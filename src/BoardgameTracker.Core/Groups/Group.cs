@@ -17,16 +17,32 @@ public sealed class Group : Entity<Guid>
     {
     }
 
-    public Group(
-        string name,
-        IReadOnlyList<Guid> playerIds, Guid? id = null)
+    public Group(string name, IReadOnlyList<Player> players, Guid? id = null)
     {
-        ArgumentNullException.ThrowIfNull(playerIds);
-
+        ArgumentNullException.ThrowIfNull(players);
         Id = id ?? Guid.CreateVersion7();
         ArgumentOutOfRangeException.ThrowIfEqual(Id, Guid.Empty);
         SetName(name);
-        SetInitialPlayers(playerIds);
+        if (players.Count == 0 || players.Distinct().Count() != players.Count)
+            throw new ArgumentException("The group needs a nonempty list of distinct players.", nameof(players));
+        foreach (Player player in players)
+            _players.Add(new GroupPlayer(Id, player, _players.Count + 1));
+    }
+
+    /// <summary>Import uses mapped keys only. Reload before following member navigation properties.</summary>
+    public static Group FromImportedMembership(string name, IReadOnlyList<Guid> playerIds, Guid id)
+        => new(name, playerIds, id);
+
+    internal Group(string name, IReadOnlyList<Guid> playerIds, Guid? id = null)
+    {
+        ArgumentNullException.ThrowIfNull(playerIds);
+        Id = id ?? Guid.CreateVersion7();
+        ArgumentOutOfRangeException.ThrowIfEqual(Id, Guid.Empty);
+        SetName(name);
+        if (playerIds.Count == 0 || playerIds.Distinct().Count() != playerIds.Count)
+            throw new ArgumentException("The group needs a nonempty list of distinct players.", nameof(playerIds));
+        foreach (Guid playerId in playerIds)
+            _players.Add(new GroupPlayer(Id, playerId, _players.Count + 1));
     }
 
     public Guid Id { get; private set; }
@@ -76,34 +92,5 @@ public sealed class Group : Entity<Guid>
             throw new ArgumentException("The session must belong to this group.", nameof(gameSession));
         if (gameSession.HasStartingOrder)
             SetDefaultOrder(gameSession.Players.OrderBy(player => player.Order).Select(player => player.PlayerId).ToArray());
-    }
-
-    private void SetInitialPlayers(IReadOnlyList<Guid> playerIds)
-    {
-        if (playerIds.Count == 0)
-        {
-            throw new ArgumentException(
-                "A group must contain at least one player.",
-                nameof(playerIds));
-        }
-
-        if (playerIds.Any(id => id == Guid.Empty))
-        {
-            throw new ArgumentException(
-                "A group player must reference a valid player.",
-                nameof(playerIds));
-        }
-
-        if (playerIds.Distinct().Count() != playerIds.Count)
-        {
-            throw new ArgumentException(
-                "A player can only belong to a group once.",
-                nameof(playerIds));
-        }
-
-        for (int index = 0; index < playerIds.Count; index++)
-        {
-            _players.Add(new GroupPlayer(Id, playerIds[index], index + 1));
-        }
     }
 }

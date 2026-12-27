@@ -1,3 +1,4 @@
+using BoardgameTracker.Application.Games;
 using BoardgameTracker.App.Games.ManualGames.Features.Settings;
 using BoardgameTracker.App.Resources.Localization;
 using BoardgameTracker.Application.Games.ManualGames;
@@ -23,9 +24,10 @@ public sealed class ManualEditorInitializationTests {
         string key;
         await using (BoardgameTrackerDbContext seed = db.CreateDbContext())
             key = (await seed.Games.SingleAsync(game => game.Id == id, Token)).Key;
-        FailingQueryFactory factory = new(db, failingQuery);
+        FailingQueryFactory factory = new(db, failingQuery == 1);
+        IGameEnabledStore preferences = failingQuery == 2 ? new FailFirstRead(store) : store;
         EditorNavigationFake navigation = new();
-        ManualGameEditorViewModel editor = new(new(factory, store), new(factory, store), new(factory, store), navigation, NullLogger<ManualGameEditorViewModel>.Instance);
+        ManualGameEditorViewModel editor = new(new(factory, preferences), new(factory, preferences), navigation, NullLogger<ManualGameEditorViewModel>.Instance);
         List<string?> changes = [];
         editor.PropertyChanged += (_, args) => changes.Add(args.PropertyName);
 
@@ -84,7 +86,7 @@ public sealed class ManualEditorInitializationTests {
     public async Task NewDraft_IsEditableOnlyAfterInitializationAndStillSaves() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         TestGameEnabledStore store = new();
-        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
+        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
         Assert.False(editor.CanEdit);
         Assert.False(editor.SaveCommand.CanExecute(null));
         Assert.True(editor.GoBackCommand.CanExecute(null));
@@ -98,12 +100,23 @@ public sealed class ManualEditorInitializationTests {
         Assert.Single(await verify.ManualGames.ToArrayAsync(Token));
     }
 
-    private sealed class FailingQueryFactory(IDbContextFactory<BoardgameTrackerDbContext> inner, int failingQuery) : IDbContextFactory<BoardgameTrackerDbContext> {
+    private sealed class FailFirstRead(IGameEnabledStore inner) : IGameEnabledStore {
+        private bool _failed;
+        public bool IsEnabled(string gameKey) {
+            if (_failed)
+                return inner.IsEnabled(gameKey);
+            _failed = true;
+            throw new InvalidOperationException("Preferences unavailable");
+        }
+        public void SetEnabled(string gameKey, bool enabled) => inner.SetEnabled(gameKey, enabled);
+    }
+
+    private sealed class FailingQueryFactory(IDbContextFactory<BoardgameTrackerDbContext> inner, bool failFirst) : IDbContextFactory<BoardgameTrackerDbContext> {
         public int Calls { get; private set; }
         public BoardgameTrackerDbContext CreateDbContext() => inner.CreateDbContext();
         public Task<BoardgameTrackerDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default) {
             Calls++;
-            return Calls == failingQuery
+            return failFirst && Calls == 1
                 ? Task.FromException<BoardgameTrackerDbContext>(new InvalidOperationException("Query unavailable"))
                 : inner.CreateDbContextAsync(cancellationToken);
         }

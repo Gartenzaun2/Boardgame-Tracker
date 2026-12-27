@@ -12,32 +12,18 @@ public sealed class ManualPreparationQuery(IDbContextFactory<BoardgameTrackerDbC
     public async Task<ManualPreparationData> GetAsync(string gameKey, Guid groupId, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
         ManualPreparationContext context = await LoadContextAsync(db, gameKey, groupId, cancellationToken);
-        var players = await (from membership in db.GroupPlayers
-                             let player = membership.Player
-                             join color in db.GroupGamePlayerColors.Where(color => color.GameId == context.Configuration.Game.Id)
-                                 on new { membership.GroupId, membership.PlayerId } equals new { color.GroupId, color.PlayerId } into colors
-                             from color in colors.DefaultIfEmpty()
-                             where membership.GroupId == groupId
-                             orderby membership.DefaultOrder
-                             select new ManualPreparationPlayer(player.Id, player.Name, membership.DefaultOrder,
-                                 color == null ? (PlayerColor?)null : color.DefaultColor)).ToArrayAsync(cancellationToken);
+        var colors = await db.GroupGamePlayerColors
+            .Where(color => color.GroupId == groupId && color.GameId == context.Configuration.GameId)
+            .ToDictionaryAsync(color => color.PlayerId, color => color.DefaultColor, cancellationToken);
         var completed = await db.GameSessions
             .Where(session => session.GameId == context.Configuration.Game.Id && session.GroupId == groupId && session.Status == GameSessionStatus.Completed)
             .Select(session => new { session.Id, session.StartedAt }).ToArrayAsync(cancellationToken);
         var last = completed.OrderByDescending(session => session.StartedAt).ThenBy(session => session.Id).FirstOrDefault();
-        ManualLastSession? lastSession = null;
-        if (last is not null) {
-            ManualLastPlayer[] results = await (from participant in db.GameSessionPlayers
-                let player = participant.Player
-                let detail = participant.Manual
-                where participant.GameSessionId == last.Id
-                select new ManualLastPlayer(participant.PlayerId, player.Name, participant.Placement,
-                    detail == null ? (int?)null : detail.Points)).ToArrayAsync(cancellationToken);
-            ManualGameSession sessionDetail = await db.ManualGameSessions.SingleAsync(session => session.GameSessionId == last.Id, cancellationToken);
-            lastSession = new(last.StartedAt, results, sessionDetail.ScoringRulesSnapshot.ResultMode, sessionDetail.CooperativeWon, sessionDetail.SharedPoints);
-        }
-        return new(context.Configuration.Game.Id, context.Configuration.Game.Key, context.Configuration.Game.Name, context.Configuration.Game.BadgeText, context.Group.Id,
-            context.Group.Name, context.Configuration.CapturePlayerOrder, context.Configuration.CapturePlayerColors, players, lastSession);
+        ManualGameSession? lastSession = last is null ? null : await db.ManualGameSessions.IgnoreAutoIncludes()
+            .Include(detail => detail.Session).ThenInclude(session => session.Players).ThenInclude(player => player.Player)
+            .Include(detail => detail.Session).ThenInclude(session => session.Players).ThenInclude(player => player.Manual)
+            .SingleAsync(detail => detail.GameSessionId == last.Id, cancellationToken);
+        return new(context.Configuration, context.Group, colors, lastSession);
     }
 
     // Both preparation and start validate against the complete, current persisted membership.
@@ -52,7 +38,7 @@ public sealed class ManualPreparationQuery(IDbContextFactory<BoardgameTrackerDbC
         ManualGame config = await games.SingleOrDefaultAsync(manual => manual.Game.Key == gameKey, token)
             ?? throw new InvalidOperationException("Manual game configuration is missing.");
         Game game = config.Game;
-        Group group = await groups.Include(group => group.Players).SingleOrDefaultAsync(group => group.Id == groupId, token)
+        Group group = await groups.Include(group => group.Players.OrderBy(member => member.DefaultOrder)).SingleOrDefaultAsync(group => group.Id == groupId, token)
             ?? throw new InvalidOperationException("The selected group does not exist.");
         if (group.IsArchived)
             throw new InvalidOperationException("An archived group cannot start a session.");
@@ -68,8 +54,5 @@ public sealed class ManualPreparationQuery(IDbContextFactory<BoardgameTrackerDbC
 }
 
 internal sealed record ManualPreparationContext(ManualGame Configuration, Group Group);
-public sealed record ManualPreparationData(Guid GameId, string GameKey, string GameName, string BadgeText, Guid GroupId,
-    string GroupName, bool CapturePlayerOrder, bool CapturePlayerColors, IReadOnlyList<ManualPreparationPlayer> Players, ManualLastSession? LastSession);
-public sealed record ManualPreparationPlayer(Guid PlayerId, string Name, int DefaultOrder, PlayerColor? DefaultColor);
-public sealed record ManualLastSession(DateTimeOffset StartedAt, IReadOnlyList<ManualLastPlayer> Players, ManualResultMode ResultMode, bool? CooperativeWon = null, int? SharedPoints = null);
-public sealed record ManualLastPlayer(Guid PlayerId, string Name, int? Placement, int? Points);
+public sealed record ManualPreparationData(ManualGame Configuration, Group Group,
+    IReadOnlyDictionary<Guid, PlayerColor> DefaultColors, ManualGameSession? LastSession);

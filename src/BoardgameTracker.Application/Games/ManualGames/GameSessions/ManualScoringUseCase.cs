@@ -12,7 +12,7 @@ public sealed class ManualScoringUseCase(IDbContextFactory<BoardgameTrackerDbCon
         var context = await LoadAsync(db, id, cancellationToken);
         if (context.Session.Status != GameSessionStatus.Scoring)
             throw new InvalidOperationException("Only scoring sessions accept draft changes.");
-        ApplyDraft(db, context, values, cooperativeWon, sharedPoints);
+        ApplyDraft(context, values, cooperativeWon, sharedPoints);
         context.Session.RecordScoringUpdate(DateTimeOffset.UtcNow);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -24,7 +24,7 @@ public sealed class ManualScoringUseCase(IDbContextFactory<BoardgameTrackerDbCon
             .SingleOrDefaultAsync(detail => detail.GameSessionId == id, token)
             ?? throw new InvalidOperationException("Manual session not found.");
     }
-    internal static void ApplyDraft(BoardgameTrackerDbContext db, ManualGameSession context, IReadOnlyList<ManualScoreInput> input, bool? cooperativeWon = null, int? sharedPoints = null) {
+    internal static void ApplyDraft(ManualGameSession context, IReadOnlyList<ManualScoreInput> input, bool? cooperativeWon = null, int? sharedPoints = null) {
         ArgumentNullException.ThrowIfNull(input);
         if (input.Count != context.Session.Players.Count
             || !input.Select(player => player.PlayerId).ToHashSet().SetEquals(context.Session.Players.Select(player => player.PlayerId)))
@@ -37,10 +37,7 @@ public sealed class ManualScoringUseCase(IDbContextFactory<BoardgameTrackerDbCon
         foreach (ManualScoreInput value in values) {
             GameSessionPlayer participant = context.Session.Players.Single(player => player.PlayerId == value.PlayerId);
             participant.SetPlacement(value.Placement);
-            if (participant.Manual is { } points)
-                points.SetPoints(value.Points);
-            else if (value.Points.HasValue)
-                db.ManualGameSessionPlayers.Add(new(context.Session.Id, value.PlayerId, value.Points));
+            participant.SetManualPoints(value.Points);
         }
     }
     internal static ManualScoreInput[] ReadValues(ManualGameSession context)
@@ -59,7 +56,7 @@ public sealed class CompleteManualGameSessionUseCase(IDbContextFactory<Boardgame
         if (context.Session.Status != GameSessionStatus.Scoring)
             throw new InvalidOperationException("Only scoring sessions can be completed.");
         if (values is not null)
-            ManualScoringUseCase.ApplyDraft(db, context, values, cooperativeWon, sharedPoints);
+            ManualScoringUseCase.ApplyDraft(context, values, cooperativeWon, sharedPoints);
         IReadOnlyDictionary<Guid, int?> placements = ManualScoringRules.ResolveFinal(context.ScoringRulesSnapshot, ManualScoringUseCase.ReadValues(context), context.CooperativeWon, context.SharedPoints);
         foreach (GameSessionPlayer player in context.Session.Players)
             player.SetPlacement(placements[player.PlayerId]);

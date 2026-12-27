@@ -23,13 +23,11 @@ public sealed class ArkNovaContent(GameContentLanguagePreference preference, Ark
         BoardgameTrackerDbContext db, bool includeArchived, CancellationToken cancellationToken)
     {
         var cards = await db.ArkNovaSpecialCards.Where(card => includeArchived || !card.IsArchived)
-            .Select(card => new { card.Id, card.Symbol1, card.Symbol2, card.Symbol3, card.IsArchived })
             .ToArrayAsync(cancellationToken);
         Dictionary<string, string> names = await ReadUserNamesAsync(db, ArkNovaUserContent.SpecialCard, cancellationToken);
-        return cards.Select(card => new ArkNovaSpecialCardData(card.Id,
-                ResolveName(ArkNovaUserContent.SpecialCard, card.Id.ToString(), names.GetValueOrDefault(card.Id.ToString())),
-                card.Symbol1, card.Symbol2, card.Symbol3, card.IsArchived))
-            .OrderBy(card => card.Name, StringComparer.CurrentCulture).ThenBy(card => card.Id).ToArray();
+        return cards.Select(card => new ArkNovaSpecialCardData(card,
+                ResolveName(ArkNovaUserContent.SpecialCard, card.Id.ToString(), names.GetValueOrDefault(card.Id.ToString()))))
+            .OrderBy(card => card.Name, StringComparer.CurrentCulture).ThenBy(card => card.Card.Id).ToArray();
     }
 
     public async Task<IReadOnlyDictionary<int, string>> ReadZooPlanNamesAsync(

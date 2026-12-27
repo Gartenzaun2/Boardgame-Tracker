@@ -317,7 +317,7 @@ public sealed class ArkNovaPersistenceTests
         public Dictionary<Guid, int> Placements => new() { [A.Id] = 1, [B.Id] = 2 };
         public ContextFactory Factory(params IInterceptor[] interceptors) => new(connectionString, interceptors);
         public BoardgameTrackerDbContext CreateDbContext() => Factory().CreateDbContext();
-        public ArkNovaScoringUseCase Scoring(IDbContextFactory<BoardgameTrackerDbContext> factory) => new(factory, new(factory, TestGameContent.Create()));
+        public ArkNovaScoringUseCase Scoring(IDbContextFactory<BoardgameTrackerDbContext> factory) => new(factory);
         public ArkNovaHistoryCorrectionUseCase Correction(IDbContextFactory<BoardgameTrackerDbContext> factory) => new(factory, new(factory, TestGameContent.Create()));
         public static async Task<Fixture> CreateAsync(bool running = false, bool completed = false)
         {

@@ -12,11 +12,13 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring;
 
 public partial class ArkNovaTieResolutionViewModel : ObservableObject {
+    private readonly ArkNovaGameSessionResultQuery _resultQuery;
     private readonly ArkNovaScoringUseCase _scoringUseCase;
     private readonly ArkNovaHistoryCorrectionUseCase _historyCorrectionUseCase;
 
-    public ArkNovaTieResolutionViewModel(ArkNovaScoringUseCase scoringUseCase, ArkNovaHistoryCorrectionUseCase historyCorrectionUseCase) {
+    public ArkNovaTieResolutionViewModel(ArkNovaScoringUseCase scoringUseCase, ArkNovaGameSessionResultQuery resultQuery, ArkNovaHistoryCorrectionUseCase historyCorrectionUseCase) {
         _scoringUseCase = scoringUseCase;
+        _resultQuery = resultQuery;
         _historyCorrectionUseCase = historyCorrectionUseCase;
     }
 
@@ -53,29 +55,28 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject {
 
         IsBusy = true;
         try {
-            ArkNovaGameSessionResultData gameSession = Draft?.Data ?? await _scoringUseCase.LoadGameSessionResultAsync(gameSessionId, cancellationToken)
+            ArkNovaGameSessionResultData gameSession = Draft?.Data ?? await _resultQuery.LoadGameSessionResultAsync(gameSessionId, cancellationToken)
                 ?? throw new InvalidOperationException("The scoring GameSession does not exist.");
-            if (Draft is null && gameSession.Status == GameSessionStatus.Completed) {
-                Draft = await _historyCorrectionUseCase.LoadCorrectionDraftAsync(gameSessionId, cancellationToken);
-                gameSession = Draft.Data;
+            if (Draft is null && gameSession.Session.Status == GameSessionStatus.Completed) {
+                Draft = new(gameSession);
             }
             ArkNovaGameSessionCompletionPlan plan;
             if (Draft is not null)
                 plan = _historyCorrectionUseCase.CreateCorrectionCompletionPlan(Draft);
             else
-                plan = await _scoringUseCase.PrepareCompletionAsync(gameSessionId, cancellationToken);
+                plan = ArkNovaScoringUseCase.PrepareCompletion(gameSession.Session);
 
-            GroupName = gameSession.GroupName;
+            GroupName = gameSession.Session.Group.Name;
             GameSessionId = gameSessionId;
             _scores.Clear();
             _placements.Clear();
             _names.Clear();
             _colors.Clear();
-            foreach (ArkNovaGameSessionResultPlayerData player in gameSession.Players) {
+            foreach (GameSessionPlayer player in gameSession.Session.Players) {
                 _scores[player.PlayerId] = plan.Scores[player.PlayerId];
                 _placements[player.PlayerId] = plan.DefaultPlacements[player.PlayerId];
-                _names[player.PlayerId] = player.Name;
-                _colors[player.PlayerId] = player.Color;
+                _names[player.PlayerId] = player.Player.Name;
+                _colors[player.PlayerId] = player.ColorSnapshot!.Color;
             }
 
             _tieBlocks = ArkNovaTieBlock.Create(_scores, _placements);

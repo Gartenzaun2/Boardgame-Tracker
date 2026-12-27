@@ -62,7 +62,7 @@ public sealed class ManualGameTests {
         Guid id = game.Id;
         string key = game.Key;
         ManualGame manual = new(game, new());
-        manual.UpdateMetadata(game, " Changed ", " C ", 2, 12);
+        manual.UpdateMetadata(" Changed ", " C ", 2, 12);
         Assert.Equal(id, manual.GameId);
         Assert.Equal(id, game.Id);
         Assert.Equal(key, game.Key);
@@ -70,7 +70,7 @@ public sealed class ManualGameTests {
         Assert.Equal("Changed", game.Name);
         Assert.Equal("C", game.BadgeText);
         Assert.Equal(2, game.MinPlayers);
-        Assert.Throws<InvalidOperationException>(() => manual.UpdateMetadata(game, "Other", "O", 1, 11));
+        Assert.Throws<InvalidOperationException>(() => manual.UpdateMetadata("Other", "O", 1, 11));
         Assert.Equal(12, game.MaxPlayers);
     }
 

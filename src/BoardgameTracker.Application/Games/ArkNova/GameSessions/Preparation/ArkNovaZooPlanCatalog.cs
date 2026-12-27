@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Games.ArkNova;
 namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.Preparation;
 
 /// <summary>
@@ -7,16 +8,11 @@ namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.Preparation;
 /// </summary>
 public static class ArkNovaZooPlanCatalog
 {
-    public static IReadOnlyList<ArkNovaZooPlanOption> All { get; } =
+    public static IReadOnlyList<ArkNovaZooPlan> All { get; } =
     [
-        .. Enumerable.Range(1, 17).Select(number => new ArkNovaZooPlanOption(number))
+        .. Enumerable.Range(1, 17).Select(number => new ArkNovaZooPlan(number))
     ];
 
-    public static IReadOnlyList<ArkNovaZooPlanOption> DrawPool { get; } =
+    public static IReadOnlyList<ArkNovaZooPlan> DrawPool { get; } =
         [.. All.Where(plan => plan.Number <= 14)];
 }
-
-/// <summary>
-/// Identifies one fixed Ark Nova zoo plan by its stable catalog identity.
-/// </summary>
-public sealed record ArkNovaZooPlanOption(int Number);

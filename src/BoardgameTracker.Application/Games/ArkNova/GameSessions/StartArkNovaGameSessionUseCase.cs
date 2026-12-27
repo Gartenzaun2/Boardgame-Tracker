@@ -79,20 +79,15 @@ public sealed class StartArkNovaGameSessionUseCase(IDbContextFactory<BoardgameTr
             command.StartedAt,
             playerIds, preparation: command.Preparation);
 
-        IReadOnlyCollection<ArkNovaGameSessionPlayer> arkNovaPlayers =
-        [
-            .. command.Players.Select(player => new ArkNovaGameSessionPlayer(
-                gameSession.Id,
-                player.PlayerId,
-                player.SelectedZooPlanNumber.GetValueOrDefault()))
-        ];
+        var plans = command.Players.ToDictionary(player => player.PlayerId, player => player.SelectedZooPlanNumber!.Value);
+        foreach (GameSessionPlayer participant in gameSession.Players)
+            participant.SelectZooPlan(plans[participant.PlayerId]);
 
         await SaveDefaultsAsync(dbContext, command, gameSession, cancellationToken);
         dbContext.GameSessionPlayerColors.AddRange(GameSessionPlayerColor.Create(gameSession,
             command.Players.ToDictionary(player => player.PlayerId, player => player.Color)));
 
         await dbContext.GameSessions.AddAsync(gameSession, cancellationToken);
-        await dbContext.ArkNovaGameSessionPlayers.AddRangeAsync(arkNovaPlayers, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 

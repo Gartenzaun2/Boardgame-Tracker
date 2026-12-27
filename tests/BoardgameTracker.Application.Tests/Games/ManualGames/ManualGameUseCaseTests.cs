@@ -24,7 +24,7 @@ public sealed class ManualGameUseCaseTests {
     [InlineData(1001)]
     public async Task BadgeInput_UsesTransferLimitAndRetainsInvalidDraft(int length) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        ManualGameEditorViewModel model = new(new(db, new TestGameEnabledStore()), new(db, new TestGameEnabledStore()), new(db, new TestGameEnabledStore()), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
+        ManualGameEditorViewModel model = new(new(db, new TestGameEnabledStore()), new(db, new TestGameEnabledStore()), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
         await model.LoadAsync(null, Token);
         model.GameName = "Grenzfall";
         model.BadgeText = "  " + new string('X', length) + "  ";
@@ -64,13 +64,13 @@ public sealed class ManualGameUseCaseTests {
         Assert.True(store.IsEnabled(key));
         await useCase.SaveAsync(Command("Renamed", 2) with { GameId = id, Options = new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual) }, Token);
         ManualGameDetails changed = (await useCase.GetAsync(key, Token))!;
-        Assert.Equal(id, changed.Id);
-        Assert.Equal(key, changed.Key);
-        Assert.Equal("Renamed", changed.Name);
-        Assert.Equal(2, changed.MinPlayers);
-        Assert.Equal(12, changed.MaxPlayers);
-        Assert.Equal(ManualResultMode.None, changed.Options.ResultMode);
-        Assert.Equal(ManualPointsMode.None, changed.Options.PointsMode);
+        Assert.Equal(id, changed.Configuration.GameId);
+        Assert.Equal(key, changed.Configuration.Game.Key);
+        Assert.Equal("Renamed", changed.Configuration.Game.Name);
+        Assert.Equal(2, changed.Configuration.Game.MinPlayers);
+        Assert.Equal(12, changed.Configuration.Game.MaxPlayers);
+        Assert.Equal(ManualResultMode.None, changed.Configuration.ResultMode);
+        Assert.Equal(ManualPointsMode.None, changed.Configuration.PointsMode);
     }
 
     [Theory]
@@ -145,16 +145,16 @@ public sealed class ManualGameUseCaseTests {
         TestGameEnabledStore store = new();
         Guid id = await new ManualGameUseCase(db, store).SaveAsync(Command(), Token);
         SetGameEnabledUseCase setGameEnabledUseCase = new(db, store);
-        GameInfo state = (await new GamesQuery(db, store).GetAllAsync(Token)).Single(game => game.Name == "Manual");
+        GameInfo state = (await new GamesQuery(db, store).GetAllAsync(Token)).Single(game => game.Game.Name == "Manual");
         PlayOverviewQuery query = new(db, new(db, store));
         GamesViewModel viewModel = new(query, [], NullLogger<GamesViewModel>.Instance);
         await viewModel.LoadAsync(Token);
-        Assert.False(viewModel.Games.Single(game => game.Key == state.Key).CanOpen);
-        await setGameEnabledUseCase.SetEnabledAsync(state.Key, false, Token);
-        Assert.DoesNotContain(await query.ListAsync(Token), game => game.Id == id);
-        Assert.False((await new GamesQuery(db, store).GetAllAsync(Token)).Single(game => game.Key == state.Key).IsEnabled);
-        await setGameEnabledUseCase.SetEnabledAsync(state.Key, true, Token);
-        Assert.Contains(await query.ListAsync(Token), game => game.Id == id);
+        Assert.False(viewModel.Games.Single(game => game.Key == state.Game.Key).CanOpen);
+        await setGameEnabledUseCase.SetEnabledAsync(state.Game.Key, false, Token);
+        Assert.DoesNotContain(await query.ListAsync(Token), game => game.Game.Id == id);
+        Assert.False((await new GamesQuery(db, store).GetAllAsync(Token)).Single(game => game.Game.Key == state.Game.Key).IsEnabled);
+        await setGameEnabledUseCase.SetEnabledAsync(state.Game.Key, true, Token);
+        Assert.Contains(await query.ListAsync(Token), game => game.Game.Id == id);
     }
 
     [Theory]
@@ -194,12 +194,12 @@ public sealed class ManualGameUseCaseTests {
     public async Task Editor_CancelCreatesNothingAndDependentOptionsSaveNormalized() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         TestGameEnabledStore store = new();
-        ManualGameEditorViewModel canceled = new(new(db, store), new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
+        ManualGameEditorViewModel canceled = new(new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
         await canceled.LoadAsync(null, Token);
         canceled.GameName = "Discarded";
         await using (BoardgameTrackerDbContext verify = db.CreateDbContext())
             Assert.Empty(await verify.ManualGames.ToArrayAsync(Token));
-        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
+        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
         await editor.LoadAsync(null, Token);
         editor.GameName = "Editor";
         editor.BadgeText = "E";
@@ -330,7 +330,7 @@ public sealed class ManualGameUseCaseTests {
         await using (BoardgameTrackerDbContext seed = db.CreateDbContext())
             key = (await seed.Games.SingleAsync(game => game.Id == id, Token)).Key;
         store.SetEnabled(key, false);
-        ManualGameEditorViewModel editor = new(useCase, new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
+        ManualGameEditorViewModel editor = new(useCase, new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
         await editor.LoadAsync(key, Token);
         store.FailNextRemoval = true;
         Assert.True(await editor.DeleteAsync(Token));

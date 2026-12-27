@@ -37,8 +37,8 @@ public partial class GamesViewModel : ObservableObject {
             IReadOnlyList<PlayGame> games = await _playOverviewQuery.ListAsync(cancellationToken);
             Games.Clear();
             foreach (PlayGame game in games) {
-                IGameSessionNavigationHandler? handler = _gameSessionNavigationHandlers.SingleOrDefault(handler => handler.CanHandle(game.Key));
-                Games.Add(new(game.Key, game.Name, game.HasOpenSession, handler is not null));
+                IGameSessionNavigationHandler? handler = _gameSessionNavigationHandlers.SingleOrDefault(handler => handler.CanHandle(game.Game.Key));
+                Games.Add(new(game.Game.Key, game.Game.Name, game.HasOpenSession, handler is not null));
             }
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load games.");

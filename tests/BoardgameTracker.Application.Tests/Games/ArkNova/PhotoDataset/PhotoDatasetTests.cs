@@ -88,7 +88,7 @@ public sealed class PhotoDatasetTests : IDisposable
         await dataset.CaptureAsync(session.Id, "camera", [2], prediction, Token);
         Guid otherSession = Guid.NewGuid();
         await dataset.CaptureAsync(otherSession, "library", [1], prediction, Token);
-        ArkNovaScoringUseCase scoring = new(db, new(db, TestGameContent.Create()), dataset);
+        ArkNovaScoringUseCase scoring = new(db, dataset);
         await scoring.SaveConfirmedPhotoScoresAsync(session.Id,
             [new(db.First.Id, 70, 20, 8), new(db.Second.Id, 60, 19, 7)], Token);
         await dataset.SetReviewStatusAsync((await ManifestAsync(dataset)).Samples[0].SampleId, "confirmed");
@@ -173,11 +173,11 @@ public sealed class PhotoDatasetTests : IDisposable
         // Malformed diagnostic metadata makes label association fail after the DB commit.
         await File.WriteAllTextAsync(Path.Combine(_directory, $"{Guid.NewGuid()}.json"), "invalid", Token);
         ArkNovaGameSessionResultQuery query = new(db, TestGameContent.Create());
-        ArkNovaScoringUseCase scoring = new(db, query, dataset);
+        ArkNovaScoringUseCase scoring = new(db, dataset);
         var plan = await scoring.PrepareCompletionAsync(session.Id, Token);
         await scoring.CompleteAsync(session.Id, plan.DefaultPlacements, DateTimeOffset.UtcNow, Token);
         Assert.Equal(BoardgameTracker.Core.GameSessions.GameSessionStatus.Completed,
-            (await query.LoadGameSessionResultAsync(session.Id, Token))!.Status);
+            (await query.LoadGameSessionResultAsync(session.Id, Token))!.Session.Status);
     }
 
     private static async Task<ArkNovaPhotoRecognitionResult> PredictionAsync() =>

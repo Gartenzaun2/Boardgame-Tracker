@@ -46,8 +46,7 @@ public partial class MyGamesViewModel : ObservableObject {
             IReadOnlyList<GameInfo> games = await _gamesQuery.GetAllAsync(cancellationToken);
             Games.Clear();
             foreach (GameInfo game in games) {
-                GameEnabledState state = new(game.Key, game.IsEnabled, game.HasOpenSessions, game.Name);
-                Games.Add(new(game.Name, state, _settings.SingleOrDefault(entry => entry.CanHandle(game.Key))?.KindText));
+                Games.Add(new(game, _settings.SingleOrDefault(entry => entry.CanHandle(game.Game.Key))?.KindText));
             }
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load games.");
@@ -110,7 +109,7 @@ public partial class MyGamesViewModel : ObservableObject {
         try {
             row.Apply(await _setGameEnabledUseCase.SetEnabledAsync(row.GameKey, enabled, cancellationToken));
         } catch (GameEnablementBlockedException) {
-            row.Apply(new(row.GameKey, true, true, row.Name));
+            row.LockEnabled();
             ErrorMessage = AppResources.GameDisableBlocked;
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not change enablement for game {GameKey}.", row.GameKey);
@@ -122,13 +121,13 @@ public partial class MyGamesViewModel : ObservableObject {
     }
 }
 
-public sealed class GameSettingsRow(string name, GameEnabledState state, string? kindText = null) : ObservableObject {
-    private GameEnabledState _state = state;
+public sealed class GameSettingsRow(GameInfo state, string? kindText = null) : ObservableObject {
+    private GameInfo _state = state;
 
     public string? KindText { get; } = kindText;
     public bool HasKind => !string.IsNullOrWhiteSpace(KindText);
-    public string GameKey => _state.GameKey;
-    public string Name { get; } = name;
+    public string GameKey => _state.Game.Key;
+    public string Name => _state.Game.Name;
     public bool IsEnabled => _state.IsEnabled;
     public bool IsLocked => _state.HasOpenSessions;
     public bool CanToggle => !IsLocked;
@@ -138,7 +137,9 @@ public sealed class GameSettingsRow(string name, GameEnabledState state, string?
 
     #endregion
 
-    public void Apply(GameEnabledState state) {
+    public void LockEnabled() => Apply(_state with { IsEnabled = true, HasOpenSessions = true });
+
+    public void Apply(GameInfo state) {
         _state = state;
         RefreshBindings();
     }

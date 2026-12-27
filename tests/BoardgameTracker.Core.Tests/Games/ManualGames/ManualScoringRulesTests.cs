@@ -65,8 +65,7 @@ public sealed class ManualScoringRulesTests {
         Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(rules, [values[0], values[1] with { Placement = null }, .. values.Skip(2)]));
     }
 
-    private static ScoringRulesSnapshot Rules(ManualGameOptions options) => new ManualGameSession(Guid.NewGuid(),
-        new ManualGame(new Game(ManualGame.CreateKey(), "Game", "G", 1, 12), options)).ScoringRulesSnapshot;
+    private static ScoringRulesSnapshot Rules(ManualGameOptions options) => new ManualGame(new Game(ManualGame.CreateKey(), "Game", "G", 1, 12), options).CaptureScoringRules();
     private static ManualScoreInput[] Values(int?[] points, int?[] ranks) => points.Select((value, index) => new ManualScoreInput(Guid.NewGuid(), value, ranks[index])).ToArray();
 
     public static IEnumerable<object[]> Combinations() {

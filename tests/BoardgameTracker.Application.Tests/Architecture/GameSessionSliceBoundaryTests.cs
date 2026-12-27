@@ -90,7 +90,7 @@ public sealed class GameSessionSliceBoundaryTests
     [Fact]
     public void SharedResultProjectionHasNoLiveOrHistorySliceOwnership()
     {
-        foreach (Type type in new[] { typeof(ArkNovaGameSessionResultData), typeof(ArkNovaGameSessionResultPlayerData), typeof(ArkNovaGameSessionCompletionPlan) })
+        foreach (Type type in new[] { typeof(ArkNovaGameSessionResultData), typeof(ArkNovaGameSessionCompletionPlan) })
         {
             Assert.Equal("BoardgameTracker.Application.Games.ArkNova.GameSessions.Results", type.Namespace);
             foreach (PropertyInfo property in type.GetProperties())

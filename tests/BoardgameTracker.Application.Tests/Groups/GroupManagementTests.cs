@@ -30,7 +30,7 @@ public sealed class GroupManagementTests
         Assert.Equal(3, await verify.Players.CountAsync(Token));
         Assert.Equal(withGames ? 2 : 0, await verify.GroupGames.CountAsync(assignment => assignment.GroupId == id, Token));
         Assert.Empty(await verify.GroupGamePlayerColors.ToArrayAsync(Token));
-        Assert.Contains(await new BoardgameTracker.Application.Games.GamesQuery(database, new TestGameEnabledStore()).GetAllAsync(Token), game => game.Id == other.Id && game.Key == other.Key);
+        Assert.Contains(await new BoardgameTracker.Application.Games.GamesQuery(database, new TestGameEnabledStore()).GetAllAsync(Token), game => game.Game.Id == other.Id && game.Game.Key == other.Key);
     }
 
     [Fact]
@@ -77,13 +77,13 @@ public sealed class GroupManagementTests
             await db.SaveChangesAsync(Token);
         }
         FindGroupDuplicatesQuery query = new(database);
-        IReadOnlyList<GroupDuplicate> matches = await query.FindDuplicatesAsync(
+        IReadOnlyList<Group> matches = await query.FindDuplicatesAsync(
             [new(database.Second.Id, "Ignored", false), new(database.First.Id, "Ignored too", false)], Token);
         Assert.Equal(2, matches.Count);
         Assert.Contains(matches, group => group.Id == database.Group.Id && !group.IsArchived);
-        GroupDuplicate archived = Assert.Single(matches, group => group.Id == duplicate.Id);
+        Group archived = Assert.Single(matches, group => group.Id == duplicate.Id);
         Assert.True(archived.IsArchived);
-        Assert.Equal(new[] { database.Second.Id, database.First.Id }, archived.OrderedPlayerIds);
+        Assert.Equal(new[] { database.Second.Id, database.First.Id }, archived.Players.OrderBy(member => member.DefaultOrder).Select(member => member.PlayerId).ToArray());
         Assert.Empty(await query.FindDuplicatesAsync([new(null, database.Second.Name, false), new(database.First.Id, database.First.Name, false)], Token));
         Assert.Empty(await query.FindDuplicatesAsync([new(database.First.Id, "Ignored", false), new(Guid.NewGuid(), "Other", false)], Token));
     }
@@ -195,12 +195,12 @@ public sealed class GroupManagementTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => useCase.UpdateGroupAsync(new(database.Group.Id,
             "Must roll back", archive, [database.Second.Id, database.First.Id], [other.Id]), Token));
         EditGroupDetails after = (await useCase.GetAsync(database.Group.Id, Token))!;
-        Assert.Equal(before.Name, after.Name);
-        Assert.False(after.IsArchived);
-        Assert.Equal(before.Players, after.Players);
+        Assert.Equal(before.Group.Name, after.Group.Name);
+        Assert.False(after.Group.IsArchived);
+        Assert.Equal(before.Group.Players.OrderBy(member => member.DefaultOrder).ToArray(), after.Group.Players.OrderBy(member => member.DefaultOrder).ToArray());
         Assert.False(after.CanArchive);
-        Assert.Contains(after.Games, game => game.Id == database.GameId && game.IsAssigned && !game.CanRemove);
-        Assert.Contains(after.Games, game => game.Id == other.Id && !game.IsAssigned && game.CanRemove);
+        Assert.Contains(after.Games, game => game.Game.Id == database.GameId && game.IsAssigned && !game.CanRemove);
+        Assert.Contains(after.Games, game => game.Game.Id == other.Id && !game.IsAssigned && game.CanRemove);
     }
 
     [Fact]
@@ -233,9 +233,9 @@ public sealed class GroupManagementTests
         else
             await Assert.ThrowsAsync<InvalidOperationException>(() => new EditGroupUseCase(database).UpdateGroupAsync(command, Token));
         EditGroupDetails group = (await new EditGroupUseCase(database).GetAsync(database.Group.Id, Token))!;
-        Assert.Equal(database.Group.Name, group.Name);
-        Assert.False(group.IsArchived);
-        Assert.Equal(database.First.Id, group.Players[0].PlayerId);
+        Assert.Equal(database.Group.Name, group.Group.Name);
+        Assert.False(group.Group.IsArchived);
+        Assert.Equal(database.First.Id, group.Group.Players.OrderBy(member => member.DefaultOrder).ToArray()[0].PlayerId);
     }
 
     private static async Task<Game> AddGameAsync(SliceDatabase database)

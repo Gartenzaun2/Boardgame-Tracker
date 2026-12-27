@@ -2,8 +2,7 @@ using BoardgameTracker.Core.Games.ArkNova;
 
 namespace BoardgameTracker.Application.Games.ArkNova.SpecialCards;
 
-public sealed record ArkNovaSpecialCardData(Guid Id, string Name, ArkNovaCardSymbol? Symbol1,
-    ArkNovaCardSymbol? Symbol2, ArkNovaCardSymbol? Symbol3, bool IsArchived)
+public sealed record ArkNovaSpecialCardData(ArkNovaSpecialCard Card, string Name)
 {
-    public IReadOnlyList<ArkNovaCardSymbol> Symbols => new[] { Symbol1, Symbol2, Symbol3 }.OfType<ArkNovaCardSymbol>().ToArray();
+    public IReadOnlyList<ArkNovaCardSymbol> Symbols => new[] { Card.Symbol1, Card.Symbol2, Card.Symbol3 }.OfType<ArkNovaCardSymbol>().ToArray();
 }

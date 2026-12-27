@@ -1,13 +1,11 @@
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ManualGames;
-using BoardgameTracker.Core.Games;
-using BoardgameTracker.Core.Groups;
 using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Games.ManualGames.GameSessions;
 
-public sealed class ManualRunningGameSessionQuery(IDbContextFactory<BoardgameTrackerDbContext> factory)
+public sealed class ManualSessionQuery(IDbContextFactory<BoardgameTrackerDbContext> factory)
 {
     public async Task<Guid?> FindOpenAsync(string gameKey, Guid groupId, CancellationToken cancellationToken = default)
     {
@@ -18,26 +16,14 @@ public sealed class ManualRunningGameSessionQuery(IDbContextFactory<BoardgameTra
             .Select(row => (Guid?)row.GameSessionId).SingleOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<ManualRunningData?> GetAsync(Guid sessionId, CancellationToken cancellationToken = default)
+    public async Task<ManualGameSession?> GetAsync(Guid sessionId, CancellationToken cancellationToken = default)
     {
         await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
-        ManualGameSession? detail = await db.ManualGameSessions.Include(row => row.Session)
+        return await db.ManualGameSessions
+            .Include(row => row.Session).ThenInclude(session => session.Players).ThenInclude(player => player.Manual)
             .SingleOrDefaultAsync(row => row.GameSessionId == sessionId, cancellationToken);
-        return detail is null ? null : ToRunningData(detail);
-    }
-
-    internal static ManualRunningData ToRunningData(ManualGameSession detail)
-    {
-        GameSession session = detail.Session;
-        return new(session.Id, session.Game, session.Group, session.Status, session.GetTiming(),
-            detail.ScoringRulesSnapshot, session.Players.OrderBy(player => player.Order)
-                .ThenBy(player => player.Player.Name, StringComparer.CurrentCulture).ToArray());
     }
 }
-
-public sealed record ManualRunningData(Guid SessionId, Game Game, Group Group,
-    GameSessionStatus Status, GameSessionTiming Timing, ScoringRulesSnapshot ScoringRules,
-    IReadOnlyList<GameSessionPlayer> Players);
 
 public sealed class ManualRunningGameSessionUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory)
 {
@@ -67,9 +53,9 @@ public sealed class ManualRunningGameSessionUseCase(IDbContextFactory<BoardgameT
 
     private static async Task<GameSession> GetOpenAsync(BoardgameTrackerDbContext db, Guid id, CancellationToken token)
     {
-        if (!await db.ManualGameSessions.AnyAsync(session => session.GameSessionId == id, token))
-            throw new InvalidOperationException("The manual session does not exist.");
-        GameSession session = await db.GameSessions.AsTracking().IgnoreAutoIncludes().SingleAsync(session => session.Id == id, token);
+        GameSession session = await db.ManualGameSessions.AsTracking().IgnoreAutoIncludes()
+            .Where(detail => detail.GameSessionId == id).Select(detail => detail.Session).SingleOrDefaultAsync(token)
+            ?? throw new InvalidOperationException("The manual session does not exist.");
         if (session.Status is not (GameSessionStatus.Running or GameSessionStatus.Scoring))
             throw new InvalidOperationException("Only an open manual session can be changed here.");
         return session;

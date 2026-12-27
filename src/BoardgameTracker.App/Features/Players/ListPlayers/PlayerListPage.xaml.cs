@@ -42,7 +42,7 @@ public partial class PlayerListPage : ContentPage {
 
     private async void OnEditClicked(object? sender, EventArgs e) {
         if (sender is ImageButton { CommandParameter: PlayerListRow row })
-            await NavigateAsync(nameof(EditPlayerPage), new() { [NavigationParameters.PlayerId] = row.Data.PlayerId });
+            await NavigateAsync(nameof(EditPlayerPage), new() { [NavigationParameters.PlayerId] = row.Data.Player.Id });
     }
 
     private async void OnAddPlayerClicked(object? sender, EventArgs e)

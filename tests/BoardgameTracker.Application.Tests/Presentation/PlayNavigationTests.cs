@@ -120,8 +120,8 @@ public sealed class PlayNavigationTests
             await seed.SaveChangesAsync(Token);
         }
         await db.AddSessionAsync();
-        IReadOnlyList<GroupListItem> groups = await new ListGroupsQuery(db).ListGroupsAsync("ark-nova", Token);
-        Assert.Equal(new[] { db.Group.Id, recent.Id }, groups.Select(group => group.Id));
+        IReadOnlyList<GroupListItem> groups = await new ListGroupsQuery(db).ListGroupsAsync(db.GameId, Token);
+        Assert.Equal(new[] { db.Group.Id, recent.Id }, groups.Select(group => group.Group.Id));
         await using BoardgameTrackerDbContext verify = db.CreateDbContext();
         Assert.Equal(3, await verify.GameSessions.CountAsync(Token));
     }

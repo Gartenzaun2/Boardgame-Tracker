@@ -112,7 +112,7 @@
                                     <Border.GestureRecognizers>
                                         <TapGestureRecognizer Tapped="OnSpecialCardOptionTapped" CommandParameter="{Binding .}" />
                                     </Border.GestureRecognizers>
-                                    <ark:ArkNovaSpecialCardView Card="{Binding Card}" />
+                                    <ark:ArkNovaSpecialCardView CardName="{Binding Card.Name}" Symbols="{Binding Card.Symbols}" />
                                 </Border>
                             </DataTemplate>
                         </CollectionView.ItemTemplate>

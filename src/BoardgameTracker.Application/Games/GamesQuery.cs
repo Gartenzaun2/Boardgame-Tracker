@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Games;
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
 using Microsoft.EntityFrameworkCore;
@@ -13,21 +14,21 @@ public sealed class GamesQuery(IDbContextFactory<BoardgameTrackerDbContext> fact
         => (await GetAllAsync(cancellationToken)).Where(game => game.IsEnabled).ToArray();
 
     public async Task<GameInfo> GetAsync(string gameKey, CancellationToken cancellationToken = default)
-        => (await ReadGamesAsync(gameKey, cancellationToken)).Single(game => game.Key == gameKey);
+        => (await ReadGamesAsync(gameKey, cancellationToken)).Single(game => game.Game.Key == gameKey);
 
     private async Task<IReadOnlyList<GameInfo>> ReadGamesAsync(string? gameKey, CancellationToken cancellationToken) {
         await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
         var games = await db.Games.Where(game => gameKey == null || game.Key == gameKey).OrderBy(game => game.Key)
             .Select(game => new {
-                game.Id, game.Key, game.Name, game.BadgeText, game.MinPlayers, game.MaxPlayers,
+                Game = game,
                 HasOpenSessions = db.GameSessions.Any(session => session.GameId == game.Id
                     && (session.Status == GameSessionStatus.Running || session.Status == GameSessionStatus.Scoring))
             }).ToArrayAsync(cancellationToken);
 
         // An open session stays reachable even if an opt-out predates its start.
-        return games.Select(game => new GameInfo(game.Id, game.Key, game.Name, game.BadgeText, game.MinPlayers, game.MaxPlayers,
-            game.HasOpenSessions || enabledStore.IsEnabled(game.Key), game.HasOpenSessions)).ToArray();
+        return games.Select(game => new GameInfo(game.Game,
+            game.HasOpenSessions || enabledStore.IsEnabled(game.Game.Key), game.HasOpenSessions)).ToArray();
     }
 }
 
-public sealed record GameInfo(Guid Id, string Key, string Name, string BadgeText, int MinimumPlayers, int MaximumPlayers, bool IsEnabled, bool HasOpenSessions);
+public sealed record GameInfo(Game Game, bool IsEnabled, bool HasOpenSessions);

@@ -51,9 +51,9 @@ public sealed class GroupColorPersistenceTests
         await using Fixture fixture = await Fixture.CreateAsync();
         await fixture.UseCase.UpdateGroupAsync(fixture.Command(), Token);
         EditGroupDetails result = (await fixture.UseCase.GetAsync(fixture.Group.Id, Token))!;
-        Assert.Equal("Neu", result.Name);
-        Assert.True(result.IsArchived);
-        Assert.Equal(fixture.Second.Id, result.Players[0].PlayerId);
+        Assert.Equal("Neu", result.Group.Name);
+        Assert.True(result.Group.IsArchived);
+        Assert.Equal(fixture.Second.Id, result.Group.Players.OrderBy(member => member.DefaultOrder).ToArray()[0].PlayerId);
         await fixture.AssertColorsAsync();
     }
 
@@ -65,7 +65,7 @@ public sealed class GroupColorPersistenceTests
             await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectColorInsert BEFORE INSERT ON GroupGamePlayerColors BEGIN SELECT RAISE(ABORT, 'unexpected color write'); END;", Token);
         await fixture.UseCase.UpdateGroupAsync(fixture.Command(), Token);
         await fixture.AssertColorsAsync();
-        Assert.Equal("Neu", (await fixture.UseCase.GetAsync(fixture.Group.Id, Token))!.Name);
+        Assert.Equal("Neu", (await fixture.UseCase.GetAsync(fixture.Group.Id, Token))!.Group.Name);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class GroupColorPersistenceTests
         await using (BoardgameTrackerDbContext db = fixture.CreateDbContext())
             await db.GroupGamePlayerColors.ExecuteDeleteAsync(Token);
         EditGroupDetails result = (await fixture.UseCase.GetAsync(fixture.Group.Id, Token))!;
-        Assert.Equal(2, result.Players.Count);
+        Assert.Equal(2, result.Group.Players.Count);
         await using BoardgameTrackerDbContext verify = fixture.CreateDbContext();
         Assert.Empty(await verify.GroupGamePlayerColors.ToArrayAsync(Token));
     }
@@ -97,8 +97,8 @@ public sealed class GroupColorPersistenceTests
         Guid id = await new CreateGroupUseCase(fixture).CreateGroupAsync(new("Neu",
             [new(null, "Chris", false), new(fixture.First.Id, fixture.First.Name, false)], []), Token);
         EditGroupDetails result = (await fixture.UseCase.GetAsync(id, Token))!;
-        Assert.Equal("Chris", result.Players[0].Name);
-        Assert.Equal(fixture.First.Id, result.Players[1].PlayerId);
+        Assert.Equal("Chris", result.Group.Players.OrderBy(member => member.DefaultOrder).ToArray()[0].Player.Name);
+        Assert.Equal(fixture.First.Id, result.Group.Players.OrderBy(member => member.DefaultOrder).ToArray()[1].PlayerId);
         await fixture.AssertColorsAsync();
         await using BoardgameTrackerDbContext verify = fixture.CreateDbContext();
         Assert.Empty(await verify.GroupGamePlayerColors.Where(player => player.GroupId == id).ToArrayAsync(Token));
@@ -203,9 +203,9 @@ public sealed class GroupColorPersistenceTests
         public async Task AssertOriginalAsync()
         {
             EditGroupDetails result = (await UseCase.GetAsync(Group.Id, Token))!;
-            Assert.Equal("Alt", result.Name);
-            Assert.False(result.IsArchived);
-            Assert.Equal(First.Id, result.Players[0].PlayerId);
+            Assert.Equal("Alt", result.Group.Name);
+            Assert.False(result.Group.IsArchived);
+            Assert.Equal(First.Id, result.Group.Players.OrderBy(member => member.DefaultOrder).ToArray()[0].PlayerId);
             await AssertColorsAsync();
         }
         public ValueTask DisposeAsync() => _connection.DisposeAsync();

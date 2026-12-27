@@ -68,7 +68,7 @@ public sealed class PhotoRecognitionTests
         await using (var context = database.CreateDbContext())
             Assert.Equal(70, (await context.ArkNovaGameSessionPlayers.SingleAsync(Token)).Attractiveness);
         Assert.True(review.TryRead(out ArkNovaConfirmedPhotoScore? confirmed));
-        ArkNovaScoringUseCase useCase = new(database, new ArkNovaGameSessionResultQuery(database, TestGameContent.Create()));
+        ArkNovaScoringUseCase useCase = new(database);
         await useCase.SaveConfirmedPhotoScoresAsync(session.Id, [confirmed!], Token);
         await using (var context = database.CreateDbContext())
             Assert.Equal(67, (await context.ArkNovaGameSessionPlayers.SingleAsync(Token)).Attractiveness);
@@ -88,7 +88,7 @@ public sealed class PhotoRecognitionTests
             first.SetScoreValues(70, 20, 8); second.SetScoreValues(60, 19, 7);
             context.AddRange(first, second); await context.SaveChangesAsync(Token);
         }
-        ArkNovaScoringUseCase useCase = new(database, new(database, TestGameContent.Create()));
+        ArkNovaScoringUseCase useCase = new(database);
         await Assert.ThrowsAnyAsync<ArgumentException>(() => useCase.SaveConfirmedPhotoScoresAsync(session.Id,
             [new(database.First.Id, 99, 20, 8), new(database.Second.Id, 60, 99, 7)], Token));
         await using var check = database.CreateDbContext();

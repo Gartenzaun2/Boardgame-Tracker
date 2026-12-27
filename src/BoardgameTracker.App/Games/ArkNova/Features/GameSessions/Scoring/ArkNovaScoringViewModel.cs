@@ -19,14 +19,16 @@ using BoardgameTracker.Core.Players;
 namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring;
 
 public partial class ArkNovaScoringViewModel : ObservableObject {
+    private readonly ArkNovaGameSessionResultQuery _resultQuery;
     private readonly ArkNovaScoringUseCase _scoringUseCase;
     private readonly ArkNovaHistoryCorrectionUseCase _historyCorrectionUseCase;
     private readonly IArkNovaSettingsStore _settingsStore;
     private readonly ArkNovaPhotoReviewFlow _photoReviewFlow;
     private readonly ILogger<ArkNovaScoringViewModel> _logger;
 
-    public ArkNovaScoringViewModel(ArkNovaScoringUseCase scoringUseCase, ArkNovaHistoryCorrectionUseCase historyCorrectionUseCase, IArkNovaSettingsStore settingsStore, ArkNovaPhotoReviewFlow photoReviewFlow, ILogger<ArkNovaScoringViewModel> logger) {
+    public ArkNovaScoringViewModel(ArkNovaScoringUseCase scoringUseCase, ArkNovaGameSessionResultQuery resultQuery, ArkNovaHistoryCorrectionUseCase historyCorrectionUseCase, IArkNovaSettingsStore settingsStore, ArkNovaPhotoReviewFlow photoReviewFlow, ILogger<ArkNovaScoringViewModel> logger) {
         _scoringUseCase = scoringUseCase;
+        _resultQuery = resultQuery;
         _historyCorrectionUseCase = historyCorrectionUseCase;
         _settingsStore = settingsStore;
         _photoReviewFlow = photoReviewFlow;
@@ -108,42 +110,41 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
             IsBusy = true;
             ErrorMessage = null;
 
-            ArkNovaGameSessionResultData? data = await _scoringUseCase.LoadGameSessionResultAsync(gameSessionId, cancellationToken);
+            ArkNovaGameSessionResultData? data = await _resultQuery.LoadGameSessionResultAsync(gameSessionId, cancellationToken);
             if (data is null) {
                 ErrorMessage = AppResources.ScoringNotFound;
                 return;
             }
 
-            if (data.Status == GameSessionStatus.Completed) {
+            if (data.Session.Status == GameSessionStatus.Completed) {
                 if (Draft?.Saved == true)
                     Draft = null;
 
-                Draft ??= await _historyCorrectionUseCase.LoadCorrectionDraftAsync(gameSessionId, cancellationToken);
+                Draft ??= new(data);
                 Draft.RefreshCardCatalog(data.CardCatalog);
                 data = Draft.Data with {
-                    Players = Draft.Data.Players.OrderBy(p => p.Placement).ThenBy(p => p.Order).ToArray(),
                     ZooPlanNames = data.ZooPlanNames
                 };
             }
 
-            Mode = data.Status == GameSessionStatus.Completed ? ArkNovaScoringMode.HistoryCorrection : ArkNovaScoringMode.Live;
+            Mode = data.Session.Status == GameSessionStatus.Completed ? ArkNovaScoringMode.HistoryCorrection : ArkNovaScoringMode.Live;
             ArkNovaSettings settings = _settingsStore.Get();
-            GameSessionId = data.GameSessionId;
-            GroupName = data.GroupName;
-            DateText = data.Timing.StartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
+            GameSessionId = data.Session.Id;
+            GroupName = data.Session.Group.Name;
+            DateText = data.Session.GetTiming().StartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
             _cardCatalog = data.CardCatalog;
 
             Players.Clear();
-            foreach (ArkNovaGameSessionResultPlayerData player in data.Players) {
+            foreach (GameSessionPlayer player in Draft?.PlayersByPlacement().AsEnumerable() ?? data.Session.Players) {
                 ArkNovaSpecialCardData[] cards = data.SpecialCards
                     .Where(x => x.PlayerId == player.PlayerId)
-                    .Select(x => data.CardCatalog.Single(card => card.Id == x.SpecialCardId))
+                    .Select(x => data.CardCatalog.Single(card => card.Card.Id == x.SpecialCardId))
                     .ToArray();
                 Players.Add(new ArkNovaScoringPlayerViewModel(
                     player,
                     cards,
                     settings.ScoringDisplayMode,
-                    settings.CaptureReputation, data.ZooPlanNames[player.ZooPlanNumber]));
+                    settings.CaptureReputation, data.ZooPlanNames[player.ArkNova!.SelectedZooPlanNumber]));
             }
 
             OnPropertyChanged(nameof(CanComplete));
@@ -211,9 +212,9 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
 
         SpecialCardOptions.Clear();
         foreach (ArkNovaSpecialCardData card in _cardCatalog) {
-            bool assignedToTarget = Players.Single(x => x.PlayerId == targetPlayerId).HasSpecialCard(card.Id);
-            bool assignedToOtherPlayer = IsSpecialCardAssignedToOtherPlayer(targetPlayerId, card.Id);
-            if (card.IsArchived && !assignedToTarget)
+            bool assignedToTarget = Players.Single(x => x.PlayerId == targetPlayerId).HasSpecialCard(card.Card.Id);
+            bool assignedToOtherPlayer = IsSpecialCardAssignedToOtherPlayer(targetPlayerId, card.Card.Id);
+            if (card.Card.IsArchived && !assignedToTarget)
                 continue;
             SpecialCardOptions.Add(new ArkNovaSpecialCardOptionViewModel(card, assignedToTarget, assignedToOtherPlayer));
         }
@@ -304,16 +305,16 @@ public enum ArkNovaScoringSubdialog {
 public sealed class ArkNovaScoringPlayerViewModel {
     private readonly ArkNovaScoringDisplayMode _displayMode;
 
-    public ArkNovaScoringPlayerViewModel(ArkNovaGameSessionResultPlayerData data, IReadOnlyList<ArkNovaSpecialCardData> specialCards, ArkNovaScoringDisplayMode displayMode, bool showReputation, string zooPlanName) {
+    public ArkNovaScoringPlayerViewModel(GameSessionPlayer data, IReadOnlyList<ArkNovaSpecialCardData> specialCards, ArkNovaScoringDisplayMode displayMode, bool showReputation, string zooPlanName) {
         PlayerId = data.PlayerId;
-        Name = data.Name;
+        Name = data.Player.Name;
         PlacementText = data.Placement is int placement ? $"{placement}." : string.Empty;
-        Color = data.Color;
-        ZooPlanNumber = data.ZooPlanNumber;
+        Color = data.ColorSnapshot!.Color;
+        ZooPlanNumber = data.ArkNova!.SelectedZooPlanNumber;
         ZooPlanText = zooPlanName;
-        Attractiveness = data.Attractiveness;
-        Conservation = data.Conservation;
-        Reputation = data.Reputation;
+        Attractiveness = data.ArkNova!.Attractiveness;
+        Conservation = data.ArkNova!.Conservation;
+        Reputation = data.ArkNova!.Reputation;
         SpecialCards = specialCards;
         ShowReputation = showReputation;
         _displayMode = displayMode;
@@ -357,7 +358,7 @@ public sealed class ArkNovaScoringPlayerViewModel {
     public string ScoreText => Score is int score ? string.Format(AppResources.PointsFormat, score) : string.Empty;
 
     internal bool HasSpecialCard(Guid specialCardId)
-        => SpecialCards.Any(card => card.Id == specialCardId);
+        => SpecialCards.Any(card => card.Card.Id == specialCardId);
 }
 
 public sealed class ArkNovaSpecialCardOptionViewModel(ArkNovaSpecialCardData card, bool isAssignedToTarget, bool isAssignedToOtherPlayer) {
@@ -365,7 +366,7 @@ public sealed class ArkNovaSpecialCardOptionViewModel(ArkNovaSpecialCardData car
     public string Name => Card.Name;
     public bool IsAssignedToTarget { get; } = isAssignedToTarget;
     public bool IsAssignedToOtherPlayer { get; } = isAssignedToOtherPlayer;
-    public string StatusText => Card.IsArchived ? $"{AppResources.SpecialCardAssignedHere} · {AppResources.Archived}"
+    public string StatusText => Card.Card.IsArchived ? $"{AppResources.SpecialCardAssignedHere} · {AppResources.Archived}"
         : IsAssignedToTarget ? AppResources.SpecialCardAssignedHere
         : IsAssignedToOtherPlayer ? AppResources.SpecialCardAlreadyAssigned
         : AppResources.SpecialCardAvailable;

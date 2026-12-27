@@ -69,7 +69,7 @@ public sealed class GroupTests
     public void Constructor_RejectsEmptyPlayership()
     {
         Assert.Throws<ArgumentException>(() =>
-            new Group("Freitagabend", []));
+            new Group("Freitagabend", Array.Empty<Guid>()));
     }
 
     [Fact]

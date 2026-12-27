@@ -63,7 +63,7 @@ public sealed class GroupPlayerLimitTests
         Assert.Equal(route == "reactivate", saved.IsArchived);
         Assert.Equal(players, saved.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId));
         Assert.Empty(await verify.GroupGames.ToArrayAsync(Token));
-        Assert.DoesNotContain(await new ListGroupsQuery(database).GetAvailableGroupsAsync("ark-nova", Token), group => group.Id == id);
+        Assert.DoesNotContain(await new ListGroupsQuery(database).GetAvailableGroupsAsync(await verify.Games.SingleAsync(Token), Token), group => group.Id == id);
         Assert.Empty((await new EditGroupUseCase(database).GetAsync(id, Token))!.Games);
     }
 
@@ -153,7 +153,7 @@ public sealed class GroupPlayerLimitTests
         Assert.Equal(count < 3 && route == "reactivate", stored.IsArchived);
         if (count < 3)
             Assert.Equal("Minimum", stored.Name);
-        Assert.Equal(count >= 3, (await new ListGroupsQuery(database).GetAvailableGroupsAsync("ark-nova", Token))
+        Assert.Equal(count >= 3, (await new ListGroupsQuery(database).GetAvailableGroupsAsync(await verify.Games.SingleAsync(Token), Token))
             .Any(group => group.Id == id) || await verify.GroupGames.AnyAsync(assignment => assignment.GroupId == id, Token));
     }
 

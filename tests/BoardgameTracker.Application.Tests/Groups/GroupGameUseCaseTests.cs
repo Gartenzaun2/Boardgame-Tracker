@@ -137,7 +137,7 @@ public sealed class GroupGameUseCaseTests
             await seed.SaveChangesAsync(Token);
         }
         await AddSessionAsync(database, other.Id, status);
-        EditGroupCommand command = new(details.Id, "Changed", true, [database.Second.Id, database.First.Id], [other.Id]);
+        EditGroupCommand command = new(details.Group.Id, "Changed", true, [database.Second.Id, database.First.Id], [other.Id]);
         if (status == GameSessionStatus.Completed)
             await useCase.UpdateGroupAsync(command, Token);
         else
@@ -146,7 +146,7 @@ public sealed class GroupGameUseCaseTests
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
         Group group = await verify.Groups.Include(candidate => candidate.Players).SingleAsync(Token);
         bool allowed = status == GameSessionStatus.Completed;
-        Assert.Equal(allowed ? "Changed" : details.Name, group.Name);
+        Assert.Equal(allowed ? "Changed" : details.Group.Name, group.Name);
         Assert.Equal(allowed, group.IsArchived);
         Assert.Equal(allowed ? 2 : 1, group.Players.Single(player => player.PlayerId == database.First.Id).DefaultOrder);
         Assert.Equal(allowed ? 1 : 2, group.Players.Single(player => player.PlayerId == database.Second.Id).DefaultOrder);

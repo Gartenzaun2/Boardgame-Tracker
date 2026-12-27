@@ -12,7 +12,7 @@ using BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Result;
 
 namespace BoardgameTracker.App.Games.ArkNova.Navigation;
 
-public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaScoringUseCase scoring,
+public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaGameSessionResultQuery results,
     BoardgameTracker.App.LiveGames.LiveGameCoordinator? liveGames = null) : IGameSessionNavigationHandler, IGameSessionResumeHandler
 {
     public string GameKey => ArkNovaGame.Key;
@@ -21,9 +21,9 @@ public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaScoringUseCase sc
 
     public async Task OpenGameSessionAsync(Guid gameSessionId)
     {
-        ArkNovaGameSessionResultData data = await scoring.LoadGameSessionResultAsync(gameSessionId)
+        GameSessionStatus status = await results.GetStatusAsync(gameSessionId)
             ?? throw new InvalidOperationException("The game session does not exist.");
-        await NavigateToGameSessionAsync(Shell.Current, gameSessionId, data.Status);
+        await NavigateToGameSessionAsync(Shell.Current, gameSessionId, status);
     }
     public async Task OpenGroupAsync(string gameKey, Guid groupId, Guid? openGameSessionId, GameSessionStatus? openGameSessionStatus)
     {

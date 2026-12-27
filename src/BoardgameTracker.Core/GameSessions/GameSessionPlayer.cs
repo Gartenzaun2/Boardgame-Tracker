@@ -13,6 +13,9 @@ public sealed partial class GameSessionPlayer : Entity<(Guid GameSessionId, Guid
     {
     }
 
+    internal GameSessionPlayer(Guid gameSessionId, Player player, int? order) : this(gameSessionId, player.Id, order)
+        => Player = player;
+
     internal GameSessionPlayer(Guid gameSessionId, Guid playerId, int? order)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
@@ -33,12 +36,6 @@ public sealed partial class GameSessionPlayer : Entity<(Guid GameSessionId, Guid
     public Guid PlayerId { get; private set; }
     public int? Order { get; private set; }
     public int? Placement { get; private set; }
-
-    internal void SetPlayer(Player player)
-    {
-        ArgumentOutOfRangeException.ThrowIfNotEqual(player.Id, PlayerId);
-        Player = player;
-    }
 
     internal GameSessionPlayerColor CaptureColor(PlayerColor color)
         => ColorSnapshot = new(GameSessionId, PlayerId, color);

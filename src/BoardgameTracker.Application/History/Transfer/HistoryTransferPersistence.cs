@@ -135,7 +135,7 @@ public sealed class HistoryTransferPersistence(IDbContextFactory<BoardgameTracke
         Dictionary<Guid, Group> newGroups = [];
         foreach (PlannedGroup planned in plan.Groups.Where(group => group.IsNew))
         {
-            Group group = new(planned.Name,
+            Group group = Group.FromImportedMembership(planned.Name,
                 planned.Imported.GroupPlayers.OrderBy(player => player.DefaultOrder).Select(player => playerMap[player.PlayerId]).ToArray(), planned.LocalId);
             group.SetArchived(planned.Imported.IsArchived);
             db.Groups.Add(group);

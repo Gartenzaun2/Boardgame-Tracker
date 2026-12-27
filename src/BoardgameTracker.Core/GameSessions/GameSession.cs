@@ -21,20 +21,19 @@ public sealed class GameSession : Entity<Guid>
     /// <summary>Start from the current group, including its loaded members.</summary>
     public GameSession(Game game, Group group, DateTimeOffset startedAt, IReadOnlyList<Guid> playerIds,
         bool recordStartingOrder = true, PreparationTiming? preparation = null)
-        : this(game.Id, group.Id, startedAt, playerIds, recordStartingOrder: recordStartingOrder, preparation: preparation)
+        : this(game.Id, group.Id, startedAt, playerIds, recordStartingOrder: recordStartingOrder, preparation: preparation, members: group.Players.ToDictionary(m => m.PlayerId))
     {
         Game = game;
         Group = group;
-        foreach (GameSessionPlayer participant in _players)
-            participant.SetPlayer(group.Players.Single(member => member.PlayerId == participant.PlayerId).Player);
     }
 
-    public GameSession(
+    // Shared initialization for import and live sessions. Only live creation has a loaded group.
+    internal GameSession(
         Guid gameId,
         Guid groupId,
         DateTimeOffset startedAt,
         IReadOnlyList<Guid> playerIds, Guid? id = null, bool recordStartingOrder = true,
-        PreparationTiming? preparation = null)
+        PreparationTiming? preparation = null, IReadOnlyDictionary<Guid, GroupPlayer>? members = null)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(gameId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(groupId, Guid.Empty);
@@ -72,7 +71,11 @@ public sealed class GameSession : Entity<Guid>
 
         for (int index = 0; index < playerIds.Count; index++)
         {
-            _players.Add(new GameSessionPlayer(Id, playerIds[index], recordStartingOrder ? index + 1 : null));
+            int? order = recordStartingOrder ? index + 1 : null;
+            Guid playerId = playerIds[index];
+            _players.Add(members is null
+                ? new GameSessionPlayer(Id, playerId, order)
+                : new GameSessionPlayer(Id, members[playerId].Player, order));
         }
     }
 

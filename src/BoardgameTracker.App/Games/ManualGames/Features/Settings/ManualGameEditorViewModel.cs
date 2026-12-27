@@ -18,18 +18,16 @@ namespace BoardgameTracker.App.Games.ManualGames.Features.Settings;
 /// </summary>
 public partial class ManualGameEditorViewModel : ObservableObject {
     private readonly ManualGameUseCase _manualGameUseCase;
-    private readonly GamesQuery _gamesQuery;
     private readonly SetGameEnabledUseCase _setGameEnabledUseCase;
     private readonly INavigationService _navigationService;
     private readonly ILogger<ManualGameEditorViewModel> _logger;
 
     private readonly BoardgameTracker.App.LiveGames.LiveGameCoordinator? _liveGames;
 
-    public ManualGameEditorViewModel(ManualGameUseCase manualGameUseCase, GamesQuery gamesQuery, SetGameEnabledUseCase setGameEnabledUseCase, INavigationService navigationService, ILogger<ManualGameEditorViewModel> logger,
+    public ManualGameEditorViewModel(ManualGameUseCase manualGameUseCase, SetGameEnabledUseCase setGameEnabledUseCase, INavigationService navigationService, ILogger<ManualGameEditorViewModel> logger,
         BoardgameTracker.App.LiveGames.LiveGameCoordinator? liveGames = null) {
         _liveGames = liveGames;
         _manualGameUseCase = manualGameUseCase;
-        _gamesQuery = gamesQuery;
         _setGameEnabledUseCase = setGameEnabledUseCase;
         _navigationService = navigationService;
         _logger = logger;
@@ -159,28 +157,27 @@ public partial class ManualGameEditorViewModel : ObservableObject {
         try {
             ManualGameDetails details = await _manualGameUseCase.GetAsync(gameKey, cancellationToken)
                 ?? throw new ManualGameValidationException(ManualGameError.NotFound);
-            GameInfo game = await _gamesQuery.GetAsync(gameKey, cancellationToken);
 
-            _gameId = details.Id;
-            _gameKey = details.Key;
+            _gameId = details.Configuration.GameId;
+            _gameKey = details.Configuration.Game.Key;
             IsEditing = true;
-            GameName = details.Name;
-            BadgeText = details.BadgeText;
-            MinimumPlayers = details.MinPlayers.ToString();
-            MaximumPlayers = details.MaxPlayers.ToString();
+            GameName = details.Configuration.Game.Name;
+            BadgeText = details.Configuration.Game.BadgeText;
+            MinimumPlayers = details.Configuration.Game.MinPlayers.ToString();
+            MaximumPlayers = details.Configuration.Game.MaxPlayers.ToString();
 
-            ResultMode = details.Options.ResultMode;
-            PointsMode = details.Options.PointsMode;
-            AllowNegativePoints = details.Options.AllowNegativePoints;
-            AllowTies = details.Options.AllowTies;
-            PointsResultMode = details.Options.PointsResultMode;
-            CapturePlayerOrder = details.Options.CapturePlayerOrder;
-            CapturePlayerColors = details.Options.CapturePlayerColors;
+            ResultMode = details.Configuration.ResultMode;
+            PointsMode = details.Configuration.PointsMode;
+            AllowNegativePoints = details.Configuration.AllowNegativePoints;
+            AllowTies = details.Configuration.AllowTies;
+            PointsResultMode = details.Configuration.PointsResultMode;
+            CapturePlayerOrder = details.Configuration.CapturePlayerOrder;
+            CapturePlayerColors = details.Configuration.CapturePlayerColors;
 
             HasSessions = details.HasSessions;
 
-            IsEnabled = game.IsEnabled;
-            IsEnablementLocked = game.HasOpenSessions;
+            IsEnabled = details.IsEnabled;
+            IsEnablementLocked = details.HasOpenSessions;
 
             CompleteInitialization();
         } catch (Exception exception) {
@@ -270,7 +267,7 @@ public partial class ManualGameEditorViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            GameEnabledState state = await _setGameEnabledUseCase.SetEnabledAsync(_gameKey, isEnabled, cancellationToken);
+            GameInfo state = await _setGameEnabledUseCase.SetEnabledAsync(_gameKey, isEnabled, cancellationToken);
             IsEnabled = state.IsEnabled;
             IsEnablementLocked = state.HasOpenSessions;
         } catch (GameEnablementBlockedException) {

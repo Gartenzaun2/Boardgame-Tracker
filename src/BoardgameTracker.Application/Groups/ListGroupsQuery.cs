@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Games;
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
 using Microsoft.EntityFrameworkCore;
@@ -13,33 +14,25 @@ public sealed class ListGroupsQuery(
     IDbContextFactory<BoardgameTrackerDbContext> contextFactory)
 {
     public async Task<IReadOnlyList<GroupListItem>> ListGroupsAsync(
-        string gameKey,
+        Guid gameId,
         CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(gameKey);
+        ArgumentOutOfRangeException.ThrowIfEqual(gameId, Guid.Empty);
 
         await using BoardgameTrackerDbContext dbContext =
             await contextFactory.CreateDbContextAsync(cancellationToken);
 
-        Guid? gameId = await dbContext.Games.Where(game => game.Key == gameKey)
-            .Select(game => (Guid?)game.Id).SingleOrDefaultAsync(cancellationToken);
-        if (gameId is null)
-            return [];
-
         var groups = await dbContext.Groups
             .Where(group => !group.IsArchived && dbContext.GroupGames.Any(assignment =>
-                assignment.GroupId == group.Id && assignment.GameId == gameId.Value))
-            .Select(group => new {
-                group.Id, group.Name, group.IsArchived,
-                PlayerNames = group.Players.OrderBy(member => member.DefaultOrder).Select(member => member.Player.Name).ToArray()
-            }).ToListAsync(cancellationToken);
+                assignment.GroupId == group.Id && assignment.GameId == gameId))
+            .Include(group => group.Players.OrderBy(member => member.DefaultOrder)).ToListAsync(cancellationToken);
         Guid[] groupIds = [.. groups.Select(group => group.Id)];
         if (groupIds.Length == 0)
             return [];
 
         List<GroupGameSessionDateProjection> gameSessionDates = await dbContext.GameSessions
                 .Where(gameSession => groupIds.Contains(gameSession.GroupId)
-                                  && gameSession.GameId == gameId.Value)
+                                  && gameSession.GameId == gameId)
                 .Select(gameSession => new GroupGameSessionDateProjection(gameSession.GroupId, gameSession.StartedAt))
                 .ToListAsync(cancellationToken);
 
@@ -51,7 +44,7 @@ public sealed class ListGroupsQuery(
 
         List<GroupOpenGameSessionProjection> openGameSessions = await dbContext.GameSessions
                 .Where(gameSession => groupIds.Contains(gameSession.GroupId)
-                                  && gameSession.GameId == gameId.Value)
+                                  && gameSession.GameId == gameId)
                 .Where(gameSession => gameSession.Status == GameSessionStatus.Running
                                || gameSession.Status == GameSessionStatus.Scoring)
                 .Select(gameSession => new GroupOpenGameSessionProjection(
@@ -73,15 +66,10 @@ public sealed class ListGroupsQuery(
             .. groups
                 .Select(group =>
                 {
-                    string[] playerNames = group.PlayerNames;
                     GroupOpenGameSessionProjection? openGameSession = openGameSessionByGroup.GetValueOrDefault(group.Id);
 
                     return new GroupListItem(
-                        group.Id,
-                        group.Name,
-                        group.IsArchived,
-                        playerNames.Length,
-                        playerNames,
+                        group,
                         lastPlayedByGroup.GetValueOrDefault(group.Id),
                         openGameSession?.Id,
                         openGameSession?.Status,
@@ -89,32 +77,44 @@ public sealed class ListGroupsQuery(
                 })
                 .OrderByDescending(group => group.OpenGameSessionId.HasValue)
                 .ThenByDescending(group => group.LastPlayedAt)
-                .ThenBy(group => group.Name)
+                .ThenBy(group => group.Group.Name)
         ];
     }
 
-    public async Task<IReadOnlyList<ManagedGroup>> GetAvailableGroupsAsync(string gameKey, CancellationToken cancellationToken = default)
+    // Recheck the assignment and open session at navigation time without loading the complete list.
+    public async Task<(Guid? Id, GameSessionStatus? Status)> GetOpenSessionAsync(string gameKey, Guid groupId, CancellationToken token = default)
+    {
+        await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(token);
+        if (!await db.Groups.AnyAsync(g => g.Id == groupId && !g.IsArchived && db.GroupGames.Any(a => a.GroupId == g.Id
+            && db.Games.Any(game => game.Id == a.GameId && game.Key == gameKey)), token))
+            throw new InvalidOperationException("The selected group is unavailable for this game.");
+        var sessions = await db.GameSessions
+            .Where(s => s.GroupId == groupId && s.Game.Key == gameKey &&
+                (s.Status == GameSessionStatus.Running || s.Status == GameSessionStatus.Scoring))
+            .Select(s => new { s.Id, s.Status, s.ModifiedAt }).ToArrayAsync(token);
+        var current = sessions.MaxBy(s => s.ModifiedAt);
+        return (current?.Id, current?.Status);
+    }
+
+    public async Task<IReadOnlyList<Group>> GetAvailableGroupsAsync(Game game, CancellationToken cancellationToken = default)
     {
         await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var game = await db.Games.Where(game => game.Key == gameKey)
-            .Select(game => new { game.Id, game.MinPlayers, game.MaxPlayers }).SingleAsync(cancellationToken);
-        return await ProjectManagedGroups(db.Groups.Where(group => !group.IsArchived
+        return await OrderedGroups(db.Groups.Where(group => !group.IsArchived
             && group.Players.Count >= game.MinPlayers && group.Players.Count <= game.MaxPlayers
             && !db.GroupGames.Any(assignment => assignment.GameId == game.Id && assignment.GroupId == group.Id)))
             .ToArrayAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<ManagedGroup>> ListManagedGroupsAsync(bool includeArchived = false, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Group>> ListManagedGroupsAsync(bool includeArchived = false, CancellationToken cancellationToken = default)
     {
         await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        return await ProjectManagedGroups(db.Groups.Where(group => includeArchived || !group.IsArchived))
+        return await OrderedGroups(db.Groups.Where(group => includeArchived || !group.IsArchived))
             .ToArrayAsync(cancellationToken);
     }
 
-    private static IQueryable<ManagedGroup> ProjectManagedGroups(IQueryable<Group> groups)
+    private static IQueryable<Group> OrderedGroups(IQueryable<Group> groups)
         => groups.OrderBy(group => group.Name).ThenBy(group => group.Id)
-            .Select(group => new ManagedGroup(group.Id, group.Name, group.IsArchived,
-                group.Players.OrderBy(member => member.DefaultOrder).Select(member => member.Player.Name).ToArray()));
+            .Include(group => group.Players.OrderBy(member => member.DefaultOrder));
 
     public async Task<GroupPresence> GetPresenceAsync(CancellationToken cancellationToken = default)
     {
@@ -138,14 +138,8 @@ public sealed class ListGroupsQuery(
 public sealed record GroupPresence(bool HasPlayers, bool HasGroups);
 
 public sealed record GroupListItem(
-    Guid Id,
-    string Name,
-    bool IsArchived,
-    int PlayerCount,
-    IReadOnlyList<string> PlayerNames,
+    Group Group,
     DateTimeOffset? LastPlayedAt,
     Guid? OpenGameSessionId,
     GameSessionStatus? OpenGameSessionStatus,
     bool IsOpenGameSessionPaused);
-
-public sealed record ManagedGroup(Guid Id, string Name, bool IsArchived, IReadOnlyList<string> PlayerNames);

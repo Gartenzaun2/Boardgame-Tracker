@@ -31,7 +31,7 @@ public static class ArkNovaPreparationDraw
                 nameof(playerIds));
         }
 
-        List<ArkNovaZooPlanOption> available = [.. ArkNovaZooPlanCatalog.DrawPool];
+        List<ArkNovaZooPlan> available = [.. ArkNovaZooPlanCatalog.DrawPool];
 
         for (int index = available.Count - 1; index > 0; index--)
         {
@@ -59,5 +59,5 @@ public static class ArkNovaPreparationDraw
 /// </summary>
 public sealed record ArkNovaZooPlanDraw(
     Guid PlayerId,
-    ArkNovaZooPlanOption Option1,
-    ArkNovaZooPlanOption Option2);
+    ArkNovaZooPlan Option1,
+    ArkNovaZooPlan Option2);

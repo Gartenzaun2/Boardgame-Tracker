@@ -21,7 +21,6 @@ public static class ManualGamesServiceCollectionExtensions
         services.AddTransient<ManualGameUseCase>();
         services.AddTransient<ManualPreparationQuery>();
         services.AddTransient<StartManualGameSessionUseCase>();
-        services.AddTransient<ManualScoringQuery>();
         services.AddTransient<ManualScoringUseCase>();
         services.AddTransient<ManualHistoryCorrectionUseCase>();
         Routing.RegisterRoute(ManualGameSessionNavigationHandler.CorrectionRoute, typeof(ManualScoringPage));
@@ -34,7 +33,7 @@ public static class ManualGamesServiceCollectionExtensions
         Routing.RegisterRoute(ManualGameSessionNavigationHandler.PointsRoute, typeof(ManualScoringPage));
         Routing.RegisterRoute(ManualGameSessionNavigationHandler.DecisionRoute, typeof(ManualScoringPage));
         Routing.RegisterRoute(nameof(ManualResultPage), typeof(ManualResultPage));
-        services.AddTransient<ManualRunningGameSessionQuery>();
+        services.AddTransient<ManualSessionQuery>();
         services.AddTransient<ManualRunningGameSessionUseCase>();
         services.AddTransient<ManualPreparationViewModel>();
         services.AddTransient<ManualPreparationPage>();

@@ -200,7 +200,7 @@ public sealed class DialogWorkflowTests {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new() { FailNavigation = true };
         TestGameEnabledStore store = new();
-        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new(db, store), navigation, NullLogger<ManualGameEditorViewModel>.Instance);
+        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), navigation, NullLogger<ManualGameEditorViewModel>.Instance);
         await editor.LoadAsync(null, Token);
         editor.GameName = "Saved manual game";
         editor.BadgeText = "S";
@@ -308,7 +308,7 @@ public sealed class DialogWorkflowTests {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
         TestGameEnabledStore store = new();
-        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new(db, store), navigation, NullLogger<ManualGameEditorViewModel>.Instance);
+        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), navigation, NullLogger<ManualGameEditorViewModel>.Instance);
         await editor.LoadAsync(null, Token);
         editor.GameName = "Unsaved";
         editor.BadgeText = "U";

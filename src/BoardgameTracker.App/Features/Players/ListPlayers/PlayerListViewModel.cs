@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Groups;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using BoardgameTracker.App.Resources.Localization;
@@ -83,14 +84,14 @@ public partial class PlayerListViewModel : ObservableObject {
                 ErrorMessage = null;
 
                 IReadOnlyList<PlayerListItem> rows = await _listPlayersQuery.ListPlayersAsync(IncludeGuests, IncludeArchived, cancellationToken);
-                HasPlayers = await _listPlayersQuery.HasPlayersAsync(cancellationToken);
+                HasPlayers = rows.Count > 0 || await _listPlayersQuery.HasPlayersAsync(cancellationToken);
                 if (!HasPlayers)
                     ShowGroups = false;
 
-                IReadOnlyList<ManagedGroup> groups = await _groupsQuery.ListManagedGroupsAsync(IncludeArchivedGroups, cancellationToken);
+                IReadOnlyList<Group> groups = await _groupsQuery.ListManagedGroupsAsync(IncludeArchivedGroups, cancellationToken);
                 Groups.Clear();
-                foreach (ManagedGroup group in groups)
-                    Groups.Add(new(group.Id, group.Name, string.Join(" · ", group.PlayerNames), group.IsArchived));
+                foreach (Group group in groups)
+                    Groups.Add(new(group.Id, group.Name, string.Join(" · ", group.Players.Select(member => member.Player.Name)), group.IsArchived));
 
                 Players.Clear();
                 foreach (PlayerListItem row in rows)
@@ -107,11 +108,11 @@ public partial class PlayerListViewModel : ObservableObject {
 }
 
 public sealed record PlayerListRow(PlayerListItem Data) {
-    public string Name => Data.Name;
-    public bool IsGuest => Data.IsGuest;
-    public bool IsArchived => Data.IsArchived;
+    public string Name => Data.Player.Name;
+    public bool IsGuest => Data.Player.IsGuest;
+    public bool IsArchived => Data.Player.IsArchived;
     public bool HasStatus => IsGuest || IsArchived;
-    public string CreatedText => string.Format(AppResources.PlayerCreatedFormat, Data.CreatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture));
+    public string CreatedText => string.Format(AppResources.PlayerCreatedFormat, Data.Player.CreatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture));
 }
 
 public sealed record ManagedGroupRow(Guid Id, string Name, string Members, bool IsArchived);

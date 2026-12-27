@@ -48,7 +48,7 @@
                             <Border Style="{StaticResource CardBorder}" Padding="12">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                     <VerticalStackLayout Spacing="2" VerticalOptions="Center">
-                                        <ark:ArkNovaSpecialCardView Card="{Binding Card}" />
+                                        <ark:ArkNovaSpecialCardView CardName="{Binding Card.Name}" Symbols="{Binding Card.Symbols}" />
                                         <Label Text="{x:Static res:AppResources.Archived}" IsVisible="{Binding IsArchived}" FontSize="12" FontAttributes="Italic" />
                                     </VerticalStackLayout>
                                     <ImageButton Grid.Column="1" Source="icon_edit.png" Style="{StaticResource IconButton}" Clicked="OnEditClicked" CommandParameter="{Binding Card}"

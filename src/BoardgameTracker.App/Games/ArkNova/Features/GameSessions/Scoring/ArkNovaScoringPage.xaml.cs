@@ -56,7 +56,7 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
             }
 
             if (option.IsAssignedToTarget) {
-                await _viewModel.RemoveSpecialCardAsync(playerId, option.Card.Id);
+                await _viewModel.RemoveSpecialCardAsync(playerId, option.Card.Card.Id);
                 return;
             }
 
@@ -73,7 +73,7 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
                     return;
             }
 
-            await _viewModel.AssignSpecialCardAsync(playerId, option.Card.Id);
+            await _viewModel.AssignSpecialCardAsync(playerId, option.Card.Card.Id);
         } catch (Exception exception) {
             _logger.LogError(exception, "Ark Nova scoring operation failed for GameSession {GameSessionId}.", _gameSessionId);
             await AppDialogPage.ShowAsync(this, AppResources.Scoring, AppResources.CorrectionFailed, AppResources.Ok);

@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Groups;
 using System.Collections.ObjectModel;
 using BoardgameTracker.App.Diagnostics;
 using BoardgameTracker.App.Navigation;
@@ -105,23 +106,23 @@ public partial class EditGroupViewModel : ObservableObject {
                 return;
             }
 
-            HashSet<string> enabledGameKeys = (await _gamesQuery.GetEnabledAsync(cancellationToken)).Select(game => game.Key).ToHashSet(StringComparer.Ordinal);
+            HashSet<string> enabledGameKeys = (await _gamesQuery.GetEnabledAsync(cancellationToken)).Select(game => game.Game.Key).ToHashSet(StringComparer.Ordinal);
             GameSelections.Clear();
             foreach (EditGroupGame game in details.Games)
-                GameSelections.Add(new(game.Id, game.Name, game.IsAssigned, game.CanRemove, enabledGameKeys.Contains(game.Key)));
+                GameSelections.Add(new(game.Game.Id, game.Game.Name, game.IsAssigned, game.CanRemove, enabledGameKeys.Contains(game.Game.Key)));
             RefreshGameSelectionBindings();
 
             CanArchiveGroup = details.CanArchive;
-            GroupName = details.Name;
-            IsGroupArchived = details.IsArchived;
+            GroupName = details.Group.Name;
+            IsGroupArchived = details.Group.IsArchived;
 
             Players.Clear();
-            foreach (EditGroupPlayer player in details.Players.OrderBy(player => player.DefaultOrder))
-                Players.Add(new GroupMemberDraft(player.PlayerId, player.Name, player.IsGuest));
+            foreach (GroupPlayer player in details.Group.Players)
+                Players.Add(new GroupMemberDraft(player.PlayerId, player.Player.Name, player.Player.IsGuest));
 
             GroupMemberDraft.RefreshPositionsAndMoveAvailability(Players);
             IsSaveCompleted = false;
-            GroupId = details.Id;
+            GroupId = details.Group.Id;
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load group {GroupId}.", groupId);
             ErrorMessage = UserErrorMessage.Create(AppResources.LoadGroupFailed, exception);

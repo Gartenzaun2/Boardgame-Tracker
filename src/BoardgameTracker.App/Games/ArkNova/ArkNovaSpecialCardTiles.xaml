@@ -8,7 +8,7 @@
     <BindableLayout.ItemTemplate>
         <DataTemplate x:DataType="data:ArkNovaSpecialCardData">
             <Border Style="{StaticResource CardBorder}" Padding="6">
-                <ark:ArkNovaSpecialCardView Card="{Binding .}" />
+                <ark:ArkNovaSpecialCardView CardName="{Binding Name}" Symbols="{Binding Symbols}" />
             </Border>
         </DataTemplate>
     </BindableLayout.ItemTemplate>

@@ -58,6 +58,9 @@ public sealed class ManualGame : Entity<Guid> {
     public bool CapturePlayerOrder { get; private set; }
     public bool CapturePlayerColors { get; private set; }
 
+    public ScoringRulesSnapshot CaptureScoringRules()
+        => new(ResultMode, PointsMode, AllowNegativePoints, AllowTies, PointsResultMode);
+
     public void SetConfiguration(ManualGameOptions options) {
         ArgumentNullException.ThrowIfNull(options);
         ManualGameOptions normalized = options.Normalize();
@@ -70,12 +73,9 @@ public sealed class ManualGame : Entity<Guid> {
         CapturePlayerColors = normalized.CapturePlayerColors;
     }
 
-    public void UpdateMetadata(Game game, string name, string badgeText, int minPlayers, int maxPlayers) {
-        ArgumentNullException.ThrowIfNull(game);
-        if (game.Id != GameId || !MatchesKey(game.Key))
-            throw new ArgumentException("Metadata must belong to this manual game.", nameof(game));
-        if (maxPlayers != game.MaxPlayers)
+    public void UpdateMetadata(string name, string badgeText, int minPlayers, int maxPlayers) {
+        if (maxPlayers != Game.MaxPlayers)
             throw new InvalidOperationException("The maximum player count cannot change after creation.");
-        game.SetMetadata(name, badgeText, minPlayers, maxPlayers);
+        Game.SetMetadata(name, badgeText, minPlayers, maxPlayers);
     }
 }

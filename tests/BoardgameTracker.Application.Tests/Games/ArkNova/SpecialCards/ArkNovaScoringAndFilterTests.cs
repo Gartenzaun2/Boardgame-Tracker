@@ -34,7 +34,7 @@ public sealed class ArkNovaScoringAndFilterTests {
 
         Assert.False(vm.IsBusy);
         Assert.Null(vm.ErrorMessage);
-        Assert.Contains(vm.Cards, item => item.Card.Id == ArkNovaSpecialCardDefaults.SunBear && item.IsArchived);
+        Assert.Contains(vm.Cards, item => item.Card.Card.Id == ArkNovaSpecialCardDefaults.SunBear && item.IsArchived);
     }
 
     [Theory]
@@ -43,7 +43,7 @@ public sealed class ArkNovaScoringAndFilterTests {
     public async Task Scoring_DepartureRetryDoesNotRepeatCompletionWrite(bool historical) {
         await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
         GameSession session = await database.AddSessionAsync(historical);
-        ArkNovaScoringViewModel vm = new(new(database, database.Scoring), new(database, database.Scoring),
+        ArkNovaScoringViewModel vm = new(new(database), database.Scoring, new(database, database.Scoring),
             new ScoringSettings(), new(null!, null!), NullLogger<ArkNovaScoringViewModel>.Instance);
         await vm.LoadAsync(session.Id, Token);
         Assert.True(vm.CanComplete);
@@ -92,7 +92,7 @@ public sealed class ArkNovaScoringAndFilterTests {
         Assert.Equal(2, attempts);
         Assert.Equal(writesAfterCompletion, writes.SaveCount);
         Assert.Null(vm.ErrorMessage);
-        Assert.Equal(GameSessionStatus.Completed, (await database.Scoring.LoadGameSessionResultAsync(session.Id, Token))!.Status);
+        Assert.Equal(GameSessionStatus.Completed, (await database.Scoring.LoadGameSessionResultAsync(session.Id, Token))!.Session.Status);
     }
 
     private sealed class ScoringSettings : IArkNovaSettingsStore {

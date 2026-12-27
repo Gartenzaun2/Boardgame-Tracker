@@ -115,17 +115,17 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
                 return;
             }
 
-            GameSessionId = data.GameSessionId;
-            GroupName = data.GroupName;
-            Timing = data.Timing;
+            GameSessionId = data.Session.Id;
+            GroupName = data.Session.Group.Name;
+            Timing = data.Session.GetTiming();
             Players.Clear();
 
-            foreach (ArkNovaRunningGameSessionPlayer player in data.Players) {
+            foreach (GameSessionPlayer player in data.Session.Players) {
                 Players.Add(new ArkNovaRunningPlayerViewModel(
-                    player.Name,
+                    player.Player.Name,
                     player.Order,
-                    player.Color,
-                    player.ZooPlanNumber, player.ZooPlanName));
+                    player.ColorSnapshot!.Color,
+                    player.ArkNova!.SelectedZooPlanNumber, data.ZooPlanNames[player.ArkNova!.SelectedZooPlanNumber]));
             }
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load running Ark Nova GameSession {GameSessionId}.", gameSessionId);

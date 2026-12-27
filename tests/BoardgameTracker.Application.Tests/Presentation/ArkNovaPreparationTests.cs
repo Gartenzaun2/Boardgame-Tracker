@@ -292,8 +292,8 @@ public sealed class ArkNovaPreparationTests
         Assert.False(vm.HasError);
         var running = await new ArkNovaRunningGameSessionQuery(database, TestGameContent.Create())
             .GetRunningGameSessionAsync(id.Value, Token);
-        Assert.All(running!.Players, player => Assert.Equal(number, player.ZooPlanNumber));
-        Assert.All(running.Players, player => Assert.DoesNotContain("[missing:", player.ZooPlanName));
+        Assert.All(running!.Session.Players, player => Assert.Equal(number, player.ArkNova!.SelectedZooPlanNumber));
+        Assert.All(running.Session.Players, player => Assert.DoesNotContain("[missing:", running.ZooPlanNames[player.ArkNova!.SelectedZooPlanNumber]));
         await using var db = database.CreateDbContext();
         Assert.All(await db.ArkNovaGameSessionPlayers.ToArrayAsync(Token), player => Assert.Equal(number, player.SelectedZooPlanNumber));
         await using var command = db.Database.GetDbConnection().CreateCommand();

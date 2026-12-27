@@ -9,7 +9,7 @@ using BoardgameTracker.Core.Games.ArkNova;
 namespace BoardgameTracker.Application.Games.ArkNova.GameSessions;
 
 /// <summary>
-/// EF Core projection for the running Ark Nova screen, mapped to Application read models after provider-side materialization.
+/// Loads the running session and localized zoo plan names.
 /// </summary>
 public sealed class ArkNovaRunningGameSessionQuery(
     IDbContextFactory<BoardgameTrackerDbContext> contextFactory, ArkNovaContent content)
@@ -21,83 +21,12 @@ public sealed class ArkNovaRunningGameSessionQuery(
         await using BoardgameTrackerDbContext dbContext =
             await contextFactory.CreateDbContextAsync(cancellationToken);
 
-        var gameSessionRow = await (
-            from session in dbContext.GameSessions
-            let boardgameGroup = session.Group
-            where session.Id == gameSessionId
-                  && session.Status == GameSessionStatus.Running
-            select new
-            {
-                GameSessionId = session.Id,
-                GroupName = boardgameGroup.Name,
-                Timing = new GameSessionTiming(session.StartedAt, session.EndedAt, session.PausedAt, session.PausedDuration, session.AdministrationDuration)
-            })
-            .SingleOrDefaultAsync(cancellationToken);
-
-        if (gameSessionRow is null)
-        {
-            return null;
-        }
-
-        // Materialize a simple provider-friendly projection first. The Application
-        // read-model records are created afterwards so EF Core only has to translate
-        // columns/joins and not an application-specific constructor projection.
-        var playerRows = await (
-            from gameSessionPlayer in dbContext.GameSessionPlayers
-            let player = gameSessionPlayer.Player
-            let arkNovaPlayer = gameSessionPlayer.ArkNova
-            let color = gameSessionPlayer.ColorSnapshot
-            where gameSessionPlayer.GameSessionId == gameSessionId && arkNovaPlayer != null && color != null
-            orderby gameSessionPlayer.Order, player.Name
-            select new
-            {
-                PlayerId = player.Id,
-                player.Name,
-                gameSessionPlayer.Order,
-                color!.Color,
-                ZooPlanNumber = arkNovaPlayer!.SelectedZooPlanNumber
-            })
-            .ToArrayAsync(cancellationToken);
-
-        IReadOnlyDictionary<int, string> zooPlanNames = await content.ReadZooPlanNamesAsync(dbContext, cancellationToken);
-        IReadOnlyList<ArkNovaRunningGameSessionPlayer> players =
-        [
-            .. playerRows.Select(player => new ArkNovaRunningGameSessionPlayer(
-                player.PlayerId,
-                player.Name,
-                player.Order,
-                player.Color,
-                player.ZooPlanNumber, zooPlanNames[player.ZooPlanNumber]))
-        ];
-
-        return new ArkNovaRunningGameSessionData(
-            gameSessionRow.GameSessionId,
-            gameSessionRow.GroupName,
-            gameSessionRow.Timing,
-            players);
+        GameSession? session = await dbContext.GameSessions
+            .Include(s => s.Players.OrderBy(p => p.Order).ThenBy(p => p.Player.Name)).ThenInclude(p => p.ArkNova)
+            .SingleOrDefaultAsync(s => s.Id == gameSessionId && s.Status == GameSessionStatus.Running
+                && s.Game.Key == ArkNovaGame.Key, cancellationToken);
+        return session is null ? null : new(session, await content.ReadZooPlanNamesAsync(dbContext, cancellationToken));
     }
 }
 
-/// <summary>
-/// Screen-oriented Application read model for one running Ark Nova gameSession. It is
-/// deliberately separate from the Core GameSession aggregate because the screen
-/// also needs projected group, player and zoo-plan display data.
-/// </summary>
-public sealed record ArkNovaRunningGameSessionData(
-    Guid GameSessionId,
-    string GroupName,
-    GameSessionTiming Timing,
-    IReadOnlyList<ArkNovaRunningGameSessionPlayer> Players);
-
-/// <summary>
-/// Projected player row for the running GameSession screen. This is not the persisted
-/// ArkNovaGameSessionPlayer entity; it combines gameSession state with player and zoo-plan
-/// display data needed by the UI.
-/// </summary>
-public sealed record ArkNovaRunningGameSessionPlayer(
-    Guid PlayerId,
-    string Name,
-    int? Order,
-    PlayerColor Color,
-    int ZooPlanNumber,
-    string ZooPlanName);
+public sealed record ArkNovaRunningGameSessionData(GameSession Session, IReadOnlyDictionary<int, string> ZooPlanNames);

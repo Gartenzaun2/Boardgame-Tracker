@@ -86,18 +86,18 @@ public sealed class ArkNovaContentTests
         await cards.UpdateAsync(id, "English test name", ArkNovaCardSymbol.Science, null, null, Token);
         await cards.SetArchivedAsync(id, true, Token);
         preference.Save(content.Languages, "de");
-        ArkNovaSpecialCardData german = (await cards.ListAsync(true, Token)).Single(card => card.Id == id);
+        ArkNovaSpecialCardData german = (await cards.ListAsync(true, Token)).Single(card => card.Card.Id == id);
         Assert.Equal("German test name", german.Name);
-        Assert.Equal(ArkNovaCardSymbol.Science, german.Symbol1);
-        Assert.True(german.IsArchived);
+        Assert.Equal(ArkNovaCardSymbol.Science, german.Card.Symbol1);
+        Assert.True(german.Card.IsArchived);
         await using (BoardgameTrackerDbContext db = database.CreateDbContext())
         {
             Assert.Empty(await db.ArkNovaUserContent.ToArrayAsync(Token));
             Assert.Null(db.Model.FindEntityType(typeof(ArkNovaSpecialCard))!.FindProperty("Name"));
         }
-        await cards.UpdateAsync(id, "  My eagle  ", german.Symbol1, null, null, Token);
+        await cards.UpdateAsync(id, "  My eagle  ", german.Card.Symbol1, null, null, Token);
         preference.Save(content.Languages, "en");
-        Assert.Equal("My eagle", (await cards.ListAsync(true, Token)).Single(card => card.Id == id).Name);
+        Assert.Equal("My eagle", (await cards.ListAsync(true, Token)).Single(card => card.Card.Id == id).Name);
         await using (BoardgameTrackerDbContext db = database.CreateDbContext())
         {
             ArkNovaUserContent user = await db.ArkNovaUserContent.SingleAsync(Token);
@@ -106,10 +106,10 @@ public sealed class ArkNovaContentTests
             db.Remove(user); // Removing only the user name restores the content chain, not symbols/archive state.
             await db.SaveChangesAsync(Token);
         }
-        ArkNovaSpecialCardData restored = (await cards.ListAsync(true, Token)).Single(card => card.Id == id);
+        ArkNovaSpecialCardData restored = (await cards.ListAsync(true, Token)).Single(card => card.Card.Id == id);
         Assert.Equal("English test name", restored.Name);
-        Assert.Equal(ArkNovaCardSymbol.Science, restored.Symbol1);
-        Assert.True(restored.IsArchived);
+        Assert.Equal(ArkNovaCardSymbol.Science, restored.Card.Symbol1);
+        Assert.True(restored.Card.IsArchived);
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public sealed class ArkNovaContentTests
             await db.SaveChangesAsync(Token);
         }
         preference.Save(content.Languages, "en");
-        Assert.Equal("Custom card", (await cards.ListAsync(cancellationToken: Token)).Single(card => card.Id == id).Name);
+        Assert.Equal("Custom card", (await cards.ListAsync(cancellationToken: Token)).Single(card => card.Card.Id == id).Name);
         await using BoardgameTrackerDbContext fresh = database.CreateDbContext();
         Assert.Equal("Custom plan", (await content.ReadZooPlanNamesAsync(fresh, Token))[1]);
         Assert.Equal(1, (await fresh.ArkNovaZooPlans.SingleAsync(plan => plan.Number == 1, Token)).Number);

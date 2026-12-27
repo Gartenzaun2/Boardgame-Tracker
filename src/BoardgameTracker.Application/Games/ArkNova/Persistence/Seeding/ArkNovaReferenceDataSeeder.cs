@@ -27,10 +27,10 @@ public sealed class ArkNovaReferenceDataSeeder(string name = ArkNovaGame.Name, s
 
         HashSet<int> existingNumbers = await dbContext.ArkNovaZooPlans.Select(plan => plan.Number)
             .ToHashSetAsync(cancellationToken);
-        foreach (ArkNovaZooPlanOption option in ArkNovaZooPlanCatalog.All)
+        foreach (ArkNovaZooPlan plan in ArkNovaZooPlanCatalog.All)
         {
-            if (!existingNumbers.Contains(option.Number))
-                dbContext.ArkNovaZooPlans.Add(new ArkNovaZooPlan(option.Number));
+            if (!existingNumbers.Contains(plan.Number))
+                dbContext.ArkNovaZooPlans.Add(plan);
         }
 
         // Symbols and archive state belong to the user after initial creation.

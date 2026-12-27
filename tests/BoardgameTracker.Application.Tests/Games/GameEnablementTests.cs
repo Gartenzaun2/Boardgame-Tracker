@@ -50,8 +50,8 @@ public sealed class GameEnablementTests
         store.SetEnabled("ark-nova", false);
         GamesQuery query = new(db, store);
         GameInfo hidden = await query.GetAsync("ark-nova", Token);
-        Assert.Equal(db.GameId, hidden.Id);
-        Assert.Equal(BoardgameTracker.Core.Games.ArkNova.ArkNovaGame.Name, hidden.Name);
+        Assert.Equal(db.GameId, hidden.Game.Id);
+        Assert.Equal(BoardgameTracker.Core.Games.ArkNova.ArkNovaGame.Name, hidden.Game.Name);
         Assert.False(hidden.IsEnabled);
         Assert.False(hidden.HasOpenSessions);
         Assert.Equal(hidden, Assert.Single(await query.GetAllAsync(Token)));
@@ -62,10 +62,10 @@ public sealed class GameEnablementTests
         GameInfo enabled = Assert.Single(await query.GetEnabledAsync(Token));
         Assert.True(enabled.IsEnabled);
         Assert.True(enabled.HasOpenSessions);
-        Assert.Equal(hidden.Id, enabled.Id);
-        Assert.Equal(hidden.BadgeText, enabled.BadgeText);
-        Assert.Equal(hidden.MinimumPlayers, enabled.MinimumPlayers);
-        Assert.Equal(hidden.MaximumPlayers, enabled.MaximumPlayers);
+        Assert.Equal(hidden.Game.Id, enabled.Game.Id);
+        Assert.Equal(hidden.Game.BadgeText, enabled.Game.BadgeText);
+        Assert.Equal(hidden.Game.MinPlayers, enabled.Game.MinPlayers);
+        Assert.Equal(hidden.Game.MaxPlayers, enabled.Game.MaxPlayers);
         Assert.Equal(enabled, await query.GetAsync("ark-nova", Token));
         Assert.False(store.IsEnabled("ark-nova"));
         await Assert.ThrowsAsync<InvalidOperationException>(() => query.GetAsync("missing", Token));
@@ -118,8 +118,8 @@ public sealed class GameEnablementTests
             await seed.SaveChangesAsync(Token);
         }
         IReadOnlyList<GameInfo> states = await new GamesQuery(db, new MauiGameEnabledStore(preferences)).GetAllAsync(Token);
-        Assert.False(states.Single(game => game.Key == "ark-nova").IsEnabled);
-        Assert.True(states.Single(game => game.Key == other.Key).IsEnabled);
+        Assert.False(states.Single(game => game.Game.Key == "ark-nova").IsEnabled);
+        Assert.True(states.Single(game => game.Game.Key == other.Key).IsEnabled);
         await useCase.SetEnabledAsync("ark-nova", true, Token);
         Assert.All(await new GamesQuery(db, store).GetAllAsync(Token), game => Assert.True(game.IsEnabled));
     }
@@ -207,16 +207,16 @@ public sealed class GameEnablementTests
         TestPreferences preferences = new();
         MauiGameEnabledStore store = new(preferences);
         PlayOverviewQuery query = new(db, new(db, store));
-        string[] before = (await query.ListAsync(Token)).Select(game => game.Key).ToArray();
+        string[] before = (await query.ListAsync(Token)).Select(game => game.Game.Key).ToArray();
         Assert.Equal(new[] { "ark-nova", other.Key }, before);
         SetGameEnabledUseCase useCase = new(db, store);
         await useCase.SetEnabledAsync("ark-nova", false, Token);
-        Assert.Equal(other.Key, Assert.Single(await query.ListAsync(Token)).Key);
+        Assert.Equal(other.Key, Assert.Single(await query.ListAsync(Token)).Game.Key);
         GamesViewModel vm = new(query, [new Handler("ark-nova", "Game one"), new Handler(other.Key, "Game two")], NullLogger<GamesViewModel>.Instance);
         await vm.LoadAsync(Token);
         Assert.Equal(other.Key, Assert.Single(vm.Games).Key);
         await useCase.SetEnabledAsync("ark-nova", true, Token);
-        Assert.Equal(before, (await query.ListAsync(Token)).Select(game => game.Key));
+        Assert.Equal(before, (await query.ListAsync(Token)).Select(game => game.Game.Key));
         await vm.LoadAsync(Token);
         Assert.Equal(before, vm.Games.Select(game => game.Key));
     }
@@ -257,8 +257,8 @@ public sealed class GameEnablementTests
             Assert.Equal(2, persisted.Players.Count);
         }
         await useCase.SetEnabledAsync("ark-nova", true, Token);
-        Assert.Equal(db.GameId, Assert.Single(await new PlayOverviewQuery(db, new(db, store)).ListAsync(Token)).Id);
-        Assert.Equal(db.Group.Id, Assert.Single(await new BoardgameTracker.Application.Groups.ListGroupsQuery(db).ListGroupsAsync("ark-nova", Token)).Id);
+        Assert.Equal(db.GameId, Assert.Single(await new PlayOverviewQuery(db, new(db, store)).ListAsync(Token)).Game.Id);
+        Assert.Equal(db.Group.Id, Assert.Single(await new BoardgameTracker.Application.Groups.ListGroupsQuery(db).ListGroupsAsync(db.GameId, Token)).Group.Id);
     }
 
     [Fact]

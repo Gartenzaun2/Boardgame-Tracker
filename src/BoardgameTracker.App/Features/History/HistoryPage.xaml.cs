@@ -76,7 +76,7 @@ public partial class HistoryPage : ContentPage {
             string? game = _gameFilterKeys.Length > 0 ? _gameFilterKeys[_selectedGameIndex] : null;
             Guid? group = _groupFilterIds.Length > 0 ? _groupFilterIds[_selectedGroupIndex] : null;
             _exportSessions = await _query.ListAsync();
-            HashSet<string> enabledGameKeys = (await _gamesQuery.GetEnabledAsync()).Select(game => game.Key).ToHashSet(StringComparer.Ordinal);
+            HashSet<string> enabledGameKeys = (await _gamesQuery.GetEnabledAsync()).Select(game => game.Game.Key).ToHashSet(StringComparer.Ordinal);
             _visibleSessions = _exportSessions.Where(session => enabledGameKeys.Contains(session.GameKey)).ToArray();
             _gameFilterKeys = new string?[] { null }.Concat(_visibleSessions.Select(s => s.GameKey).Distinct().OrderBy(k => k)).ToArray();
             _groupFilterIds = new Guid?[] { null }.Concat(_visibleSessions.Select(s => (Guid?)s.GroupId).Distinct()).ToArray();

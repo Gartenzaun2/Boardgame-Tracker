@@ -40,9 +40,23 @@ public sealed class StartArkNovaDefaultsTests
         Guid firstId = await useCase.StartAsync(first, Token);
         await AssertDefaultsAsync(database, first);
 
+        var running = await new ArkNovaRunningGameSessionQuery(database, TestGameContent.Create())
+            .GetRunningGameSessionAsync(firstId, Token);
+        Assert.NotNull(running);
+        Assert.Equal(database.Group, running.Session.Group);
+        Assert.Equal(database.GameId, running.Session.Game.Id);
+        Assert.Equal(first.Players.Select(p => p.PlayerId), running.Session.Players.Select(p => p.Player.Id));
+        foreach (GameSessionPlayer participant in running.Session.Players)
+        {
+            var expected = first.Players.Single(p => p.PlayerId == participant.PlayerId);
+            Assert.Equal(expected.Color, participant.ColorSnapshot!.Color);
+            Assert.Equal(expected.SelectedZooPlanNumber, participant.ArkNova!.SelectedZooPlanNumber);
+            Assert.Equal(firstId, participant.ArkNova.GameSessionId);
+        }
+
         // The general group query is shared by other games and sees the new global order.
         var group = await new EditGroupUseCase(database).GetAsync(database.Group.Id, Token);
-        Assert.Equal(first.Players.Select(player => player.PlayerId), group!.Players.Select(player => player.PlayerId));
+        Assert.Equal(first.Players.Select(player => player.PlayerId), group!.Group.Players.Select(player => player.PlayerId));
         await using (var db = database.CreateDbContext())
         {
             var session = await db.GameSessions.AsTracking().Include(session => session.Players).SingleAsync(Token);
@@ -55,8 +69,8 @@ public sealed class StartArkNovaDefaultsTests
 
         var preparation = await new ArkNovaPreparationQuery(database, TestGameContent.Create()).GetPreparationAsync(database.Group.Id, Token);
         Assert.NotNull(preparation!.LastGameSession);
-        Assert.Equal(first.Players.Select(player => player.PlayerId), preparation.Players.Select(player => player.PlayerId));
-        Assert.Equal(first.Players.Select(player => (PlayerColor?)player.Color), preparation.Players.Select(player => player.DefaultColor));
+        Assert.Equal(first.Players.Select(player => player.PlayerId), preparation.Group.Players.Select(player => player.PlayerId));
+        Assert.Equal(first.Players.Select(player => (PlayerColor?)player.Color), preparation.Group.Players.Select(player => (PlayerColor?)preparation.DefaultColors[player.PlayerId]));
         var second = first with { StartedAt = first.StartedAt.AddHours(1), Players = [first.Players[1], first.Players[0]] };
         second = second with { Players = [second.Players[0] with { Color = PlayerColor.Yellow }, second.Players[1] with { Color = PlayerColor.Black }] };
         Guid secondId = await useCase.StartAsync(second, Token);

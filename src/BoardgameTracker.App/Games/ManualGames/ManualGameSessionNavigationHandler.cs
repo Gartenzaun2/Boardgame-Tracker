@@ -9,7 +9,7 @@ using BoardgameTracker.Core.Games.ManualGames;
 
 namespace BoardgameTracker.App.Games.ManualGames;
 
-public sealed class ManualGameSessionNavigationHandler(ManualRunningGameSessionQuery query, ManualScoringQuery scoring,
+public sealed class ManualGameSessionNavigationHandler(ManualSessionQuery query,
     CompleteManualGameSessionUseCase complete,
     BoardgameTracker.App.LiveGames.LiveGameCoordinator? liveGames = null) : IGameSessionNavigationHandler, IGameSessionResumeHandler {
     public const string CorrectionParameter = "ManualCorrection";
@@ -20,19 +20,18 @@ public sealed class ManualGameSessionNavigationHandler(ManualRunningGameSessionQ
     public bool CanHandle(string gameKey)
         => ManualGame.MatchesKey(gameKey);
 
-    private async Task<string> ResolveRouteAsync(Guid id) {
-        ManualScoringData data = await scoring.GetAsync(id) ?? throw new InvalidOperationException("The manual session does not exist.");
+    private async Task<string> ResolveRouteAsync(ManualGameSession data) {
         if (data.Session.Status == GameSessionStatus.Running)
             return nameof(ManualRunningPage);
         if (data.Session.Status == GameSessionStatus.Completed)
             return nameof(ManualResultPage);
-        ScoringRulesSnapshot rules = data.Session.ScoringRules;
+        ScoringRulesSnapshot rules = data.ScoringRulesSnapshot;
         if (rules.PointsMode == ManualPointsMode.None && rules.ResultMode == ManualResultMode.None) {
-            await complete.CompleteAsync(id);
+            await complete.CompleteAsync(data.GameSessionId);
             return nameof(ManualResultPage);
         }
-        ManualDecision decision = ManualScoringRules.GetDecision(rules, data.Values);
-        return rules.ResultMode == ManualResultMode.Cooperative || rules.PointsMode == ManualPointsMode.PerPlayer && (data.Values.Any(player => player.Points is null) || decision.Kind == ManualDecisionKind.None)
+        ManualDecision decision = ManualScoringRules.GetDecision(rules, data.GetScoreInputs());
+        return rules.ResultMode == ManualResultMode.Cooperative || rules.PointsMode == ManualPointsMode.PerPlayer && (data.GetScoreInputs().Any(player => player.Points is null) || decision.Kind == ManualDecisionKind.None)
             ? PointsRoute : DecisionRoute;
     }
     private static ShellNavigationQueryParameters Parameters(Guid id, string route)
@@ -41,20 +40,20 @@ public sealed class ManualGameSessionNavigationHandler(ManualRunningGameSessionQ
         [PointsStepParameter] = route == PointsRoute
     };
     public async Task OpenGameSessionAsync(Guid gameSessionId) {
-        string route = await ResolveRouteAsync(gameSessionId);
-        ManualRunningData data = await query.GetAsync(gameSessionId) ?? throw new InvalidOperationException("Manual session not found.");
-        if (data.Status == GameSessionStatus.Running && liveGames is not null)
+        ManualGameSession data = await query.GetAsync(gameSessionId) ?? throw new InvalidOperationException("Manual session not found.");
+        string route = await ResolveRouteAsync(data);
+        if (data.Session.Status == GameSessionStatus.Running && liveGames is not null)
             await liveGames.SelectAsync(gameSessionId);
         if (Shell.Current is AppShell shell) {
-            await shell.OpenGameSessionPageAsync(route, Parameters(gameSessionId, route), data.Game.Key,
-                data.Status != GameSessionStatus.Completed ? gameSessionId : null);
+            await shell.OpenGameSessionPageAsync(route, Parameters(gameSessionId, route), data.Session.Game.Key,
+                data.Session.Status != GameSessionStatus.Completed ? gameSessionId : null);
         } else
             await Shell.Current.GoToAsync(route, false, Parameters(gameSessionId, route));
     }
     public async Task OpenCorrectionAsync(Guid gameSessionId) {
-        ManualScoringData data = await scoring.GetAsync(gameSessionId) ?? throw new InvalidOperationException("Manual session not found.");
+        ManualGameSession data = await query.GetAsync(gameSessionId) ?? throw new InvalidOperationException("Manual session not found.");
         if (data.Session.Status != GameSessionStatus.Completed
-            || !ManualHistoricalResult.FromValues(data.Values, data.Session.ScoringRules, data.CooperativeWon, data.SharedPoints).CanCorrect)
+            || !ManualHistoricalResult.FromValues(data.GetScoreInputs(), data.ScoringRulesSnapshot, data.CooperativeWon, data.SharedPoints).CanCorrect)
             throw new InvalidOperationException("Only completed sessions with recorded results can be corrected.");
         await Shell.Current.GoToAsync(CorrectionRoute, false, new ShellNavigationQueryParameters {
             [NavigationParameters.GameSessionId] = gameSessionId,
@@ -68,7 +67,8 @@ public sealed class ManualGameSessionNavigationHandler(ManualRunningGameSessionQ
 
     // Internal flow transitions retain the caller captured at entry, including a history caller.
     public async Task ContinueAsync(Guid id) {
-        string route = await ResolveRouteAsync(id);
+        ManualGameSession data = await query.GetAsync(id) ?? throw new InvalidOperationException("Manual session not found.");
+        string route = await ResolveRouteAsync(data);
         await Shell.Current.GoToAsync(route, false, Parameters(id, route));
     }
     public async Task OpenGroupAsync(string gameKey, Guid groupId, Guid? openGameSessionId, GameSessionStatus? openGameSessionStatus) {
@@ -86,12 +86,12 @@ public sealed class ManualGameSessionNavigationHandler(ManualRunningGameSessionQ
     public async Task ResumeAsync(AppShell shell, OpenGameSession gameSession) {
         if (!CanHandle(gameSession.GameKey) || gameSession.Status is not (GameSessionStatus.Running or GameSessionStatus.Scoring))
             return;
-        ManualRunningData? data = await query.GetAsync(gameSession.GameSessionId);
+        ManualGameSession? data = await query.GetAsync(gameSession.GameSessionId);
         if (data is null)
             return;
-        string route = await ResolveRouteAsync(data.SessionId);
-        await shell.NavigateToGroupsForGameAsync(data.Game.Key, remember: false, destinationRoute: route,
-            parameters: Parameters(data.SessionId, route),
-            resumeGameSessionId: route != nameof(ManualResultPage) ? data.SessionId : null);
+        string route = await ResolveRouteAsync(data);
+        await shell.NavigateToGroupsForGameAsync(data.Session.Game.Key, remember: false, destinationRoute: route,
+            parameters: Parameters(data.GameSessionId, route),
+            resumeGameSessionId: route != nameof(ManualResultPage) ? data.GameSessionId : null);
     }
 }

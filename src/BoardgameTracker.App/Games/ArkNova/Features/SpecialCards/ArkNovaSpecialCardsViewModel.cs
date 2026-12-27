@@ -63,5 +63,5 @@ public partial class ArkNovaSpecialCardsViewModel : ObservableObject {
 }
 
 public sealed record ArkNovaSpecialCardListItem(ArkNovaSpecialCardData Card) {
-    public bool IsArchived => Card.IsArchived;
+    public bool IsArchived => Card.Card.IsArchived;
 }

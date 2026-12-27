@@ -57,27 +57,20 @@ public sealed class EditGroupUseCase(IDbContextFactory<BoardgameTrackerDbContext
     {
         ArgumentOutOfRangeException.ThrowIfEqual(groupId, Guid.Empty);
         await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var group = await db.Groups.Where(group => group.Id == groupId)
-            .Select(group => new { group.Id, group.Name, group.IsArchived }).SingleOrDefaultAsync(cancellationToken);
+        Group? group = await db.Groups.Include(group => group.Players.OrderBy(member => member.DefaultOrder))
+            .SingleOrDefaultAsync(group => group.Id == groupId, cancellationToken);
         if (group is null)
             return null;
-        EditGroupPlayer[] players = await (
-            from membership in db.GroupPlayers
-            let player = membership.Player
-            where membership.GroupId == groupId
-            orderby membership.DefaultOrder
-            select new EditGroupPlayer(player.Id, player.Name, player.IsGuest, membership.DefaultOrder))
-            .ToArrayAsync(cancellationToken);
         Guid[] assignedIds = await db.GroupGames.Where(assignment => assignment.GroupId == groupId)
             .Select(assignment => assignment.GameId).ToArrayAsync(cancellationToken);
         Guid[] openGameIds = await db.GameSessions.Where(session => session.GroupId == groupId
             && (session.Status == GameSessionStatus.Running || session.Status == GameSessionStatus.Scoring))
             .Select(session => session.GameId).Distinct().ToArrayAsync(cancellationToken);
         EditGroupGame[] games = await db.Games.OrderBy(game => game.Key)
-            .Select(game => new EditGroupGame(game.Id, game.Key, game.Name, assignedIds.Contains(game.Id), !openGameIds.Contains(game.Id), game.MinPlayers, game.MaxPlayers))
+            .Select(game => new EditGroupGame(game, assignedIds.Contains(game.Id), !openGameIds.Contains(game.Id)))
             .ToArrayAsync(cancellationToken);
-        return new(group.Id, group.Name, group.IsArchived, players,
-            games.Where(game => game.IsAssigned || (players.Length >= game.MinimumPlayers && players.Length <= game.MaximumPlayers)).ToArray(), openGameIds.Length == 0);
+        return new(group,
+            games.Where(game => game.IsAssigned || game.Game.SupportsPlayerCount(group.Players.Count)).ToArray(), openGameIds.Length == 0);
     }
 
     private static async Task SaveGroupChangesAsync(
@@ -133,7 +126,5 @@ public sealed class EditGroupUseCase(IDbContextFactory<BoardgameTrackerDbContext
 
 public sealed record EditGroupCommand(Guid GroupId, string Name, bool IsArchived,
     IReadOnlyList<Guid> OrderedPlayerIds, IReadOnlyCollection<Guid> GameIds);
-public sealed record EditGroupDetails(Guid Id, string Name, bool IsArchived,
-    IReadOnlyList<EditGroupPlayer> Players, IReadOnlyList<EditGroupGame> Games, bool CanArchive);
-public sealed record EditGroupPlayer(Guid PlayerId, string Name, bool IsGuest, int DefaultOrder);
-public sealed record EditGroupGame(Guid Id, string Key, string Name, bool IsAssigned, bool CanRemove, int MinimumPlayers, int MaximumPlayers);
+public sealed record EditGroupDetails(Group Group, IReadOnlyList<EditGroupGame> Games, bool CanArchive);
+public sealed record EditGroupGame(Game Game, bool IsAssigned, bool CanRemove);

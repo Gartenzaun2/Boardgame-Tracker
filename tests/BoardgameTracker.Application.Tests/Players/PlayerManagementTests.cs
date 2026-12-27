@@ -32,9 +32,9 @@ public sealed class PlayerManagementTests
         await using Database database = await Database.CreateAsync();
         IReadOnlyList<PlayerListItem> rows = await database.Query.ListPlayersAsync(guests, archived, Token);
         Assert.Equal(expectedCount, rows.Count);
-        Assert.Contains(rows, player => player.PlayerId == database.Players[0].Id);
-        Assert.All(rows, player => Assert.True((guests || !player.IsGuest) && (archived || !player.IsArchived)));
-        Assert.Equal(guests && archived, rows.Any(player => player.PlayerId == database.Players[4].Id));
+        Assert.Contains(rows, player => player.Player.Id == database.Players[0].Id);
+        Assert.All(rows, player => Assert.True((guests || !player.Player.IsGuest) && (archived || !player.Player.IsArchived)));
+        Assert.Equal(guests && archived, rows.Any(player => player.Player.Id == database.Players[4].Id));
     }
 
     [Theory]
@@ -47,15 +47,15 @@ public sealed class PlayerManagementTests
         await using Database database = await Database.CreateAsync(latestStatus);
         DateTimeOffset after = DateTimeOffset.UtcNow;
         IReadOnlyList<PlayerListItem> rows = await database.Query.ListPlayersAsync(cancellationToken: Token);
-        PlayerListItem player = rows.Single(row => row.PlayerId == database.Players[0].Id);
-        Assert.Equal(database.Players[0].CreatedAt, player.CreatedAt);
-        Assert.InRange(player.CreatedAt, before, after);
+        PlayerListItem player = rows.Single(row => row.Player.Id == database.Players[0].Id);
+        Assert.Equal(database.Players[0].CreatedAt, player.Player.CreatedAt);
+        Assert.InRange(player.Player.CreatedAt, before, after);
         Assert.Equal(database.Latest.Id, player.LastGameSessionId);
         Assert.Equal(database.Latest.StartedAt, player.LastPlayedAt);
         Assert.Equal("test-game", player.LastGameKey);
         Assert.Equal(latestStatus, player.LastGameSessionStatus);
         Assert.Equal(isOpen, player.LastGameSessionStatus is GameSessionStatus.Running or GameSessionStatus.Scoring);
-        PlayerListItem unused = rows.Single(row => row.PlayerId == database.Players[1].Id);
+        PlayerListItem unused = rows.Single(row => row.Player.Id == database.Players[1].Id);
         Assert.Null(unused.LastGameSessionId);
         Assert.Null(unused.LastGameKey);
         Assert.Null(unused.LastPlayedAt);

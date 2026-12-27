@@ -17,15 +17,14 @@ public sealed class ManualGameSession : Entity<Guid> {
         => GameSessionId != Guid.Empty ? GameSessionId : null;
 
     private ManualGameSession() { }
-    public ManualGameSession(GameSession session, ManualGame game) : this(session.Id, game) {
-        Session = session;
-    }
-
-    public ManualGameSession(Guid gameSessionId, ManualGame game) {
-        ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
+    public ManualGameSession(GameSession session, ManualGame game) {
+        ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(game);
-        GameSessionId = gameSessionId;
-        ScoringRulesSnapshot = new(game.ResultMode, game.PointsMode, game.AllowNegativePoints, game.AllowTies, game.PointsResultMode);
+        if (game.GameId != session.GameId)
+            throw new ArgumentException("Scoring rules must belong to this session's game.", nameof(game));
+        Session = session;
+        GameSessionId = session.Id;
+        ScoringRulesSnapshot = game.CaptureScoringRules();
     }
     // A transfer reconstructs only recorded result kinds, never the current game's capture options.
     public static ManualGameSession FromImportedResult(Guid gameSessionId, ScoringRulesSnapshot snapshot) {
@@ -37,6 +36,14 @@ public sealed class ManualGameSession : Entity<Guid> {
 
     public bool? CooperativeWon { get; private set; }
     public int? SharedPoints { get; private set; }
+
+    public IOrderedEnumerable<GameSessionPlayer> OrderedParticipants()
+        => Session.Players.OrderBy(player => player.Order)
+            .ThenBy(player => player.Player.Name, StringComparer.CurrentCulture);
+
+    public ManualScoreInput[] GetScoreInputs()
+        => OrderedParticipants().Select(player =>
+            new ManualScoreInput(player.PlayerId, player.Manual?.Points, player.Placement)).ToArray();
 
     public void SetResult(bool? cooperativeWon, int? sharedPoints) {
         if (ScoringRulesSnapshot.ResultMode != ManualResultMode.Cooperative && cooperativeWon.HasValue

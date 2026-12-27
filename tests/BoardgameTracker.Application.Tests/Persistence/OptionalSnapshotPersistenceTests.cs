@@ -13,6 +13,34 @@ public sealed class OptionalSnapshotPersistenceTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task EntityNavigations_KeepExistingSqliteColumnsAndPrimaryKeys()
+    {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await using BoardgameTrackerDbContext db = database.CreateDbContext();
+
+        // SQLite pk gives the one-based position in a composite primary key.
+        string[] tables = await db.Database.SqlQueryRaw<string>("""
+            SELECT t.name || ':' || group_concat(c.name || CASE WHEN c.pk > 0 THEN '#' || c.pk ELSE '' END,
+                                                  ',' ORDER BY c.name) AS Value
+            FROM sqlite_master AS t JOIN pragma_table_info(t.name) AS c
+            WHERE t.type = 'table' AND t.name IN ('GroupPlayers', 'GameSessions', 'GameSessionPlayers',
+                  'ArkNovaGameSessionPlayers', 'ManualGameSessions', 'ManualGameSessionPlayers')
+            GROUP BY t.name ORDER BY t.name
+            """).ToArrayAsync(Token);
+
+        Assert.Equal([
+            "ArkNovaGameSessionPlayers:Attractiveness,Conservation,GameSessionId#1,PlayerId#2,Reputation,SelectedZooPlanNumber",
+            "GameSessionPlayers:GameSessionId#1,Order,Placement,PlayerId#2",
+            "GameSessions:AdministrationDuration,EndedAt,GameId,GroupId,Id#1,ModifiedAt,PausedAt,PausedDuration,StartedAt,Status",
+            "GroupPlayers:DefaultOrder,GroupId#1,PlayerId#2",
+            "ManualGameSessionPlayers:GameSessionId#1,PlayerId#2,Points",
+            "ManualGameSessions:CooperativeWon,GameSessionId#1,ScoringRulesSnapshot_AllowNegativePoints," +
+                "ScoringRulesSnapshot_AllowTies,ScoringRulesSnapshot_PointsMode,ScoringRulesSnapshot_PointsResultMode," +
+                "ScoringRulesSnapshot_ResultMode,SharedPoints"
+        ], tables);
+    }
+
+    [Fact]
     public async Task SessionGraph_ResolvesSharedReferences_AndOnlyExplicitTrackingPersistsChanges()
     {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();

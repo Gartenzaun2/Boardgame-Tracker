@@ -4,4 +4,8 @@
     <RootNamespace>BoardgameTracker.Core</RootNamespace>
     <AssemblyName>BoardgameTracker.Core</AssemblyName>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="BoardgameTracker.Core.Tests" />
+    <InternalsVisibleTo Include="BoardgameTracker.Application.Tests" />
+  </ItemGroup>
 </Project>

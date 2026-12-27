@@ -25,7 +25,7 @@
                         <Label Text="{x:Static res:AppResources.SpecialCardName}" FontAttributes="Bold" />
                         <Entry Text="{Binding NameText}" MaxLength="{x:Static content:ArkNovaUserContent.MaximumNameLength}" Style="{StaticResource InlineFormEntry}" />
                         <Border Style="{StaticResource CardBorder}" Padding="12">
-                            <ark:ArkNovaSpecialCardView Card="{Binding Preview}" />
+                            <ark:ArkNovaSpecialCardView CardName="{Binding PreviewName}" Symbols="{Binding PreviewSymbols}" />
                         </Border>
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                             <Image Source="{Binding Symbol1Image}" IsVisible="{Binding HasSymbol1}" WidthRequest="32" HeightRequest="32" />

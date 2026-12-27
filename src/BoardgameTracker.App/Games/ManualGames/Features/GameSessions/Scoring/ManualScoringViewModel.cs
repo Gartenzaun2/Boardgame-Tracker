@@ -33,14 +33,14 @@ public enum ManualSubmitResult {
 }
 
 public partial class ManualScoringViewModel : ObservableObject {
-    private readonly ManualScoringQuery _scoringQuery;
+    private readonly ManualSessionQuery _scoringQuery;
     private readonly ManualScoringUseCase _scoringUseCase;
     private readonly CompleteManualGameSessionUseCase _completeGameSessionUseCase;
     private readonly ManualRunningGameSessionUseCase _runningGameSessionUseCase;
     private readonly ILogger<ManualScoringViewModel> _logger;
     private readonly ManualHistoryCorrectionUseCase _historyCorrectionUseCase;
 
-    public ManualScoringViewModel(ManualScoringQuery scoringQuery, ManualScoringUseCase scoringUseCase, CompleteManualGameSessionUseCase completeGameSessionUseCase, ManualRunningGameSessionUseCase runningGameSessionUseCase, ILogger<ManualScoringViewModel> logger, ManualHistoryCorrectionUseCase historyCorrectionUseCase) {
+    public ManualScoringViewModel(ManualSessionQuery scoringQuery, ManualScoringUseCase scoringUseCase, CompleteManualGameSessionUseCase completeGameSessionUseCase, ManualRunningGameSessionUseCase runningGameSessionUseCase, ILogger<ManualScoringViewModel> logger, ManualHistoryCorrectionUseCase historyCorrectionUseCase) {
         _scoringQuery = scoringQuery;
         _scoringUseCase = scoringUseCase;
         _completeGameSessionUseCase = completeGameSessionUseCase;
@@ -51,9 +51,9 @@ public partial class ManualScoringViewModel : ObservableObject {
 
     /// <summary>Serializes draft saves, completion and discard so none can overtake an active write.</summary>
     private readonly SemaphoreSlim _writes = new(1, 1);
-    private ManualScoringData? _data;
+    private ManualGameSession? _data;
     private ManualHistoricalResult? _historicalForm;
-    private ScoringRulesSnapshot Rules => _historicalForm?.EditingRules ?? _data!.Session.ScoringRules;
+    private ScoringRulesSnapshot Rules => _historicalForm?.EditingRules ?? _data!.ScoringRulesSnapshot;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SecondaryText))]
     public partial bool IsCorrection { get; private set; }
@@ -70,7 +70,7 @@ public partial class ManualScoringViewModel : ObservableObject {
     private bool _isLoaded;
     private bool _isDiscarded;
     private Dictionary<Guid, int?> _seenPoints = [];
-    public Guid SessionId => _data?.Session.SessionId ?? Guid.Empty;
+    public Guid SessionId => _data?.GameSessionId ?? Guid.Empty;
     public bool HasPointsStep => _data is not null && (Rules.PointsMode != ManualPointsMode.None || IsCooperative);
     public bool IsCooperative => _data is not null && Rules.ResultMode == ManualResultMode.Cooperative;
     public bool ShowPlayerPoints => IsPointsPage && _data is not null && Rules.PointsMode == ManualPointsMode.PerPlayer;
@@ -142,7 +142,7 @@ public partial class ManualScoringViewModel : ObservableObject {
                 return true;
             try {
                 if (IsCorrection)
-                    _historicalForm!.ValidateCorrection(values, _data.Session.ScoringRules, Outcome, sharedPoints);
+                    _historicalForm!.ValidateCorrection(values, _data.ScoringRulesSnapshot, Outcome, sharedPoints);
                 else
                     ManualScoringRules.ResolveFinal(rules, values, Outcome, sharedPoints);
                 return true;
@@ -195,7 +195,7 @@ public partial class ManualScoringViewModel : ObservableObject {
                 GameSessionStatus requiredStatus = isCorrection ? GameSessionStatus.Completed : GameSessionStatus.Scoring;
                 if (_data.Session.Status != requiredStatus)
                     throw new InvalidOperationException("The session is not in the required state.");
-                _historicalForm = isCorrection ? ManualHistoricalResult.FromValues(_data.Values, _data.Session.ScoringRules, _data.CooperativeWon, _data.SharedPoints) : null;
+                _historicalForm = isCorrection ? ManualHistoricalResult.FromValues(_data.GetScoreInputs(), _data.ScoringRulesSnapshot, _data.CooperativeWon, _data.SharedPoints) : null;
                 if (isCorrection && !_historicalForm!.CanCorrect)
                     throw new InvalidOperationException("The session has no correctable result.");
                 IsCorrection = isCorrection;
@@ -213,15 +213,14 @@ public partial class ManualScoringViewModel : ObservableObject {
                 BadgeText = _data.Session.Game.BadgeText;
                 GroupName = _data.Session.Group.Name;
                 Players.Clear();
-                foreach (GameSessionPlayer player in _data.Session.Players) {
-                    ManualScoreInput value = _data.Values.Single(value => value.PlayerId == player.PlayerId);
+                foreach (GameSessionPlayer player in _data.OrderedParticipants()) {
                     Players.Add(new(player.PlayerId, player.Player.Name) {
-                        Color = player.ColorSnapshot?.Color, PointsText = value.Points?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-                        Placement = value.Placement, AllowNegativePoints = Rules.AllowNegativePoints
+                        Color = player.ColorSnapshot?.Color, PointsText = player.Manual?.Points?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+                        Placement = player.Placement, AllowNegativePoints = Rules.AllowNegativePoints
                     });
                 }
                 _isLoaded = true;
-                _saved = _data.Values.ToArray();
+                _saved = _data.GetScoreInputs();
                 _seenPoints = _saved.ToDictionary(player => player.PlayerId, player => player.Points);
                 RefreshDecision();
             } finally {

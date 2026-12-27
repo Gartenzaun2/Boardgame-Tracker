@@ -2,6 +2,7 @@ using BoardgameTracker.Application.Games;
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Application.History.Transfer;
 using BoardgameTracker.Core.Games;
+using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ManualGames;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,7 +31,7 @@ public sealed class ManualGameUseCase(IDbContextFactory<BoardgameTrackerDbContex
             if (await db.GroupGames.AnyAsync(assignment => assignment.GameId == id
                 && db.GroupPlayers.Count(player => player.GroupId == assignment.GroupId) < command.MinPlayers, cancellationToken))
                 throw new ManualGameValidationException(ManualGameError.AssignedGroups);
-            manual.UpdateMetadata(game, name, command.BadgeText, command.MinPlayers, command.MaxPlayers);
+            manual.UpdateMetadata(name, command.BadgeText, command.MinPlayers, command.MaxPlayers);
             manual.SetConfiguration(command.Options);
         } else {
             Game game = new(ManualGame.CreateKey(), name, command.BadgeText, command.MinPlayers, command.MaxPlayers);
@@ -45,13 +46,15 @@ public sealed class ManualGameUseCase(IDbContextFactory<BoardgameTrackerDbContex
 
     public async Task<ManualGameDetails?> GetAsync(string gameKey, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
-        return await (from manual in db.ManualGames
-                      let game = manual.Game
-                      where game.Key == gameKey
-                      select new ManualGameDetails(game.Id, game.Key, game.Name, game.BadgeText, game.MinPlayers, game.MaxPlayers,
-                          new ManualGameOptions(manual.ResultMode, manual.PointsMode, manual.AllowNegativePoints,
-                              manual.AllowTies, manual.PointsResultMode, manual.CapturePlayerOrder, manual.CapturePlayerColors),
-                          db.GameSessions.Any(session => session.GameId == game.Id))).SingleOrDefaultAsync(cancellationToken);
+        var row = await db.ManualGames.Where(manual => manual.Game.Key == gameKey)
+            .Select(manual => new {
+                Configuration = manual,
+                HasSessions = db.GameSessions.Any(session => session.GameId == manual.GameId),
+                HasOpenSessions = db.GameSessions.Any(session => session.GameId == manual.GameId
+                    && (session.Status == GameSessionStatus.Running || session.Status == GameSessionStatus.Scoring))
+            }).SingleOrDefaultAsync(cancellationToken);
+        return row is null ? null : new(row.Configuration, row.HasSessions, row.HasOpenSessions,
+            row.HasOpenSessions || enabledStore.IsEnabled(gameKey));
     }
 
     public async Task DeleteAsync(Guid gameId, CancellationToken cancellationToken = default) {
@@ -82,8 +85,7 @@ public sealed class ManualGameUseCase(IDbContextFactory<BoardgameTrackerDbContex
 }
 
 public sealed record ManualGameCommand(Guid? GameId, string Name, string BadgeText, int MinPlayers, int MaxPlayers, ManualGameOptions Options);
-public sealed record ManualGameDetails(Guid Id, string Key, string Name, string BadgeText, int MinPlayers, int MaxPlayers,
-    ManualGameOptions Options, bool HasSessions);
+public sealed record ManualGameDetails(ManualGame Configuration, bool HasSessions, bool HasOpenSessions, bool IsEnabled);
 public enum ManualGameError { DuplicateName, MaximumLocked, AssignedGroups, HasSessions, NotFound, BadgeTooLong }
 public sealed class ManualGameValidationException(ManualGameError error) : InvalidOperationException(error.ToString()) {
     public ManualGameError Error { get; } = error;

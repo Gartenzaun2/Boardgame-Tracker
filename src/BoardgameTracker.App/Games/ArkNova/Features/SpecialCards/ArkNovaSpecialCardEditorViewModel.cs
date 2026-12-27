@@ -44,13 +44,13 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
     public bool CanSave => IsEditorContentEnabled && (IsSaveCompleted || !string.IsNullOrWhiteSpace(NameText) && NameText.Trim().Length <= ArkNovaUserContent.MaximumNameLength);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEditing), nameof(Title), nameof(Preview))]
+    [NotifyPropertyChangedFor(nameof(IsEditing), nameof(Title), nameof(PreviewName), nameof(PreviewSymbols))]
     public partial Guid? CardId { get; private set; }
     public bool IsEditing => CardId.HasValue;
     public string Title => IsEditing ? AppResources.EditSpecialCard : AppResources.NewSpecialCard;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanSave), nameof(Preview))]
+    [NotifyPropertyChangedFor(nameof(CanSave), nameof(PreviewName), nameof(PreviewSymbols))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial string NameText { get; set; } = string.Empty;
 
@@ -60,8 +60,10 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
     private readonly List<ArkNovaCardSymbol> _symbols = [];
     private int _selectedSymbolIndex;
 
-    public ArkNovaSpecialCardData Preview => new(CardId ?? Guid.Empty, string.IsNullOrWhiteSpace(NameText) ? AppResources.NewSpecialCard : NameText,
-        _symbols.Count > 0 ? _symbols[0] : null, _symbols.Count > 1 ? _symbols[1] : null, _symbols.Count > 2 ? _symbols[2] : null, false);
+    public string PreviewName => string.IsNullOrWhiteSpace(NameText) ? AppResources.NewSpecialCard : NameText;
+    public IReadOnlyList<ArkNovaCardSymbol> PreviewSymbols => _symbols.ToArray();
+
+    private ArkNovaCardSymbol? SymbolAt(int index) => _symbols.Count > index ? _symbols[index] : null;
     public string Symbol1Name => SlotName(0);
     public string Symbol2Name => SlotName(1);
     public string Symbol3Name => SlotName(2);
@@ -94,9 +96,9 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
 
             ArkNovaSpecialCardData? card = null;
             if (id.HasValue)
-                card = (await _specialCardUseCase.ListAsync(true)).Single(candidate => candidate.Id == id.Value);
+                card = (await _specialCardUseCase.ListAsync(true)).Single(candidate => candidate.Card.Id == id.Value);
             NameText = card?.Name ?? string.Empty;
-            IsArchived = card?.IsArchived ?? false;
+            IsArchived = card?.Card.IsArchived ?? false;
             if (card is not null)
                 _symbols.AddRange(card.Symbols);
 
@@ -161,11 +163,10 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
             ErrorMessage = null;
 
             if (!IsSaveCompleted) {
-                ArkNovaSpecialCardData values = Preview;
                 if (CardId is Guid id)
-                    await _specialCardUseCase.UpdateAsync(id, NameText, values.Symbol1, values.Symbol2, values.Symbol3, IsArchived);
+                    await _specialCardUseCase.UpdateAsync(id, NameText, SymbolAt(0), SymbolAt(1), SymbolAt(2), IsArchived);
                 else
-                    CardId = await _specialCardUseCase.CreateAsync(NameText, values.Symbol1, values.Symbol2, values.Symbol3);
+                    CardId = await _specialCardUseCase.CreateAsync(NameText, SymbolAt(0), SymbolAt(1), SymbolAt(2));
                 IsSaveCompleted = true;
             }
 
@@ -217,7 +218,7 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
         => _symbols.Count > index ? ArkNovaCardSymbolPresentation.Image(_symbols[index]) : null;
 
     private void RefreshSymbols() {
-        foreach (string property in new[] { nameof(Preview), nameof(Symbol1Name), nameof(Symbol2Name), nameof(Symbol3Name),
+        foreach (string property in new[] { nameof(PreviewName), nameof(PreviewSymbols), nameof(Symbol1Name), nameof(Symbol2Name), nameof(Symbol3Name),
             nameof(Symbol1Image), nameof(Symbol2Image), nameof(Symbol3Image), nameof(HasSymbol1), nameof(HasSymbol2), nameof(HasSymbol3),
             nameof(CanChooseSymbol2), nameof(CanChooseSymbol3) })
             OnPropertyChanged(property);

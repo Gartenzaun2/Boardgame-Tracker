@@ -20,7 +20,7 @@ public sealed class ManualEditorConfigurationTests {
     public async Task Context_UpdatesVisibleOptionsAndSharedChoice(ManualResultMode result, ManualPointsMode points, bool negative, bool ties, bool derivation) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         TestGameEnabledStore store = new();
-        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
+        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
         await editor.LoadAsync(null, Token);
         Assert.Equal(ManualResultMode.Placements, editor.ResultMode);
         Assert.Equal(ManualPointsMode.PerPlayer, editor.PointsMode);
@@ -106,7 +106,7 @@ public sealed class ManualEditorConfigurationTests {
     public async Task ResultInfo_ExplainsAllModesIndependentlyAndPreservesDraft() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         TestGameEnabledStore store = new();
-        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
+        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
         await editor.LoadAsync(null, Token);
         EventBoundaryTestHost page = EventBoundaryTests.Create("ManualGameEditorPage.xaml.cs", manualEditor: editor);
         foreach (ManualResultMode mode in Enum.GetValues<ManualResultMode>()) {

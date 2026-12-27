@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Players;
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
 using Microsoft.EntityFrameworkCore;
@@ -15,14 +16,13 @@ public sealed class ListPlayersQuery(IDbContextFactory<BoardgameTrackerDbContext
     public async Task<IReadOnlyList<PlayerListItem>> ListPlayersAsync(bool includeGuests = false, bool includeArchived = false, CancellationToken cancellationToken = default)
     {
         await using BoardgameTrackerDbContext db = await factory.CreateDbContextAsync(cancellationToken);
-        List<PlayerListItem> players = await db.Players
+        List<Player> players = await db.Players
             .Where(player => (includeGuests || !player.IsGuest) && (includeArchived || !player.IsArchived))
-            .Select(player => new PlayerListItem(player.Id, player.Name, player.IsGuest, player.IsArchived, player.CreatedAt, null, null, null, null))
             .ToListAsync(cancellationToken);
         if (players.Count == 0)
             return [];
 
-        Guid[] ids = players.Select(player => player.PlayerId).ToArray();
+        Guid[] ids = players.Select(player => player.Id).ToArray();
         var sessions = await (from session in db.GameSessions
                               from participant in session.Players
                               let game = session.Game
@@ -31,13 +31,14 @@ public sealed class ListPlayersQuery(IDbContextFactory<BoardgameTrackerDbContext
         // SQLite cannot order DateTimeOffset directly. Use the same date semantics as the group overview.
         var latest = sessions.GroupBy(session => session.PlayerId)
             .ToDictionary(group => group.Key, group => group.OrderByDescending(session => session.StartedAt).ThenBy(session => session.Id).First());
-        return players.Select(player => latest.TryGetValue(player.PlayerId, out var session)
-                ? player with { LastPlayedAt = session.StartedAt, LastGameSessionId = session.Id, LastGameKey = session.Key, LastGameSessionStatus = session.Status }
-                : player)
-            .OrderBy(player => player.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(player => player.PlayerId).ToArray();
+        return players.OrderBy(player => player.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(player => player.Id)
+            .Select(player => {
+                var session = latest.GetValueOrDefault(player.Id);
+                return new PlayerListItem(player, session?.StartedAt, session?.Id, session?.Key, session?.Status);
+            }).ToArray();
     }
 }
 
-public sealed record PlayerListItem(Guid PlayerId, string Name, bool IsGuest, bool IsArchived,
-    DateTimeOffset CreatedAt, DateTimeOffset? LastPlayedAt, Guid? LastGameSessionId, string? LastGameKey,
+public sealed record PlayerListItem(Player Player,
+    DateTimeOffset? LastPlayedAt, Guid? LastGameSessionId, string? LastGameKey,
     GameSessionStatus? LastGameSessionStatus = null);

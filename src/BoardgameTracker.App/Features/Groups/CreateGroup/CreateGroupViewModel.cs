@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Groups;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using BoardgameTracker.App.Diagnostics;
@@ -136,15 +137,15 @@ public partial class CreateGroupViewModel : ObservableObject {
             string? selectedGameKey = _gameKey;
             Games.Clear();
             foreach (GameInfo game in games)
-                Games.Add(new(game.Id, game.Name, game.Key == selectedGameKey, maximumPlayers: game.MaximumPlayers, minimumPlayers: game.MinimumPlayers));
+                Games.Add(new(game.Game.Id, game.Game.Name, game.Game.Key == selectedGameKey, maximumPlayers: game.Game.MaxPlayers, minimumPlayers: game.Game.MinPlayers));
             RefreshGameSelectionBindings();
 
-            IReadOnlyList<SelectablePlayer> players = await _createGroupUseCase.GetSelectablePlayersAsync(cancellationToken);
+            var players = await _createGroupUseCase.GetSelectablePlayersAsync(cancellationToken);
 
             AvailablePlayers.Clear();
-            foreach (SelectablePlayer player in players) {
+            foreach (var player in players) {
                 if (Players.All(candidate => candidate.PlayerId != player.Id))
-                    AvailablePlayers.Add(player);
+                    AvailablePlayers.Add(new(player.Id, player.Name, player.IsGuest));
             }
 
             _isInitialLoadCompleted = true;
@@ -315,10 +316,10 @@ public partial class CreateGroupViewModel : ObservableObject {
             _pendingCommand = new CreateGroupCommand(GroupName,
                 [.. Players.Select(player => new CreateGroupPlayerInput(player.PlayerId, player.Name, player.IsGuest))],
                 Games.Where(game => game.IsSelected).Select(game => game.Id).ToArray());
-            IReadOnlyList<GroupDuplicate> matches = await _duplicatesQuery.FindDuplicatesAsync(_pendingCommand.Players);
+            IReadOnlyList<Group> matches = await _duplicatesQuery.FindDuplicatesAsync(_pendingCommand.Players);
             Duplicates.Clear();
-            foreach (GroupDuplicate match in matches)
-                Duplicates.Add(new(match.Id, match.Name, string.Join(" · ", match.PlayerNames), match.IsArchived));
+            foreach (Group match in matches)
+                Duplicates.Add(new(match.Id, match.Name, string.Join(" · ", match.Players.OrderBy(member => member.DefaultOrder).Select(member => member.Player.Name)), match.IsArchived));
             if (Duplicates.Count > 0) {
                 await _navigationService.ShowGroupDuplicatesAsync(this);
                 _isDuplicateSelectionOpen = true;
@@ -445,3 +446,5 @@ public enum GroupCreationSubdialog {
     CreatePlayer,
     SelectGame
 }
+
+public sealed record SelectablePlayer(Guid Id, string Name, bool IsGuest);

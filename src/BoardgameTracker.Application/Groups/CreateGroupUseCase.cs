@@ -29,25 +29,17 @@ public sealed class CreateGroupUseCase(IDbContextFactory<BoardgameTrackerDbConte
         await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
         // Validation and all inserts share a transaction, including new players in the draft.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        if (await db.Players.CountAsync(player => existingPlayerIds.Contains(player.Id) && !player.IsArchived, cancellationToken) != existingPlayerIds.Length)
+        var existing = await db.Players.AsTracking().Where(player => existingPlayerIds.Contains(player.Id) && !player.IsArchived)
+            .ToDictionaryAsync(player => player.Id, cancellationToken);
+        if (existing.Count != existingPlayerIds.Length)
             throw new InvalidOperationException("At least one selected player does not exist or is inactive.");
         Game[] games = await db.Games.Where(game => gameIds.Contains(game.Id)).ToArrayAsync(cancellationToken);
         if (games.Length != gameIds.Length)
             throw new InvalidOperationException("At least one selected game does not exist.");
 
-        List<Guid> playerIds = [];
-        foreach (CreateGroupPlayerInput input in command.Players)
-        {
-            if (input.ExistingPlayerId is Guid existingId)
-            {
-                playerIds.Add(existingId);
-                continue;
-            }
-            Player player = new(input.Name, input.IsGuest);
-            db.Players.Add(player);
-            playerIds.Add(player.Id);
-        }
-        Group group = new(command.Name, playerIds);
+        Player[] players = command.Players.Select(input => input.ExistingPlayerId is Guid id
+            ? existing[id] : new Player(input.Name, input.IsGuest)).ToArray();
+        Group group = new(command.Name, players);
         db.Groups.Add(group);
         db.GroupGames.AddRange(games.Select(game => GroupGame.Create(group, game)));
         await db.SaveChangesAsync(cancellationToken);
@@ -55,15 +47,14 @@ public sealed class CreateGroupUseCase(IDbContextFactory<BoardgameTrackerDbConte
         return group.Id;
     }
 
-    public async Task<IReadOnlyList<SelectablePlayer>> GetSelectablePlayersAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Player>> GetSelectablePlayersAsync(CancellationToken cancellationToken = default)
     {
         await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
         return await db.Players.Where(player => !player.IsArchived).OrderBy(player => player.Name)
-            .Select(player => new SelectablePlayer(player.Id, player.Name, player.IsGuest)).ToArrayAsync(cancellationToken);
+            .ToArrayAsync(cancellationToken);
     }
 }
 
 /// <summary>A deliberate new identity; duplicate membership does not trigger automatic reuse.</summary>
 public sealed record CreateGroupCommand(string Name, IReadOnlyList<CreateGroupPlayerInput> Players, IReadOnlyCollection<Guid> GameIds);
 public sealed record CreateGroupPlayerInput(Guid? ExistingPlayerId, string Name, bool IsGuest);
-public sealed record SelectablePlayer(Guid Id, string Name, bool IsGuest);

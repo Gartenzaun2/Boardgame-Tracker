@@ -45,12 +45,12 @@ public sealed class ManualTransferTests {
         Assert.Equal(1, output.Games[0].SchemaVersion);
         await using SliceDatabase target = await SliceDatabase.CreateAsync();
         await Store(target).CommitAsync(await AnalyzeAsync(target, output), Token);
-        ManualScoringData restored = (await new ManualScoringQuery(target).GetAsync(session.Id, Token))!;
+        ManualGameSession restored = (await new ManualSessionQuery(target).GetAsync(session.Id, Token))!;
         Assert.Equal(won, restored.CooperativeWon);
         Assert.Equal(mode == "shared" ? points : (int?)null, restored.SharedPoints);
-        Assert.Equal(ManualResultMode.Cooperative, restored.Session.ScoringRules.ResultMode);
-        Assert.Equal(ManualPointsResultMode.Manual, restored.Session.ScoringRules.PointsResultMode);
-        Assert.All(restored.Values, value => { Assert.Null(value.Placement); Assert.Equal(mode == "perPlayer" ? points : (int?)null, value.Points); });
+        Assert.Equal(ManualResultMode.Cooperative, restored.ScoringRulesSnapshot.ResultMode);
+        Assert.Equal(ManualPointsResultMode.Manual, restored.ScoringRulesSnapshot.PointsResultMode);
+        Assert.All(restored.GetScoreInputs(), value => { Assert.Null(value.Placement); Assert.Equal(mode == "perPlayer" ? points : (int?)null, value.Points); });
     }
 
     [Theory]
@@ -138,12 +138,12 @@ public sealed class ManualTransferTests {
         await using SliceDatabase target = await SliceDatabase.CreateAsync();
         ImportPlan second = await AnalyzeAsync(target, output);
         await Store(target).CommitAsync(second, Token);
-        ManualScoringData result = (await new ManualScoringQuery(target).GetAsync(input.GameSessions[0].Id, Token))!;
-        Assert.Equal(ManualPointsResultMode.Manual, result.Session.ScoringRules.PointsResultMode);
-        Assert.Equal(points, result.Session.ScoringRules.PointsMode == ManualPointsMode.PerPlayer);
-        Assert.Equal(kind == "placements", result.Session.ScoringRules.ResultMode == ManualResultMode.Placements);
-        Assert.Equal(input.GameSessions[0].Players.Select(player => player.Placement), result.Values.Select(player => player.Placement));
-        Assert.Equal(input.GameSessions[0].EndedAt, result.Session.Timing.EndedAt);
+        ManualGameSession result = (await new ManualSessionQuery(target).GetAsync(input.GameSessions[0].Id, Token))!;
+        Assert.Equal(ManualPointsResultMode.Manual, result.ScoringRulesSnapshot.PointsResultMode);
+        Assert.Equal(points, result.ScoringRulesSnapshot.PointsMode == ManualPointsMode.PerPlayer);
+        Assert.Equal(kind == "placements", result.ScoringRulesSnapshot.ResultMode == ManualResultMode.Placements);
+        Assert.Equal(input.GameSessions[0].Players.Select(player => player.Placement), result.GetScoreInputs().Select(player => player.Placement));
+        Assert.Equal(input.GameSessions[0].EndedAt, result.Session.GetTiming().EndedAt);
         await using BoardgameTrackerDbContext db = target.CreateDbContext();
         Assert.Empty(await db.GroupGamePlayerColors.ToArrayAsync(Token));
         ImportPlan repeat = await AnalyzeAsync(target, output);
@@ -167,10 +167,10 @@ public sealed class ManualTransferTests {
         HistoryTransferUseCase transfer = new(Store(db), Format);
         ImportPlan plan = transfer.Resolve(unresolved, games: [new(file.Games[0].Id, local)]);
         await transfer.CommitAsync(plan, Token);
-        ManualScoringData result = (await new ManualScoringQuery(db).GetAsync(file.GameSessions[0].Id, Token))!;
-        Assert.Equal(full, result.Session.ScoringRules.ResultMode == ManualResultMode.Placements);
-        await new ManualHistoryCorrectionUseCase(db).SaveCorrectionAsync(result.Session.SessionId, result.Values, Token);
-        BgtFile output = await transfer.ExportAsync([result.Session.SessionId], "test", Token);
+        ManualGameSession result = (await new ManualSessionQuery(db).GetAsync(file.GameSessions[0].Id, Token))!;
+        Assert.Equal(full, result.ScoringRulesSnapshot.ResultMode == ManualResultMode.Placements);
+        await new ManualHistoryCorrectionUseCase(db).SaveCorrectionAsync(result.GameSessionId, result.GetScoreInputs(), Token);
+        BgtFile output = await transfer.ExportAsync([result.GameSessionId], "test", Token);
         Assert.Equal(kind, ManualTransferSchema.Read<ManualTransferSession>(output.GameSessions[0].Data).ResultMode);
         await using BoardgameTrackerDbContext context = db.CreateDbContext();
         Game game = await context.Games.SingleAsync(game => game.Id == local, Token);

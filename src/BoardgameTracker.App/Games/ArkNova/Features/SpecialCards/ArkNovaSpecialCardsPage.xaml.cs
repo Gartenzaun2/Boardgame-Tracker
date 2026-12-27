@@ -28,7 +28,7 @@ public partial class ArkNovaSpecialCardsPage : ContentPage {
 
     private async void OnEditClicked(object? sender, EventArgs e) {
         if (sender is ImageButton { CommandParameter: ArkNovaSpecialCardData card })
-            await NavigateAsync(card.Id, false);
+            await NavigateAsync(card.Card.Id, false);
     }
 
     private async Task NavigateAsync(Guid? id, bool back) {

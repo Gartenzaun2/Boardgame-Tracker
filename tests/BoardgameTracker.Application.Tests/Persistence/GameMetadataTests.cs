@@ -62,9 +62,9 @@ public sealed class GameMetadataTests
         Assert.Single(await verify.Groups.ToArrayAsync(Token));
         GamesQuery gamesQuery = new(database, new TestGameEnabledStore());
         PlayOverviewQuery query = new(database, gamesQuery);
-        Assert.Equal("Registered name", (await gamesQuery.GetAsync(ArkNovaGame.Key, Token)).Name);
-        Assert.Equal("Badge", Assert.Single(await query.ListAsync(Token)).BadgeText);
-        Assert.Equal("Registered name", Assert.Single(await gamesQuery.GetAllAsync(Token)).Name);
+        Assert.Equal("Registered name", (await gamesQuery.GetAsync(ArkNovaGame.Key, Token)).Game.Name);
+        Assert.Equal("Badge", Assert.Single(await query.ListAsync(Token)).Game.BadgeText);
+        Assert.Equal("Registered name", Assert.Single(await gamesQuery.GetAllAsync(Token)).Game.Name);
     }
 
     [Theory]

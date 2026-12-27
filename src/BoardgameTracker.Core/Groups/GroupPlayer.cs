@@ -13,6 +13,9 @@ public sealed class GroupPlayer : Entity<(Guid GroupId, Guid PlayerId)>
     {
     }
 
+    internal GroupPlayer(Guid groupId, Player player, int defaultOrder) : this(groupId, player.Id, defaultOrder)
+        => Player = player;
+
     internal GroupPlayer(Guid groupId, Guid playerId, int defaultOrder)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(groupId, Guid.Empty);

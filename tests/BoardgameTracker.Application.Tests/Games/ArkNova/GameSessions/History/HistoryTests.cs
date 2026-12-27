@@ -53,28 +53,28 @@ public sealed class HistoryTests
         await using var f = await Fixture.CreateAsync(Token);
         var useCase = new ArkNovaHistoryCorrectionUseCase(f, new(f, TestGameContent.Create()));
         var draft = await useCase.LoadCorrectionDraftAsync(f.Completed.Id, Token);
-        Assert.Equal(f.B.Id, draft.Data.Players[0].PlayerId);
+        Assert.Equal(f.B.Id, draft.PlayersByPlacement().ElementAt(0).PlayerId);
         draft.SetScore(f.A.Id, 80, 7, 10);
         draft.SetCard(f.B.Id, ArkNovaSpecialCardDefaults.SunBear, true);
         draft.SetCard(f.A.Id, ArkNovaSpecialCardDefaults.AfricanElephant, false);
         var before = await useCase.LoadCorrectionDraftAsync(f.Completed.Id, Token);
-        Assert.Equal(70, before.Data.Players.Single(p => p.PlayerId == f.A.Id).Attractiveness);
+        Assert.Equal(70, before.Data.Session.Players.Single(p => p.PlayerId == f.A.Id).ArkNova!.Attractiveness);
         Assert.Contains(before.Data.SpecialCards, c => c.SpecialCardId == ArkNovaSpecialCardDefaults.AfricanElephant);
         var plan = useCase.CreateCorrectionCompletionPlan(draft);
         Assert.True(plan.HasTies);
         await Assert.ThrowsAsync<ArgumentException>(() => useCase.SaveCorrectionAsync(draft, new Dictionary<Guid, int> { [f.A.Id] = 4, [f.B.Id] = 1 }, Token));
         await useCase.SaveCorrectionAsync(draft, new Dictionary<Guid, int> { [f.A.Id] = 1, [f.B.Id] = 2 }, Token);
         var saved = await useCase.LoadCorrectionDraftAsync(f.Completed.Id, Token);
-        Assert.Equal(f.A.Id, saved.Data.Players[0].PlayerId);
-        Assert.Equal(GameSessionStatus.Completed, saved.Data.Status);
-        Assert.Equal(f.Completed.StartedAt, saved.Data.Timing.StartedAt);
-        Assert.Equal(f.Completed.EndedAt, saved.Data.Timing.EndedAt);
-        Assert.Equal(f.Completed.PausedDuration, saved.Data.Timing.PausedDuration);
-        Assert.Null(saved.Data.Timing.PausedAt);
+        Assert.Equal(f.A.Id, saved.PlayersByPlacement().ElementAt(0).PlayerId);
+        Assert.Equal(GameSessionStatus.Completed, saved.Data.Session.Status);
+        Assert.Equal(f.Completed.StartedAt, saved.Data.Session.GetTiming().StartedAt);
+        Assert.Equal(f.Completed.EndedAt, saved.Data.Session.GetTiming().EndedAt);
+        Assert.Equal(f.Completed.PausedDuration, saved.Data.Session.GetTiming().PausedDuration);
+        Assert.Null(saved.Data.Session.GetTiming().PausedAt);
         Assert.Contains(saved.Data.SpecialCards, c => c.PlayerId == f.B.Id && c.SpecialCardId == ArkNovaSpecialCardDefaults.SunBear);
         Assert.DoesNotContain(saved.Data.SpecialCards, c => c.SpecialCardId == ArkNovaSpecialCardDefaults.AfricanElephant);
-        Assert.Equal(PlayerColor.Blue, saved.Data.Players.Single(p => p.PlayerId == f.A.Id).Color);
-        Assert.Equal(1, saved.Data.Players.Single(p => p.PlayerId == f.A.Id).ZooPlanNumber);
+        Assert.Equal(PlayerColor.Blue, saved.Data.Session.Players.Single(p => p.PlayerId == f.A.Id).ColorSnapshot!.Color);
+        Assert.Equal(1, saved.Data.Session.Players.Single(p => p.PlayerId == f.A.Id).ArkNova!.SelectedZooPlanNumber);
         Assert.False(useCase.CreateCorrectionCompletionPlan(saved).HasTies); // Existing resolved tie preserved.
         saved.SetScore(f.A.Id, 90, 7, null);
         var noTie = useCase.CreateCorrectionCompletionPlan(saved);
@@ -82,7 +82,7 @@ public sealed class HistoryTests
         Assert.Equal(1, noTie.DefaultPlacements[f.A.Id]);
         await useCase.SaveCorrectionAsync(saved, noTie.DefaultPlacements, Token);
         var read = new ArkNovaGameSessionResultQuery(f, TestGameContent.Create());
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new ArkNovaScoringUseCase(f, read).SavePlayerScoreAsync(f.Completed.Id, f.A.Id, 1, 1, null, Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new ArkNovaScoringUseCase(f).SavePlayerScoreAsync(f.Completed.Id, f.A.Id, 1, 1, null, Token));
     }
     [Fact]
     public async Task Delete_RemovesCompletedDependentsButKeepsPlayersAndGroup_RejectsRunning()

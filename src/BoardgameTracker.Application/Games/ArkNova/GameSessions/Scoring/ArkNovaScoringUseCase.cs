@@ -12,13 +12,16 @@ using BoardgameTracker.Application.Games.ArkNova.PhotoDataset;
 namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.Scoring;
 
 /// <summary>Coordinates incremental scoring and completion; domain types protect scoring rules.</summary>
-public sealed class ArkNovaScoringUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory, ArkNovaGameSessionResultQuery resultQuery,
+public sealed class ArkNovaScoringUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory,
     ArkNovaPhotoDataset? photoDataset = null)
 {
-    public Task<ArkNovaGameSessionResultData?> LoadGameSessionResultAsync(Guid gameSessionId, CancellationToken cancellationToken = default)
+    public async Task<GameSessionPlayer?> GetScoringPlayerAsync(Guid sessionId, Guid playerId, CancellationToken token = default)
     {
-        ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
-        return resultQuery.LoadGameSessionResultAsync(gameSessionId, cancellationToken);
+        await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(token);
+        return await db.GameSessions.IgnoreAutoIncludes()
+            .Where(s => s.Id == sessionId && s.Game.Key == ArkNovaGame.Key)
+            .SelectMany(s => s.Players).Include(p => p.Player).Include(p => p.ArkNova)
+            .SingleOrDefaultAsync(p => p.PlayerId == playerId && p.ArkNova != null, token);
     }
 
     public async Task SavePlayerScoreAsync(
@@ -94,8 +97,19 @@ public sealed class ArkNovaScoringUseCase(IDbContextFactory<BoardgameTrackerDbCo
         Guid gameSessionId,
         CancellationToken cancellationToken = default)
     {
-        ArkNovaGameSessionResultData scoringData = await GetScoringGameSessionAsync(gameSessionId, cancellationToken);
-        Dictionary<Guid, int> scores = CreateScores(scoringData);
+        ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
+        await using BoardgameTrackerDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        GameSession session = await db.GameSessions.IgnoreAutoIncludes()
+            .Include(s => s.Players).ThenInclude(p => p.ArkNova)
+            .SingleAsync(s => s.Id == gameSessionId && s.Game.Key == ArkNovaGame.Key, cancellationToken);
+        return PrepareCompletion(session);
+    }
+
+    public static ArkNovaGameSessionCompletionPlan PrepareCompletion(GameSession session)
+    {
+        if (session.Status != GameSessionStatus.Scoring)
+            throw new InvalidOperationException("Only a session in scoring can be completed.");
+        Dictionary<Guid, int> scores = CreateScores(session);
         IReadOnlyDictionary<Guid, int> placements = ArkNovaPlacementRules.CreateDefaultPlacements(scores);
 
         return new ArkNovaGameSessionCompletionPlan(
@@ -118,15 +132,9 @@ public sealed class ArkNovaScoringUseCase(IDbContextFactory<BoardgameTrackerDbCo
         // state; a previously prepared UI plan is validated again here.
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         GameSession gameSession = await LoadScoringSessionAsync(dbContext, gameSessionId, cancellationToken, includePlayers: true);
-        var scoringData = gameSession.Players
-            .Where(p => p.ArkNova is not null && p.ColorSnapshot is not null)
-            .Select(p => new { p.PlayerId, p.ColorSnapshot!.Color, p.ArkNova!.Attractiveness, p.ArkNova.Conservation, p.ArkNova.Reputation })
-            .ToArray();
-        if (scoringData.Length == 0 || scoringData.Length != gameSession.Players.Count
-            || scoringData.Any(player => player.Attractiveness is null || player.Conservation is null))
-            throw new InvalidOperationException("Attractiveness and conservation are required for every player.");
-        Dictionary<Guid, int> scores = scoringData.ToDictionary(player => player.PlayerId,
-            player => ArkNovaScoringRules.CalculateNewScore(player.Attractiveness!.Value, player.Conservation!.Value));
+        if (gameSession.Players.Any(player => player.ColorSnapshot is null))
+            throw new InvalidOperationException("A color is required for every Ark Nova player.");
+        Dictionary<Guid, int> scores = CreateScores(gameSession);
         ArkNovaPlacementRules.ValidateResolution(scores, placements);
 
         foreach (GameSessionPlayer player in gameSession.Players)
@@ -139,9 +147,9 @@ public sealed class ArkNovaScoringUseCase(IDbContextFactory<BoardgameTrackerDbCo
         await transaction.CommitAsync(cancellationToken);
         // Only the real completion commit freezes labels, never review confirmation or historical corrections.
         if (photoDataset is not null)
-            await photoDataset.FreezeGroundTruthAsync(gameSessionId, scoringData.Select(player =>
-                new ArkNovaDatasetScore(player.Color.ToString().ToLowerInvariant(), player.Attractiveness,
-                    player.Conservation, player.Reputation)).ToArray());
+            await photoDataset.FreezeGroundTruthAsync(gameSessionId, gameSession.Players.Select(player =>
+                new ArkNovaDatasetScore(player.ColorSnapshot!.Color.ToString().ToLowerInvariant(),
+                    player.ArkNova!.Attractiveness, player.ArkNova.Conservation, player.ArkNova.Reputation)).ToArray());
     }
 
     public async Task DiscardAsync(
@@ -166,38 +174,18 @@ public sealed class ArkNovaScoringUseCase(IDbContextFactory<BoardgameTrackerDbCo
         }
         return gameSession;
     }
-    private async Task<ArkNovaGameSessionResultData> GetScoringGameSessionAsync(
-        Guid gameSessionId,
-        CancellationToken cancellationToken)
+    private static Dictionary<Guid, int> CreateScores(GameSession session)
     {
-        ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
-        ArkNovaGameSessionResultData? gameSession = await resultQuery.LoadGameSessionResultAsync(gameSessionId, cancellationToken);
-
-        if (gameSession is null)
-        {
-            throw new InvalidOperationException("The Ark Nova GameSession does not exist.");
-        }
-
-        if (gameSession.Status != GameSessionStatus.Scoring)
-        {
-            throw new InvalidOperationException("Only a GameSession in scoring can be changed here.");
-        }
-
-        return gameSession;
-    }
-
-    private static Dictionary<Guid, int> CreateScores(ArkNovaGameSessionResultData scoringData)
-    {
-        if (scoringData.Players.Count == 0 || scoringData.Players.Any(x => x.Attractiveness is null || x.Conservation is null))
+        if (session.Players.Count == 0 || session.Players.Any(x => x.ArkNova?.Attractiveness is null || x.ArkNova!.Conservation is null))
         {
             throw new InvalidOperationException("Attractiveness and conservation are required for every player.");
         }
 
-        return scoringData.Players.ToDictionary(
+        return session.Players.ToDictionary(
             player => player.PlayerId,
             player => ArkNovaScoringRules.CalculateNewScore(
-                player.Attractiveness!.Value,
-                player.Conservation!.Value));
+                player.ArkNova!.Attractiveness!.Value,
+                player.ArkNova!.Conservation!.Value));
     }
 
     private static void ValidateSpecialCardArguments(Guid gameSessionId, Guid playerId, Guid specialCardId)

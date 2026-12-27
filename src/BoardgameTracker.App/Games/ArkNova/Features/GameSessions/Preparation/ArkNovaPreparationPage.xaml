@@ -104,7 +104,7 @@
                                                             <Label TextColor="{DynamicResource GameGraphicText}"
                                                                 FontAttributes="Bold"
                                                                 FontSize="14"
-                                                                Text="{Binding ZooPlanOption1.Number}" />
+                                                                Text="{Binding FirstPlanNumber}" />
                                                         </Border>
                                                     </Grid>
                                                 </Border>
@@ -136,7 +136,7 @@
                                                             <Label TextColor="{DynamicResource GameGraphicText}"
                                                                 FontAttributes="Bold"
                                                                 FontSize="14"
-                                                                Text="{Binding ZooPlanOption2.Number}" />
+                                                                Text="{Binding SecondPlanNumber}" />
                                                         </Border>
                                                     </Grid>
                                                 </Border>

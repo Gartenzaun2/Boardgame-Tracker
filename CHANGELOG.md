@@ -39,6 +39,10 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.27.4.2 – 2026-12-26
+
+- Leseverträge für Spielverwaltung, Vorbereitung, laufende Partien und Wertung auf gemeinsame Entities umgestellt. Gruppen und Partien entstehen mit ihren Mitgliedern und den zugehörigen Spielinformationen.
+
 ## 0.27.4.1 – 2026-12-26
 
 - Entity-Identität, Navigationen und EF-Core-Tracking vereinheitlicht. Session-Abfragen und Zeitdaten nutzen gemeinsame Verträge bei unverändertem SQLite-Schema.
