@@ -51,12 +51,64 @@ Archivierung und Katalogpflege gültig. Keine lokalisierten Namenssnapshots.
 | `vastitas-borealis` | Vastitas Borealis |
 | `amazonis-planitia` | Amazonis Planitia |
 
-Der Built-in-Katalog definiert Identität, englischen Defaultnamen, Herkunft/Set
-für Provenienz und bei Corporations die fachliche Mehrfachvergaberegel. Bei
-Beginner Corporation ist Mehrfachvergabe zulässig; für normale eindeutige
-Corporations nicht. Keine Kartenregeln oder Spielbilddaten. Nachweis der
-tatsächlich verwendeten Quellen und Nutzungsgrundlage nach
-[ARCHITECTURE.md](ARCHITECTURE.md#3-game-content).
+Der Built-in-Katalog definiert Identität, englischen Defaultnamen und bei
+Corporations die fachliche Mehrfachvergaberegel. Nur Beginner Corporation ist
+mehrfach vergebbar. Keine Kartenregeln oder Spielbilddaten. Die folgenden 48
+Corporations bilden den verbindlichen initialen Katalog. IDs bleiben auch bei
+späteren Namenskorrekturen unverändert.
+
+| Corporation-ID | Englischer Name |
+|---|---|
+| `aphrodite` | Aphrodite |
+| `arcadian-communities` | Arcadian Communities |
+| `aridor` | Aridor |
+| `arklight` | Arklight |
+| `astrodrill` | AstroDrill |
+| `beginner-corporation` | Beginner Corporation |
+| `celestic` | Celestic |
+| `cheung-shing-mars` | Cheung Shing MARS |
+| `credicor` | CrediCor |
+| `ecoline` | Ecoline |
+| `ecotec` | EcoTec |
+| `factorum` | Factorum |
+| `helion` | Helion |
+| `interplanetary-cinematics` | Interplanetary Cinematics |
+| `inventrix` | Inventrix |
+| `kuiper-cooperative` | Kuiper Cooperative |
+| `lakefront-resorts` | Lakefront Resorts |
+| `manutech` | Manutech |
+| `mining-guild` | Mining Guild |
+| `mons-insurance` | Mons Insurance |
+| `morning-star-inc` | Morning Star Inc. |
+| `nirgal-enterprises` | Nirgal Enterprises |
+| `palladin-shipping` | Palladin Shipping |
+| `pharmacy-union` | Pharmacy Union |
+| `philares` | Philares |
+| `phobolog` | PhoboLog |
+| `point-luna` | Point Luna |
+| `polyphemos` | Polyphemos |
+| `poseidon` | Poseidon |
+| `pristar` | Pristar |
+| `recyclon` | Recyclon |
+| `robinson-industries` | Robinson Industries |
+| `sagitta-frontier-services` | Sagitta Frontier Services |
+| `saturn-systems` | Saturn Systems |
+| `septem-tribus` | Septem Tribus |
+| `spire` | Spire |
+| `splice` | Splice |
+| `stormcraft-incorporated` | Stormcraft Incorporated |
+| `teractor` | Teractor |
+| `terralabs-research` | TerraLabs Research |
+| `tharsis-republic` | Tharsis Republic |
+| `thorgate` | ThorGate |
+| `tycho-magnetics` | Tycho Magnetics |
+| `united-nations-mars-initiative` | United Nations Mars Initiative |
+| `utopia-invest` | Utopia Invest |
+| `valley-trust` | Valley Trust |
+| `viron` | Viron |
+| `vitor` | Vitor |
+
+Für die Content-Übernahme gelten die [Architekturvorgaben](ARCHITECTURE.md#3-game-content).
 
 Eigene Inhalte speichern ID, getrimmten Nutzernamen (1–120 Zeichen, wie bei
 Arche-Nova-Nutzercontent) und Archivstatus.

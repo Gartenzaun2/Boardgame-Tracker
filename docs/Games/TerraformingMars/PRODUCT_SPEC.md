@@ -32,9 +32,9 @@ Partiestart wirksamen Optionen gelten unverändert für diese Partie. Spätere
 Einstellungsänderungen ändern weder offene Partien noch historische Ergebnisse.
 
 Der Built-in-Katalog umfasst Grundspiel einschließlich Corporate Era und
-Beginner Corporation, alle offiziell veröffentlichten Corporations der
-Erweiterungen und Promos des ursprünglichen Terraforming Mars sowie die sieben
-Spielpläne unten. Keine unveröffentlichten Karten, Fan-Inhalte, Ares Expedition,
+Beginner Corporation, offizielle Corporations der Erweiterungen und Promos
+des ursprünglichen Terraforming Mars sowie die sieben Spielpläne unten.
+Der initiale Bestand ist mit 48 Corporations im Datenmodell festgelegt. Keine unveröffentlichten Karten, Fan-Inhalte, Ares Expedition,
 Dice Game oder Automa-Inhalte im offiziellen Katalog. Keine Corporation-Filter
 nach Erweiterungen; die Suche umfasst den gesamten auswählbaren Bestand.
 

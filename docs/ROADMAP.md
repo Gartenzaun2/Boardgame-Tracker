@@ -32,20 +32,10 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
   [Gestaltung](Games/TerraformingMars/UI_DESIGN_GUIDE.md),
   [Wireframes](Games/TerraformingMars/UI_WIREFRAME.md) und
   [Transfer](Games/TerraformingMars/IMPORT_EXPORT.md).
-- Vor produktiver Content-Übernahme vollständigen offiziellen Corporation-Katalog
-  einschließlich Erweiterungen/Promos, sieben Spielpläne, endgültige Schreibweisen,
-  stabile IDs, Herkunft und Nutzungsrechte gemäß
-  [Lizenzpolicy](THIRD_PARTY_LICENSE_POLICY.md) verifizieren. Die recherchierten
-  48 Corporations (Recherche vom 27.12.2026) sind ein Arbeitsbestand, kein
-  freigegebener Seed. Grundspiel/Venus-Namen und Setzugehörigkeit noch pro Karte
-  verifizieren; außerdem Schreibweisen Septem Tribus und Utopia Invest, neuere/
-  regionale Veröffentlichungen sowie Ozeanziele anhand der Originalquellen
-  abschließend prüfen. Nutzungsrechte sind nicht geklärt. Planungs- und
-  Recherchematerial
-  (`tfm-corporations-research.json` und Planrecherche mit Quellenlinks) gemäß
-  [SETUP.md](../SETUP.md#entwicklungs--und-arbeitsmaterial) als externes
-  Arbeitsmaterial behandeln, nicht als produktiven Katalog. Rechteklärung ist
-  nicht in der Aufwandsschätzung enthalten.
+- Den festgelegten initialen Katalog mit 48 Corporations und sieben Spielplänen
+  gemäß [Datenmodell](Games/TerraformingMars/DATA_MODEL.md#2-spielmaterial)
+  als modul-eigene Content-Ressource umsetzen. Keine erneute Katalogrecherche
+  oder gesonderte Verlagsfreigabe für die reinen Identifikationsdaten.
 - Die konkrete Darstellung der iOS-Live-Erweiterung bei Platzmangel (auch fünf
   Spieler) auf dem realen iPhone abnehmen; Gerätelauf nur nach gesonderter
   Freigabe. Die Android-Erweiterung verbleibt in Arbeitspaket 3.

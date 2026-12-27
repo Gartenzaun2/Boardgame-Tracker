@@ -64,12 +64,14 @@ Ein gemeinsames Persistenzmodell nur bei konkretem belegbaren Nutzen und sichere
 Erhalt bestehender Daten. Modul-Kataloge, Referenzprüfung, fachliche Metadaten und
 Erfassungsregeln bleiben spielabhängig.
 
-Nur freigegebenes Spielmaterial übernehmen. Katalogumfang, stabile IDs, Herkunft,
-Schreibweisen und Nutzungsrechte vor produktiver Aufnahme nachvollziehbar prüfen.
-Relevante Quellen und Nachweise gemäß [SETUP.md](../../../SETUP.md#entwicklungs--und-arbeitsmaterial)
-und [Lizenzpolicy](../../THIRD_PARTY_LICENSE_POLICY.md) behandeln. Kein fremder
-Spielcode, keine Kartenbilder, Regeltexte oder Spiellogos aus Referenzkatalogen.
-Die öffentliche Zugänglichkeit eines Kartenbrowsers allein ist keine Freigabe.
+Der initiale Namenskatalog ist im [Datenmodell](DATA_MODEL.md#2-spielmaterial)
+festgelegt. Er enthält ausschließlich sachliche Identifikationsdaten mit eigenen
+IDs und eigener Katalogstruktur. Eine gesonderte Verlagsfreigabe oder erneute
+Quellenrecherche ist für diesen festgelegten Umfang nicht erforderlich.
+Keine Übernahme fremder Datenbankstrukturen, Spielcodes, Kartenbilder,
+Regeltexte oder Spiellogos. Für geschützte Assets und Abhängigkeiten gilt
+weiterhin die [Lizenzpolicy](../../THIRD_PARTY_LICENSE_POLICY.md).
+Die App darf keine offizielle Autorisierung durch den Verlag suggerieren.
 
 ## 4. Live-Spielanzeige und konkurrierende Aktionen
 
