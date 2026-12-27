@@ -340,7 +340,7 @@ Shell-Parameter verwenden zentrale Konstanten in
 
 Bei Gruppenauswahl und nach abgeschlossener Gruppenanlage einschließlich
 Übernahme und Reaktivierung prüft der gemeinsame Navigationsdienst über
-`GroupsQuery.GetOpenGameSessionAsync` die aktuelle Zuordnung und ermittelt
+`GroupsQuery.FindLatestOpenGameSessionForAssignedGroupAsync` die aktuelle Zuordnung und ermittelt
 die offene Partie für Spiel und Gruppe. Er übergibt dem zuständigen Modul
 entweder das Ziel Vorbereitung oder die ID und den Status der offenen Partie.
 Das Modul wählt die konkrete Seite und gegebenenfalls den Wertungsschritt.
