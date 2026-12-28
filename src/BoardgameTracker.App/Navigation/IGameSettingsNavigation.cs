@@ -8,3 +8,15 @@ public interface IGameSettingsNavigation {
     string? KindText => null;
     Task OpenAsync(string gameKey);
 }
+
+/// <summary>Both settings entry points resolve the registered editor from the current game key.</summary>
+public static class GameSettingsNavigation {
+    public static async Task<bool> TryOpenAsync(this IEnumerable<IGameSettingsNavigation> handlers, string gameKey) {
+        IGameSettingsNavigation? handler = handlers.SingleOrDefault(entry => entry.CanHandle(gameKey));
+        if (handler == null)
+            return false;
+
+        await handler.OpenAsync(gameKey);
+        return true;
+    }
+}

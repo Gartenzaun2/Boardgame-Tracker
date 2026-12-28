@@ -87,11 +87,11 @@ public sealed class HistoryTests {
     [Fact(DisplayName = "Deleting history removes dependents and protects running games")]
     public async Task DeletingHistoryRemovesDependentsProtectsRunningGamesAsync() {
         await using var f = await Fixture.CreateAsync(Token);
-        ArkNovaHistoryCorrectionUseCase useCase = new(f);
+        DeleteCompletedGameSessionUseCase useCase = new(f);
         var running = await f.AddAsync(GameSessionStatus.Running, 3, Token);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => useCase.DeleteCompletedGameSessionAsync(running.Id, Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => useCase.DeleteAsync(running.Id, ArkNovaGame.Key, Token));
         await Assert.ThrowsAsync<InvalidOperationException>(() => new ArkNovaHistoryCorrectionQuery(new(f, TestGameContent.Create())).LoadCorrectionDraftAsync(running.Id, Token));
-        await useCase.DeleteCompletedGameSessionAsync(f.Completed.Id, Token);
+        await useCase.DeleteAsync(f.Completed.Id, ArkNovaGame.Key, Token);
         await using var db = f.CreateDbContext();
         Assert.False(await db.GameSessionPlayers.AnyAsync(p => p.GameSessionId == f.Completed.Id, Token));
         Assert.False(await db.ArkNovaGameSessionPlayers.AnyAsync(p => p.GameSessionId == f.Completed.Id, Token));

@@ -6,13 +6,13 @@
     x:Class="BoardgameTracker.App.Games.ManualGames.Features.Settings.ManualGameEditorPage"
     x:DataType="local:ManualGameEditorViewModel" Shell.NavBarIsVisible="False">
     <Grid>
-        <Grid RowDefinitions="Auto,*" RowSpacing="12" IsEnabled="{Binding CanInteract}">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12" IsEnabled="{Binding CanInteract}">
 
             <!-- Page header: title, game context and return command. -->
             <controls:AppPageHeader Title="{Binding Title}" BadgeText="{Binding HeaderBadge}" GameName="{Binding GameName}" Variant="Subpage" BackCommand="{Binding GoBackCommand}" />
-            <Grid Grid.Row="1" Style="{StaticResource SettingsPageBody}">
+            <Grid Grid.Row="1" Style="{StaticResource SettingsPageBody}" Padding="20,0">
                 <ScrollView>
-                    <VerticalStackLayout Style="{StaticResource SettingsContent}" Padding="0,0,0,20">
+                    <VerticalStackLayout Style="{StaticResource SettingsContent}">
 
                         <!-- Persisted completion keeps departure available while all settings stay frozen. -->
                         <Label Text="{x:Static res:AppResources.EditorSavedHint}" IsVisible="{Binding IsSaveCompleted}" />
@@ -92,15 +92,16 @@
                                 <Switch Grid.Column="1" IsToggled="{Binding CapturePlayerColors}" SemanticProperties.Description="{x:Static res:AppResources.CapturePlayerColors}" />
                             </Grid>
                         </VerticalStackLayout>
-
-                        <!-- Completion: save or delete, with inline errors and session locks. -->
-                        <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="{DynamicResource Danger}" />
-                        <Button Text="{Binding SaveText}" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryCompactButton}" />
-                        <Button Text="{x:Static res:AppResources.DeleteManualGame}" Clicked="OnDeleteClicked" Style="{StaticResource DangerButton}" IsVisible="{Binding IsEditing}" IsEnabled="{Binding CanDelete}" />
-                        <Label Text="{x:Static res:AppResources.ManualDeleteBlocked}" IsVisible="{Binding HasGameSessions}" Style="{StaticResource SettingsHintLabel}" />
                     </VerticalStackLayout>
                 </ScrollView>
             </Grid>
+            <!-- Validation and deletion restrictions precede the fixed editor actions. -->
+            <VerticalStackLayout Grid.Row="2" Padding="{StaticResource ActionInsets}" Spacing="8">
+                <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="{DynamicResource Danger}" />
+                <Label Text="{x:Static res:AppResources.ManualDeleteBlocked}" IsVisible="{Binding HasGameSessions}" Style="{StaticResource SettingsHintLabel}" />
+                <Button Text="{Binding SaveText}" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryCompactButton}" />
+                <Button Text="{x:Static res:AppResources.DeleteManualGame}" Clicked="OnDeleteClicked" Style="{StaticResource DangerButton}" IsVisible="{Binding IsEditing}" IsEnabled="{Binding CanDelete}" />
+            </VerticalStackLayout>
         </Grid>
 
         <!-- Busy overlay: cover the page while a load, write or departure is pending. -->

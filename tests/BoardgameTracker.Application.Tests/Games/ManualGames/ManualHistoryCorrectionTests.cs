@@ -1,3 +1,6 @@
+using BoardgameTracker.App.Features.History;
+using BoardgameTracker.App.Navigation;
+using BoardgameTracker.App.Presentation.Controls;
 using BoardgameTracker.App;
 using BoardgameTracker.App.Games.ManualGames;
 using BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Result;
@@ -168,19 +171,16 @@ public sealed class ManualHistoryCorrectionTests {
         Assert.Equal(AppResources.SaveCorrection, editor.PrimaryText);
         await editor.SelectRankAsync(editor.Players[0], 2);
         await editor.SelectRankAsync(editor.Players[1], 1);
-        Assert.True(editor.TryReturnToCorrectionPoints());
-        Assert.True(editor.IsPointsPage);
+        Assert.True(editor.IsDecisionPage);
         Assert.Equal("-50", editor.Players[0].PointsText);
         Assert.Equal(new int?[] { 2, 1 }, editor.Players.Select(player => player.Placement));
-        Assert.False(editor.TryReturnToCorrectionPoints());
-        Assert.Equal(ManualSubmitResult.Decision, await editor.SubmitAsync(Token));
         await editor.LoadCorrectionAsync(fixture.Id, Token); // A lifecycle reappearance keeps the same draft.
         Assert.Equal("-50", editor.Players[0].PointsText);
         Assert.Equal(before.GetScoreInputs(), (await fixture.Query.GetAsync(fixture.Id, Token))!.GetScoreInputs());
         ManualScoringViewModel abandoned = fixture.Editor();
         await abandoned.LoadCorrectionAsync(fixture.Id, Token);
         Assert.Equal("10", abandoned.Players[0].PointsText);
-        Assert.False(await abandoned.DiscardAsync(true, Token)); // Correction cannot delete the session.
+        Assert.False(await abandoned.DiscardAsync(true, Token)); // Live discard cannot delete a historical session.
         Assert.Equal(ManualSubmitResult.Completed, await editor.SubmitAsync(Token));
         Assert.Equal(fixture.Values([-50, 100], [2, 1]), (await fixture.Query.GetAsync(fixture.Id, Token))!.GetScoreInputs());
     }
@@ -287,13 +287,60 @@ public sealed class ManualHistoryCorrectionTests {
         await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Handler.OpenCorrectionAsync(fixture.Id));
     }
 
-    [Fact(DisplayName = "Empty result has no editor and cannot acquire new values")]
-    public async Task EmptyResultHasNoEditorAndCannotAcquireNewValuesAsync() {
+    [Theory(DisplayName = "Cancelling deletion preserves the correction and returning to history never repeats a committed delete")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DeleteFromCorrectionAsync(bool failFirstReturn) {
+        await using Fixture fixture = await Fixture.CreateAsync([7, 2], [1, 2]);
+        AppShell shell = MainSectionNavigationTests.CreateShell(new MainSectionNavigationTests.SettingsStore(), fixture.Database);
+        Shell.Current = shell;
+        await shell.NavigateToMainSectionAsync(AppMainSection.History);
+        Page history = shell.CurrentItem.CurrentItem.Navigation.NavigationStack[^1];
+        await fixture.Handler.OpenGameSessionAsync(fixture.Id);
+        Assert.True((bool)shell.Calls.Last().Parameters[NavigationParameters.ResultIsHistorical]);
+        ResultNavigation navigation = new(NullLogger<ResultNavigation>.Instance);
+        await navigation.OpenEditorAsync(history, () => fixture.Handler.OpenCorrectionAsync(fixture.Id));
+        Page correction = shell.CurrentItem.CurrentItem.Navigation.NavigationStack[^1];
+        ManualScoringViewModel editor = fixture.Editor();
+        await editor.LoadCorrectionAsync(fixture.Id, Token);
+        editor.Players[0].PointsText = "9";
+        GameSession session = Assert.IsType<GameSession>(editor.HistoricalSession);
+        HistoryDeletionFlow deletion = new(new(fixture.Database), NullLogger<HistoryDeletionFlow>.Instance);
+        HistoryDialogOwner owner = new();
+
+        await deletion.DeleteAsync(owner, session);
+        Assert.Equal($"Manual · {session.StartedAt.ToLocalTime():g}\nCorrection\n\n{AppResources.DeleteGameSessionMessage}", owner.Message);
+        Assert.Same(correction, shell.CurrentItem.CurrentItem.Navigation.NavigationStack[^1]);
+        Assert.Equal("9", editor.Players[0].PointsText);
+        Assert.NotNull(await fixture.Query.GetAsync(fixture.Id, Token));
+
+        owner.Confirm = true;
+        if (failFirstReturn) {
+            shell.FailNextNavigation = NavigationFailurePoint.Before;
+            await deletion.DeleteAsync(owner, session);
+            Assert.True(deletion.IsDeleted);
+            Assert.Null(await fixture.Query.GetAsync(fixture.Id, Token));
+            Assert.Equal(AppResources.NavigationFailed, owner.Message);
+        }
+        await deletion.DeleteAsync(owner, session);
+        Assert.Equal(2, owner.Confirmations);
+        Assert.Null(await fixture.Query.GetAsync(fixture.Id, Token));
+        Assert.Same(history, shell.CurrentItem.CurrentItem.Navigation.NavigationStack[^1]);
+    }
+
+    [Fact(DisplayName = "An empty historical result allows deletion but cannot acquire new values")]
+    public async Task EmptyResultAllowsOnlyDeletionAsync() {
         await using Fixture fixture = await Fixture.CreateAsync([null, null], [null, null]);
         ManualResultViewModel result = fixture.Result();
         await result.LoadAsync(fixture.Id, Token);
         Assert.False(result.CanCorrect);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Handler.OpenCorrectionAsync(fixture.Id));
+        Assert.True(result.CanOpenEditor);
+        ManualScoringViewModel editor = fixture.Editor();
+        await editor.LoadCorrectionAsync(fixture.Id, Token);
+        Assert.False(editor.HasScoringFields);
+        Assert.False(editor.CanSubmit);
+        Assert.Equal("Partie löschen", editor.SecondaryText);
+        Assert.Equal(fixture.Id, editor.HistoricalSession?.Id);
         await Assert.ThrowsAsync<ArgumentException>(() => fixture.Correction.SaveCorrectionAsync(fixture.Id, fixture.Values([0, 1], [1, null]), Token));
         await using BoardgameTrackerDbContext db = fixture.Database.CreateDbContext();
         Assert.Empty(await db.ManualGameSessionPlayers.ToArrayAsync(Token));

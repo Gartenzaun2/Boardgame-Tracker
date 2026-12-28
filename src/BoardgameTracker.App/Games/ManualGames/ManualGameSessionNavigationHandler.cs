@@ -53,18 +53,21 @@ public sealed class ManualGameSessionNavigationHandler(ManualSessionQuery query,
     private async Task NavigateToGameSessionAsync(Guid gameSessionId, string gameKey, GameSessionStatus status, string route) {
         if (status == GameSessionStatus.Running && liveGames != null)
             await liveGames.SelectAsync(gameSessionId);
+        ShellNavigationQueryParameters parameters = Parameters(gameSessionId, route);
+        if (status == GameSessionStatus.Completed)
+            parameters[NavigationParameters.ResultIsHistorical] = true;
         if (Shell.Current is AppShell shell) {
-            await shell.OpenGameSessionPageAsync(route, Parameters(gameSessionId, route), gameKey,
+            await shell.OpenGameSessionPageAsync(route, parameters, gameKey,
                 status != GameSessionStatus.Completed ? gameSessionId : null);
         } else
-            await Shell.Current.GoToAsync(route, false, Parameters(gameSessionId, route));
+            await Shell.Current.GoToAsync(route, false, parameters);
     }
 
     public async Task OpenCorrectionAsync(Guid gameSessionId) {
         ManualGameSession data = await query.GetAsync(gameSessionId) ?? throw new InvalidOperationException("Manual session not found.");
-        if (data.Session.Status != GameSessionStatus.Completed
-            || !ManualHistoricalResult.FromValues(data.GetScoreInputs(), data.ScoringRulesSnapshot, data.CooperativeWon, data.SharedPoints).CanCorrect)
-            throw new InvalidOperationException("Only completed sessions with recorded results can be corrected.");
+        if (data.Session.Status != GameSessionStatus.Completed)
+            throw new InvalidOperationException("Only completed sessions can be edited.");
+        ManualHistoricalResult.FromValues(data.GetScoreInputs(), data.ScoringRulesSnapshot, data.CooperativeWon, data.SharedPoints);
         await Shell.Current.GoToAsync(CorrectionRoute, false, new ShellNavigationQueryParameters {
             [NavigationParameters.GameSessionId] = gameSessionId,
             [CorrectionParameter] = true

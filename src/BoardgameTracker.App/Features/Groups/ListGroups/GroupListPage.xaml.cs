@@ -16,7 +16,11 @@ public partial class GroupListPage : ContentPage, IQueryAttributable {
     public string GameKey => _viewModel.SelectedGameKey;
 
     public void ApplyQueryAttributes(IDictionary<string, object> query) {
-        if (!query.TryGetValue(NavigationParameters.GameKey, out object? value) || value is not string key || string.IsNullOrWhiteSpace(key))
+        // Shell may omit a consumed parameter when the settings page pops.
+        if (!query.TryGetValue(NavigationParameters.GameKey, out object? value) && !string.IsNullOrWhiteSpace(GameKey))
+            return;
+
+        if (value is not string key || string.IsNullOrWhiteSpace(key))
             throw new InvalidOperationException("A game context is required.");
 
         _viewModel.SetGameContext(key);

@@ -11,16 +11,6 @@ Diese Datei wird nicht bei normalen Aufgaben vorsorglich gelesen. Neue Einträge
 nur aufnehmen, wenn ein konkreter technischer Punkt bewusst offen bleibt.
 Erledigte Einträge entfernen; relevante Historie gehört in Git/CHANGELOG.
 
-## UI-Konsolidierung
-
-- Untere Aktionsbereiche gemäß [UI-Designregeln](UI_DESIGN_GUIDE.md#5-aktionen-und-icons)
-  vereinheitlichen. Insbesondere Spiele- und Gruppenübersicht korrigieren,
-  vergleichbare Hauptreiter prüfen und die tatsächliche Layoutmessung klären.
-- Historische Bearbeitung und Löschung gemäß [gemeinsamem Ablauf](UI_WIREFRAME.md#historische-bearbeitung-und-löschung)
-  in allen Spielmodulen konsolidieren; Swipe-Löschung aus der Historie entfernen.
-- Den beschlossenen Zugang zu Spieleinstellungen im Gruppenheader gemäß
-  [Wireframe](UI_WIREFRAME.md#gruppenübersicht-eines-spiels) umsetzen.
-
 ## Temporäre SQLite-Upgrades
 
 - Der Stand aller Entwicklungsinstallationen nach Einführung der Verwaltungszeit
@@ -85,6 +75,15 @@ Das native Android-ARM64-Geräte-Gate bleibt separat bestehen. Umfang und
 Freigaben richten sich nach `AGENTS.md` und `SETUP.md`.
 
 ## Plattformnachweise
+
+- Nach Freigabe auf iOS und Android die unteren Aktionen bei leeren, kurzen
+  und langen Listen, sichtbaren Meldungen und geöffneter Tastatur prüfen.
+  Insbesondere Abstand zur Tab-Leiste, Safe Areas und Bedienbarkeit auf
+  kleinen Displays in allen Hauptreitern und Editoren abnehmen.
+- Mit Testpartien aller drei Module Abbruch, Korrektur, Löschen und Rückkehr
+  zur gefilterten Historie inklusive aktualisierter Exportauswahl prüfen.
+  Im Gruppenheader Rückkehr nach Änderung von Name, Tag, Spielergrenzen und
+  Sichtbarkeit sowie nach Löschen eines unbenutzten manuellen Spiels prüfen.
 
 - Nach Freigabe auf iOS und Android in allen drei Modulen prüfen, ob der
   Würfelbutton zu den Nachbaraktionen passt, die Dauer erst ab Messbeginn

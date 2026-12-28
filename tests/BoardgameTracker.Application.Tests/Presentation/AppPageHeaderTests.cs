@@ -23,6 +23,34 @@ public sealed class AppPageHeaderTests {
         => Assert.Single(page.Descendants(), element =>
         element.Name.LocalName == "AppPageHeader" && (string?)element.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2009/xaml")) == "PageHeader");
 
+    [Theory(DisplayName = "A bounded list separates the header from the final action row")]
+    [InlineData("GamesPage", 1)]
+    [InlineData("GroupListPage", 2)]
+    public void ListActionsStayBelowContent(string page, int buttons) {
+        XDocument document = ReadPage(page);
+        XElement list = document.Descendants().First(element => element.Name.LocalName == "CollectionView");
+        XElement grid = Assert.IsType<XElement>(list.Parent);
+        Assert.Equal("Auto,*,Auto", (string?)grid.Attribute("RowDefinitions"));
+        Assert.Equal("1", (string?)list.Attribute("Grid.Row"));
+        XElement footer = Assert.Single(grid.Elements(), element => (string?)element.Attribute("Grid.Row") == "2");
+        Assert.Equal("{StaticResource ActionInsets}", (string?)footer.Attribute("Padding"));
+        Assert.Equal(buttons, footer.Descendants().Count(element => element.Name.LocalName == "Button"));
+        Assert.DoesNotContain(footer.Elements().Last().DescendantsAndSelf(), element => element.Name.LocalName == "Label");
+        if (page == "GroupListPage")
+            Assert.Contains(Header(document).Descendants(), element => (string?)element.Attribute("Command") == "{Binding OpenSettingsCommand}");
+    }
+
+    [Theory(DisplayName = "Only scoring editors expose destructive history actions")]
+    [InlineData("ManualScoringPage")]
+    [InlineData("TerraformingMarsScoringPage")]
+    [InlineData("ArkNovaScoringPage")]
+    public void DeleteActionBelongsToEditor(string page) {
+        Assert.DoesNotContain(ReadPage("HistoryPage").Descendants(), element => element.Name.LocalName is "SwipeView" or "SwipeItem");
+        XElement action = Assert.Single(ReadPage(page).Descendants(), element => (string?)element.Attribute("Clicked") == "OnDiscardClicked");
+        Assert.Equal("{StaticResource DangerButton}", (string?)action.Attribute("Style"));
+        Assert.DoesNotContain(action.Ancestors(), element => element.Name.LocalName == "ScrollView");
+    }
+
     [Theory(DisplayName = "Main sections use same header and keep controls below divider")]
     [InlineData("GamesPage")]
     [InlineData("HistoryPage")]
@@ -81,8 +109,11 @@ public sealed class AppPageHeaderTests {
         Assert.Null(header.Attribute("Margin"));
         Assert.DoesNotContain(header.Ancestors(), element => element.Attribute("Padding") is not null);
         var body = Assert.Single(header.Ancestors().First(element => element.Name.LocalName == "Grid").Elements(),
-            element => (string?)element.Attribute("Grid.Row") == "1" && element.Attribute("Padding") is not null);
-        Assert.Equal(page == "ArkNovaScoringPage" ? "14,0,14,14" : "18,0,18,18", (string?)body.Attribute("Padding"));
+            element => (string?)element.Attribute("Grid.Row") == "1" && element.Attribute("RowDefinitions") != null);
+        if (page == "ArkNovaResultPage")
+            Assert.Equal("{StaticResource ResultActionMargin}", (string?)body.Elements().Last().Attribute("Margin"));
+        else
+            Assert.Equal("{StaticResource ActionPageBody}", (string?)body.Attribute("Style"));
         Assert.Null(header.Attribute("FontSize"));
         Assert.Null(header.Attribute("Padding"));
     }

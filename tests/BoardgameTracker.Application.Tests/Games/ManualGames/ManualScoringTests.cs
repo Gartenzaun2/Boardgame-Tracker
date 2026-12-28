@@ -245,7 +245,6 @@ public sealed class ManualScoringTests {
         }
         ManualScoringViewModel resumed = fixture.ViewModel();
         await resumed.LoadAsync(fixture.Id, true, Token);
-        Assert.False(resumed.TryReturnToCorrectionPoints());
         Assert.Equal(new[] { "0", "" }, resumed.Players.Select(player => player.PointsText));
         Assert.False(resumed.CanSubmit);
         resumed.Players[1].PointsText = "-2";

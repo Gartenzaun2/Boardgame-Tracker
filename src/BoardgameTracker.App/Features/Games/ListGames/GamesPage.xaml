@@ -3,52 +3,49 @@
     xmlns:local="clr-namespace:BoardgameTracker.App.Features.Games.ListGames" xmlns:res="clr-namespace:BoardgameTracker.App.Resources.Localization"
     x:Class="BoardgameTracker.App.Features.Games.ListGames.GamesPage" x:DataType="local:GamesViewModel" Shell.NavBarIsVisible="False">
     <Grid>
-        <Grid RowDefinitions="Auto,*" RowSpacing="14">
-            <VerticalStackLayout Spacing="8">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12" SafeAreaEdges="Container">
+            <!-- Page header: game overview and information. -->
+            <header:AppPageHeader x:Name="PageHeader" Title="{x:Static res:AppResources.Games}" Variant="MainSection">
+                <header:AppPageHeader.Actions>
+                    <ImageButton WidthRequest="48" HeightRequest="48" Source="icon_info.png" Style="{StaticResource HeaderIconButton}"
+                        Clicked="OnInfoClicked"
+                        SemanticProperties.Description="{x:Static res:AppResources.GameCatalogHint}" />
+                </header:AppPageHeader.Actions>
+            </header:AppPageHeader>
 
-                <!-- Page header: game overview and information. -->
-                <header:AppPageHeader x:Name="PageHeader" Title="{x:Static res:AppResources.Games}" Variant="MainSection">
-                    <header:AppPageHeader.Actions>
-                        <ImageButton WidthRequest="48" HeightRequest="48" Source="icon_info.png" Style="{StaticResource HeaderIconButton}"
-                            Clicked="OnInfoClicked"
-                            SemanticProperties.Description="{x:Static res:AppResources.GameCatalogHint}" />
-                    </header:AppPageHeader.Actions>
-                </header:AppPageHeader>
+            <!-- Enabled games: open game context and running-session status. -->
+            <CollectionView Grid.Row="1" Margin="18,0" ItemsSource="{Binding Games}" SelectionMode="None">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="12" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="local:GameSelectionRow">
+                        <Border Style="{StaticResource CardBorder}" Padding="16" IsEnabled="{Binding CanOpen}">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding CanOpen}" Value="False">
+                                    <Setter Property="Opacity" Value="0.6" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnGameTapped" CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" MinimumHeightRequest="44">
+                                <HorizontalStackLayout Spacing="8">
+                                    <Label Text="{Binding Name}" FontSize="20" FontAttributes="Bold" VerticalOptions="Center" />
+                                    <Image Source="icon_active_session.png" presentation:IconTint.Color="{DynamicResource TextPrimary}" IsVisible="{Binding HasOpenGameSessions}" HeightRequest="20" WidthRequest="20" VerticalOptions="Center" SemanticProperties.Description="{x:Static res:AppResources.OpenGameSession}" />
+                                </HorizontalStackLayout>
+                                <Image Grid.Column="1" Source="icon_chevron.png" Style="{StaticResource NavigationChevron}" IsVisible="{Binding CanOpen}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <!-- Keep messages above the fixed actions, including when the list is empty. -->
+            <VerticalStackLayout Grid.Row="2" Padding="{StaticResource ActionInsets}" Spacing="8">
+                <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="{DynamicResource Danger}" />
+                <Button Text="{x:Static res:AppResources.CreateManualGame}" Clicked="OnCreateGameClicked" Style="{StaticResource PrimaryCompactButton}" IsEnabled="{Binding IsBusy, Converter={StaticResource NegateBool}}" />
             </VerticalStackLayout>
-            <Grid Grid.Row="1" Padding="20,0,20,22" RowDefinitions="*,Auto,Auto" RowSpacing="14">
-
-                <!-- Enabled games: open game context and running-session status. -->
-                <CollectionView Grid.Row="0" ItemsSource="{Binding Games}" SelectionMode="None">
-                    <CollectionView.ItemsLayout>
-                        <LinearItemsLayout Orientation="Vertical" ItemSpacing="12" />
-                    </CollectionView.ItemsLayout>
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate x:DataType="local:GameSelectionRow">
-                            <Border Style="{StaticResource CardBorder}" Padding="16" IsEnabled="{Binding CanOpen}">
-                                <Border.Triggers>
-                                    <DataTrigger TargetType="Border" Binding="{Binding CanOpen}" Value="False">
-                                        <Setter Property="Opacity" Value="0.6" />
-                                    </DataTrigger>
-                                </Border.Triggers>
-                                <Border.GestureRecognizers>
-                                    <TapGestureRecognizer Tapped="OnGameTapped" CommandParameter="{Binding .}" />
-                                </Border.GestureRecognizers>
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" MinimumHeightRequest="44">
-                                    <HorizontalStackLayout Spacing="8">
-                                        <Label Text="{Binding Name}" FontSize="20" FontAttributes="Bold" VerticalOptions="Center" />
-                                        <Image Source="icon_active_session.png" presentation:IconTint.Color="{DynamicResource TextPrimary}" IsVisible="{Binding HasOpenGameSessions}" HeightRequest="20" WidthRequest="20" VerticalOptions="Center" SemanticProperties.Description="{x:Static res:AppResources.OpenGameSession}" />
-                                    </HorizontalStackLayout>
-                                    <Image Grid.Column="1" Source="icon_chevron.png" Style="{StaticResource NavigationChevron}" IsVisible="{Binding CanOpen}" />
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
-
-                <!-- Game creation and loading errors. -->
-                <Button Grid.Row="1" Text="{x:Static res:AppResources.CreateManualGame}" Clicked="OnCreateGameClicked" Style="{StaticResource PrimaryCompactButton}" IsEnabled="{Binding IsBusy, Converter={StaticResource NegateBool}}" />
-                <Label Grid.Row="2" Text="{Binding ErrorMessage}" TextColor="{DynamicResource Danger}" />
-            </Grid>
         </Grid>
 
         <!-- Busy overlay: block actions while the game overview is loading. -->

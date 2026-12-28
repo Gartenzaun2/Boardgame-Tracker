@@ -1,3 +1,4 @@
+using BoardgameTracker.App.Features.History;
 using BoardgameTracker.App.Presentation.Controls;
 using Microsoft.Extensions.Logging;
 using BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Result;
@@ -9,11 +10,13 @@ namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring;
 
 public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
     private readonly ArkNovaScoringViewModel _viewModel;
+    private readonly HistoryDeletionFlow _deletion;
     private readonly ILogger<ArkNovaScoringPage> _logger;
 
-    public ArkNovaScoringPage(ArkNovaScoringViewModel viewModel, ILogger<ArkNovaScoringPage> logger) {
+    public ArkNovaScoringPage(ArkNovaScoringViewModel viewModel, HistoryDeletionFlow deletion, ILogger<ArkNovaScoringPage> logger) {
         InitializeComponent();
         _viewModel = viewModel;
+        _deletion = deletion;
         _logger = logger;
         BindingContext = viewModel;
     }
@@ -99,11 +102,12 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
             return;
         _viewModel.IsSaving = true;
         try {
-            bool confirmed = await AppDialogPage.ShowAsync(this,
-            _viewModel.IsHistorical ? AppResources.DeleteGameSessionTitle : AppResources.DiscardScoringTitle,
-            _viewModel.IsHistorical ? AppResources.DeleteGameSessionMessage : AppResources.DiscardScoringMessage,
-            _viewModel.IsHistorical ? AppResources.DeleteGameSession : AppResources.Discard,
-            AppResources.Cancel, destructive: true);
+            if (_viewModel.Draft is { } draft) {
+                await _deletion.DeleteAsync(this, draft.Data.Session);
+                return;
+            }
+
+            bool confirmed = await AppDialogPage.ShowAsync(this, AppResources.DiscardScoringTitle, AppResources.DiscardScoringMessage, AppResources.Discard, AppResources.Cancel, destructive: true);
 
             if (confirmed && await _viewModel.DiscardAsync())
                 await AppShell.CurrentInstance.ReturnToGameSessionCallerAsync();

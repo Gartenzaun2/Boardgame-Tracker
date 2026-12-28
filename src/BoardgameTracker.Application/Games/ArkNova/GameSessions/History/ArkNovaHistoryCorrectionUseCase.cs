@@ -1,4 +1,3 @@
-using BoardgameTracker.Application.History;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova;
@@ -75,7 +74,4 @@ public sealed class ArkNovaHistoryCorrectionUseCase {
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
-
-    public Task DeleteCompletedGameSessionAsync(Guid gameSessionId, CancellationToken cancellationToken = default)
-        => new DeleteCompletedGameSessionUseCase(_contextFactory).DeleteAsync(gameSessionId, ArkNovaGame.Key, cancellationToken);
 }

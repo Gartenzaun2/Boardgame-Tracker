@@ -19,7 +19,7 @@
                     BadgeText="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameBadgeText}" />
             </VerticalStackLayout>
             <!-- Card editor: edit the name, symbols and archive state while previewing the card. -->
-            <Grid Grid.Row="1" Padding="18,0,18,18" RowDefinitions="*,Auto" RowSpacing="16">
+            <Grid Grid.Row="1" Style="{StaticResource ActionPageBody}" RowDefinitions="*,Auto">
                 <ScrollView Grid.Row="0" IsEnabled="{Binding CanEdit}">
                     <VerticalStackLayout Spacing="16">
                         <Label Text="{x:Static res:AppResources.SpecialCardName}" FontAttributes="Bold" />

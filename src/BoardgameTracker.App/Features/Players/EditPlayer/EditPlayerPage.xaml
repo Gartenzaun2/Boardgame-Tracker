@@ -16,7 +16,7 @@
             <Label Text="{x:Static res:AppResources.EditorSavedHint}" IsVisible="{Binding IsSaveCompleted}" Margin="18,0" />
             <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="{DynamicResource Danger}" Margin="18,0" />
         </VerticalStackLayout>
-        <Grid Grid.Row="1" Padding="18,0,18,18" RowDefinitions="*,Auto" RowSpacing="12">
+        <Grid Grid.Row="1" Style="{StaticResource ActionPageBody}" RowDefinitions="*,Auto">
 
             <!-- Player draft: name and the mode-specific guest or archive option. -->
             <ScrollView Grid.Row="0">

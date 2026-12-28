@@ -23,7 +23,10 @@ public partial class GamesViewModel : ObservableObject {
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
+
+    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     public ObservableCollection<GameSelectionRow> Games { get; } = [];
 

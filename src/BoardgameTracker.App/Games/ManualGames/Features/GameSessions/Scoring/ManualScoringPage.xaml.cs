@@ -1,3 +1,4 @@
+using BoardgameTracker.App.Features.History;
 using BoardgameTracker.App.Navigation;
 using BoardgameTracker.App.Presentation.Controls;
 using BoardgameTracker.App.Resources.Localization;
@@ -10,23 +11,29 @@ namespace BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Scoring;
 public partial class ManualScoringPage : ContentPage, IQueryAttributable {
     private readonly ManualScoringViewModel _viewModel;
     private readonly ManualGameSessionNavigationHandler _navigation;
+    private readonly HistoryDeletionFlow _deletion;
     private readonly ILogger<ManualScoringPage> _logger;
     private Guid _id;
     private bool _isPointsPage;
     private bool _isCorrection;
     private bool _isNavigating;
-    public ManualScoringPage(ManualScoringViewModel viewModel, ManualGameSessionNavigationHandler navigation,
-        ILogger<ManualScoringPage> logger) {
+    public ManualScoringPage(ManualScoringViewModel viewModel, ManualGameSessionNavigationHandler navigation, HistoryDeletionFlow deletion, ILogger<ManualScoringPage> logger) {
         InitializeComponent();
         _viewModel = viewModel;
         _navigation = navigation;
+        _deletion = deletion;
         _logger = logger;
         BindingContext = viewModel;
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query) {
-        if (query.TryGetValue(NavigationParameters.GameSessionId, out object? id) && id is Guid value)
-            _id = value;
+        if (!query.TryGetValue(NavigationParameters.GameSessionId, out object? value) && _id != Guid.Empty)
+            return;
+
+        if (value is not Guid gameSessionId || gameSessionId == Guid.Empty)
+            throw new InvalidOperationException("A game session is required for scoring.");
+
+        _id = gameSessionId;
         _isCorrection = query.TryGetValue(ManualGameSessionNavigationHandler.CorrectionParameter, out object? mode) && mode is true;
         _isPointsPage = query.TryGetValue(ManualGameSessionNavigationHandler.PointsStepParameter, out object? step) && step is true;
     }
@@ -103,13 +110,11 @@ public partial class ManualScoringPage : ContentPage, IQueryAttributable {
         // Corrections stay in memory; only live scoring writes a draft before leaving.
         if (!_isCorrection && !await _viewModel.SaveDraftAsync())
             return;
-        if (_isCorrection && _viewModel.TryReturnToCorrectionPoints())
-            return;
         _isNavigating = true;
         try {
             if (_isCorrection) {
-                _viewModel.CancelCorrection();
                 await _navigation.ReturnFromCorrectionAsync();
+                _viewModel.CancelCorrection();
             } else if (!_isPointsPage && _viewModel.HasPointsStep) {
                 IReadOnlyList<Page> stack = Navigation.NavigationStack;
                 if (stack.Count > 1 && stack[^2] is ManualScoringPage previous && previous._isPointsPage)
@@ -120,6 +125,9 @@ public partial class ManualScoringPage : ContentPage, IQueryAttributable {
                 }
             } else
                 await ((AppShell)Shell.Current).ReturnToGameSessionCallerAsync();
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Could not leave scoring.");
+            await AppDialogPage.ShowAsync(this, AppResources.Scoring, AppResources.NavigationFailed, AppResources.Ok);
         } finally {
             _isNavigating = false;
         }
@@ -140,15 +148,18 @@ public partial class ManualScoringPage : ContentPage, IQueryAttributable {
         if (_isNavigating || !_viewModel.CanInteract)
             return;
         if (_isCorrection) {
-            _isNavigating = true;
+            if (!_viewModel.CanEdit || _viewModel.HistoricalSession is not { } session)
+                return;
+
+            _viewModel.IsConfirming = true;
             try {
-                _viewModel.CancelCorrection();
-                await _navigation.ReturnFromCorrectionAsync();
+                await _deletion.DeleteAsync(this, session);
             } finally {
-                _isNavigating = false;
+                _viewModel.IsConfirming = false;
             }
             return;
         }
+
         bool confirmed;
         _viewModel.IsConfirming = true;
         try {

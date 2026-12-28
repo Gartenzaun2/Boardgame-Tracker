@@ -14,9 +14,9 @@
                 BadgeText="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameBadgeText}" />
         </VerticalStackLayout>
         <!-- Collection preference, local dataset status and export actions -->
-        <Grid Grid.Row="1" Padding="18,0,18,18" RowDefinitions="*" RowSpacing="20">
+        <Grid Grid.Row="1" x:Name="Actions" Style="{StaticResource ActionPageBody}" RowDefinitions="*,Auto">
             <ScrollView Grid.Row="0">
-                <VerticalStackLayout x:Name="Actions" Spacing="12">
+                <VerticalStackLayout Spacing="12">
                     <Border Style="{StaticResource CardBorder}" Padding="16">
                         <VerticalStackLayout Spacing="12">
                             <Label Text="{x:Static res:AppResources.PhotoDatasetLocalHint}" />
@@ -27,11 +27,13 @@
                             <Label x:Name="SummaryLabel" />
                         </VerticalStackLayout>
                     </Border>
-                    <Button x:Name="ExportButton" Text="{x:Static res:AppResources.PhotoDatasetExport}" Style="{StaticResource SecondaryActionButton}" Clicked="OnExportClicked" />
-                    <Button x:Name="DeleteButton" Text="{x:Static res:AppResources.PhotoDatasetDelete}" Style="{StaticResource DangerButton}" Clicked="OnDeleteClicked" />
-                    <Label x:Name="ErrorLabel" TextColor="{DynamicResource TextPrimary}" IsVisible="False" />
                 </VerticalStackLayout>
             </ScrollView>
+            <VerticalStackLayout Grid.Row="1" Spacing="8">
+                <Label x:Name="ErrorLabel" TextColor="{DynamicResource TextPrimary}" IsVisible="False" />
+                <Button x:Name="ExportButton" Text="{x:Static res:AppResources.PhotoDatasetExport}" Style="{StaticResource SecondaryActionButton}" Clicked="OnExportClicked" />
+                <Button x:Name="DeleteButton" Text="{x:Static res:AppResources.PhotoDatasetDelete}" Style="{StaticResource DangerButton}" Clicked="OnDeleteClicked" />
+            </VerticalStackLayout>
         </Grid>
     </Grid>
 </ContentPage>

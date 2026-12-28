@@ -26,7 +26,7 @@ public sealed partial class EventBoundaryTests {
             await using SliceDatabase db = await SliceDatabase.CreateAsync();
             EditorNavigationFake navigation = new() { FailNavigation = true };
             EditorLoggerSpy<BoardgameTracker.App.Features.Groups.ListGroups.GroupListViewModel> logger = new();
-            BoardgameTracker.App.Features.Groups.ListGroups.GroupListViewModel model = new(new(db), new(db), new(db, new GameEnabledStoreFake()), logger, navigation);
+            BoardgameTracker.App.Features.Groups.ListGroups.GroupListViewModel model = new(new(db), new(db), new(db, new GameEnabledStoreFake()), logger, navigation, []);
             model.SetGameContext("ark-nova");
             await model.LoadAsync(EditorToken);
             await model.CreateGroupCommand.ExecuteAsync(null);

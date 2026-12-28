@@ -34,6 +34,9 @@ public partial class ManualResultViewModel : ObservableObject {
     public partial bool CanCorrect { get; private set; }
 
     [ObservableProperty]
+    public partial bool CanOpenEditor { get; private set; }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCooperativeResult))]
     public partial string CooperativeResultText { get; private set; } = string.Empty;
 
@@ -78,6 +81,7 @@ public partial class ManualResultViewModel : ObservableObject {
         IsBusy = true;
         ErrorMessage = null;
         CanCorrect = false;
+        CanOpenEditor = false;
         try {
             ManualGameSession data = await _scoringQuery.GetAsync(id, token) ?? throw new InvalidOperationException("Manual result not found.");
             if (data.Session.Status != GameSessionStatus.Completed)
@@ -96,6 +100,7 @@ public partial class ManualResultViewModel : ObservableObject {
             try {
                 ManualHistoricalResult form = ManualHistoricalResult.FromValues(data.GetScoreInputs(), data.ScoringRulesSnapshot, data.CooperativeWon, data.SharedPoints);
                 CanCorrect = form.CanCorrect;
+                CanOpenEditor = true;
                 hasFullPlacements = form.Placements == ManualHistoricalPlacements.Full;
             } catch (ArgumentException exception) {
                 _logger.LogWarning(exception, "Historical ManualGames result cannot be corrected because its recorded form is incomplete.");

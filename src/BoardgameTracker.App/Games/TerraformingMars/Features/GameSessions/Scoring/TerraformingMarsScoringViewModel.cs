@@ -42,10 +42,11 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
     public string GroupName => _gameSession?.Session.Group.Name ?? string.Empty;
     public bool IsCorrection => _gameSession?.Session.Status == GameSessionStatus.Completed;
     public string Title => IsCorrection ? AppResources.EditResult : AppResources.Scoring;
-    public string SecondaryText => IsCorrection ? AppResources.Cancel : AppResources.Discard;
+    public string SecondaryText => IsCorrection ? AppResources.DeleteGameSession : AppResources.Discard;
+    internal GameSession? HistoricalSession => IsCorrection ? _gameSession?.Session : null;
     public string PrimaryText => IsCorrection ? AppResources.SaveCorrection : AppResources.CompleteScoring;
     public bool CanInteract => !IsBusy && !IsConfirming;
-    public bool CanEdit => !_isSaveCompleted;
+    public bool CanEdit => _gameSession != null && !_isSaveCompleted;
     public bool CanSubmit => CanInteract && _gameSession != null && Players.All(player => player.Points.HasValue);
     public bool ShowPlayerPoints => !Resolving;
 
@@ -84,6 +85,7 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
                     Color = player.ColorSnapshot?.Color
                 });
             _gameSession = data;
+            OnPropertyChanged(nameof(CanEdit));
             OnPropertyChanged(nameof(GroupName));
             OnPropertyChanged(nameof(IsCorrection));
             OnPropertyChanged(nameof(Title));

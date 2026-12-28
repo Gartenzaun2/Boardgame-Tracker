@@ -20,13 +20,15 @@ namespace BoardgameTracker.App.Features.Groups.ListGroups;
 ///    resolves and opens the current target; returning later reloads the filtered lists from persisted data.
 /// </summary>
 public partial class GroupListViewModel : ObservableObject {
+    private readonly IEnumerable<IGameSettingsNavigation> _settings;
     private readonly INavigationService _navigationService;
     private readonly GroupsQuery _groupsQuery;
     private readonly AddGroupGameUseCase _addGroupGameUseCase;
     private readonly GamesQuery _gamesQuery;
     private readonly ILogger<GroupListViewModel> _logger;
 
-    public GroupListViewModel(GroupsQuery groupsQuery, AddGroupGameUseCase addGroupGameUseCase, GamesQuery gamesQuery, ILogger<GroupListViewModel> logger, INavigationService navigationService) {
+    public GroupListViewModel(GroupsQuery groupsQuery, AddGroupGameUseCase addGroupGameUseCase, GamesQuery gamesQuery, ILogger<GroupListViewModel> logger, INavigationService navigationService, IEnumerable<IGameSettingsNavigation> settings) {
+        _settings = settings;
         _groupsQuery = groupsQuery;
         _addGroupGameUseCase = addGroupGameUseCase;
         _gamesQuery = gamesQuery;
@@ -102,7 +104,16 @@ public partial class GroupListViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            GameEnablement game = await _gamesQuery.GetByKeyAsync(SelectedGameKey, cancellationToken);
+            GameEnablement? game = await _gamesQuery.FindByKeyAsync(SelectedGameKey, cancellationToken);
+            // The editor can hide a game or delete a manual game that has no sessions.
+            if (game == null || !game.IsEnabled) {
+                Groups.Clear();
+                AvailableGroups.Clear();
+                CanCreate = false;
+                await _navigationService.GoBackAsync();
+                return;
+            }
+
             SelectedGameName = game.Game.Name;
             BadgeText = game.Game.BadgeText;
 
@@ -207,6 +218,23 @@ public partial class GroupListViewModel : ObservableObject {
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not open game group.");
             ErrorMessage = UserErrorMessage.Create(AppResources.OpenGroupFailed, exception);
+        } finally {
+            EndNavigation();
+        }
+    }
+
+    [RelayCommand]
+    private async Task OpenSettingsAsync() {
+        if (!CanInteract || string.IsNullOrWhiteSpace(SelectedGameKey) || !TryBeginNavigation())
+            return;
+
+        ErrorMessage = null;
+        try {
+            if (!await _settings.TryOpenAsync(SelectedGameKey))
+                ErrorMessage = AppResources.GameSettingsUnavailable;
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Could not open settings for game {GameKey}.", SelectedGameKey);
+            ErrorMessage = AppResources.NavigationFailed;
         } finally {
             EndNavigation();
         }

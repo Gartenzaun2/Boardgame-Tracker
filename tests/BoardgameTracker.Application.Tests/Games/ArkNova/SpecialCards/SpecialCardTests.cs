@@ -1,3 +1,4 @@
+using BoardgameTracker.Application.History;
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using BoardgameTracker.App.Persistence.SQLite;
@@ -391,7 +392,7 @@ public sealed class SpecialCardTests {
             db.Remove(card);
             await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Token));
         }
-        await new ArkNovaHistoryCorrectionUseCase(f).DeleteCompletedGameSessionAsync(session.Id, Token);
+        await new DeleteCompletedGameSessionUseCase(f).DeleteAsync(session.Id, ArkNovaGame.Key, Token);
         await using BoardgameTrackerDbContext check = f.CreateDbContext();
         Assert.Empty(await check.ArkNovaGameSessionSpecialCardAssignments.ToListAsync(Token));
         Assert.Equal(5, await check.ArkNovaSpecialCards.CountAsync(Token));

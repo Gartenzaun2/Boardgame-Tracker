@@ -1,28 +1,29 @@
 using BoardgameTracker.App.Navigation;
-using BoardgameTracker.App.Presentation.Controls;
-using BoardgameTracker.App.Resources.Localization;
-using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Games.TerraformingMars.Features.GameSessions.Result;
 
 public partial class TerraformingMarsResultPage : ContentPage, IQueryAttributable {
     private readonly TerraformingMarsResultViewModel _viewModel;
     private readonly TerraformingMarsGameSessionNavigationHandler _sessionNavigation;
-    private readonly ILogger<TerraformingMarsResultPage> _logger;
+    private readonly ResultNavigation _resultNavigation;
     private Guid _gameSessionId;
-    private bool _isNavigating;
 
-    public TerraformingMarsResultPage(TerraformingMarsResultViewModel viewModel, TerraformingMarsGameSessionNavigationHandler sessionNavigation, ILogger<TerraformingMarsResultPage> logger) {
+    public TerraformingMarsResultPage(TerraformingMarsResultViewModel viewModel, TerraformingMarsGameSessionNavigationHandler sessionNavigation, ResultNavigation resultNavigation) {
         InitializeComponent();
         _viewModel = viewModel;
         _sessionNavigation = sessionNavigation;
-        _logger = logger;
+        _resultNavigation = resultNavigation;
         BindingContext = viewModel;
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query) {
-        if (query.TryGetValue(NavigationParameters.GameSessionId, out object? value) && value is Guid id)
+        if (query.TryGetValue(NavigationParameters.GameSessionId, out object? value) && value is Guid id) {
             _gameSessionId = id;
+            bool historical = query.TryGetValue(NavigationParameters.ResultIsHistorical, out object? context) && context is true;
+            PageHeader.ShowBack = historical;
+            EditButton.IsVisible = historical;
+            DoneButton.IsVisible = !historical;
+        }
     }
 
     /// <summary>Reload the recorded values after returning from the correction form.</summary>
@@ -32,37 +33,18 @@ public partial class TerraformingMarsResultPage : ContentPage, IQueryAttributabl
     }
 
     private async void OnEditClicked(object? sender, EventArgs e) {
-        if (_isNavigating || _viewModel.IsBusy || !_viewModel.CanCorrect)
+        if (!EditButton.IsVisible || _viewModel.IsBusy || !_viewModel.CanCorrect)
             return;
-        _isNavigating = true;
-        try {
-            await _sessionNavigation.OpenCorrectionAsync(_gameSessionId);
-        } catch (Exception exception) {
-            _logger.LogError(exception, "Could not open historical Terraforming Mars correction.");
-            await AppDialogPage.ShowAsync(this, AppResources.EditResult, AppResources.ScoringLoadFailed, AppResources.Ok);
-        } finally {
-            _isNavigating = false;
-        }
-    }
 
-    private async Task ReturnAsync() {
-        if (_isNavigating || _viewModel.IsBusy)
-            return;
-        _isNavigating = true;
-        try {
-            await ((AppShell)Shell.Current).ReturnToGameSessionCallerAsync();
-        } finally {
-            _isNavigating = false;
-        }
+        await _resultNavigation.OpenEditorAsync(this, () => _sessionNavigation.OpenCorrectionAsync(_gameSessionId));
     }
 
     private async void OnDoneClicked(object? sender, EventArgs e)
-        => await ReturnAsync();
+        => await _resultNavigation.ReturnAsync(this);
 
-    /// <summary>Routes system back to the retained caller so completed session pages do not remain in the back stack.</summary>
+    /// <summary>System back leaves the entire session flow, just like the header and Done button.</summary>
     protected override bool OnBackButtonPressed() {
-        // The synchronous back callback dispatches the asynchronous close/sessionNavigation flow.
-        Dispatcher.Dispatch(async () => await ReturnAsync());
+        Dispatcher.Dispatch(async () => await _resultNavigation.ReturnAsync(this));
         return true;
     }
 }

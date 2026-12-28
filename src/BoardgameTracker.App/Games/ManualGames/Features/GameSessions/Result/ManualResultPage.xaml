@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:controls="clr-namespace:BoardgameTracker.App.Presentation.Controls" xmlns:presentation="clr-namespace:BoardgameTracker.App.Presentation" xmlns:res="clr-namespace:BoardgameTracker.App.Resources.Localization" xmlns:local="clr-namespace:BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Result" x:Class="BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Result.ManualResultPage" x:DataType="local:ManualResultViewModel" Shell.NavBarIsVisible="False">
     <Grid>
-        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
-            <controls:AppPageHeader Title="{x:Static res:AppResources.Result}" BadgeText="{Binding BadgeText}" GameName="{Binding GameName}" Subtitle="{Binding GroupName}" Metadata="{Binding Metadata}" Variant="Subpage" BackClicked="OnDoneClicked">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <controls:AppPageHeader x:Name="PageHeader" ShowBack="False" Title="{x:Static res:AppResources.Result}" BadgeText="{Binding BadgeText}" GameName="{Binding GameName}" Subtitle="{Binding GroupName}" Metadata="{Binding Metadata}" Variant="Subpage" BackClicked="OnDoneClicked">
                 <controls:AppPageHeader.Actions>
-                    <ImageButton IsVisible="{Binding CanCorrect}" IsEnabled="{Binding CanCorrect}" Source="icon_edit.png" Style="{StaticResource HeaderIconButton}" Clicked="OnEditClicked" SemanticProperties.Description="{x:Static res:AppResources.EditResult}" />
+                    <ImageButton x:Name="EditButton" IsVisible="False" IsEnabled="{Binding CanOpenEditor}" Source="icon_edit.png" Style="{StaticResource HeaderIconButton}" Clicked="OnEditClicked" SemanticProperties.Description="{x:Static res:AppResources.EditResult}" />
                 </controls:AppPageHeader.Actions>
             </controls:AppPageHeader>
             <!-- Session result: show the outcome and the recorded scores or placements. -->
-            <ScrollView Grid.Row="1">
+            <ScrollView Grid.Row="1" Margin="0,12,0,0">
                 <VerticalStackLayout Padding="18,0" Spacing="8">
                     <controls:StartingOrderView BindingContext="{Binding Order}" />
                     <Label Text="{Binding CooperativeResultText}" IsVisible="{Binding HasCooperativeResult}" Style="{StaticResource SettingsItemLabel}" />
@@ -60,7 +60,7 @@
                     <Label Text="{Binding AdministrationText}" IsVisible="{Binding HasAdministration}" />
                 </VerticalStackLayout>
             </ScrollView>
-            <Button Grid.Row="2" Margin="18,0,18,18" Text="{x:Static res:AppResources.Done}" Clicked="OnDoneClicked" Style="{StaticResource PrimaryCompactButton}" />
+            <Button x:Name="DoneButton" Grid.Row="2" Margin="{StaticResource ResultActionMargin}" Text="{x:Static res:AppResources.Done}" Clicked="OnDoneClicked" Style="{StaticResource PrimaryCompactButton}" />
         </Grid>
         <!-- Busy overlay: block interaction while loading the result. -->
         <Grid IsVisible="{Binding IsBusy}" BackgroundColor="{DynamicResource BusyOverlay}">

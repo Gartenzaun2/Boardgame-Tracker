@@ -38,7 +38,7 @@
                 </ScrollView>
             </Grid>
             <!-- Session actions: end the game or discard it after confirmation. -->
-            <Grid Grid.Row="2" Padding="18,0,18,14" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <Grid Grid.Row="2" Padding="{StaticResource ActionInsets}" ColumnDefinitions="Auto,*" ColumnSpacing="10">
                     <Button Text="{x:Static res:AppResources.Discard}" Clicked="OnDiscardClicked" Style="{StaticResource DangerButton}" />
                     <Button Grid.Column="1" Text="{Binding EndText}" Clicked="OnEndClicked" Style="{StaticResource PrimaryCompactButton}" IsEnabled="{Binding CanEnd}" IsVisible="{Binding ShowEnd}" />
             </Grid>

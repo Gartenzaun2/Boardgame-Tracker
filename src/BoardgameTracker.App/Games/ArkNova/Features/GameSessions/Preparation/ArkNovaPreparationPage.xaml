@@ -23,7 +23,7 @@
                     Subtitle="{Binding GroupName}" Timing="{Binding Clock.Timing}" TogglePauseCommand="{Binding Clock.TogglePauseCommand}" />
             </VerticalStackLayout>
             <!-- Session setup: choose player order, colors and zoo plans. -->
-            <Grid Grid.Row="1" Padding="18,0,18,14" RowDefinitions="Auto,*,Auto" RowSpacing="12" IsEnabled="{Binding CanInteract}">
+            <Grid Grid.Row="1" Style="{StaticResource ActionPageBody}" RowDefinitions="Auto,*,Auto" IsEnabled="{Binding CanInteract}">
                 <Label Grid.Row="0" IsVisible="{Binding HasError}" Text="{Binding ErrorMessage}" TextColor="{DynamicResource Danger}" />
                 <ScrollView Grid.Row="1" Margin="0,-6,0,0">
                     <VerticalStackLayout Spacing="12">

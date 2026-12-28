@@ -10,12 +10,12 @@
     xmlns:vm="clr-namespace:BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Result"
     x:DataType="vm:ArkNovaResultViewModel"
     Shell.NavBarIsVisible="False">
-    <Grid RowDefinitions="Auto,*" RowSpacing="14">
+    <Grid RowDefinitions="Auto,*" RowSpacing="12">
         <VerticalStackLayout Spacing="8">
             <header:AppPageHeader x:Name="PageHeader"
                 Title="{x:Static res:AppResources.Result}"
                 Variant="Subpage"
-                BackClicked="OnBackClicked"
+                BackClicked="OnDoneClicked"
                 ShowBack="False"
                 GameName="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameDisplayName}"
                 BadgeText="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameBadgeText}"
@@ -30,9 +30,9 @@
                 <header:StartingOrderView BindingContext="{Binding Order}" />
             </VerticalStackLayout>
         </VerticalStackLayout>
-        <Grid Grid.Row="1" Padding="18,0,18,18" RowDefinitions="*,Auto" RowSpacing="14">
+        <Grid Grid.Row="1" RowDefinitions="*,Auto">
             <!-- Results: show placements, final scores and assigned special cards. -->
-            <CollectionView Grid.Row="0" ItemsSource="{Binding Players}" SelectionMode="None">
+            <CollectionView Margin="18,0" Grid.Row="0" ItemsSource="{Binding Players}" SelectionMode="None">
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="vm:ArkNovaResultPlayerViewModel">
                         <Border Margin="0,0,0,8" Padding="12" Style="{StaticResource CardBorder}" BackgroundColor="{Binding Tint}">
@@ -50,7 +50,7 @@
                     <Label Text="{Binding AdministrationText}" IsVisible="{Binding HasAdministration}" />
                 </CollectionView.Footer>
             </CollectionView>
-            <Button x:Name="DoneButton" Grid.Row="1" Text="{x:Static res:AppResources.Done}" Style="{StaticResource PrimaryCompactButton}" Clicked="OnDoneClicked" />
+            <Button x:Name="DoneButton" Margin="{StaticResource ResultActionMargin}" Grid.Row="1" Text="{x:Static res:AppResources.Done}" Style="{StaticResource PrimaryCompactButton}" Clicked="OnDoneClicked" />
         </Grid>
     </Grid>
 </ContentPage>

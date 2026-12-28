@@ -54,7 +54,8 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SecondaryText))]
     public partial bool IsCorrection { get; private set; }
-    public string SecondaryText => IsCorrection ? AppResources.Cancel : AppResources.Discard;
+    public string SecondaryText => IsCorrection ? AppResources.DeleteGameSession : AppResources.Discard;
+    internal GameSession? HistoricalSession => IsCorrection ? _data?.Session : null;
     private ManualScoreInput[] _saved = [];
 
     /// <summary>Identifies input snapshots so a queued request cannot overwrite a newer saved snapshot.</summary>
@@ -125,9 +126,10 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
     public bool CanInteract => !IsBusy && !IsConfirming;
     public bool CanEdit => CanInteract && _isLoaded && !_isCompleted && !_isDiscarded;
+    public bool HasScoringFields => _historicalForm?.CanCorrect != false;
     public bool CanSubmit {
         get {
-            if (!CanInteract || IsSaving || _data is null || !_isLoaded || _isDiscarded)
+            if (!HasScoringFields || !CanInteract || IsSaving || _data is null || !_isLoaded || _isDiscarded)
                 return false;
             if (_isCompleted)
                 return true;
@@ -158,16 +160,6 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
     public Task LoadCorrectionAsync(Guid id, CancellationToken token = default)
         => LoadSessionAsync(id, false, true, token);
 
-    /// <returns>True when an editable correction returned from decisions to points; false when that in-page transition is unavailable.</returns>
-    public bool TryReturnToCorrectionPoints() {
-        if (!IsCorrection || !CanEdit || IsPointsPage || !HasPointsStep)
-            return false;
-        IsPointsPage = true;
-        OnPropertyChanged(nameof(IsDecisionPage));
-        RefreshDecision();
-        return true;
-    }
-
     public void CancelCorrection() {
         if (!IsCorrection || !CanEdit)
             return;
@@ -197,9 +189,8 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
                 if (_data.Session.Status != requiredStatus)
                     throw new InvalidOperationException("The session is not in the required state.");
                 _historicalForm = isCorrection ? ManualHistoricalResult.FromValues(_data.GetScoreInputs(), _data.ScoringRulesSnapshot, _data.CooperativeWon, _data.SharedPoints) : null;
-                if (isCorrection && !_historicalForm!.CanCorrect)
-                    throw new InvalidOperationException("The session has no correctable result.");
                 IsCorrection = isCorrection;
+                OnPropertyChanged(nameof(HasScoringFields));
                 _isCompleted = false;
                 _isDiscarded = false;
                 IsPointsPage = IsCooperative || (isCorrection ? Rules.PointsMode != ManualPointsMode.None : pointsPage);
@@ -274,6 +265,12 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
             return;
         }
         ManualDecision decision = ManualScoringRules.GetDecision(Rules, values);
+        if (!HasScoringFields) {
+            Title = AppResources.EditResult;
+            OnPropertyChanged(nameof(CanSubmit));
+            return;
+        }
+
         Title = IsPointsPage ? AppResources.Scoring : decision.Kind switch {
             ManualDecisionKind.Winners => AppResources.ManualSelectWinners,
             ManualDecisionKind.Placements => AppResources.ManualAssignPlacements,

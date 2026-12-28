@@ -21,8 +21,10 @@ public partial class ArkNovaTieResolutionPage : ContentPage, IQueryAttributable 
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query) {
-        if (!query.TryGetValue(NavigationParameters.GameSessionId, out object? value)
-            || value is not Guid gameSessionId || gameSessionId == Guid.Empty)
+        if (!query.TryGetValue(NavigationParameters.GameSessionId, out object? value) && _gameSessionId != Guid.Empty)
+            return;
+
+        if (value is not Guid gameSessionId || gameSessionId == Guid.Empty)
             throw new InvalidOperationException("Required gameSession navigation parameter is missing or invalid.");
 
         _viewModel.Draft = query.TryGetValue(NavigationParameters.CorrectionDraft, out object? draft) ? draft as ArkNovaHistoryCorrectionDraft : null;
@@ -66,9 +68,28 @@ public partial class ArkNovaTieResolutionPage : ContentPage, IQueryAttributable 
     }
 
     private async void OnBackClicked(object? sender, EventArgs e)
-        => await Shell.Current.GoToAsync("..", false);
+        => await ReturnAsync();
 
-    /// <summary>Consumes system back until both saving the resolution and navigating to its destination have finished.</summary>
-    protected override bool OnBackButtonPressed()
-        => _isSavingOrNavigating || base.OnBackButtonPressed();
+    private async Task ReturnAsync() {
+        if (_isSavingOrNavigating)
+            return;
+
+        _isSavingOrNavigating = true;
+        try {
+            // Historical corrections span the scoring and tie pages above the retained result.
+            await Shell.Current.GoToAsync(_viewModel.Draft == null ? ".." : "../..", false);
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Could not leave tie resolution.");
+            await AppDialogPage.ShowAsync(this, AppResources.ResolveTies, AppResources.NavigationFailed, AppResources.Ok);
+        } finally {
+            _isSavingOrNavigating = false;
+        }
+    }
+
+    /// <summary>Route system back through the same guarded return as the header.</summary>
+    protected override bool OnBackButtonPressed() {
+        if (!_isSavingOrNavigating)
+            Dispatcher.Dispatch(async () => await ReturnAsync());
+        return true;
+    }
 }

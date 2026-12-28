@@ -48,15 +48,9 @@
                     <Label Text="{Binding ErrorMessage}" TextColor="{DynamicResource Danger}" />
                 </VerticalStackLayout>
             </ScrollView>
-            <VerticalStackLayout Grid.Row="2" Padding="18,0,18,14">
+            <VerticalStackLayout Grid.Row="2" Padding="{StaticResource ActionInsets}">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                    <Button Text="{Binding SecondaryText}" Clicked="OnDiscardClicked" Style="{StaticResource DangerButton}">
-                        <Button.Triggers>
-                            <DataTrigger TargetType="Button" Binding="{Binding IsCorrection}" Value="True">
-                                <Setter Property="Style" Value="{StaticResource SecondaryActionButton}" />
-                            </DataTrigger>
-                        </Button.Triggers>
-                    </Button>
+                    <Button Text="{Binding SecondaryText}" Clicked="OnDiscardClicked" Style="{StaticResource DangerButton}" IsEnabled="{Binding CanEdit}" />
                     <Button Grid.Column="1" Text="{Binding PrimaryText}" IsEnabled="{Binding CanSubmit}" Clicked="OnPrimaryClicked" Style="{StaticResource PrimaryCompactButton}" />
                 </Grid>
             </VerticalStackLayout>

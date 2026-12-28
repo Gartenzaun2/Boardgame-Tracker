@@ -66,11 +66,8 @@ public partial class MyGamesViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            IGameSettingsNavigation? settings = _settings.SingleOrDefault(entry => entry.CanHandle(row.GameKey));
-            if (settings is null)
+            if (!await _settings.TryOpenAsync(row.GameKey))
                 ErrorMessage = AppResources.GameSettingsUnavailable;
-            else
-                await settings.OpenAsync(row.GameKey);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not open game settings.");
             ErrorMessage = AppResources.NavigationFailed;

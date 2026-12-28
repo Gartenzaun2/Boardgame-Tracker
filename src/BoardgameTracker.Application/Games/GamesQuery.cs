@@ -22,7 +22,10 @@ public sealed class GamesQuery {
         => (await ListAsync(cancellationToken)).Where(game => game.IsEnabled).ToArray();
 
     public async Task<GameEnablement> GetByKeyAsync(string gameKey, CancellationToken cancellationToken = default)
-        => (await ReadEnablementAsync(gameKey, cancellationToken)).Single(game => game.Game.Key == gameKey);
+        => await FindByKeyAsync(gameKey, cancellationToken) ?? throw new InvalidOperationException("The selected game is no longer available.");
+
+    public async Task<GameEnablement?> FindByKeyAsync(string gameKey, CancellationToken cancellationToken = default)
+        => (await ReadEnablementAsync(gameKey, cancellationToken)).SingleOrDefault(game => game.Game.Key == gameKey);
 
     /// <summary>Several open game sessions still identify a single target if they belong to the same game.</summary>
     public async Task<string?> GetSingleGameKeyWithOpenGameSessionsAsync(CancellationToken cancellationToken = default) {

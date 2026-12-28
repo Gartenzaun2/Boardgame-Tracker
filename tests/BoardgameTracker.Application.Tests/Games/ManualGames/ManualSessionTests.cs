@@ -504,7 +504,7 @@ public sealed class ManualSessionTests {
         AppShell shell = MainSectionNavigationTests.CreateShell(settings, fixture.Database);
         Shell.Current = shell;
         GroupListViewModel groups = new(new(fixture.Database), new(fixture.Database), new(fixture.Database, new GameEnabledStoreFake()),
-            NullLogger<GroupListViewModel>.Instance, new ShellNavigationService([handler], new(fixture.Database)));
+            NullLogger<GroupListViewModel>.Instance, new ShellNavigationService([handler], new(fixture.Database)), []);
         groups.SetGameContext(fixture.Key);
         await groups.LoadAsync(Token);
         Assert.Equal("TAG", groups.BadgeText);

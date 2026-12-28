@@ -262,7 +262,7 @@ public sealed class DialogWorkflowTests {
     public async Task NavigationRetryDoesNotRepeatGroupAssignmentAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         FailingPreparationNavigationStub handler = new();
-        GroupListViewModel model = new(new(db), new(db), new(db, new GameEnabledStoreFake()), NullLogger<GroupListViewModel>.Instance, new ShellNavigationService([handler], new(db)));
+        GroupListViewModel model = new(new(db), new(db), new(db, new GameEnabledStoreFake()), NullLogger<GroupListViewModel>.Instance, new ShellNavigationService([handler], new(db)), []);
         model.SetGameContext("ark-nova");
         await model.LoadAsync(Token);
         AvailableGroupRow group = Assert.Single(model.AvailableGroups);
@@ -297,7 +297,7 @@ public sealed class DialogWorkflowTests {
     public async Task SelectingExistingGroupClosesPickerBeforeNavigationAsync(bool useBack) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         EditorNavigationFake navigation = new();
-        GroupListViewModel model = new(new(db), new(db), new(db, new GameEnabledStoreFake()), NullLogger<GroupListViewModel>.Instance, navigation);
+        GroupListViewModel model = new(new(db), new(db), new(db, new GameEnabledStoreFake()), NullLogger<GroupListViewModel>.Instance, navigation, []);
         model.SetGameContext("ark-nova");
         await model.LoadAsync(Token);
         List<string?> changes = [];

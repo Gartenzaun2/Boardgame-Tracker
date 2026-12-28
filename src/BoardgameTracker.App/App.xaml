@@ -21,6 +21,14 @@
                 <Setter Property="TextColor" Value="{DynamicResource TextPrimary}" />
             </Style>
 
+            <!-- A bounded content row absorbs remaining space. The footer is measured independently. -->
+            <Thickness x:Key="ResultActionMargin">18,12,18,14</Thickness>
+            <Thickness x:Key="ActionInsets">18,0,18,14</Thickness>
+            <Style x:Key="ActionPageBody" TargetType="Grid">
+                <Setter Property="Padding" Value="{StaticResource ActionInsets}" />
+                <Setter Property="RowSpacing" Value="12" />
+            </Style>
+
             <!-- Action buttons and disabled states -->
             <Style x:Key="CompactActionButton" TargetType="Button">
                 <Setter Property="BackgroundColor" Value="Transparent" />

@@ -1,3 +1,4 @@
+using BoardgameTracker.App.Features.History;
 using BoardgameTracker.App.Navigation;
 using BoardgameTracker.App.Presentation.Controls;
 using BoardgameTracker.App.Resources.Localization;
@@ -9,22 +10,29 @@ namespace BoardgameTracker.App.Games.TerraformingMars.Features.GameSessions.Scor
 public partial class TerraformingMarsScoringPage : ContentPage, IQueryAttributable {
     private readonly TerraformingMarsScoringViewModel _viewModel;
     private readonly TerraformingMarsGameSessionNavigationHandler _sessionNavigation;
+    private readonly HistoryDeletionFlow _deletion;
     private readonly ILogger<TerraformingMarsScoringPage> _logger;
     private Guid _gameSessionId;
     private bool _isCorrection;
     private bool _isNavigating;
 
-    public TerraformingMarsScoringPage(TerraformingMarsScoringViewModel viewModel, TerraformingMarsGameSessionNavigationHandler sessionNavigation, ILogger<TerraformingMarsScoringPage> logger) {
+    public TerraformingMarsScoringPage(TerraformingMarsScoringViewModel viewModel, TerraformingMarsGameSessionNavigationHandler sessionNavigation, HistoryDeletionFlow deletion, ILogger<TerraformingMarsScoringPage> logger) {
         InitializeComponent();
         _viewModel = viewModel;
         _sessionNavigation = sessionNavigation;
+        _deletion = deletion;
         _logger = logger;
         BindingContext = viewModel;
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query) {
-        if (query.TryGetValue(NavigationParameters.GameSessionId, out object? id) && id is Guid value)
-            _gameSessionId = value;
+        if (!query.TryGetValue(NavigationParameters.GameSessionId, out object? value) && _gameSessionId != Guid.Empty)
+            return;
+
+        if (value is not Guid gameSessionId || gameSessionId == Guid.Empty)
+            throw new InvalidOperationException("A game session is required for scoring.");
+
+        _gameSessionId = gameSessionId;
         _isCorrection = query.TryGetValue(TerraformingMarsGameSessionNavigationHandler.CorrectionParameter, out object? mode) && mode is true;
     }
 
@@ -79,7 +87,7 @@ public partial class TerraformingMarsScoringPage : ContentPage, IQueryAttributab
             return;
         _isNavigating = true;
         try {
-            if (_viewModel.ReturnToPoints())
+            if (!_isCorrection && _viewModel.ReturnToPoints())
                 return;
             if (!_isCorrection && !await _viewModel.SaveDraftAsync())
                 return;
@@ -87,6 +95,9 @@ public partial class TerraformingMarsScoringPage : ContentPage, IQueryAttributab
                 await _sessionNavigation.ReturnFromCorrectionAsync();
             else
                 await ((AppShell)Shell.Current).ReturnToGameSessionCallerAsync();
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Could not leave scoring.");
+            await AppDialogPage.ShowAsync(this, AppResources.Scoring, AppResources.NavigationFailed, AppResources.Ok);
         } finally {
             _isNavigating = false;
         }
@@ -107,14 +118,18 @@ public partial class TerraformingMarsScoringPage : ContentPage, IQueryAttributab
         if (_isNavigating || !_viewModel.CanInteract)
             return;
         if (_isCorrection) {
-            _isNavigating = true;
+            if (!_viewModel.CanEdit || _viewModel.HistoricalSession is not { } session)
+                return;
+
+            _viewModel.IsConfirming = true;
             try {
-                await _sessionNavigation.ReturnFromCorrectionAsync();
+                await _deletion.DeleteAsync(this, session);
             } finally {
-                _isNavigating = false;
+                _viewModel.IsConfirming = false;
             }
             return;
         }
+
         bool confirmed;
         _viewModel.IsConfirming = true;
         try {

@@ -39,6 +39,16 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.28.4.0 – 2026-12-28
+
+- Untere Seitenaktionen bleiben beim Scrollen sichtbar. Spiele- und
+  Gruppenübersicht reservieren dafür eine eigene Zeile über der Tab-Leiste.
+- Abgeschlossene Partien werden in allen drei Spielmodulen über **Ergebnis
+  bearbeiten** und eine gemeinsame Sicherheitsabfrage gelöscht. Die
+  Wischaktion in der Historie entfällt.
+- Das Bearbeiten-Symbol im Gruppenheader öffnet die globalen Einstellungen
+  des ausgewählten Spiels.
+
 ## 0.28.3.0 – 2026-12-28
 
 - Abgeschlossene Partien lassen sich in der Historie durch Wischen nach links und Bestätigen einzeln löschen.

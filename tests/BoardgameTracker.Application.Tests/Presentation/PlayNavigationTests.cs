@@ -18,6 +18,42 @@ namespace BoardgameTracker.Application.Tests.Presentation;
 
 public sealed class PlayNavigationTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private sealed class SettingsHandler : IGameSettingsNavigation {
+        public List<string> Opened { get; } = [];
+
+        public bool CanHandle(string gameKey)
+            => gameKey == "ark-nova";
+
+        public Task OpenAsync(string gameKey) {
+            Opened.Add(gameKey);
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact(DisplayName = "Group settings use the selected game, respect the picker and leave a hidden game on reload")]
+    public async Task OpenGroupSettingsAsync() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        GameEnabledStoreFake store = new();
+        EditorNavigationFake navigation = new();
+        SettingsHandler settings = new();
+        GroupListViewModel groups = new(new(db), new(db), new(db, store), NullLogger<GroupListViewModel>.Instance, navigation, [settings]);
+        groups.SetGameContext("ark-nova");
+        await groups.LoadAsync(Token);
+        groups.ChooseExistingCommand.Execute(null);
+        await groups.OpenSettingsCommand.ExecuteAsync(null);
+        Assert.Empty(settings.Opened);
+        groups.CloseSelectionCommand.Execute(null);
+        await groups.OpenSettingsCommand.ExecuteAsync(null);
+        Assert.Equal("ark-nova", Assert.Single(settings.Opened));
+        Assert.True(groups.CanInteract);
+
+        store.SetEnabled("ark-nova", false);
+        await groups.LoadAsync(Token);
+        Assert.Equal("..", Assert.Single(navigation.Calls).Route);
+        Assert.False(groups.CanCreate);
+        Assert.Empty(groups.AvailableGroups);
+    }
+
     private sealed class Handler(string key) : IGameSessionNavigationHandler {
         public string GameKey => key;
         public bool CanHandle(string gameKey)
@@ -125,7 +161,7 @@ public sealed class PlayNavigationTests {
     public async Task OpeningPreparationPersistsAssignmentEvenOnCancellationAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         Handler handler = new("ark-nova");
-        GroupListViewModel vm = new(new(db), new(db), new(db, new GameEnabledStoreFake()), NullLogger<GroupListViewModel>.Instance, new ShellNavigationService([handler], new(db)));
+        GroupListViewModel vm = new(new(db), new(db), new(db, new GameEnabledStoreFake()), NullLogger<GroupListViewModel>.Instance, new ShellNavigationService([handler], new(db)), []);
         vm.SetGameContext(handler.GameKey);
         await vm.LoadAsync(Token);
         Assert.Empty(vm.Groups);

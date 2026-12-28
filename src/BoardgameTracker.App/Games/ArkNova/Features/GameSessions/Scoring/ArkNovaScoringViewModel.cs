@@ -279,19 +279,16 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
         }
     }
 
-    /// <returns>True after deleting a historical session or discarding live scoring; false when busy or persistence fails.</returns>
+    /// <returns>True after discarding live scoring; false when busy or persistence fails.</returns>
     public async Task<bool> DiscardAsync(CancellationToken cancellationToken = default) {
-        if (IsBusy || IsSaveCompleted)
+        if (IsHistorical || IsBusy || IsSaveCompleted)
             return false;
 
         try {
             IsBusy = true;
             ErrorMessage = null;
 
-            if (IsHistorical)
-                await _historyCorrectionUseCase.DeleteCompletedGameSessionAsync(GameSessionId, cancellationToken); else {
-                await _scoringUseCase.DiscardAsync(GameSessionId, cancellationToken);
-            }
+            await _scoringUseCase.DiscardAsync(GameSessionId, cancellationToken);
 
             return true;
         } catch (Exception exception) {

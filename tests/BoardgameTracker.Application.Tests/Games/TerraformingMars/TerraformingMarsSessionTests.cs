@@ -364,6 +364,10 @@ public sealed class TerraformingMarsSessionTests {
 
         TerraformingMarsScoringViewModel correction = CreateModel();
         await correction.LoadAsync(gameSessionId, true);
+        Assert.Equal("Partie löschen", correction.SecondaryText);
+        Assert.Equal(gameSessionId, correction.HistoricalSession?.Id);
+        Assert.Equal("Korrektur speichern", correction.PrimaryText);
+        Assert.False(await correction.DiscardAsync());
         Assert.True(await correction.SubmitAsync());
         TerraformingMarsGameSession result = (await new TerraformingMarsSessionQuery(database).GetAsync(gameSessionId, Token))!;
         Assert.Equal(2, result.Session.Players.Single(player => player.PlayerId == database.First.Id).Placement);
