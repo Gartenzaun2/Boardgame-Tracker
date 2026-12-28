@@ -20,13 +20,15 @@ Die allgemeine Inline-Farbauswahl verwendet die für Arche Nova erlaubte Palette
 
 ## 3. Laufende Partie
 
-Die kompakte Spielerkachel zeigt links oben Positionskreis, Name und Farbe im
+Die Spielerkachel zeigt links oben Positionskreis, Name und Farbe im
 gemeinsamen Spielerkopf, darunter den ausgeschriebenen Zooplannamen in
-kleinerer Schrift. Lange Namen dürfen umbrechen. Rechts steht die kleine
+kleinerer Schrift. Lange Namen dürfen umbrechen. Rechts steht die
 Zooplangrafik mit Kennzeichnung vertikal mittig neben dem gesamten Textblock.
-Sie behält ihr Seitenverhältnis in einem 90 × 60 dp großen Bereich.
-Die Kachel bleibt durch knappe Innenabstände kompakt.
-Ziel sind vier vollständig sichtbare Kacheln auf üblichen Zielgeräten.
+Sie nutzt das rechteckige Seitenverhältnis der Zooplan-Darstellung in der
+Vorbereitung, ohne Verzerrung oder unnötigen Beschnitt. Der Grafikbereich ist
+gegenüber 90 × 60 dp etwa 25 % größer (Richtwert 112 × 75 dp). Die Kachel darf
+entsprechend höher werden; vier sichtbare Kacheln bleiben ein Ziel, kein
+Zwang bei langen Namen, großer Schrift oder geringem Platz.
 
 ## 4. Wertungsübersicht
 
@@ -86,7 +88,37 @@ Platz-Chips sind ca. **32 dp**, zeigen nur die Zahl und markieren den eigenen Zu
 
 ## 8. Ergebnis und historische Wertung
 
-Gemeinsame Ergebnisansicht einschließlich Startreihenfolge und Verwaltungszeit. Je Spieler zusätzlich Zooplan, Rohwerte und Spezialkarten; kein zusätzlicher großer Gewinnerblock. Nach regulärem Abschluss bleibt der Screen bis **Fertig** geöffnet; **Fertig** führt zu Gruppen.
+Gemeinsame Ergebnisansicht einschließlich Startreihenfolge. Je Spieler
+unterhalb des Namens eine eigene Zeile mit Kennzeichnung und vollständigem
+lokalisiertem Zooplannamen in bisheriger Detail-Schriftgröße, fett. Darunter
+eine gemeinsame Rohwertzeile in der Reihenfolge **Attraktivität · Artenschutz ·
+Ruf**; historisch nicht erfasster Ruf entfällt. Spezialkarten folgen darunter
+nach den bestehenden Regeln. Kein zusätzlicher großer Gewinnerblock.
+
+Unter den Spielern steht die gemeinsame Zeitübersicht mit Netto-Gesamtdauer,
+bekannter positiver Verwaltungszeit und reiner Spielzeit. Die Berechnung folgt
+[PRODUCT_SPEC.md](PRODUCT_SPEC.md#10-historische-ergebnisse-und-korrektur);
+bei bekannter Verwaltungszeit 0 wird nur Spielzeit angezeigt. Bei unbekannter Verwaltungszeit
+keine scheinbar exakte Aufteilung; die Gesamtdauer bleibt im Header.
+Keine zusätzliche Verwaltungszeit-Zeile außerhalb der Übersicht.
+
+```text
+[1] Anna (Blau)                           42
+    Zooplan 4 – [Planname]
+    Attraktivität 85 · Artenschutz 24 · Ruf 8
+    [Spezialkarten, falls vorhanden]
+[2] Ben (Rot)                             28
+    Zooplan 2 – [Planname]
+    Attraktivität 72 · Artenschutz 20
+
+Dauer: 1 Stunde 20 Minuten
+Verwaltungszeit   0:10 h  ██░░░░░░░░░░░░
+Spielzeit         1:10 h  ██████████████
+```
+
+Schematische Beispielwerte. Typografie, Farben und Balkenskalierung gemäß
+gemeinsamem Designsystem. Nach regulärem Abschluss bleibt der Screen bis
+**Fertig** geöffnet; **Fertig** führt zu Gruppen.
 
 Historische Bearbeitung und Löschung folgen dem [gemeinsamen Ablauf](../../UI_WIREFRAME.md#historische-bearbeitung-und-löschung). Spieler-Tap öffnet die Spielereingabe; bei nötiger Gleichstandsauflösung wird derselbe Gleichstandsscreen verwendet.
 

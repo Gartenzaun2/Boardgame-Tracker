@@ -15,7 +15,7 @@ Anordnung und Screenzustände: [UI_WIREFRAME.md](UI_WIREFRAME.md).
   im Ergebnis passende gemeinsame Inhaltskapseln nutzen. Nicht die
   Spielkontext-Capsule oder ihre exklusiven Farbrollen als Inhalts-/Statusbadge
   wiederverwenden. Keine Spiellogos, Plan- oder Kartenbilder erforderlich.
-- Zeitbalken im Ergebnis sind eine einfache quantitative Darstellung, keine
-  eigenen Zustandsfarben pro Generation oder dekorative Diagramme. Dauer und Beschriftung unabhängig
-  von Farbwahrnehmung/Balkenlänge lesbar halten. Zeitformat aus dem allgemeinen
-  Designsystem verwenden.
+- Die Zeitübersicht im Ergebnis verwendet die gemeinsame Darstellung aus dem
+  allgemeinen Designsystem: neutrale Verwaltungszeit, alle Generationen in
+  Primärfarbe; keine eigenen Zustandsfarben pro Generation oder dekorative
+  Diagramme.

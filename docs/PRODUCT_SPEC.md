@@ -47,7 +47,7 @@ Bei explizitem Tap auf **Spielen** ohne die vorgenannte Vorbereitungsausnahme gi
 1. Existieren offene Sessions (Running/Scoring) ausschließlich für **ein** Spiel, wird dessen Gruppenübersicht geöffnet – auch wenn mehrere Gruppen dieses Spiels offene Sessions besitzen.
 2. Bei keinen oder bei auf mehrere Spiele verteilten offenen Sessions wird die Spieleübersicht geöffnet.
 
-Eine bestehende Partie behält den konkret aufrufenden Screen (Gruppenübersicht oder Historie) als Rückziel. Dieses Rückziel bleibt beim Wechsel zwischen Running, Scoring, Ergebnis und historischer Korrektur sowie bei erfolgreichem Verwerfen erhalten. Ein expliziter Haupttab-Tap überschreibt den Rückkontext.
+Eine bestehende Partie behält den konkret aufrufenden Screen (Gruppenübersicht oder Historie) als Rückziel. Die Ergebnisvorschau in der Partievorbereitung öffnet die historische Ergebnisansicht im Historie-Bereich; der unpersistierte Vorbereitungsentwurf bleibt gemäß der Tabwechsel-Ausnahme erhalten. Dieses Rückziel bleibt beim Wechsel zwischen Running, Scoring, Ergebnis und historischer Korrektur sowie bei erfolgreichem Verwerfen erhalten. Ein expliziter Haupttab-Tap überschreibt den Rückkontext.
 
 Der lokale Navigationszustand darf zuletzt ausgewähltes Spiel, letzten Hauptbereich und die zuletzt explizit geöffnete offene Partie/Wertung merken. Beim App-Start wird eine weiterhin gültige gemerkte offene Partie/Wertung zuerst wiederaufgenommen, andernfalls der letzte Hauptbereich geöffnet. Für dessen Spielen-Root gilt die obige Auflösung. Ohne vorherigen Kontext startet **Spielen**, vorbehaltlich des Erststarts ohne Spieler.
 
@@ -111,7 +111,7 @@ Eine neue Partie setzt bei der Vorbereitung und erneut beim Start eine aktive, d
 
 Eine neue Partie beginnt als nicht persistierter spielabhängiger Entwurf. Erst beim Start entsteht die `GameSession`. Der Entwurf enthält optional eine gemeinsame Zeitmessung; er ist keine offene Session.
 
-Die zuletzt abgeschlossene Partie derselben Spiel-Gruppe-Kombination wird mit Datum und, sofern vorhanden, vollständigen Platzierungen in Ergebnisreihenfolge samt vorhandenen Punkten angezeigt. Ohne vollständige Plätze gelten die tatsächlich erfassten Ergebnisarten (Sieger, kooperativer Ausgang oder individuelle/gemeinsame Punkte); ohne Ergebnisdaten bleibt das Datum. Gleichstände bleiben sichtbar. Die historische Startreihenfolge ist für diese Vorschau nicht maßgeblich; die aktuelle Gruppenreihenfolge wird durch die Vorschau nicht verändert. Keine Historie ergibt einen kompakten Leerzustand.
+Die zuletzt abgeschlossene Partie derselben Spiel-Gruppe-Kombination wird mit lokalem Datum und Uhrzeit ihres gespeicherten Zeitbeginns und, sofern vorhanden, vollständigen Platzierungen in Ergebnisreihenfolge samt vorhandenen Punkten angezeigt. Ohne vollständige Plätze gelten die tatsächlich erfassten Ergebnisarten (Sieger, kooperativer Ausgang oder individuelle/gemeinsame Punkte); ohne Ergebnisdaten bleiben Datum und Uhrzeit. Gleichstände bleiben sichtbar. Die historische Startreihenfolge ist für diese Vorschau nicht maßgeblich; die aktuelle Gruppenreihenfolge wird durch die Vorschau nicht verändert. Die gesamte Vorschau öffnet bei vorhandener letzter Partie deren historische Ergebnisansicht. Über **Spielen** kehrt der Nutzer zur unveränderten Vorbereitung einschließlich Zeitmessung zurück. Keine Historie ergibt einen kompakten, nicht navigierbaren Leerzustand.
 
 ```text
 Vorbereitung → Running → Scoring → Completed

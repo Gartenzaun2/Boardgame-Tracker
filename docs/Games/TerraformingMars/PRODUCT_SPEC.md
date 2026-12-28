@@ -143,8 +143,10 @@ Die Partie beginnt bei Erfassung mit G1 und dem historischen Startspieler, ohne
 Initial-Draft. Startspieler rotiert zyklisch im Uhrzeigersinn entlang der
 historischen Sitzreihenfolge. Bei aktivem Drafting zeigt die App ab G2 den
 Kartenübergabeweg: in geraden Generationen im Uhrzeigersinn, in ungeraden gegen
-den Uhrzeigersinn. Die geschlossene Namenskette beginnt und endet beim aktuellen
-Startspieler und enthält jeden anderen Spieler genau einmal. Bei G1 oder
+den Uhrzeigersinn. Die angezeigte Namenskette beginnt beim aktuellen
+Startspieler und enthält alle Spieler genau einmal in Übergabereihenfolge.
+Der Startspieler wird am Ende nicht wiederholt; der zyklische Übergabeweg
+bleibt fachlich unverändert. Bei G1 oder
 Drafting aus steht ausschließlich der Startspieler (`Start: Name`). Keine
 zusätzlichen Richtungssymbole und keine separate Aktionsreihenfolge.
 

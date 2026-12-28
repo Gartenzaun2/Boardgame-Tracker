@@ -11,6 +11,17 @@ Diese Datei wird nicht bei normalen Aufgaben vorsorglich gelesen. Neue Einträge
 nur aufnehmen, wenn ein konkreter technischer Punkt bewusst offen bleibt.
 Erledigte Einträge entfernen; relevante Historie gehört in Git/CHANGELOG.
 
+## UI-Nacharbeiten an Partievorbereitung, laufender Partie und Ergebnis
+
+- Beschlossene Anpassungen gemäß [allgemeinem Wireframe](UI_WIREFRAME.md),
+  [Designsystem](UI_DESIGN_GUIDE.md) und den Spielergänzungen für
+  [Arche Nova](Games/ArkNova/UI_WIREFRAME.md) und
+  [Terraforming Mars](Games/TerraformingMars/UI_WIREFRAME.md) umsetzen:
+  Zeitpunkt und Navigation der letzten Partie in allen drei Modulen,
+  gemeinsame Zeitformatierung und Ergebnis-Zeitübersicht, Arche-Nova-
+  Ergebnis-/Zooplandarstellung sowie TFM-Aktionsbeschriftung und Draftanzeige.
+  Nach Umsetzung und statischer Verifikation diesen Eintrag entfernen.
+
 ## Temporäre SQLite-Upgrades
 
 - Der Stand aller Entwicklungsinstallationen nach Einführung der Verwaltungszeit
@@ -35,7 +46,8 @@ Die folgenden Prüfungen betreffen die reguläre App-Integration.
   Testpartien prüfen. Vor einem Update den [Migrationsschutz](../SETUP.md#upgrade-für-terraforming-mars)
   beachten. Geräteläufe jeweils erst nach ausdrücklicher Freigabe.
   - Start und Wiederaufnahme prüfen. Auf dem Sperrbildschirm müssen Nettozeit,
-    farbiges G1 und Draftkette mit fünf langen Namen (maximal zwei Zeilen,
+    farbiges G1 und Draftkette mit fünf langen Namen (Vollbreitenzeile unter
+    dem Kopfbereich, maximal zwei Zeilen, keine Wiederholung des Startspielers,
     vollständig per VoiceOver) bzw. Startspieler zur App passen. Ohne
     Generationserfassung muss die Standardanzeige erscheinen.
   - Im Widget wechseln, sofort dort und in der App erneut tippen. Nur ein
@@ -97,8 +109,12 @@ Freigaben richten sich nach `AGENTS.md` und `SETUP.md`.
 - Nach Freigabe auf iOS und Android in allen drei Modulen prüfen, ob der
   Würfelbutton zu den Nachbaraktionen passt, die Dauer erst ab Messbeginn
   erscheint und die laufende Partie keine Lücken für Reihenfolge oder Palette
-  lässt. In Arche Nova vier Kacheln, lange Spieler- und Zooplannamen und
-  vergrößerte, unverzerrte Zooplanbilder auf üblichen Bildschirmgrößen prüfen.
+  lässt. Zeitpunkt und vollständige Touchfläche der letzten Partie, direkte
+  Ergebnisnavigation sowie Rückkehr zu unverändertem laufenden/pausierten
+  Entwurf über Spielen in allen drei Modulen prüfen. Gemeinsames Zeitformat und
+  Ergebnis-Zeitübersicht mit kurzen und langen Dauern, fehlenden Zeitdaten,
+  großen Schriften und den hellen/dunklen Themes abnehmen. In Arche Nova vier
+  Kacheln, lange Spieler- und Zooplannamen und vergrößerte, unverzerrte Zooplanbilder auf üblichen Bildschirmgrößen prüfen.
 - In durchsuchbaren Auswahldialogen Autofokus, sofortige Eingabe und
   Sichtbarkeit der Treffer bei geöffneter Tastatur auf iOS und Android prüfen.
   In TFM mit englischen Katalognamen `Guild` → Mining Guild und `Cor` → CrediCor

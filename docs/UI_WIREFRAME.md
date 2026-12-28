@@ -80,7 +80,7 @@ Reine Auswahlseiten verwenden den gemeinsamen Zurück-/Exit-IconButton ohne unte
 
 Header **Partie vorbereiten**, Spiel-Capsule und Gruppenname. Sobald die
 vorbereitende Zeitmessung gestartet ist, zeigt derselbe Header wie bei laufenden
-Partien die Netto-Zeit als **Dauer: H:mm** in einer weiteren Unterüberschrift
+Partien die Netto-Zeit als **Dauer: H:mm h** in einer weiteren Unterüberschrift
 und rechts Pause/Fortsetzen.
 Ohne Zeitmessung oder nach Reset entfallen beide Elemente. Das Würfelicon steht
 nicht mehr im Header.
@@ -88,11 +88,17 @@ nicht mehr im Header.
 Im scrollbaren Inhalt:
 
 1. Kompakte Vorschau ohne Karte: „Letzte Partie:“ und fett dargestelltes
-   lokales Datum in einer Zeile; ohne Historie „Letzte Partie: **Noch keine**“.
-   Darunter, falls vorhanden, Ergebnisreihenfolge mit Platz, Name und tatsächlich
-   erfassten Punkten in Klammern (z. B. `1. Anna (42) · 2. Ben (28)`). Bei
-   anderen Ergebnisarten entsprechend der Produktregel Pokal/Sieger,
-   kooperativer Ausgang und/oder Punkte. Umbruch ist möglich.
+   lokales Datum mit Uhrzeit gemäß Designsystem; ohne Historie „Letzte Partie:
+   **Noch keine**“. Darunter, falls vorhanden, Ergebnisreihenfolge mit Platz,
+   Name und tatsächlich erfassten Punkten in Klammern (z. B.
+   `1. Anna (42) · 2. Ben (28)`). Bei anderen Ergebnisarten entsprechend der
+   Produktregel Pokal/Sieger, kooperativer Ausgang und/oder Punkte. Umbruch ist
+   möglich. Bei vorhandener Partie bildet die gesamte Vorschau einschließlich
+   Datum, Uhrzeit und sämtlicher Ergebniszeilen eine gemeinsame Touchfläche mit
+   dezentem Chevron; sie öffnet direkt deren historische Ergebnisansicht im
+   Historie-Bereich. Der Tap auf **Spielen** stellt die aktuelle Vorbereitung
+   gemäß Tabwechsel-Ausnahme wieder her. Ohne Historie kein Chevron und keine
+   Aktion.
 2. Gemeinsame Aktionszeile: optionale spielspezifische Auslosung links,
    **Spieler rotieren** und rechts ein kompakter Würfel-IconButton für die
    zufällige Startspielerwahl. Reihenfolgeaktionen nur bei erfasster
@@ -119,9 +125,9 @@ Im scrollbaren Inhalt:
 ```text
 [Zurück] Partie vorbereiten              [Pause/Play]*
 [Spiel-Capsule] Gruppenname
-Dauer: 0:12*
+Dauer: 0:12 h*
 ------------------------------------------------
-Letzte Partie: Datum
+Letzte Partie: 28.12.2026 18:30                >
 1. Anna (42) · 2. Ben (28)
 [ Auslosung* ] [ Spieler rotieren* ] [Würfel*]
 [1] Anna (Blau)                     [↑][↓][Palette]
@@ -136,7 +142,7 @@ Designsystem. Farbwahl inline unterhalb des Spielerkopfes gemäß
 
 ### Gemeinsame laufende Partie
 
-Laufende Spielseiten zeigen die Netto-Spielzeit als **Dauer: H:mm** im gemeinsamen
+Laufende Spielseiten zeigen die Netto-Spielzeit als **Dauer: H:mm h** im gemeinsamen
 Spielkontext-Header. Rechts im Header befindet sich die gemeinsame
 **Partie pausieren**-Aktion. Bei aktiver Pause erscheint dort
 **Partie fortsetzen**. Spieler verwenden denselben Kopfbereich wie in der
@@ -160,7 +166,7 @@ verfügbaren Platz.
 
 ### Gemeinsame Ergebnisansicht
 
-Header **Ergebnis** mit Spiel-Capsule, Gruppe und `Datum · Dauer`; historische
+Header **Ergebnis** mit Spiel-Capsule, Gruppe und `Datum mit Uhrzeit · Dauer` (kompaktes Zeitformat gemäß Designsystem); historische
 Bearbeitung über Edit-Icon gemäß dem folgenden gemeinsamen Ablauf. Direkt unter dem Divider
 steht bei vollständig historisch erfasster Order die Metazeile
 `Start: Anna → Ben → Chris`, sortiert ausschließlich nach
@@ -179,8 +185,15 @@ Karten 8 dp, gemeinsame Kartenstyles; andere tatsächlich erfasste Ergebnisarten
 Die Ergebnisreihenfolge folgt der gespeicherten Platzierung, nicht der
 Startreihenfolge. Positive gespeicherte Verwaltungszeit steht nach den
 Spielerresultaten im scrollbaren Bereich; unbekannte Dauer bzw. Dauer 0 entfällt.
-Spielmodule können diese Information in ihre weitergehende Zeitübersicht
-integrieren. Abschluss-/Korrekturablauf und Rückziele bleiben unverändert.
+Spielmodule mit einer weitergehenden Zeitübersicht verwenden die gemeinsame
+`SessionTimeBreakdownView` an dieser Stelle; kein zusätzliches Label für die
+Verwaltungszeit. Überschrift ist die ausgeschriebene Netto-Gesamtdauer
+(auch weiterhin kompakt im Header vorhanden). Die konkrete Auswahl und
+Reihenfolge der Zeitabschnitte definiert das Spielmodul.
+
+Beispiel-Wireframes: [Arche Nova](Games/ArkNova/UI_WIREFRAME.md#8-ergebnis-und-historische-wertung)
+und [Terraforming Mars](Games/TerraformingMars/UI_WIREFRAME.md#5-wertung-und-ergebnis).
+Abschluss-/Korrekturablauf und Rückziele bleiben unverändert.
 
 ### Historische Bearbeitung und Löschung
 

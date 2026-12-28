@@ -208,9 +208,38 @@ spielspezifische Einstellungen nutzen dieselben Styles:
   Info/Switch jeweils mindestens 44 dp Touchfläche, getrennte Spalten ohne
   Überlappung. Konkrete Sperrbegründung sichtbar, solange Bedienung gesperrt.
 
-Spielzeitdauern werden einheitlich als `H:mm` (Stunden ohne führende Null, Minuten zweistellig, volle Minuten abgeschnitten, keine Sekunden oder nachgestellte Einheit) angezeigt; der Partieheader stellt nach Beginn der Zeitmessung „Dauer:“ voran. Der gemeinsame Formatter wird für App-eigene Darstellungen genutzt; native Plattformgrenzen folgen der Produktregel zur Live-Spielanzeige. Die Anzeigepräzision verändert gespeicherte Zeitwerte nicht.
+Spielzeitdauern werden in kompakten App-eigenen Anzeigen einheitlich als
+`H:mm h` dargestellt (z. B. `1:20 h` oder `0:08 h`; Stunden ohne führende
+Null, Minuten zweistellig, volle Minuten abgeschnitten, keine Sekunden).
+Der Partieheader stellt nach Beginn der Zeitmessung „Dauer:“ voran. Für die
+Überschrift der Zeitübersicht im Ergebnis wird die Dauer ausgeschrieben,
+z. B. „Dauer: 1 Stunde 20 Minuten“. Beide Varianten stellt der gemeinsame
+Formatter bereit, einschließlich lokalisierter Einheiten und korrekter Singular-/
+Pluralformen. Native Live-Spielanzeigen folgen weiterhin ihren
+plattformspezifischen Produktregeln. Die Anzeigepräzision verändert
+gespeicherte Zeitwerte nicht.
 
 Sichtbare echte Zeitpunkte werden lokal im kulturabhängigen kurzen Datum-/Uhrzeitformat dargestellt (bei deutscher Kultur etwa 31.07.2026 13:55). Reine Kalenderdaten und Monatsüberschriften behalten ihr fachlich passendes Format. Persistenz, Offset-/UTC-Behandlung und Serialisierung werden dadurch nicht verändert.
+
+### Gemeinsame Zeitübersicht
+
+- `SessionTimeBreakdownView`: spielneutrale Darstellung mit Abschnittsüberschrift
+  im bestehenden Überschriftenstil und einer Zeile pro Zeitabschnitt.
+- Je Zeile: Beschriftung links, rechtsbündige kompakte Dauer in einer
+  einheitlichen Wertespalte, horizontaler Balken im verbleibenden Platz.
+  Spaltenbreiten an Inhalt und verfügbare Breite anpassen; lange Beschriftungen
+  und große Systemschrift dürfen die Zeilenhöhe vergrößern. Dauer und Balken
+  bleiben unabhängig von der Farbe verständlich.
+- Balken proportional zur längsten angezeigten Dauer (100 %), nicht zur
+  Gesamtdauer; bei ausschließlich Nullwerten keine gefüllten Balken.
+  Berechnung mit tatsächlichen Zeitwerten, nicht gerundeten Anzeigetexten.
+- Standardfarbe `Primary`, Verwaltungszeit neutral und kontrastreich;
+  optionale spielabhängige Balkenfarben über semantische, Theme-fähige Ressourcen.
+  Inaktive Spur dezent; keine zusätzliche Kartenumrandung.
+- Das Spielmodul liefert Überschrift und geordnete Zeitabschnitte mit
+  Beschriftung, Dauer und optionaler Farbe. Die Komponente übernimmt Layout,
+  Formatierung und Skalierung, keine fachliche Zeitberechnung. Ohne anzeigbare
+  Abschnitte entfällt die Komponente samt Abständen.
 
 ### Asset-Aufbereitung und Dateigröße
 

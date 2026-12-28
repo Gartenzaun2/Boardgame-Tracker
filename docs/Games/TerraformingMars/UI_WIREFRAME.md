@@ -10,7 +10,7 @@ schematisch; fachliche Regeln stehen in [PRODUCT_SPEC.md](PRODUCT_SPEC.md).
 
 ## 2. Partie vorbereiten
 
-- Gemeinsame Aktionszeile: **Plan losen**, **Spieler rotieren**, Würfel.
+- Gemeinsame Aktionszeile: **Spielplan losen**, **Spieler rotieren**, Würfel.
 - Darunter Spielplan-Auswahl aus dem aktiven Katalog; kein Planbild. Ist kein Plan
   verfügbar, Hinweis auf Spieleinstellungen und Start deaktiviert. Auslosung
   nicht anbieten bzw. deaktivieren, wenn die Auswahlmenge leer ist.
@@ -27,11 +27,11 @@ schematisch; fachliche Regeln stehen in [PRODUCT_SPEC.md](PRODUCT_SPEC.md).
 ```text
 [Zurück] Partie vorbereiten               [Pause/Play]*
 [TFM] Gruppe
-Dauer: 0:12*
+Dauer: 0:12 h*
 -------------------------------------------------
-Letzte Partie: Datum
+Letzte Partie: 28.12.2026 18:30                >
 1. Anna (95) · 2. Ben (82) · 3. Chris (74)
-[ Plan losen ] [ Spieler rotieren ] [Würfel]
+[ Spielplan losen ] [ Spieler rotieren ] [Würfel]
 Spielplan: [ Elysium                      v ]
 [1] Anna (Blau)                     [↑][↓][Palette]
     Konzern: [ Ecoline                v ]
@@ -50,12 +50,12 @@ enthält nur die TFM-zulässigen Farben.
 ```text
 [Zurück] Laufende Partie                    [Pause]
 [TFM] Gruppe
-Dauer: 1:32
+Dauer: 1:32 h
 -------------------------------------------------
 Live-Spielanzeige                             [Ein]
 Spielplan: Elysium
-G3  0:26                 [Korr.-Icon] [Nächste Generation]
-Draft: Chris → Ben → Anna → Chris
+G3  0:26 h                 [Korr.-Icon] [Nächste Generation]
+Draft: Chris → Ben → Anna
 -------------------------------------------------
 [1] Anna (Blau)
     Ecoline
@@ -79,7 +79,7 @@ Sperre bleibt **Nächste Generation** deaktiviert und zeigt bei gleicher Breite
 Text ohne Zusatz.
 Beide Controls bleiben bei Zeitpause nach fachlichen Regeln verfügbar.
 
-Darunter die geschlossene Draftkette mit Pfeilen oder der Startspielerhinweis
+Darunter die Draftkette mit Pfeilen oder der Startspielerhinweis
 `Start: Name`. Bei ausreichender Breite eine Zeile, andernfalls nach allgemeinen
 Namenskettenregeln umbrechen. Keine zusätzlichen Richtungssymbole, keine
 zusätzliche Aktionsreihenfolge. Die Spielerkarten ändern ihre ursprüngliche
@@ -97,17 +97,18 @@ auf dem Sperrbildschirm:
 +------------------------------------------------+
 | [BGT] [TFM]                              1:32  |
 |       Gruppe                 G3                |
-|       Chris → Ben → Anna → Chris               |
+| Chris → Ben → Anna                             |
 | [       Pause       ] [  Nächste Generation  ] |
 +------------------------------------------------+
 ```
 
 BGT-Logo (bestehende Größe 76 pt), Capsule, Gruppennamen und gemeinsame Gesamtzeit
 beibehalten. Generationsnummer kleiner als Gesamtzeit, links neben dem Zeitbereich
-in etwa auf Gruppenhöhe. Draftkette bzw. Startspieler als dritte Informationszeile
-**neben** dem Logo, nicht eine getrennte Vollbreitenzeile unter dem Logo. Bei langen
-Spielernamen die Draftkette auf höchstens zwei Zeilen umbrechen, nicht übermäßig
-klein skalieren; Namen erst kürzen, wenn auch zwei Zeilen nicht genügen. Vollständige
+in etwa auf Gruppenhöhe. Draftkette bzw. Startspieler als eigene
+Informationszeile unter dem Kopfbereich über dessen gesamte verfügbare Breite
+(einschließlich des Bereichs unter dem Logo und der Gesamtzeit), bei Bedarf
+minimal tiefer. Bei langen Spielernamen die Draftkette auf höchstens zwei
+Zeilen umbrechen, nicht übermäßig klein skalieren; Namen erst kürzen, wenn auch zwei Zeilen nicht genügen. Vollständige
 Namen bzw. Kette bleiben als Accessibility-Information verfügbar. Allgemeine Zeit,
 Lesbarkeit und Funktionsflächen haben Vorrang. Keine Scrollbereiche.
 
@@ -133,7 +134,7 @@ bleibt frei von dauerhaftem Hilfetext und zusätzlicher Geldeingabe. Historische
 ```text
 [Zurück] Ergebnis                              [Edit]
 [TFM] Gruppe
-Datum · 1:53
+Datum mit Uhrzeit · 1:53 h
 -------------------------------------------------
 Start: Anna → Ben → Chris
 Spielplan: Elysium
@@ -143,24 +144,24 @@ Spielplan: Elysium
     Ecoline
 [3] Ben (Rot)                                  74
     Konzern
-Zeiten
-Verwaltungszeit  0:15  ######
-G1               0:30  ############
-G2               0:25  ##########
-G3               0:43  #################
+
+Dauer: 1 Stunde 53 Minuten
+Verwaltungszeit  0:15 h  █████░░░░░░░░░
+G1               0:30 h  ██████████░░░░
+G2               0:25 h  ████████░░░░░░
+G3               0:43 h  ██████████████
 ```
 
 Gemeinsame historische Startzeile und nach Placement geordnete Ergebniskarten
 nutzen. Spielplan zwischen Startzeile und Spielern; Startkonzern unter dem
 jeweiligen Namen. Passende gemeinsame Inhaltskapseln gemäß TFM-Designregeln.
 
-Zeitblock darunter, bekannte positive Verwaltungszeit zuerst, Generationen
-chronologisch. Gemeinsame Balkenskala nach längster angezeigter Dauer (einschließlich
-angezeigter Verwaltungszeit); bei ausschließlich Nullwerten keine Balkenlänge.
-Dauertext bleibt auch bei `0:00` sichtbar, nicht nur durch Balken dargestellt.
-Unbekannte oder nicht erfasste Angaben weglassen; ohne Generationsdaten nur
-positive bekannte Verwaltungszeit nach allgemeiner Ergebnisregel, kein leerer
-Generationenblock.
+Gemeinsame Zeitübersicht darunter, bekannte positive Verwaltungszeit zuerst,
+Generationen chronologisch. Unbekannte oder nicht erfasste Angaben weglassen;
+bekannte Nullwerte für Generationen bleiben sichtbar. Ohne Generationsdaten
+nur positive bekannte Verwaltungszeit in der gemeinsamen Zeitübersicht; ohne
+anzeigbare Abschnitte entfällt sie. Keine separate Verwaltungszeit-Zeile.
+Balkenskala, Farben und Zeitformate gemäß allgemeinem Designsystem.
 
 ## 6. Spieleinstellungen und Katalogverwaltung
 
