@@ -1,3 +1,4 @@
+using System.Globalization;
 using BoardgameTracker.App;
 using BoardgameTracker.App.LiveGames;
 using BoardgameTracker.Application.Tests.GameSessions;
@@ -353,56 +354,141 @@ public sealed class ManualSessionTests {
         Assert.Equal(12, data.OrderedParticipants().Select(player => player.ColorSnapshot?.Color).Distinct().Count());
     }
 
-    [Theory(DisplayName = "The last result follows its historical rules")]
-    [InlineData("places")]
-    [InlineData("winners")]
-    [InlineData("points")]
-    [InlineData("partial-points")]
-    [InlineData("date")]
-    public async Task TheLastResultFollowsHistoricalRulesAsync(string result) {
+    [Theory(DisplayName = "The preview follows historical individual scoring modes")]
+    [InlineData(ManualResultMode.None, ManualPointsMode.None, null, null, "", false)]
+    [InlineData(ManualResultMode.None, ManualPointsMode.PerPlayer, null, null, "Anna (0) · Ben (-2)", false)]
+    [InlineData(ManualResultMode.Winner, ManualPointsMode.None, 1, null, "Anna", true)]
+    [InlineData(ManualResultMode.Winner, ManualPointsMode.PerPlayer, 1, null, "Anna (0)", true)]
+    [InlineData(ManualResultMode.Winner, ManualPointsMode.None, 1, 1, "Anna · Ben", true)]
+    [InlineData(ManualResultMode.Winner, ManualPointsMode.PerPlayer, 1, 1, "Anna (0) · Ben (-2)", true)]
+    [InlineData(ManualResultMode.Placements, ManualPointsMode.None, 1, 2, "1. Anna · 2. Ben", false)]
+    [InlineData(ManualResultMode.Placements, ManualPointsMode.PerPlayer, 2, 1, "1. Ben (-2) · 2. Anna (0)", false)]
+    [InlineData(ManualResultMode.Placements, ManualPointsMode.None, 1, 1, "1. Anna · 1. Ben", false)]
+    [InlineData(ManualResultMode.Placements, ManualPointsMode.PerPlayer, 1, 1, "1. Anna (0) · 1. Ben (-2)", false)]
+    public async Task PreviewsHistoricalIndividualResultsAsync(ManualResultMode resultMode, ManualPointsMode pointsMode,
+        int? firstRank, int? secondRank, string expected, bool trophy) {
         await using Fixture fixture = await Fixture.CreateAsync(false, false);
-        DateTimeOffset date = DateTimeOffset.UtcNow.AddDays(-1);
-        await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext()) {
-            ManualGame config = await db.ManualGames.AsTracking().SingleAsync(Token);
-            config.SetConfiguration(new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual));
-            GameSession session = new(fixture.GameId, fixture.GroupId, date, [fixture.Database.First.Id, fixture.Database.Second.Id]);
-            session.BeginScoring(date.AddHours(1));
-            session.Complete(date.AddHours(2));
-            if (result is "places" or "winners")
-                session.Players.First().Placement = 1;
-            if (result == "places")
-                session.Players.Last().Placement = 2;
-            db.AddRange(session, new ManualGameSession(session, config));
-            if (result is "places" or "winners" or "points" or "partial-points")
-                db.ManualGameSessionPlayers.AddRange(new(session.Id, fixture.Database.First.Id, 0),
-                    new(session.Id, fixture.Database.Second.Id, result == "partial-points" ? null : -2));
-            await db.SaveChangesAsync(Token);
+        bool hasPoints = pointsMode == ManualPointsMode.PerPlayer;
+        ManualGameOptions options = new(resultMode, pointsMode, hasPoints, true, ManualPointsResultMode.Manual, false, false);
+        Guid sessionId = await SavePreviousResultAsync(fixture, fixture.GroupId, PreviousStart, options,
+            [new(fixture.Database.First.Id, hasPoints ? 0 : null, firstRank),
+             new(fixture.Database.Second.Id, hasPoints ? -2 : null, secondRank)]);
+        ManualPreparationViewModel draft = fixture.ViewModel();
+
+        await draft.LoadAsync(fixture.Key, fixture.GroupId, Token);
+
+        Assert.Equal(sessionId, draft.LastGameSessionId);
+        Assert.Equal(trophy, draft.LastSessionHasWinners);
+        if (resultMode == ManualResultMode.Placements)
+            Assert.Equal(expected, draft.LastSessionText);
+        else
+            Assert.Equal(expected.Split(" · ").Order(), draft.LastSessionText.Split(" · ").Order());
+    }
+
+    [Theory(DisplayName = "The preview shows the team outcome and recorded cooperative points")]
+    [InlineData(true, ManualPointsMode.None, null, "Gemeinsam gewonnen")]
+    [InlineData(false, ManualPointsMode.None, null, "Gemeinsam verloren")]
+    [InlineData(true, ManualPointsMode.Shared, 0, "Gemeinsam gewonnen (0)")]
+    [InlineData(false, ManualPointsMode.Shared, -5, "Gemeinsam verloren (-5)")]
+    [InlineData(true, ManualPointsMode.PerPlayer, null, "Gemeinsam gewonnen · Anna (0) · Ben (-2)")]
+    [InlineData(false, ManualPointsMode.PerPlayer, null, "Gemeinsam verloren · Anna (0) · Ben (-2)")]
+    public async Task PreviewsHistoricalCooperativeResultsAsync(bool won, ManualPointsMode pointsMode, int? shared, string expected) {
+        await using Fixture fixture = await Fixture.CreateAsync(false, false);
+        bool individual = pointsMode == ManualPointsMode.PerPlayer;
+        ManualGameOptions options = new(ManualResultMode.Cooperative, pointsMode, true, false, ManualPointsResultMode.Manual, false, false);
+        await SavePreviousResultAsync(fixture, fixture.GroupId, PreviousStart, options,
+            [new(fixture.Database.First.Id, individual ? 0 : null, null),
+             new(fixture.Database.Second.Id, individual ? -2 : null, null)], won, shared);
+        ManualPreparationViewModel draft = fixture.ViewModel();
+
+        await draft.LoadAsync(fixture.Key, fixture.GroupId, Token);
+
+        string[] expectedParts = expected.Split(" · ");
+        string[] actualParts = draft.LastSessionText.Split(" · ");
+        Assert.Equal(expectedParts[0], actualParts[0]);
+        Assert.Equal(expectedParts.Skip(1).Order(), actualParts.Skip(1).Order());
+        Assert.False(draft.LastSessionHasWinners);
+    }
+
+    [Fact(DisplayName = "A missing participant score stays absent from a partial historical result")]
+    public async Task PreservesMissingHistoricalPointsAsync() {
+        await using Fixture fixture = await Fixture.CreateAsync(false, false);
+        ManualGameOptions options = new(ManualResultMode.None, ManualPointsMode.PerPlayer, false, false, ManualPointsResultMode.Manual);
+        await SavePreviousResultAsync(fixture, fixture.GroupId, PreviousStart, options,
+            [new(fixture.Database.First.Id, 0, null), new(fixture.Database.Second.Id, null, null)]);
+        ManualPreparationViewModel draft = fixture.ViewModel();
+
+        await draft.LoadAsync(fixture.Key, fixture.GroupId, Token);
+
+        Assert.Equal("Anna (0)", draft.LastSessionText);
+    }
+
+    [Fact(DisplayName = "The preview keeps full names and shared ranks for twelve participants")]
+    public async Task PreservesLongNamesAndSharedRanksAsync() {
+        await using Fixture fixture = await Fixture.CreateAsync(false, false);
+        string[] names = Enumerable.Range(1, 12).Select(index => $"Alexandra Elisabeth von Rosenberg {index:00}").ToArray();
+        Guid group = await new CreateGroupUseCase(fixture.Database).CreateGroupAsync(new("Twelve",
+            names.Select(name => new CreateGroupPlayerInput(null, name, false)).ToArray(), [fixture.GameId]), Token);
+        ManualPreparationData setup = await fixture.Query.GetAsync(fixture.Key, group, Token);
+        ManualGameOptions options = new(ManualResultMode.Placements, ManualPointsMode.None, false, true, ManualPointsResultMode.Manual, false, false);
+        await SavePreviousResultAsync(fixture, group, PreviousStart, options, setup.Group.Players
+            .OrderBy(player => player.Player.Name).Select((player, index) => new ManualScoreInput(player.PlayerId, null, index < 2 ? 1 : index + 1)).ToArray());
+        ManualPreparationViewModel draft = fixture.ViewModel();
+
+        await draft.LoadAsync(fixture.Key, group, Token);
+
+        string[] expected = names.Select((name, index) => $"{(index < 2 ? "1" : (index + 1).ToString())}. {name}").ToArray();
+        Assert.Equal(expected, draft.LastSessionText.Split(" · "));
+        Assert.False(draft.LastSessionHasWinners);
+    }
+
+    [Theory(DisplayName = "The preview converts the stored start to a culture-specific local date and time")]
+    [InlineData("de-DE", "21.12.2026 14:30")]
+    [InlineData("en-GB", "21/12/2026 14:30")]
+    public async Task FormatsLocalPreviousStartAsync(string culture, string expected) {
+        await using Fixture fixture = await Fixture.CreateAsync(false, false);
+        DateTime localStart = new(2026, 12, 21, 14, 30, 0, DateTimeKind.Local);
+        DateTimeOffset storedStart = new DateTimeOffset(localStart).ToOffset(TimeSpan.FromHours(-5));
+        ManualGameOptions options = new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual);
+        await SavePreviousResultAsync(fixture, fixture.GroupId, storedStart, options,
+            [new(fixture.Database.First.Id, null, null), new(fixture.Database.Second.Id, null, null)]);
+        ManualPreparationViewModel draft = fixture.ViewModel();
+
+        CultureInfo previousCulture = CultureInfo.CurrentCulture;
+        try {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+            await draft.LoadAsync(fixture.Key, fixture.GroupId, Token);
+        } finally {
+            CultureInfo.CurrentCulture = previousCulture;
         }
-        ManualPreparationData data = await fixture.Query.GetAsync(fixture.Key, fixture.GroupId, Token);
-        Assert.Equal(date, data.LastGameSession!.Session.StartedAt);
-        string text = ManualPreparationViewModel.FormatLastSession(data.LastGameSession);
-        if (result == "places") {
-            Assert.Contains("1. Anna", text);
-            Assert.Contains("2. Ben", text);
-        }
-        Assert.Equal(result == "winners", ManualPreparationViewModel.HasWinnerResult(data.LastGameSession));
-        if (result == "winners") {
-            Assert.Contains("Anna", text);
-            Assert.DoesNotContain("Ben", text);
-        }
-        if (result == "points") {
-            Assert.Contains("Anna (0)", text);
-            Assert.Contains("Ben (-2)", text);
-        }
-        if (result == "partial-points") {
-            Assert.Contains("Anna (0)", text);
-            Assert.DoesNotContain("Ben", text);
-        }
-        if (result == "date") {
-            Assert.DoesNotContain("Anna", text);
-            Assert.DoesNotContain("Ben", text);
-        }
-        Assert.Empty(ManualPreparationViewModel.FormatLastSession(null));
+
+        Assert.Equal(expected, draft.LastDate);
+    }
+
+    private static readonly DateTimeOffset PreviousStart = new(2026, 12, 21, 14, 30, 0, TimeSpan.Zero);
+
+    private static async Task<Guid> SavePreviousResultAsync(Fixture fixture, Guid groupId, DateTimeOffset start,
+        ManualGameOptions options, IReadOnlyList<ManualScoreInput> results, bool? won = null, int? sharedPoints = null) {
+        await using BoardgameTrackerDbContext db = fixture.Database.CreateDbContext();
+        ManualGame config = await db.ManualGames.AsTracking().SingleAsync(Token);
+        config.SetConfiguration(options);
+        GameSession session = new(fixture.GameId, groupId, start, results.Select(result => result.PlayerId).ToArray());
+        foreach (GameSessionPlayer player in session.Players)
+            player.Placement = results.Single(result => result.PlayerId == player.PlayerId).Placement;
+        session.BeginScoring(start.AddHours(1));
+        session.Complete(start.AddHours(1));
+        ManualGameSession history = new(session, config);
+        history.SetResult(won, sharedPoints);
+        db.AddRange(session, history);
+        db.ManualGameSessionPlayers.AddRange(results.Where(result => result.Points.HasValue)
+            .Select(result => new ManualGameSessionPlayer(session.Id, result.PlayerId, result.Points)));
+
+        // Current settings deliberately differ from the stored result snapshot.
+        config.SetConfiguration(options.ResultMode == ManualResultMode.None
+            ? new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, false, false, ManualPointsResultMode.Highest)
+            : new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual));
+        await db.SaveChangesAsync(Token);
+        return session.Id;
     }
 
     [Fact(DisplayName = "A manual preparation opens its historical result and keeps the running draft clock")]
@@ -411,22 +497,20 @@ public sealed class ManualSessionTests {
         ManualPreparationViewModel empty = fixture.ViewModel();
         await empty.LoadAsync(fixture.Key, fixture.GroupId, Token);
         Assert.False(empty.HasLastGameSession);
+        Assert.Null(empty.LastGameSessionId);
+        Assert.Equal("Noch keine", empty.LastDate);
+        Assert.Empty(empty.LastSessionText);
+        Assert.False(empty.LastSessionHasWinners);
 
-        Guid previousSessionId;
-        await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext()) {
-            ManualGame config = await db.ManualGames.SingleAsync(Token);
-            DateTimeOffset start = new(2026, 12, 21, 14, 30, 0, TimeSpan.Zero);
-            GameSession session = new(fixture.GameId, fixture.GroupId, start, [fixture.Database.First.Id, fixture.Database.Second.Id]);
-            session.BeginScoring(start.AddHours(1));
-            session.Complete(start.AddHours(1));
-            db.AddRange(session, new ManualGameSession(session, config));
-            await db.SaveChangesAsync(Token);
-            previousSessionId = session.Id;
-        }
+        ManualGameOptions options = new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual);
+        Guid previousSessionId = await SavePreviousResultAsync(fixture, fixture.GroupId, PreviousStart, options,
+            [new(fixture.Database.First.Id, null, null), new(fixture.Database.Second.Id, null, null)]);
         ManualPreparationViewModel draft = fixture.ViewModel();
         await draft.LoadAsync(fixture.Key, fixture.GroupId, Token);
         Assert.True(draft.HasLastGameSession);
         Assert.Equal(previousSessionId, draft.LastGameSessionId);
+        Assert.Empty(draft.LastSessionText);
+        Assert.False(draft.LastSessionHasWinners);
         draft.Clock.StartOrResetCommand.Execute(null);
         var players = draft.Players.ToArray();
         ManualGameSessionNavigationHandler handler = new(fixture.Running, new(fixture.Database));

@@ -87,8 +87,9 @@ nicht mehr im Header.
 
 Im scrollbaren Inhalt:
 
-1. Kompakte Vorschau ohne Karte: „Letzte Partie:“ und fett dargestelltes
-   lokales Datum mit Uhrzeit gemäß Designsystem; ohne Historie „Letzte Partie:
+1. Schlichte [Informationsfläche](UI_DESIGN_GUIDE.md#5-aktionen-und-icons)
+   der letzten Partie mit „Letzte Partie:“ und fett dargestelltem
+   lokalem Datum mit Uhrzeit gemäß Designsystem; ohne Historie „Letzte Partie:
    **Noch keine**“. Darunter, falls vorhanden, Ergebnisreihenfolge mit Platz,
    Name und tatsächlich erfassten Punkten in Klammern (z. B.
    `1. Anna (42) · 2. Ben (28)`). Bei anderen Ergebnisarten entsprechend der

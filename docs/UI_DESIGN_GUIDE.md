@@ -179,6 +179,14 @@ nicht überlappende Touchflächen. Rein informative Karten ohne Chevron/Tap;
 Auswahlkacheln ohne Navigations-Chevron. In der Spieler-/Gruppenverwaltung
 öffnet ausschließlich der Stift den Editor.
 
+Die Vorschau der letzten Partie in der Vorbereitung liegt als kompakte
+Metainformation direkt auf der Seitenfläche. Sie hat keinen eigenen
+Hintergrund, Rahmen, Schatten oder zusätzliche Button-Optik. Ein dezenter
+Chevron kennzeichnet die Navigation. Die gesamte Vorschau ist
+ein natives, mindestens 44 dp hohes Touch- und Screenreader-Ziel. Datum,
+Uhrzeit und Ergebnis dürfen umbrechen. Der Leerzustand ist normaler Text
+ohne Touchziel.
+
 **Einstellungen:** flache Übersichten mit markanten größeren Gruppenüberschriften
 statt dekorativer Karten oder zusätzlicher Zwischen-Seiten. Allgemeine und
 spielspezifische Einstellungen nutzen dieselben Styles:

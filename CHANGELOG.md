@@ -39,6 +39,12 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.28.7.0 – 2026-12-29
+
+- Die letzte Partie erscheint in der Vorbereitung als schlichte, vollständig
+  antippbare Informationsfläche. Screenreader kündigen den Siegerhinweis
+  zusammen mit dem Ergebnis an.
+
 ## 0.28.6.2 – 2026-12-28
 
 - Die Ergebnis-Zeitübersicht erscheint ab zwei Abschnitten. Zwei oder drei

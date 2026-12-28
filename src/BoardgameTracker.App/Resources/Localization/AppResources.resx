@@ -589,6 +589,7 @@
   <data name="PreviousGameSection" xml:space="preserve">
     <value>Letzte Partie:</value>
   </data>
+  <data name="PreviousGameWinnerFormat" xml:space="preserve"><value>Sieger: {0}</value></data>
   <data name="GroupNameExample" xml:space="preserve">
     <value>z. B. Freitagabend</value>
   </data>

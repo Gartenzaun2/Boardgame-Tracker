@@ -17,6 +17,9 @@ Erledigte Einträge entfernen; relevante Historie gehört in Git/CHANGELOG.
   letzten Partie antippen. Den direkten Einstieg in das historische Ergebnis,
   den inaktiven Leerzustand und die Rückkehr über **Spielen** mit unveränderten
   Eingaben, Reihenfolge, Auslosungen und laufender bzw. pausierter Uhr prüfen.
+  In hellen und dunklen Themes prüfen, dass die Vorschau beim Antippen flach
+  bleibt. Bei großer Schrift lange Ergebniszeilen und die vollständige Ansage
+  einschließlich Siegerkennzeichnung mit VoiceOver und TalkBack abnehmen.
 - Die laufende Arche-Nova-Partie mit vier Spielern bei Standardschrift prüfen.
   Auf schmalen Geräten und bei großer Systemschrift Zooplangrafiken, Umbrüche
   sowie die Ergebniszeilen mit vollständigem Zooplannamen und optionalem Ruf

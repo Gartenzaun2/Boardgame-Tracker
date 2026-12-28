@@ -378,6 +378,7 @@
 <data name="PlayerColorTurquoise" xml:space="preserve"><value>Türkis</value></data>
 <data name="PlayerColorGray" xml:space="preserve"><value>Grau</value></data>
 <data name="PreviousGameSection" xml:space="preserve"><value>Letzte Partie:</value></data>
+<data name="PreviousGameWinnerFormat" xml:space="preserve"><value>Sieger: {0}</value></data>
 <data name="GroupNameExample" xml:space="preserve"><value>z. B. Freitagabend</value></data>
 <data name="PlayerNameExample" xml:space="preserve"><value>z. B. Alex</value></data>
 <data name="PlayerNameLabel" xml:space="preserve"><value>Name</value></data>

@@ -13,24 +13,34 @@ public sealed class LastGameSessionPreview : Grid {
     public static readonly BindableProperty ShowTrophyProperty = BindableProperty.Create(
         nameof(ShowTrophy), typeof(bool), typeof(LastGameSessionPreview), false, propertyChanged: OnPreviewChanged);
 
-    private readonly Label _heading = new() { FontSize = 13 };
+    private readonly Label _heading = new() { FontSize = 13, LineBreakMode = LineBreakMode.WordWrap };
     private readonly Label _result = new() { FontSize = 13, LineBreakMode = LineBreakMode.WordWrap };
+    private readonly Grid _resultRow = new() { ColumnDefinitions = [new(GridLength.Auto), new(GridLength.Star)] };
     private readonly Image _trophy = new() { Source = "icon_trophy.png", Margin = new(0, 0, 6, 0) };
     private readonly Image _chevron = new() { Source = "icon_chevron.png" };
-    private readonly Button _target = new() { BackgroundColor = Colors.Transparent, MinimumHeightRequest = 44 };
+
+    // Keep native activation and focus without inheriting the app's outlined action style.
+    private readonly Button _target = new() {
+        Style = new Style(typeof(Button)),
+        BackgroundColor = Colors.Transparent,
+        BorderWidth = 0,
+        Padding = 0,
+        MinimumHeightRequest = 44
+    };
 
     public LastGameSessionPreview() {
         ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto)];
         ColumnSpacing = 6;
         _chevron.SetDynamicResource(StyleProperty, "NavigationChevron");
+        _chevron.SetDynamicResource(IconTint.ColorProperty, "TextSecondary");
         _trophy.SetDynamicResource(StyleProperty, "NavigationChevron");
-        Grid resultRow = new() { ColumnDefinitions = [new(GridLength.Auto), new(GridLength.Star)] };
-        resultRow.Add(_trophy);
-        resultRow.Add(_result, 1);
+        _resultRow.Add(_trophy);
+        _resultRow.Add(_result, 1);
+        AutomationProperties.SetIsInAccessibleTree(_result, false);
         VerticalStackLayout text = new() {
             Spacing = 3,
             VerticalOptions = LayoutOptions.Center,
-            Children = { _heading, resultRow }
+            Children = { _heading, _resultRow }
         };
         Add(text);
         this.Add(_chevron, 1);
@@ -74,12 +84,14 @@ public sealed class LastGameSessionPreview : Grid {
         };
         bool hasResult = HasLastGameSession && !string.IsNullOrEmpty(ResultText);
         _result.Text = ResultText;
-        _result.IsVisible = hasResult;
+        _resultRow.IsVisible = hasResult;
         _trophy.IsVisible = hasResult && ShowTrophy;
         _chevron.IsVisible = HasLastGameSession;
         _target.IsVisible = HasLastGameSession;
         AutomationProperties.SetIsInAccessibleTree(_heading, !HasLastGameSession);
-        AutomationProperties.SetIsInAccessibleTree(_result, false);
-        SemanticProperties.SetDescription(_target, title + DateText + (hasResult ? "\n" + ResultText : string.Empty));
+        string description = title + DateText;
+        if (hasResult)
+            description += "\n" + (ShowTrophy ? string.Format(AppResources.PreviousGameWinnerFormat, ResultText) : ResultText);
+        SemanticProperties.SetDescription(_target, description);
     }
 }

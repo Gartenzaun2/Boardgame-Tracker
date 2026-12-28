@@ -561,6 +561,7 @@ public static class AppResources {
     public static string PlayerColorGray => GetString(nameof(PlayerColorGray));
 
     public static string PreviousGameSection => GetString(nameof(PreviousGameSection));
+    public static string PreviousGameWinnerFormat => GetString(nameof(PreviousGameWinnerFormat));
     public static string GroupNameExample => GetString(nameof(GroupNameExample));
     public static string PlayerNameExample => GetString(nameof(PlayerNameExample));
     public static string PlayerNameLabel => GetString(nameof(PlayerNameLabel));
