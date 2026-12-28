@@ -19,10 +19,10 @@ public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaGameSessionResult
     public static string GameDisplayName => AppResources.ArkNova;
     public static string GameBadgeText => AppResources.ArkNova;
 
-    public async Task OpenGameSessionAsync(Guid gameSessionId) {
+    public async Task OpenGameSessionAsync(Guid gameSessionId, bool fromPreparation = false) {
         GameSessionStatus status = await results.GetStatusAsync(gameSessionId)
             ?? throw new InvalidOperationException("The game session does not exist.");
-        await NavigateToGameSessionAsync(Shell.Current, gameSessionId, status);
+        await NavigateToGameSessionAsync(Shell.Current, gameSessionId, status, fromPreparation);
     }
 
     public async Task OpenGroupAsync(string gameKey, Guid groupId, OpenGameSession? openGameSession) {
@@ -51,7 +51,10 @@ public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaGameSessionResult
             resumeGameSessionId: gameSession.GameSessionId);
     }
 
-    private async Task NavigateToGameSessionAsync(Shell shell, Guid gameSessionId, GameSessionStatus status) {
+    private async Task NavigateToGameSessionAsync(Shell shell, Guid gameSessionId, GameSessionStatus status, bool fromPreparation = false) {
+        if (fromPreparation && status != GameSessionStatus.Completed)
+            throw new InvalidOperationException("The previous game session is not completed.");
+
         string route = GetSessionRoute(status);
         ShellNavigationQueryParameters parameters = new() {
             [NavigationParameters.GameSessionId] = gameSessionId,
@@ -61,7 +64,7 @@ public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaGameSessionResult
             await liveGames.SelectAsync(gameSessionId);
         await (shell is AppShell appShell
             ? appShell.OpenGameSessionPageAsync(route, parameters, ArkNovaGame.Key,
-                status is GameSessionStatus.Running or GameSessionStatus.Scoring ? gameSessionId : null)
+                status is GameSessionStatus.Running or GameSessionStatus.Scoring ? gameSessionId : null, fromPreparation)
             : shell.GoToAsync(route, false, parameters));
     }
 

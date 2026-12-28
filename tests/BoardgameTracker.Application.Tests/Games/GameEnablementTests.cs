@@ -77,7 +77,7 @@ public sealed class GameEnablementTests {
 
         public string DisplayName => name;
         public string BadgeText => name;
-        public Task OpenGameSessionAsync(Guid gameSessionId)
+        public Task OpenGameSessionAsync(Guid gameSessionId, bool fromPreparation = false)
             => Task.CompletedTask;
 
         public Task OpenGroupAsync(string gameKey, Guid groupId, OpenGameSession? openGameSession)

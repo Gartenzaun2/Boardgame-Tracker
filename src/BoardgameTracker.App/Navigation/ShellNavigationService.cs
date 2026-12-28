@@ -31,6 +31,11 @@ public sealed class ShellNavigationService : INavigationService {
         await handler.OpenGroupAsync(gameKey, groupId, openGameSession);
     }
 
+    public Task OpenLastGameSessionAsync(string gameKey, Guid gameSessionId) {
+        IGameSessionNavigationHandler handler = _gameSessionNavigationHandlers.Single(handler => handler.CanHandle(gameKey));
+        return handler.OpenGameSessionAsync(gameSessionId, fromPreparation: true);
+    }
+
     public Task OpenPlayerCreationAsync()
         => AppShell.CurrentInstance.GoToAsync(nameof(EditPlayerPage), false,
             new ShellNavigationQueryParameters { [NavigationParameters.NewPlayer] = true });

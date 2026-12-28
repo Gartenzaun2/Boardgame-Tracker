@@ -192,20 +192,30 @@ public partial class AppShell : Shell {
     // Capture the actual entry page before a relative push, but publish the caller
     // and resume target only after Shell has reached the session destination.
     public async Task OpenGameSessionPageAsync(string route, ShellNavigationQueryParameters parameters,
-        string gameKey, Guid? resumeGameSessionId) {
+        string gameKey, Guid? resumeGameSessionId, bool fromPreparation = false) {
         ShellSection section = CurrentItem.CurrentItem;
-        Page caller = section.Navigation.NavigationStack[^1];
+        Page source = section.Navigation.NavigationStack[^1];
+        if (fromPreparation && (section != _gamesTab || source is not IPreparationPage { HasDraft: true }
+            || _isMainTabTapInProgress || _isProgrammaticMainNavigation))
+            return;
+
+        // Open the result in one navigation request. The inactive Play stack retains the draft.
+        ShellSection destination = fromPreparation ? _historyTab : section;
+        Page? caller = fromPreparation ? null : source;
+        Page? previousDestinationPage = destination.Navigation.NavigationStack.LastOrDefault();
+        if (fromPreparation)
+            route = $"//{_historyTab.Route}/{route}";
         _isProgrammaticMainNavigation = true;
         try {
             await GoToAsync(route, false, parameters);
         } catch {
-            // These handlers push one registered page. Inspect page identity rather
-            // than CurrentState, which may not have been updated before the failure.
-            if (CurrentItem.CurrentItem == section && section.Navigation.NavigationStack.Contains(caller)
-                && section.Navigation.NavigationStack[^1] != caller)
+            // Shell may already have reached the result even if the request reports an error.
+            IReadOnlyList<Page> stack = destination.Navigation.NavigationStack;
+            if (CurrentItem.CurrentItem == destination && stack.Count > 1
+                && stack[^1] != previousDestinationPage && (caller is null || stack.Contains(caller)))
                 RememberDestination();
             else
-                ReconcileFailedNavigation(section, caller);
+                ReconcileFailedNavigation(section, source);
             throw;
         } finally {
             _isProgrammaticMainNavigation = false;
@@ -219,7 +229,7 @@ public partial class AppShell : Shell {
             if (caller is CreateGroupPage or DuplicateGroupPage)
                 _gameSessionCaller = stack.OfType<GroupListPage>().LastOrDefault() ?? stack[0];
             else
-                _gameSessionCaller = _gameSessionCallerSection == section && stack.Contains(caller) ? caller : stack[0];
+                _gameSessionCaller = _gameSessionCallerSection == destination && caller is not null && stack.Contains(caller) ? caller : stack[0];
             AppNavigationSettings current = _navigationSettingsStore.Get();
             _navigationSettingsStore.Save(current with {
                 SelectedGameKey = gameKey,
@@ -307,7 +317,7 @@ public partial class AppShell : Shell {
 
     // Native tab taps (including reselecting the active tab) use the same root routes.
     public async Task NavigateFromMainTabTapAsync(ShellSection tab) {
-        if (_isMainTabTapInProgress)
+        if (_isMainTabTapInProgress || _isProgrammaticMainNavigation)
             return;
         _isMainTabTapInProgress = true;
         try {

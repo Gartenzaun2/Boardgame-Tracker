@@ -1,7 +1,6 @@
 using BoardgameTracker.Core.Groups;
 using BoardgameTracker.Core.Games.ManualGames;
 using System.Collections.ObjectModel;
-using System.Globalization;
 using BoardgameTracker.Application.Games.ManualGames.GameSessions;
 using BoardgameTracker.App.Presentation.PlayerColors;
 using BoardgameTracker.App.Presentation.GameSessions;
@@ -19,6 +18,12 @@ public partial class ManualPreparationViewModel : ObservableObject {
 
     [ObservableProperty]
     public partial string LastDate { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLastGameSession))]
+    public partial Guid? LastGameSessionId { get; private set; }
+
+    public bool HasLastGameSession => LastGameSessionId.HasValue;
 
     private readonly ManualPreparationQuery _preparationQuery;
     private readonly StartManualGameSessionUseCase _startGameSessionUseCase;
@@ -47,7 +52,6 @@ public partial class ManualPreparationViewModel : ObservableObject {
     public partial string GroupName { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPreview))]
     public partial string LastSessionText { get; private set; } = string.Empty;
 
     [ObservableProperty]
@@ -65,7 +69,6 @@ public partial class ManualPreparationViewModel : ObservableObject {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
-    public bool HasPreview => LastSessionText.Length > 0;
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
     public bool CanInteract => !IsBusy;
     public bool CanStart {
@@ -91,7 +94,8 @@ public partial class ManualPreparationViewModel : ObservableObject {
             BadgeText = data.Configuration.Game.BadgeText;
             GroupName = data.Group.Name;
             CapturePlayerOrder = data.Configuration.CapturePlayerOrder;
-            LastDate = data.LastGameSession?.Session.StartedAt.ToLocalTime().ToString("d", CultureInfo.CurrentCulture) ?? AppResources.NoPreviousGameSession;
+            LastGameSessionId = data.LastGameSession?.Session?.Id;
+            LastDate = data.LastGameSession?.Session.StartedAt.ToLocalTime().ToString("g") ?? AppResources.NoPreviousGameSession;
             LastSessionText = FormatLastSession(data.LastGameSession);
             LastSessionHasWinners = HasWinnerResult(data.LastGameSession);
             GroupPlayer[] ordered = data.Configuration.CapturePlayerOrder ? data.Group.Players.OrderBy(player => player.DefaultOrder).ToArray()

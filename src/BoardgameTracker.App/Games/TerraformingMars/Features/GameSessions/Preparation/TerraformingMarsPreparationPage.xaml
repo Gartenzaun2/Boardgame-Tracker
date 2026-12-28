@@ -21,18 +21,9 @@
                 <Label Grid.Row="0" IsVisible="{Binding HasError}" Text="{Binding ErrorMessage}" TextColor="{DynamicResource Danger}" />
                 <ScrollView Grid.Row="1" IsEnabled="{Binding CanEdit}" Margin="0,-6,0,0">
                     <VerticalStackLayout Spacing="12">
-                        <VerticalStackLayout Spacing="3">
-                            <Label FontSize="13">
-                                <Label.FormattedText>
-                                    <FormattedString>
-                                        <Span Text="{x:Static res:AppResources.PreviousGameSection}" />
-                                        <Span Text=" " />
-                                        <Span Text="{Binding LastDate}" FontAttributes="Bold" />
-                                    </FormattedString>
-                                </Label.FormattedText>
-                            </Label>
-                            <Label IsVisible="{Binding HasPreview}" Text="{Binding LastSessionText}" FontSize="13" />
-                        </VerticalStackLayout>
+                        <controls:LastGameSessionPreview DateText="{Binding LastDate}"
+                            ResultText="{Binding LastSessionText}" HasLastGameSession="{Binding HasLastGameSession}"
+                            Clicked="OnLastGameSessionClicked" />
                         <FlexLayout Wrap="Wrap" AlignItems="Center" AlignContent="Start">
                             <Button Text="{x:Static res:AppResources.MarsDraw}" Style="{StaticResource SecondaryActionButton}" IsEnabled="{Binding HasPlans}" Command="{Binding DrawPlanCommand}" Margin="0,0,6,4" />
                             <Button Style="{StaticResource SecondaryActionButton}" Margin="0,0,6,4" Text="{x:Static res:AppResources.RotateOrder}" Command="{Binding RotateOrderCommand}" />

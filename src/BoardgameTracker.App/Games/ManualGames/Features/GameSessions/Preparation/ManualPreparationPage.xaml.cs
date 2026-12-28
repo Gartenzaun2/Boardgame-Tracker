@@ -9,6 +9,7 @@ namespace BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Preparati
 public partial class ManualPreparationPage : ContentPage, IQueryAttributable, IPreparationPage {
     public bool HasDraft => _viewModel.Clock.IsAvailable;
     private readonly ManualPreparationViewModel _viewModel;
+    private readonly INavigationService _navigation;
     private readonly ILogger<ManualPreparationPage> _logger;
     private string _gameKey = string.Empty;
     private Guid _groupId;
@@ -16,8 +17,9 @@ public partial class ManualPreparationPage : ContentPage, IQueryAttributable, IP
     private readonly BoardgameTracker.App.LiveGames.LiveGameCoordinator _liveGames;
 
     public ManualPreparationPage(ManualPreparationViewModel viewModel, ILogger<ManualPreparationPage> logger,
-        BoardgameTracker.App.LiveGames.LiveGameCoordinator liveGames) {
+        BoardgameTracker.App.LiveGames.LiveGameCoordinator liveGames, INavigationService navigation) {
         _liveGames = liveGames;
+        _navigation = navigation;
         InitializeComponent();
         _viewModel = viewModel;
         _logger = logger;
@@ -44,6 +46,21 @@ public partial class ManualPreparationPage : ContentPage, IQueryAttributable, IP
     protected override void OnDisappearing() {
         PageHeader.SetTimingPageVisible(false);
         base.OnDisappearing();
+    }
+
+    private async void OnLastGameSessionClicked(object? sender, EventArgs e) {
+        if (_isNavigating || !_viewModel.CanInteract || _viewModel.LastGameSessionId is not Guid sessionId)
+            return;
+
+        _isNavigating = true;
+        try {
+            await _navigation.OpenLastGameSessionAsync(_gameKey, sessionId);
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Could not open historical GameSession {GameSessionId}.", sessionId);
+            await AppDialogPage.ShowAsync(Shell.Current.CurrentPage, AppResources.Result, AppResources.HistoryOpenFailed, AppResources.Ok);
+        } finally {
+            _isNavigating = false;
+        }
     }
 
     private async void OnRandomStartClicked(object? sender, EventArgs e) {

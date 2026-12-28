@@ -21,21 +21,9 @@
                 <Label Grid.Row="0" IsVisible="{Binding HasError}" Text="{Binding ErrorMessage}" TextColor="{DynamicResource Danger}" />
                 <ScrollView Grid.Row="1" Margin="0,-6,0,0">
                     <VerticalStackLayout Spacing="12">
-                        <VerticalStackLayout Spacing="3">
-                            <Label FontSize="13">
-                                <Label.FormattedText>
-                                    <FormattedString>
-                                        <Span Text="{x:Static res:AppResources.PreviousGameSection}" />
-                                        <Span Text=" " />
-                                        <Span Text="{Binding LastDate}" FontAttributes="Bold" />
-                                    </FormattedString>
-                                </Label.FormattedText>
-                            </Label>
-                            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasPreview}">
-                                <Image Source="icon_trophy.png" Margin="0,0,6,0" Style="{StaticResource NavigationChevron}" IsVisible="{Binding LastSessionHasWinners}" />
-                                <Label Grid.Column="1" Text="{Binding LastSessionText}" FontSize="13" LineBreakMode="WordWrap" />
-                            </Grid>
-                        </VerticalStackLayout>
+                        <controls:LastGameSessionPreview DateText="{Binding LastDate}"
+                            ResultText="{Binding LastSessionText}" HasLastGameSession="{Binding HasLastGameSession}" ShowTrophy="{Binding LastSessionHasWinners}"
+                            Clicked="OnLastGameSessionClicked" />
                         <FlexLayout Wrap="Wrap" AlignItems="Center" AlignContent="Start" IsVisible="{Binding CapturePlayerOrder}">
                             <Button Style="{StaticResource SecondaryActionButton}" Margin="0,0,6,4" Text="{x:Static res:AppResources.RotateOrder}" Command="{Binding RotateOrderCommand}" />
                             <ImageButton Source="icon_dice.png" Style="{StaticResource StartingPlayerDiceButton}" FlexLayout.Shrink="0" Clicked="OnRandomStartClicked"

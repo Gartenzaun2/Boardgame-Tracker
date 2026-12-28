@@ -39,6 +39,16 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.28.6.1 – 2026-12-28
+
+- Die letzte Partie öffnet aus der Vorbereitung direkt das historische Ergebnis.
+  Der Wechsel zu Spielen erhält den Entwurf einschließlich laufender oder pausierter Zeitmessung.
+- Arche Nova und Terraforming Mars verwenden einheitliche Zeitformate und eine
+  gemeinsame Ergebnis-Zeitübersicht. Arche Nova zeigt größere Zooplangrafiken
+  und vollständige Zooplannamen im Ergebnis.
+- Terraforming Mars zeigt jeden Spieler einmal in der Draftkette. Auf dem
+  iOS-Sperrbildschirm nutzt sie die gesamte Inhaltsbreite.
+
 ## 0.28.6.0 – 2026-12-28
 
 - Die gemeinsame Einstellungszeile zentriert Beschriftung, Info-Icon und

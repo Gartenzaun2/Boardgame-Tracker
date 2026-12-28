@@ -38,16 +38,16 @@
                     Text="{Binding ErrorMessage}"
                     TextColor="{DynamicResource Danger}" />
                 <ScrollView Grid.Row="1">
-                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Players}" Spacing="8">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Players}" Spacing="6">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="local:ArkNovaRunningPlayerViewModel">
-                                <Border Padding="10,6" BackgroundColor="{Binding ColorBrush}" Style="{StaticResource CardBorder}">
-                                    <Grid ColumnDefinitions="*,90" ColumnSpacing="8">
+                                <Border Padding="10,4" BackgroundColor="{Binding ColorBrush}" Style="{StaticResource CardBorder}">
+                                    <Grid ColumnDefinitions="*,112" ColumnSpacing="8">
                                         <VerticalStackLayout VerticalOptions="Center" Spacing="1">
                                             <header:PlayerHeader />
                                             <Label Text="{Binding ZooPlanText}" TextColor="{Binding PlayerTextColor}" FontSize="12" LineBreakMode="WordWrap" />
                                         </VerticalStackLayout>
-                                        <Border Grid.Column="1" HeightRequest="60" Padding="2" VerticalOptions="Center" BackgroundColor="#BFFFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 8">
+                                        <Border Grid.Column="1" HeightRequest="75" VerticalOptions="Center" BackgroundColor="#BFFFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 8">
                                             <Grid>
                                                 <Image Aspect="AspectFit" Source="{Binding ZooPlanIconSource}" />
                                                 <Border Padding="4,0" BackgroundColor="#DFFFFFFF" HorizontalOptions="Center" VerticalOptions="Start" StrokeThickness="0" StrokeShape="RoundRectangle 8">

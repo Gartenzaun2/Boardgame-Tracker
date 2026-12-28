@@ -29,7 +29,6 @@ public partial class TerraformingMarsResultViewModel : ObservableObject {
     [NotifyPropertyChangedFor(nameof(HasPlan))]
     public partial string? Plan { get; private set; }
     public bool HasPlan => Plan != null;
-    public ObservableCollection<TerraformingMarsTimeRow> Times { get; } = [];
 
     public ObservableCollection<TerraformingMarsResultPlayerViewModel> Players { get; } = [];
 
@@ -49,9 +48,7 @@ public partial class TerraformingMarsResultViewModel : ObservableObject {
     public partial StartingOrder Order { get; private set; } = new([]);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasAdministration))]
-    public partial string AdministrationText { get; private set; } = string.Empty;
-    public bool HasAdministration => AdministrationText.Length > 0;
+    public partial SessionTimeBreakdown? TimeBreakdown { get; private set; }
 
     [ObservableProperty]
     public partial bool IsBusy { get; private set; }
@@ -78,7 +75,7 @@ public partial class TerraformingMarsResultViewModel : ObservableObject {
             Metadata = timing.StartedAt.ToLocalTime().ToString("g") + " · " + elapsed;
             Order = new(data.Session.Players.OrderBy(player => player.Order).Select(player => (player.Order, player.Player.Name)));
             Plan = data.Plan == null ? null : _content.Name(data.Plan);
-            LoadTimes(data);
+            TimeBreakdown = CreateTimeBreakdown(duration, timing.AdministrationDuration, data.Generations);
             Players.Clear();
             foreach (GameSessionPlayer player in data.Session.Players.OrderBy(player => player.Placement).ThenBy(player => player.Order))
                 Players.Add(new(player.PlayerId, player.Player.Name) {
@@ -97,23 +94,18 @@ public partial class TerraformingMarsResultViewModel : ObservableObject {
         }
     }
 
-    private void LoadTimes(TerraformingMarsGameSession data) {
-        Times.Clear();
-        TimeSpan? administration = data.Session.AdministrationDuration;
-        AdministrationText = data.Generations.Count == 0 ? GameSessionDurationText.Administration(administration) : string.Empty;
-        if (data.Generations.Count == 0)
-            return;
+    internal static SessionTimeBreakdown? CreateTimeBreakdown(TimeSpan duration, TimeSpan? administrationDuration,
+        IReadOnlyCollection<TerraformingMarsGeneration> generations) {
+        List<SessionTimeSection> sections = [];
+        if (administrationDuration is TimeSpan administration && administration > TimeSpan.Zero)
+            sections.Add(new(AppResources.AdministrationTime, administration, "TextSecondary"));
+        foreach (TerraformingMarsGeneration generation in generations.OrderBy(generation => generation.Number))
+            sections.Add(new($"G{generation.Number}", generation.Duration));
 
-        List<(string Title, TimeSpan Duration)> intervals = [];
-        if (administration is TimeSpan known && known > TimeSpan.Zero)
-            intervals.Add((AppResources.MarsAdministration, known));
-        foreach (TerraformingMarsGeneration segment in data.Generations.OrderBy(segment => segment.Number))
-            intervals.Add(($"G{segment.Number}", segment.Duration));
+        if (sections.Count == 0)
+            return null;
 
-        double longest = intervals.Max(interval => interval.Duration.Ticks);
-        foreach ((string title, TimeSpan duration) in intervals)
-            Times.Add(new(title, GameSessionDurationText.Format(duration), longest == 0 ? 0 : duration.Ticks / longest));
+        string heading = string.Format(AppResources.HeaderDurationFormat, GameSessionDurationText.FormatExpanded(duration));
+        return new(heading, sections);
     }
 }
-
-public sealed record TerraformingMarsTimeRow(string Title, string Duration, double Fraction);

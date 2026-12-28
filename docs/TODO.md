@@ -11,16 +11,17 @@ Diese Datei wird nicht bei normalen Aufgaben vorsorglich gelesen. Neue Einträge
 nur aufnehmen, wenn ein konkreter technischer Punkt bewusst offen bleibt.
 Erledigte Einträge entfernen; relevante Historie gehört in Git/CHANGELOG.
 
-## UI-Nacharbeiten an Partievorbereitung, laufender Partie und Ergebnis
+## Partieansichten – ausstehende Plattformnachweise
 
-- Beschlossene Anpassungen gemäß [allgemeinem Wireframe](UI_WIREFRAME.md),
-  [Designsystem](UI_DESIGN_GUIDE.md) und den Spielergänzungen für
-  [Arche Nova](Games/ArkNova/UI_WIREFRAME.md) und
-  [Terraforming Mars](Games/TerraformingMars/UI_WIREFRAME.md) umsetzen:
-  Zeitpunkt und Navigation der letzten Partie in allen drei Modulen,
-  gemeinsame Zeitformatierung und Ergebnis-Zeitübersicht, Arche-Nova-
-  Ergebnis-/Zooplandarstellung sowie TFM-Aktionsbeschriftung und Draftanzeige.
-  Nach Umsetzung und statischer Verifikation diesen Eintrag entfernen.
+- Auf Android und iOS in allen drei Modulen Titel, Metadaten und Wertung der
+  letzten Partie antippen. Den direkten Einstieg in das historische Ergebnis,
+  den inaktiven Leerzustand und die Rückkehr über **Spielen** mit unveränderten
+  Eingaben, Reihenfolge, Auslosungen und laufender bzw. pausierter Uhr prüfen.
+- Die laufende Arche-Nova-Partie mit vier Spielern bei Standardschrift prüfen.
+  Auf schmalen Geräten und bei großer Systemschrift Zooplangrafiken, Umbrüche
+  sowie die Ergebniszeilen mit vollständigem Zooplannamen und optionalem Ruf
+  prüfen. In beiden Zeitübersichten Wertespalte, Balken und Kontrast in hellen
+  und dunklen Themes prüfen.
 
 ## Temporäre SQLite-Upgrades
 
@@ -42,8 +43,8 @@ Die folgenden Prüfungen betreffen die reguläre App-Integration.
   sowie das Ende bei Scoring und Verwerfen abnehmen.
 - Die drei Dynamic-Island-Varianten auf geeigneter Hardware oder im Simulator
   prüfen. Das iPhone 12 Pro besitzt keine Dynamic Island.
-- TFM auf dem [Abnahmegerät](../SETUP.md#plattformkompatibilität) mit neuen
-  Testpartien prüfen. Vor einem Update den [Migrationsschutz](../SETUP.md#upgrade-für-terraforming-mars)
+- TFM-Widget mit Xcode bauen und auf dem [Abnahmegerät](../SETUP.md#plattformkompatibilität)
+  mit neuen Testpartien prüfen. Vor einem Update den [Migrationsschutz](../SETUP.md#upgrade-für-terraforming-mars)
   beachten. Geräteläufe jeweils erst nach ausdrücklicher Freigabe.
   - Start und Wiederaufnahme prüfen. Auf dem Sperrbildschirm müssen Nettozeit,
     farbiges G1 und Draftkette mit fünf langen Namen (Vollbreitenzeile unter

@@ -67,7 +67,7 @@ public sealed class ArkNovaPreparationQuery {
                     gameSessionPlayer.Placement!.Value, result!.Attractiveness, result!.Conservation))
                 .ToArrayAsync(cancellationToken);
 
-            lastGameSessionData = new(lastGameSession.StartedAt, placements);
+            lastGameSessionData = new(lastGameSession.Id, lastGameSession.StartedAt, placements);
         }
 
         IReadOnlyDictionary<int, string> zooPlanNames = await _content.ReadZooPlanNamesAsync(db, cancellationToken);
@@ -79,4 +79,4 @@ public sealed record ArkNovaPreparationData(Group Group, IReadOnlyDictionary<Gui
     ArkNovaLastGameSession? LastGameSession, IReadOnlyDictionary<int, string> ZooPlanNames);
 
 // Only the values required by the preparation rules are read for the previous gameSession.
-public sealed record ArkNovaLastGameSession(DateTimeOffset StartedAt, IReadOnlyList<ArkNovaPreviousPlacement> Placements);
+public sealed record ArkNovaLastGameSession(Guid Id, DateTimeOffset StartedAt, IReadOnlyList<ArkNovaPreviousPlacement> Placements);

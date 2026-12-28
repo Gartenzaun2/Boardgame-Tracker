@@ -1,3 +1,5 @@
+using BoardgameTracker.App.Navigation;
+using BoardgameTracker.App.Presentation.GameSessions;
 using BoardgameTracker.App;
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Application.Tests.Persistence;
@@ -188,6 +190,38 @@ public sealed class MainSectionNavigationTests {
         Assert.Equal(AppMainSection.Play, store.Value.LastMainSection);
         await shell.NavigateFromMainTabTapAsync(play);
         Assert.Single(play.Navigation.NavigationStack);
+    }
+
+    internal static async Task AssertHistoricalPreviewNavigationAsync(SliceDatabase database, IGameSessionNavigationHandler handler,
+        string gameKey, Guid sessionId, string resultRoute, PreparationClock clock) {
+        SettingsStore store = new();
+        AppShell shell = CreateShell(store, database);
+        Shell.Current = shell;
+        Tab play = shell.CurrentItem.CurrentItem;
+        Tab history = shell.CurrentItem.Items.Single(tab => tab.Route == "HistoryPage");
+        history.Navigation.NavigationStackPages.Add(new Page());
+        DraftPage page = new();
+        play.Navigation.NavigationStackPages.Add(page);
+        var timing = clock.Draft;
+        ShellNavigationService navigation = new([handler], new(database));
+
+        await navigation.OpenLastGameSessionAsync(gameKey, sessionId);
+
+        var call = Assert.Single(shell.Calls);
+        Assert.Equal($"//HistoryPage/{resultRoute}", call.Route);
+        Assert.Equal(sessionId, call.Parameters[NavigationParameters.GameSessionId]);
+        Assert.True(Assert.IsType<bool>(call.Parameters[NavigationParameters.ResultIsHistorical]));
+        Assert.Same(history, shell.CurrentItem.CurrentItem);
+        Assert.Equal(2, history.Navigation.NavigationStack.Count);
+        Assert.Equal(AppMainSection.History, store.Value.LastMainSection);
+        Assert.Null(store.Value.LastGameSessionId);
+
+        await shell.NavigateFromMainTabTapAsync(play);
+
+        Assert.Same(page, shell.CurrentItem.CurrentItem.Navigation.NavigationStack[^1]);
+        Assert.Same(timing, clock.Draft);
+        Assert.Equal(AppMainSection.Play, store.Value.LastMainSection);
+        Assert.Single(shell.Calls);
     }
 
     [Fact(DisplayName = "Navigated on existing subpage remembers actual tab")]

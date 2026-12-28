@@ -2,7 +2,6 @@ using BoardgameTracker.Application.Games.TerraformingMars.Content;
 using BoardgameTracker.Core.Groups;
 using BoardgameTracker.Core.Games.TerraformingMars;
 using System.Collections.ObjectModel;
-using System.Globalization;
 using BoardgameTracker.Application.Games.TerraformingMars.GameSessions;
 using BoardgameTracker.App.Presentation.GameSessions;
 using BoardgameTracker.App.Resources.Localization;
@@ -48,6 +47,12 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
     [ObservableProperty]
     public partial string LastDate { get; private set; } = string.Empty;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLastGameSession))]
+    public partial Guid? LastGameSessionId { get; private set; }
+
+    public bool HasLastGameSession => LastGameSessionId.HasValue;
+
     private TerraformingMarsPreparationData? _data;
     private TerraformingMarsParticipantViewModel? _colorTarget;
 
@@ -67,9 +72,7 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
     public partial string GroupName { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPreview))]
     public partial string LastSessionText { get; private set; } = string.Empty;
-    public bool HasPreview => LastSessionText.Length > 0;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanStart), nameof(CanEdit))]
@@ -112,7 +115,8 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
             GameName = data.Configuration.Name;
             BadgeText = data.Configuration.BadgeText;
             GroupName = data.Group.Name;
-            LastDate = data.LastGameSession?.Session.StartedAt.ToLocalTime().ToString("d", CultureInfo.CurrentCulture) ?? AppResources.NoPreviousGameSession;
+            LastGameSessionId = data.LastGameSession?.Session?.Id;
+            LastDate = data.LastGameSession?.Session.StartedAt.ToLocalTime().ToString("g") ?? AppResources.NoPreviousGameSession;
             LastSessionText = FormatLastSession(data.LastGameSession);
             GroupPlayer[] orderedPlayers = [.. data.Group.Players.OrderBy(player => player.DefaultOrder)];
             Dictionary<Guid, PlayerColor> colorsByPlayerId = [];

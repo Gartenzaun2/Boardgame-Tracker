@@ -62,7 +62,7 @@ public sealed class PlayNavigationTests {
         public string DisplayName => "Localized " + key;
         public string BadgeText => "Badge";
         public List<(Guid Id, Guid? Session)> Opened { get; } = [];
-        public Task OpenGameSessionAsync(Guid gameSessionId)
+        public Task OpenGameSessionAsync(Guid gameSessionId, bool fromPreparation = false)
             => Task.CompletedTask;
 
         public Task OpenGroupAsync(string gameKey, Guid groupId, OpenGameSession? openGameSession) {

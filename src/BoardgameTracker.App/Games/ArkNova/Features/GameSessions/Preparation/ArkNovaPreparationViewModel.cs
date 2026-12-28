@@ -31,6 +31,12 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     [ObservableProperty]
     public partial string LastDate { get; private set; } = string.Empty;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLastGameSession))]
+    public partial Guid? LastGameSessionId { get; private set; }
+
+    public bool HasLastGameSession => LastGameSessionId.HasValue;
+
     private readonly IArkNovaSettingsStore? _settings;
     private readonly ArkNovaPreparationQuery _preparationQuery;
     private readonly StartArkNovaGameSessionUseCase _startGameSessionUseCase;
@@ -67,7 +73,6 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     public partial string GroupName { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPreview))]
     public partial string LastGameSessionText { get; private set; } = AppResources.NoPreviousGameSession;
 
     [ObservableProperty]
@@ -81,7 +86,6 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
 
-    public bool HasPreview => LastGameSessionText.Length > 0;
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     public bool CanStart =>
@@ -111,7 +115,8 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
             }
 
             GroupName = data.Group.Name;
-            LastDate = data.LastGameSession?.StartedAt.ToLocalTime().ToString("d") ?? AppResources.NoPreviousGameSession;
+            LastGameSessionId = data.LastGameSession?.Id;
+            LastDate = data.LastGameSession?.StartedAt.ToLocalTime().ToString("g") ?? AppResources.NoPreviousGameSession;
             LastGameSessionText = FormatLastGameSession(data.LastGameSession);
             Players.Clear();
             PlansDrawn = false;

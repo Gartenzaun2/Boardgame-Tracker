@@ -80,6 +80,12 @@ public sealed class TerraformingMarsSessionTests {
         TerraformingMarsPreparationData empty = await query.GetAsync(TerraformingMarsGame.Key, database.Group.Id, Token);
         Assert.Null(empty.LastGameSession);
 
+        TerraformingMarsContent content = new(database, _catalog, new(new GameContentLanguageStoreFake()), _settings);
+        TerraformingMarsPreparationViewModel draft = new(content, _catalog, _settings, query,
+            new(database, _settings, content, _catalog), NullLogger<TerraformingMarsPreparationViewModel>.Instance);
+        await draft.LoadAsync(TerraformingMarsGame.Key, database.Group.Id, Token);
+        Assert.False(draft.HasLastGameSession);
+
         async Task CompleteAsync(Guid gameSessionId) {
             TerraformingMarsRunningGameSessionUseCase running = new(database, _clock);
             await running.BeginScoringAsync(gameSessionId, 0, _clock.Now, Token);
@@ -101,6 +107,27 @@ public sealed class TerraformingMarsSessionTests {
         Guid expected = second.CompareTo(third) < 0 ? second : third;
         TerraformingMarsPreparationData tied = await query.GetAsync(TerraformingMarsGame.Key, database.Group.Id, Token);
         Assert.Equal(expected, tied.LastGameSession?.GameSessionId);
+
+        draft = new(content, _catalog, _settings, query, new(database, _settings, content, _catalog),
+            NullLogger<TerraformingMarsPreparationViewModel>.Instance);
+        await draft.LoadAsync(TerraformingMarsGame.Key, database.Group.Id, Token);
+        Assert.True(draft.HasLastGameSession);
+        Assert.Equal(expected, draft.LastGameSessionId);
+        draft.Plan = draft.Plans.Single(plan => plan.Id == "hellas");
+        TerraformingMarsParticipantViewModel first = draft.Players[0];
+        draft.SelectCorporation(first, draft.GetAvailableCorporations(first).Single(choice => choice.Id == "ecoline"));
+        draft.Clock.StartOrResetCommand.Execute(null);
+        draft.Clock.TogglePauseCommand.Execute(null);
+        TerraformingMarsGameSessionNavigationHandler handler = new(new(database));
+
+        await MainSectionNavigationTests.AssertHistoricalPreviewNavigationAsync(database, handler,
+            TerraformingMarsGame.Key, expected, "TerraformingMarsResultPage", draft.Clock);
+
+        await draft.LoadAsync(TerraformingMarsGame.Key, database.Group.Id, Token);
+        Assert.Same(first, draft.Players[0]);
+        Assert.Equal("hellas", draft.Plan?.Id);
+        Assert.Equal("ecoline", first.Corporation?.Id);
+        Assert.True(draft.Clock.Timing!.Value.IsPaused);
     }
 
     [Fact(DisplayName = "The catalog permits only Beginner Corporation twice and rejects duplicate starts atomically")]
@@ -154,7 +181,7 @@ public sealed class TerraformingMarsSessionTests {
         using JsonDocument payload = JsonDocument.Parse(LiveGamePayload.Encode(adapter.Current));
         JsonElement state = payload.RootElement;
         Assert.Equal("G2", state.GetProperty("Status").GetString());
-        Assert.Equal("Ben → Anna → Ben", state.GetProperty("Detail").GetString());
+        Assert.Equal("Ben → Anna", state.GetProperty("Detail").GetString());
         Assert.Equal("Nächste Generation", state.GetProperty("ActionTitle").GetString());
         Assert.Equal("#FF9A80", state.GetProperty("Colors").GetProperty("Status").GetString());
         Assert.Equal(start.AddSeconds(17).ToUnixTimeMilliseconds(), state.GetProperty("AvailableAt").GetInt64());
@@ -213,7 +240,7 @@ public sealed class TerraformingMarsSessionTests {
         model.RefreshClock();
         Assert.Equal("Nächste Generation", model.AdvanceText);
         Assert.True(model.AdvanceCommand.CanExecute(null));
-        Assert.Equal("0:01", model.Duration);
+        Assert.Equal("0:01 h", model.Duration);
 
         TerraformingMarsGameSession? saved = await new TerraformingMarsSessionQuery(database).GetAsync(gameSessionId, Token);
         Assert.NotNull(saved);

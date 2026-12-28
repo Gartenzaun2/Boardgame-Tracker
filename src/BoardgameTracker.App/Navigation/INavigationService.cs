@@ -22,6 +22,9 @@ public interface INavigationService {
     /// <summary>Rechecks the assignment and opens preparation or the current game session for this pair.</summary>
     Task OpenGroupAsync(string gameKey, Guid groupId);
 
+    /// <summary>Opens a preparation preview in History while retaining the current draft in Play.</summary>
+    Task OpenLastGameSessionAsync(string gameKey, Guid gameSessionId);
+
     Task OpenPlayerCreationAsync();
     Task OpenPlayerEditorAsync(Guid playerId);
     Task OpenGroupEditorAsync(Guid groupId);

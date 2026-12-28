@@ -5,7 +5,19 @@ namespace BoardgameTracker.App.Presentation.GameSessions;
 internal static class GameSessionDurationText {
     public static string Format(TimeSpan duration) {
         long minutes = duration.Ticks / TimeSpan.TicksPerMinute;
-        return $"{minutes / 60}:{minutes % 60:00}";
+        return string.Format(AppResources.CompactDurationFormat, minutes / 60, minutes % 60);
+    }
+
+    public static string FormatExpanded(TimeSpan duration) {
+        long totalMinutes = duration.Ticks / TimeSpan.TicksPerMinute;
+        long hours = totalMinutes / 60;
+        long minutes = totalMinutes % 60;
+        string minuteText = string.Format(minutes == 1 ? AppResources.DurationMinuteFormat : AppResources.DurationMinutesFormat, minutes);
+        if (hours == 0)
+            return minuteText;
+
+        string hourText = string.Format(hours == 1 ? AppResources.DurationHourFormat : AppResources.DurationHoursFormat, hours);
+        return minutes == 0 ? hourText : string.Format(AppResources.ExpandedDurationFormat, hourText, minuteText);
     }
 
     public static string Administration(TimeSpan? duration)

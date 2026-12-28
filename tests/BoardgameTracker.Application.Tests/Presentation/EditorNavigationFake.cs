@@ -29,6 +29,9 @@ internal sealed class EditorNavigationFake : INavigationService {
             await NavigateAsync("group-completed", null);
     }
 
+    public Task OpenLastGameSessionAsync(string gameKey, Guid gameSessionId)
+        => throw new NotSupportedException();
+
     public Task OpenGroupAsync(string gameKey, Guid groupId)
         => NavigateAsync($"open-group:{gameKey}:{groupId}", null);
 

@@ -42,10 +42,10 @@ public sealed class TerraformingMarsGameSessionNavigationHandler : IGameSessionN
         });
     }
 
-    public async Task OpenGameSessionAsync(Guid gameSessionId) {
+    public async Task OpenGameSessionAsync(Guid gameSessionId, bool fromPreparation = false) {
         GameSessionStatus status = await _sessionQuery.GetStatusAsync(gameSessionId)
             ?? throw new InvalidOperationException("The game session does not exist.");
-        await NavigateToGameSessionAsync(Shell.Current, gameSessionId, status);
+        await NavigateToGameSessionAsync(Shell.Current, gameSessionId, status, fromPreparation);
     }
 
     public async Task OpenGroupAsync(string gameKey, Guid groupId, OpenGameSession? openGameSession) {
@@ -75,7 +75,10 @@ public sealed class TerraformingMarsGameSessionNavigationHandler : IGameSessionN
             resumeGameSessionId: gameSession.GameSessionId);
     }
 
-    private async Task NavigateToGameSessionAsync(Shell shell, Guid gameSessionId, GameSessionStatus status) {
+    private async Task NavigateToGameSessionAsync(Shell shell, Guid gameSessionId, GameSessionStatus status, bool fromPreparation = false) {
+        if (fromPreparation && status != GameSessionStatus.Completed)
+            throw new InvalidOperationException("The previous game session is not completed.");
+
         string route = GetSessionRoute(status);
         ShellNavigationQueryParameters parameters = new() {
             [NavigationParameters.GameSessionId] = gameSessionId,
@@ -84,7 +87,7 @@ public sealed class TerraformingMarsGameSessionNavigationHandler : IGameSessionN
         if (status == GameSessionStatus.Running && _liveGames != null)
             await _liveGames.SelectAsync(gameSessionId);
         if (shell is AppShell appShell)
-            await appShell.OpenGameSessionPageAsync(route, parameters, TerraformingMarsGame.Key, GameSessionStatusSets.Open.Contains(status) ? gameSessionId : null);
+            await appShell.OpenGameSessionPageAsync(route, parameters, TerraformingMarsGame.Key, GameSessionStatusSets.Open.Contains(status) ? gameSessionId : null, fromPreparation);
         else
             await shell.GoToAsync(route, false, parameters);
     }

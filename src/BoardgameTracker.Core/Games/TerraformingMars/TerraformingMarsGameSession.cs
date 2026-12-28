@@ -58,7 +58,7 @@ public sealed class TerraformingMarsGameSession : Entity<Guid> {
         return play - TimeSpan.FromTicks(_generations.Sum(segment => segment.Duration.Ticks));
     }
 
-    /// <summary>Uses the original seating order. Return the starter alone before drafting or a closed hand-off route.</summary>
+    /// <summary>Uses the original seating order. Return the starter alone before drafting, otherwise list each seat once in hand-off order.</summary>
     public IReadOnlyList<string> GetRoute(IReadOnlyList<string> names) {
         int start = _generations.Count % names.Count;
         if (Drafting != true || _generations.Count == 0)
@@ -66,7 +66,7 @@ public sealed class TerraformingMarsGameSession : Entity<Guid> {
 
         // The first draft starts generation two and proceeds clockwise.
         int direction = _generations.Count % 2 == 1 ? 1 : -1;
-        return Enumerable.Range(0, names.Count + 1)
+        return Enumerable.Range(0, names.Count)
             .Select(index => names[(start + index * direction + names.Count) % names.Count]).ToArray();
     }
 

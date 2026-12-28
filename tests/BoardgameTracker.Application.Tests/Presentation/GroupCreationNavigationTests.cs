@@ -181,7 +181,7 @@ public sealed class GroupCreationNavigationTests {
 
         public string DisplayName => "Game";
         public string BadgeText => "G";
-        public Task OpenGameSessionAsync(Guid gameSessionId)
+        public Task OpenGameSessionAsync(Guid gameSessionId, bool fromPreparation = false)
             => Task.CompletedTask;
 
         public Task OpenGroupAsync(string gameKey, Guid groupId, OpenGameSession? openGameSession) {

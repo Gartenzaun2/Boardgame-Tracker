@@ -44,13 +44,16 @@ public sealed class ManualGameSessionNavigationHandler(ManualSessionQuery query,
             [PointsStepParameter] = route == PointsRoute
         };
 
-    public async Task OpenGameSessionAsync(Guid gameSessionId) {
+    public async Task OpenGameSessionAsync(Guid gameSessionId, bool fromPreparation = false) {
         ManualGameSession data = await query.GetAsync(gameSessionId) ?? throw new InvalidOperationException("Manual session not found.");
+        if (fromPreparation && data.Session.Status != GameSessionStatus.Completed)
+            throw new InvalidOperationException("The previous game session is not completed.");
+
         string route = await ResolveRouteAsync(data);
-        await NavigateToGameSessionAsync(gameSessionId, data.Session.Game.Key, data.Session.Status, route);
+        await NavigateToGameSessionAsync(gameSessionId, data.Session.Game.Key, data.Session.Status, route, fromPreparation);
     }
 
-    private async Task NavigateToGameSessionAsync(Guid gameSessionId, string gameKey, GameSessionStatus status, string route) {
+    private async Task NavigateToGameSessionAsync(Guid gameSessionId, string gameKey, GameSessionStatus status, string route, bool fromPreparation = false) {
         if (status == GameSessionStatus.Running && liveGames != null)
             await liveGames.SelectAsync(gameSessionId);
         ShellNavigationQueryParameters parameters = Parameters(gameSessionId, route);
@@ -58,7 +61,7 @@ public sealed class ManualGameSessionNavigationHandler(ManualSessionQuery query,
             parameters[NavigationParameters.ResultIsHistorical] = true;
         if (Shell.Current is AppShell shell) {
             await shell.OpenGameSessionPageAsync(route, parameters, gameKey,
-                status != GameSessionStatus.Completed ? gameSessionId : null);
+                status != GameSessionStatus.Completed ? gameSessionId : null, fromPreparation);
         } else
             await Shell.Current.GoToAsync(route, false, parameters);
     }

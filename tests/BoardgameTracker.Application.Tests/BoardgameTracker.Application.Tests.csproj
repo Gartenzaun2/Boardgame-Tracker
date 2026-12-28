@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <Compile Include="../../src/BoardgameTracker.App/Games/TerraformingMars/Persistence/*.cs;../../src/BoardgameTracker.App/Games/TerraformingMars/Features/**/*ViewModel.cs;../../src/BoardgameTracker.App/Games/TerraformingMars/TerraformingMarsLiveGameExtension.cs" Link="TerraformingMars/%(Filename)%(Extension)" />
+    <Compile Include="../../src/BoardgameTracker.App/Games/TerraformingMars/Persistence/*.cs;../../src/BoardgameTracker.App/Games/TerraformingMars/Features/**/*ViewModel.cs;../../src/BoardgameTracker.App/Games/TerraformingMars/TerraformingMarsLiveGameExtension.cs;../../src/BoardgameTracker.App/Games/TerraformingMars/TerraformingMarsGameSessionNavigationHandler.cs" Link="TerraformingMars/%(Filename)%(Extension)" />
     <Compile Include="../../src/BoardgameTracker.App/LiveGames/*.cs" Link="LiveGames/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>

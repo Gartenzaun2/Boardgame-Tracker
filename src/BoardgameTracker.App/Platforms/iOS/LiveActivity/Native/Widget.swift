@@ -121,17 +121,26 @@ struct BGTLiveActivityWidget: Widget {
                             Spacer(minLength: 2)
                             state.moduleStatus
                         }
-                        if let detail = state.detail {
-                            Text(detail).font(.caption).lineLimit(2).accessibilityLabel(Text(detail))
-                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     state.clock(width: 72, font: .title3.weight(.semibold))
                 }
                 .foregroundStyle(state.color("TextPrimary"))
+                .layoutPriority(state.detail == nil ? 0 : 1)
+                if let detail = state.detail {
+                    Text(detail)
+                        .font(.caption)
+                        .lineLimit(2)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .foregroundStyle(state.color("TextPrimary"))
+                        .accessibilityLabel(Text(detail))
+                }
                 state.actions(backgroundOpacity: actionOpacity)
+                    .layoutPriority(state.detail == nil ? 0 : 1)
             }
-            .padding([.horizontal, .bottom])
+            .padding(.horizontal)
+            .padding(.bottom, state.detail == nil ? nil : 8)
             .padding(.top, 4)
             .activityBackgroundTint(state.color("Surface").opacity(surfaceOpacity))
             .widgetURL(URL(string: "boardgametracker://live/\(context.attributes.session)"))

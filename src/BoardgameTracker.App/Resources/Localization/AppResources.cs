@@ -9,7 +9,6 @@ namespace BoardgameTracker.App.Resources.Localization;
 /// </summary>
 public static class AppResources {
     public static string MarsTracking => GetString(nameof(MarsTracking));
-    public static string MarsTimes => GetString(nameof(MarsTimes));
     public static string TransferReferenceCountFormat => GetString(nameof(TransferReferenceCountFormat));
     public static string MarsPlanCategory => GetString(nameof(MarsPlanCategory));
     public static string MarsCorporationCategory => GetString(nameof(MarsCorporationCategory));
@@ -18,6 +17,12 @@ public static class AppResources {
     public static string MarsChoosePlan => GetString(nameof(MarsChoosePlan));
     public static string MarsNoPlans => GetString(nameof(MarsNoPlans));
     public static string MarsChooseCorporation => GetString(nameof(MarsChooseCorporation));
+    public static string CompactDurationFormat => GetString(nameof(CompactDurationFormat));
+    public static string ExpandedDurationFormat => GetString(nameof(ExpandedDurationFormat));
+    public static string DurationHourFormat => GetString(nameof(DurationHourFormat));
+    public static string DurationMinuteFormat => GetString(nameof(DurationMinuteFormat));
+    public static string PlayTime => GetString(nameof(PlayTime));
+    public static string ZooPlanNameFormat => GetString(nameof(ZooPlanNameFormat));
     public static string HeaderDurationFormat => GetString(nameof(HeaderDurationFormat));
     public static string MarsAdvanceCountdown => GetString(nameof(MarsAdvanceCountdown));
     public static string MarsSearch => GetString(nameof(MarsSearch));
@@ -26,7 +31,7 @@ public static class AppResources {
     public static string MarsChangeFailed => GetString(nameof(MarsChangeFailed));
     public static string MarsStart => GetString(nameof(MarsStart));
     public static string MarsDraft => GetString(nameof(MarsDraft));
-    public static string MarsAdministration => GetString(nameof(MarsAdministration));
+    public static string AdministrationTime => GetString(nameof(AdministrationTime));
     public static string MarsTie => GetString(nameof(MarsTie));
     public static string MarsScoreFailed => GetString(nameof(MarsScoreFailed));
     public static string MarsCaptureCorporations => GetString(nameof(MarsCaptureCorporations));
@@ -502,7 +507,6 @@ public static class AppResources {
     public static string HistoryLoadFailed => GetString(nameof(HistoryLoadFailed));
     public static string HistoryOpenFailed => GetString(nameof(HistoryOpenFailed));
     public static string HistoryHeaderFormat => GetString(nameof(HistoryHeaderFormat));
-    public static string HistoryDurationFormat => GetString(nameof(HistoryDurationFormat));
     public static string CorrectionInvalid => GetString(nameof(CorrectionInvalid));
     public static string CorrectionFailed => GetString(nameof(CorrectionFailed));
     public static string NavigationAfterSaveFailed => GetString(nameof(NavigationAfterSaveFailed));
@@ -516,7 +520,6 @@ public static class AppResources {
     public static string RawScoreFormat => GetString(nameof(RawScoreFormat));
     public static string PlaceFormat => GetString(nameof(PlaceFormat));
     public static string ResultReputationFormat => GetString(nameof(ResultReputationFormat));
-    public static string ResultReputationNotCaptured => GetString(nameof(ResultReputationNotCaptured));
     public static string PointsFormat => GetString(nameof(PointsFormat));
     public static string TieInvalid => GetString(nameof(TieInvalid));
     public static string CalculatedPoints => GetString(nameof(CalculatedPoints));

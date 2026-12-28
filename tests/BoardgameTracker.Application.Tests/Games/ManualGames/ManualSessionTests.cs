@@ -405,6 +405,39 @@ public sealed class ManualSessionTests {
         Assert.Empty(ManualPreparationViewModel.FormatLastSession(null));
     }
 
+    [Fact(DisplayName = "A manual preparation opens its historical result and keeps the running draft clock")]
+    public async Task OpensPreviousManualResultAsync() {
+        await using Fixture fixture = await Fixture.CreateAsync(false, false);
+        ManualPreparationViewModel empty = fixture.ViewModel();
+        await empty.LoadAsync(fixture.Key, fixture.GroupId, Token);
+        Assert.False(empty.HasLastGameSession);
+
+        Guid previousSessionId;
+        await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext()) {
+            ManualGame config = await db.ManualGames.SingleAsync(Token);
+            DateTimeOffset start = new(2026, 12, 21, 14, 30, 0, TimeSpan.Zero);
+            GameSession session = new(fixture.GameId, fixture.GroupId, start, [fixture.Database.First.Id, fixture.Database.Second.Id]);
+            session.BeginScoring(start.AddHours(1));
+            session.Complete(start.AddHours(1));
+            db.AddRange(session, new ManualGameSession(session, config));
+            await db.SaveChangesAsync(Token);
+            previousSessionId = session.Id;
+        }
+        ManualPreparationViewModel draft = fixture.ViewModel();
+        await draft.LoadAsync(fixture.Key, fixture.GroupId, Token);
+        Assert.True(draft.HasLastGameSession);
+        Assert.Equal(previousSessionId, draft.LastGameSessionId);
+        draft.Clock.StartOrResetCommand.Execute(null);
+        var players = draft.Players.ToArray();
+        ManualGameSessionNavigationHandler handler = new(fixture.Running, new(fixture.Database));
+
+        await MainSectionNavigationTests.AssertHistoricalPreviewNavigationAsync(fixture.Database, handler,
+            fixture.Key, previousSessionId, "ManualResultPage", draft.Clock);
+
+        Assert.Equal(players, draft.Players.ToArray());
+        Assert.False(draft.Clock.Timing!.Value.IsPaused);
+    }
+
     [Fact(DisplayName = "Widget updates preserve player rows without showing an overlay")]
     public async Task WidgetUpdatesPreservePlayerRowsWithoutShowingOverlayAsync() {
         await using Fixture fixture = await Fixture.CreateAsync();

@@ -14,6 +14,7 @@ namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Preparation;
 public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable, IPreparationPage {
     public bool HasDraft => _viewModel.Clock.IsAvailable;
     private readonly ArkNovaPreparationViewModel _viewModel;
+    private readonly INavigationService _navigation;
     private Guid _groupId;
     private readonly ILogger<ArkNovaPreparationPage> _logger;
     private Guid? _startedGameSessionId;
@@ -22,8 +23,9 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable, I
     private readonly BoardgameTracker.App.LiveGames.LiveGameCoordinator _liveGames;
 
     public ArkNovaPreparationPage(ArkNovaPreparationViewModel viewModel, ILogger<ArkNovaPreparationPage> logger,
-        BoardgameTracker.App.LiveGames.LiveGameCoordinator liveGames) {
+        BoardgameTracker.App.LiveGames.LiveGameCoordinator liveGames, INavigationService navigation) {
         _liveGames = liveGames;
+        _navigation = navigation;
         InitializeComponent();
         _viewModel = viewModel;
         _logger = logger;
@@ -59,13 +61,28 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable, I
         base.OnDisappearing();
     }
 
+    private async void OnLastGameSessionClicked(object? sender, EventArgs e) {
+        if (_isStartingOrNavigating || !_viewModel.CanInteract || _viewModel.LastGameSessionId is not Guid sessionId)
+            return;
+
+        _isStartingOrNavigating = true;
+        try {
+            await _navigation.OpenLastGameSessionAsync(ArkNovaGame.Key, sessionId);
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Could not open historical GameSession {GameSessionId}.", sessionId);
+            await AppDialogPage.ShowAsync(Shell.Current.CurrentPage, AppResources.Result, AppResources.HistoryOpenFailed, AppResources.Ok);
+        } finally {
+            _isStartingOrNavigating = false;
+        }
+    }
+
     private async void OnRandomStartClicked(object? sender, EventArgs e) {
         if (_viewModel.CanInteract && sender is ImageButton button)
             await StartingPlayerDice.RollAsync(button, () => _viewModel.RotateToRandomStartingPlayer());
     }
 
     private async void OnBackClicked(object? sender, EventArgs e) {
-        if (!_viewModel.IsBusy && _viewModel.ActiveSubdialog == ArkNovaPreparationSubdialog.None)
+        if (!_isStartingOrNavigating && !_viewModel.IsBusy && _viewModel.ActiveSubdialog == ArkNovaPreparationSubdialog.None)
             await Shell.Current.GoToAsync("..", false);
     }
 

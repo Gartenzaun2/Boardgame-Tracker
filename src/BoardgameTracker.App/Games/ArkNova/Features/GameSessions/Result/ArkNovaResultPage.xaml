@@ -36,18 +36,19 @@
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="vm:ArkNovaResultPlayerViewModel">
                         <Border Margin="0,0,0,8" Padding="12" Style="{StaticResource CardBorder}" BackgroundColor="{Binding Tint}">
-                            <Grid ColumnDefinitions="44,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
-                                <Label TextColor="{Binding PlayerTextColor}" Text="{Binding PlacementText}" FontAttributes="Bold" FontSize="22" VerticalOptions="Center" Grid.RowSpan="3" />
+                            <Grid ColumnDefinitions="44,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                                <Label TextColor="{Binding PlayerTextColor}" Text="{Binding PlacementText}" FontAttributes="Bold" FontSize="22" VerticalOptions="Center" Grid.RowSpan="4" />
                                 <header:PlayerName Grid.Column="1" Player="{Binding Name}" ColorName="{Binding ColorText}" TextColor="{Binding PlayerTextColor}" />
                                 <Label TextColor="{Binding PlayerTextColor}" Grid.Column="2" Text="{Binding ScoreText}" FontAttributes="Bold" FontSize="16" />
-                                <Label Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding DetailsText}" FontSize="11" TextColor="{Binding PlayerTextColor}" />
-                                <ark:ArkNovaSpecialCardTiles Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" BindableLayout.ItemsSource="{Binding Cards}" />
+                                <Label Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding ZooPlanText}" FontSize="11" FontAttributes="Bold" LineBreakMode="WordWrap" TextColor="{Binding PlayerTextColor}" />
+                                <Label Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding RawValuesText}" FontSize="11" TextColor="{Binding PlayerTextColor}" LineBreakMode="WordWrap" />
+                                <ark:ArkNovaSpecialCardTiles Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" BindableLayout.ItemsSource="{Binding Cards}" />
                             </Grid>
                         </Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
                 <CollectionView.Footer>
-                    <Label Text="{Binding AdministrationText}" IsVisible="{Binding HasAdministration}" />
+                    <header:SessionTimeBreakdownView Breakdown="{Binding TimeBreakdown}" />
                 </CollectionView.Footer>
             </CollectionView>
             <Button x:Name="DoneButton" Margin="{StaticResource ResultActionMargin}" Grid.Row="1" Text="{x:Static res:AppResources.Done}" Style="{StaticResource PrimaryCompactButton}" Clicked="OnDoneClicked" />

@@ -63,31 +63,7 @@
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
-                    <!-- Chronological net durations, scaled against the longest displayed interval. -->
-                    <Label Text="{x:Static res:AppResources.MarsTimes}" Style="{StaticResource SettingsSectionTitle}">
-                        <Label.Triggers>
-                            <DataTrigger TargetType="Label" Binding="{Binding Times.Count}" Value="0">
-                                <Setter Property="IsVisible" Value="False" />
-                            </DataTrigger>
-                        </Label.Triggers>
-                    </Label>
-                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Times}" Spacing="6">
-                        <VerticalStackLayout.Triggers>
-                            <DataTrigger TargetType="VerticalStackLayout" Binding="{Binding Times.Count}" Value="0">
-                                <Setter Property="IsVisible" Value="False" />
-                            </DataTrigger>
-                        </VerticalStackLayout.Triggers>
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="local:TerraformingMarsTimeRow">
-                                <Grid ColumnDefinitions="130,52,*" ColumnSpacing="6">
-                                    <Label Text="{Binding Title}" />
-                                    <Label Grid.Column="1" Text="{Binding Duration}" />
-                                    <ProgressBar Grid.Column="2" Progress="{Binding Fraction}" ProgressColor="{DynamicResource Primary}" VerticalOptions="Center" />
-                                </Grid>
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
-                    </VerticalStackLayout>
-                    <Label Text="{Binding AdministrationText}" IsVisible="{Binding HasAdministration}" />
+                    <controls:SessionTimeBreakdownView Breakdown="{Binding TimeBreakdown}" />
                 </VerticalStackLayout>
             </ScrollView>
             <Button x:Name="DoneButton" Grid.Row="2" Margin="{StaticResource ResultActionMargin}" Text="{x:Static res:AppResources.Done}" Clicked="OnDoneClicked" Style="{StaticResource PrimaryCompactButton}" />

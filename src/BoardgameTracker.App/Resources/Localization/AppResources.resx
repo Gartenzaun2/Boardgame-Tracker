@@ -319,10 +319,10 @@
   <data name="ResumeGame" xml:space="preserve"><value>Partie fortsetzen</value></data>
   <data name="ChangePauseFailed" xml:space="preserve"><value>Der Pausenzustand konnte nicht geändert werden.</value></data>
   <data name="DurationHoursFormat" xml:space="preserve">
-    <value>Dauer: {0}:{1:00} h</value>
+    <value>{0} Stunden</value>
   </data>
   <data name="DurationMinutesFormat" xml:space="preserve">
-    <value>Dauer: {0} min</value>
+    <value>{0} Minuten</value>
   </data>
   <data name="EndGameFailed" xml:space="preserve">
     <value>Die Partie konnte nicht beendet werden.</value>
@@ -468,9 +468,6 @@
   </data>
   <data name="HistoryHeaderFormat" xml:space="preserve">
     <value>{0} · {1} · {2}</value>
-  </data>
-  <data name="HistoryDurationFormat" xml:space="preserve">
-    <value>{0} h {1} min</value>
   </data>
   <data name="CorrectionInvalid" xml:space="preserve">
     <value>Bitte vollständige gültige Wertungsdaten eingeben.</value>
@@ -732,9 +729,6 @@
   </data>
   <data name="ResultReputationFormat" xml:space="preserve">
     <value>Ruf {0}</value>
-  </data>
-  <data name="ResultReputationNotCaptured" xml:space="preserve">
-    <value>Ruf nicht erfasst</value>
   </data>
   <data name="SpecialCardUsageHint" xml:space="preserve">
     <value>Spezialkarten können Spielern in einer Partie zugeordnet werden. So bleibt nachvollziehbar, wer welche Karte in welcher Partie hatte. Diese Angaben können später ausgewertet werden.</value>
@@ -1019,7 +1013,7 @@ Platzierungen: Allen Teilnehmern einen Platz zuweisen.</value></data>
   <data name="AdministrationFormat" xml:space="preserve"><value>Verwaltungszeit: {0}</value></data>
   <data name="StartTimer" xml:space="preserve"><value>Zeitmessung starten</value></data>
   <data name="ResetTimer" xml:space="preserve"><value>Zeitmessung zurücksetzen</value></data>
-  <data name="MarsDraw" xml:space="preserve"><value>Plan losen</value></data>
+  <data name="MarsDraw" xml:space="preserve"><value>Spielplan losen</value></data>
   <data name="MarsChoosePlan" xml:space="preserve"><value>Spielplan auswählen</value></data>
   <data name="MarsNoPlans" xml:space="preserve"><value>Bitte in den Spieleinstellungen einen Spielplan aktivieren.</value></data>
   <data name="MarsChooseCorporation" xml:space="preserve"><value>Konzern auswählen</value></data>
@@ -1031,7 +1025,7 @@ Platzierungen: Allen Teilnehmern einen Platz zuweisen.</value></data>
   <data name="MarsChangeFailed" xml:space="preserve"><value>Die Generation konnte nicht geändert werden.</value></data>
   <data name="MarsStart" xml:space="preserve"><value>Start: {0}</value></data>
   <data name="MarsDraft" xml:space="preserve"><value>Draft: {0}</value></data>
-  <data name="MarsAdministration" xml:space="preserve"><value>Verwaltungszeit</value></data>
+  <data name="AdministrationTime" xml:space="preserve"><value>Verwaltungszeit</value></data>
   <data name="MarsTie" xml:space="preserve"><value>Bei Punktgleichstand entscheiden die verbleibenden MegaCredits. Bei gleichem Betrag bleibt der Gleichstand bestehen.</value></data>
   <data name="MarsScoreFailed" xml:space="preserve"><value>Die Wertung konnte nicht geladen oder gespeichert werden.</value></data>
   <data name="MarsTracking" xml:space="preserve"><value>Partieerfassung</value></data>
@@ -1050,5 +1044,10 @@ Platzierungen: Allen Teilnehmern einen Platz zuweisen.</value></data>
   <data name="MarsPlanCategory" xml:space="preserve"><value>Spielpläne</value></data>
   <data name="MarsCorporationCategory" xml:space="preserve"><value>Konzerne</value></data>
   <data name="MarsPoints" xml:space="preserve"><value>Gesamtpunkte</value></data>
-  <data name="MarsTimes" xml:space="preserve"><value>Zeiten</value></data>
+  <data name="CompactDurationFormat" xml:space="preserve"><value>{0}:{1:00} h</value></data>
+  <data name="ExpandedDurationFormat" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="DurationHourFormat" xml:space="preserve"><value>{0} Stunde</value></data>
+  <data name="DurationMinuteFormat" xml:space="preserve"><value>{0} Minute</value></data>
+  <data name="PlayTime" xml:space="preserve"><value>Spielzeit</value></data>
+  <data name="ZooPlanNameFormat" xml:space="preserve"><value>Zooplan {0} – {1}</value></data>
 </root>

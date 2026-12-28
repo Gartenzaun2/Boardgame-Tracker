@@ -10,14 +10,16 @@ namespace BoardgameTracker.App.Games.TerraformingMars.Features.GameSessions.Prep
 public partial class TerraformingMarsPreparationPage : ContentPage, IQueryAttributable, IPreparationPage {
     public bool HasDraft => _viewModel.Clock.IsAvailable;
     private readonly TerraformingMarsPreparationViewModel _viewModel;
+    private readonly INavigationService _navigation;
     private readonly ILogger<TerraformingMarsPreparationPage> _logger;
     private string _gameKey = string.Empty;
     private Guid _groupId;
     private bool _isNavigating;
     private readonly LiveGameCoordinator _liveGames;
 
-    public TerraformingMarsPreparationPage(TerraformingMarsPreparationViewModel viewModel, ILogger<TerraformingMarsPreparationPage> logger, LiveGameCoordinator liveGames) {
+    public TerraformingMarsPreparationPage(TerraformingMarsPreparationViewModel viewModel, ILogger<TerraformingMarsPreparationPage> logger, LiveGameCoordinator liveGames, INavigationService navigation) {
         _liveGames = liveGames;
+        _navigation = navigation;
         InitializeComponent();
         _viewModel = viewModel;
         _logger = logger;
@@ -71,6 +73,21 @@ public partial class TerraformingMarsPreparationPage : ContentPage, IQueryAttrib
             int index = await AppDialogPage.ChooseAsync(this, AppResources.MarsChooseCorporation, choices.Select(choice => choice.Name).ToArray(),
                 Array.IndexOf(choices, player.Corporation), searchPlaceholder: AppResources.MarsSearch);
             _viewModel.SelectCorporation(player, index < 0 ? null : choices[index]);
+        } finally {
+            _isNavigating = false;
+        }
+    }
+
+    private async void OnLastGameSessionClicked(object? sender, EventArgs e) {
+        if (_isNavigating || !_viewModel.CanEdit || _viewModel.LastGameSessionId is not Guid sessionId)
+            return;
+
+        _isNavigating = true;
+        try {
+            await _navigation.OpenLastGameSessionAsync(_gameKey, sessionId);
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Could not open historical GameSession {GameSessionId}.", sessionId);
+            await AppDialogPage.ShowAsync(Shell.Current.CurrentPage, AppResources.Result, AppResources.HistoryOpenFailed, AppResources.Ok);
         } finally {
             _isNavigating = false;
         }

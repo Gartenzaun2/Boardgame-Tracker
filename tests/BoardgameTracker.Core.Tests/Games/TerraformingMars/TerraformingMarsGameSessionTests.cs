@@ -3,15 +3,25 @@ using BoardgameTracker.Core.Games.TerraformingMars;
 namespace BoardgameTracker.Core.Tests.Games.TerraformingMars;
 
 public sealed class TerraformingMarsGameSessionTests {
-    [Theory(DisplayName = "The draft starts and ends at the rotating starting player")]
+    [Theory(DisplayName = "The draft lists each seat once from the rotating starter")]
     [InlineData(0, true, "A")]
-    [InlineData(1, true, "BCAB")]
-    [InlineData(2, true, "CBAC")]
-    [InlineData(3, true, "ABCA")]
+    [InlineData(1, true, "BCA")]
+    [InlineData(2, true, "CBA")]
+    [InlineData(3, true, "ABC")]
     [InlineData(4, false, "B")]
     public void RotatesDraft(int count, bool drafting, string expected) {
         TerraformingMarsGameSession session = new(Guid.NewGuid(), "hellas", false, true, drafting, new long[count]);
         Assert.Equal(expected, string.Concat(session.GetRoute(["A", "B", "C"])));
+    }
+
+    [Fact(DisplayName = "A counterclockwise draft preserves all five full names")]
+    public void KeepsFiveFullNames() {
+        TerraformingMarsGameSession session = new(Guid.NewGuid(), null, false, true, true, [0, 0]);
+        string[] names = ["Anna Maria Bergmann", "Benjamin Alexander Wolf", "Clara Katharina Engel",
+            "Daniel Franz Hofmann", "Elisabeth Johanna Roth"];
+
+        Assert.Equal(new[] { "Clara Katharina Engel", "Benjamin Alexander Wolf", "Anna Maria Bergmann",
+            "Elisabeth Johanna Roth", "Daniel Franz Hofmann" }, session.GetRoute(names));
     }
 
     [Fact(DisplayName = "User names are trimmed and immutable keys distinguish material types")]

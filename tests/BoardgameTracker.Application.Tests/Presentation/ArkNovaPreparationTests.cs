@@ -1,3 +1,5 @@
+using BoardgameTracker.App.Games.ArkNova.Navigation;
+using BoardgameTracker.Core.Games.ArkNova;
 using BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Preparation;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Preparation;
@@ -76,7 +78,7 @@ public sealed class ArkNovaPreparationTests {
         await using var database = await SliceDatabase.CreateAsync(assignGame: true);
         var command = new StartArkNovaGameSessionCommand(database.Group.Id, DateTimeOffset.UtcNow.AddHours(-2),
             [new(database.First.Id, PlayerColor.Red, 1), new(database.Second.Id, PlayerColor.Black, 3)]);
-        await new StartArkNovaGameSessionUseCase(database).StartAsync(command, Token);
+        Guid previousSessionId = await new StartArkNovaGameSessionUseCase(database).StartAsync(command, Token);
         await using (var db = database.CreateDbContext()) {
             var session = await db.GameSessions.AsTracking().SingleAsync(Token);
             session.Players.Single(player => player.PlayerId == database.First.Id).Placement = 1;
@@ -94,7 +96,26 @@ public sealed class ArkNovaPreparationTests {
         Assert.Equal(new[] { database.First.Id, database.Second.Id }, vm.Players.Select(player => player.PlayerId));
         Assert.Equal(new[] { PlayerColor.Yellow, PlayerColor.Blue }, vm.Players.Select(player => player.Color));
         Assert.Contains(database.Second.Name, vm.LastGameSessionText);
+        Assert.True(vm.HasLastGameSession);
+        Assert.Equal(previousSessionId, vm.LastGameSessionId);
         Assert.False(vm.CanStart);
+
+        vm.DrawZooPlans();
+        vm.RotateOrder();
+        ArkNovaPreparationPlayerViewModel first = vm.Players[0];
+        vm.SelectZooPlan(first, 1);
+        int? plan = first.SelectedZooPlanNumber;
+        vm.Clock.StartOrResetCommand.Execute(null);
+        vm.Clock.TogglePauseCommand.Execute(null);
+        ArkNovaGameSessionNavigationHandler handler = new(new(database, TestGameContent.Create()));
+
+        await MainSectionNavigationTests.AssertHistoricalPreviewNavigationAsync(database, handler,
+            ArkNovaGame.Key, previousSessionId, "ArkNovaResultPage", vm.Clock);
+
+        Assert.Same(first, vm.Players[0]);
+        Assert.True(vm.PlansDrawn);
+        Assert.Equal(plan, first.SelectedZooPlanNumber);
+        Assert.True(vm.Clock.Timing!.Value.IsPaused);
     }
 
     [Theory(DisplayName = "Filling missing colors protects later valid defaults")]
@@ -122,6 +143,8 @@ public sealed class ArkNovaPreparationTests {
         await using var database = await SliceDatabase.CreateAsync(assignGame: true);
         var vm = Create(database);
         await vm.LoadAsync(database.Group.Id, Token);
+        Assert.Null(vm.LastGameSessionId);
+        Assert.False(vm.HasLastGameSession);
         vm.RotateOrder();
         vm.DrawZooPlans();
         Assert.False(vm.CanStart);

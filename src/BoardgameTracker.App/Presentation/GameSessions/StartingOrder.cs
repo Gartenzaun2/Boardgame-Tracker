@@ -18,7 +18,7 @@ public sealed class StartingOrder {
         StartingOrderText = string.Format(AppResources.StartingOrderFormat, string.Join(" → ", names));
     }
 
-    /// <summary>Displays an already ordered route, including the repeated endpoint of a closed route.</summary>
+    /// <summary>Displays an already ordered route, with the supplied label.</summary>
     public StartingOrder(IReadOnlyList<string> names, string format) {
         StartingOrderPlayers = CreatePlayers(names, format);
         StartingOrderText = string.Format(format, string.Join(" → ", names));
