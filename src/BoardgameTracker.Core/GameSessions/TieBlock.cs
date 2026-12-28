@@ -7,40 +7,42 @@ namespace BoardgameTracker.Core.GameSessions;
 /// Only the final placements are persisted, not this block.
 /// </summary>
 public sealed class TieBlock {
-    private readonly Dictionary<Guid, int> _placements;
+    private readonly Dictionary<Guid, int> _placementsByPlayerId;
 
-    private TieBlock(Guid[] playerIds, int firstPlacement, IReadOnlyDictionary<Guid, int> currentPlacements) {
-        PlayerIds = Array.AsReadOnly(playerIds);
-        AvailablePlacements = Array.AsReadOnly(Enumerable.Range(firstPlacement, playerIds.Length).ToArray());
-        _placements = playerIds.ToDictionary(id => id, id => currentPlacements[id]);
-        Placements = new ReadOnlyDictionary<Guid, int>(_placements);
+    private TieBlock(PlacementBlock block, IReadOnlyDictionary<Guid, int> currentPlacementsByPlayerId) {
+        PlayerIds = block.PlayerIds.OrderBy(playerId => currentPlacementsByPlayerId[playerId]).ToArray();
+        AvailablePlacements = block.AvailablePlacements;
+        _placementsByPlayerId = PlayerIds.ToDictionary(playerId => playerId, playerId => currentPlacementsByPlayerId[playerId]);
+        PlacementsByPlayerId = new ReadOnlyDictionary<Guid, int>(_placementsByPlayerId);
     }
 
     public IReadOnlyList<Guid> PlayerIds { get; }
     public IReadOnlyList<int> AvailablePlacements { get; }
-    public IReadOnlyDictionary<Guid, int> Placements { get; }
+    public IReadOnlyDictionary<Guid, int> PlacementsByPlayerId { get; }
 
-    public static IReadOnlyList<TieBlock> Create(
-        IReadOnlyDictionary<Guid, int> scores,
-        IReadOnlyDictionary<Guid, int> currentPlacements) {
-        PlacementRules.ValidateResolution(scores, currentPlacements);
-        List<TieBlock> blocks = [];
-        int firstPlacement = 1;
-        foreach (IGrouping<int, KeyValuePair<Guid, int>> group in scores.OrderByDescending(player => player.Value).GroupBy(player => player.Value)) {
-            Guid[] playerIds = group.OrderBy(player => currentPlacements[player.Key]).Select(player => player.Key).ToArray();
-            if (playerIds.Length > 1)
-                blocks.Add(new TieBlock(playerIds, firstPlacement, currentPlacements));
+    public static TieBlock[] Create(IReadOnlyDictionary<Guid, int> scoresByPlayerId, IReadOnlyDictionary<Guid, int> currentPlacementsByPlayerId)
+        => PlacementRules.GetValidatedBlocks(scoresByPlayerId, currentPlacementsByPlayerId)
+            .Where(block => block.PlayerIds.Count > 1)
+            .Select(block => new TieBlock(block, currentPlacementsByPlayerId))
+            .ToArray();
 
-            firstPlacement += playerIds.Length;
-        }
-        return blocks.AsReadOnly();
+    /// <summary>Ignore stale choices outside the editable blocks and update the complete result on success.</summary>
+    public static bool TrySelectPlacement(IEnumerable<TieBlock> ties, IDictionary<Guid, int> placementsByPlayerId, Guid playerId, int placement) {
+        TieBlock? block = ties.SingleOrDefault(candidate => candidate.PlayerIds.Contains(playerId));
+        if (block == null || !block.AvailablePlacements.Contains(placement))
+            return false;
+
+        block.SelectPlacement(playerId, placement);
+        placementsByPlayerId[playerId] = placement;
+        return true;
     }
 
     public void SelectPlacement(Guid playerId, int placement) {
-        if (!_placements.ContainsKey(playerId))
+        if (!_placementsByPlayerId.ContainsKey(playerId))
             throw new ArgumentException("The player does not belong to this tie block.", nameof(playerId));
         if (!AvailablePlacements.Contains(placement))
             throw new ArgumentOutOfRangeException(nameof(placement), "The place does not belong to this tie block.");
-        _placements[playerId] = placement;
+
+        _placementsByPlayerId[playerId] = placement;
     }
 }

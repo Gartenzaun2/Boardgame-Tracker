@@ -63,8 +63,8 @@ public struct SetBGTLivePauseIntent: LiveActivityIntent {
 }
 
 @available(iOS 27, *)
-public struct AdvanceBGTLiveIntent: LiveActivityIntent {
-    public static let title: LocalizedStringResource = "Nächste Generation"
+public struct BGTModuleActionIntent: LiveActivityIntent {
+    public static let title: LocalizedStringResource = "Spielaktion"
     public static let supportedModes: IntentModes = .background
     public static let allowedExecutionTargets: IntentExecutionTargets = .main
 

@@ -186,7 +186,7 @@ public sealed class TieResolutionTests {
         await using TieDatabase database = await TieDatabase.CreateAsync();
         ArkNovaTieResolutionViewModel viewModel = database.CreateViewModel();
         await viewModel.LoadAsync(database.Session.Id, Token);
-        Assert.Equal(new[] { 1, 2, 2, 4 }, viewModel.Players.Select(player => player.Placement));
+        Assert.Equal(new int?[] { 1, 2, 2, 4 }, viewModel.Players.Select(player => player.Placement));
         Assert.True(viewModel.CanFinish);
         Assert.Null(viewModel.ValidationMessage);
 
@@ -216,12 +216,12 @@ public sealed class TieResolutionTests {
         Assert.All(viewModel.Players.Skip(2), player => Assert.Equal([3, 4], player.PlacementOptions.Select(option => option.Placement)));
 
         viewModel.SelectPlacement(database.Players[0].Id, 2);
-        Assert.Equal(new[] { 2, 1, 3, 3 }, viewModel.Players.Select(player => player.Placement));
+        Assert.Equal(new int?[] { 2, 1, 3, 3 }, viewModel.Players.Select(player => player.Placement));
         Assert.Equal(2, viewModel.PlacementGroups[2].Players.Count);
         viewModel.SelectPlacement(database.Players[2].Id, 4);
         viewModel.SelectPlacement(database.Players[0].Id, 4); // Foreign block is rejected.
         await viewModel.LoadAsync(database.Session.Id, Token);
-        Assert.Equal(new[] { 2, 1, 4, 3 }, viewModel.Players.Select(player => player.Placement));
+        Assert.Equal(new int?[] { 2, 1, 4, 3 }, viewModel.Players.Select(player => player.Placement));
         Assert.Equal(database.Players[1].Id, Assert.Single(viewModel.PlacementGroups[0].Players).PlayerId);
         Assert.Equal(database.Players[3].Id, Assert.Single(viewModel.PlacementGroups[2].Players).PlayerId);
 
@@ -267,10 +267,11 @@ public sealed class TieResolutionTests {
         Assert.Empty(viewModel.Players.Single(player => player.PlayerId == database.Players[3].Id).PlacementOptions);
         foreach (PlacementPlayerViewModel player in viewModel.Players.Skip(1).Take(2)) {
             Assert.Equal([2, 3], player.PlacementOptions.Select(option => option.Placement));
-            Assert.Equal(player.Placement, Assert.Single(player.PlacementOptions, option => option.IsSelected).Placement);
+            Assert.Equal(2, player.Placement);
+            Assert.Equal(2, Assert.Single(player.PlacementOptions, option => option.IsSelected).Placement);
         }
 
-        int[] expected = [1, playerIndex == 1 ? 3 : 2, playerIndex == 2 ? 3 : 2, 4];
+        int?[] expected = playerIndex == 1 ? [1, 3, 2, 4] : [1, 2, 3, 4];
         viewModel.SelectPlacement(database.Players[playerIndex].Id, 3);
         Assert.True(viewModel.CanFinish);
         viewModel.SelectPlacement(database.Players[2].Id, 1);
@@ -283,7 +284,7 @@ public sealed class TieResolutionTests {
         Assert.False(viewModel.CanFinish);
         ArkNovaGameSessionResultData saved = (await database.Scoring.LoadGameSessionResultAsync(database.Session.Id, Token))!;
         Assert.Equal(GameSessionStatus.Completed, saved.Session.Status);
-        Assert.Equal(expected.Select(placement => (int?)placement), saved.Session.Players.OrderBy(p => p.Order).Select(p => p.Placement));
+        Assert.Equal(expected, saved.Session.Players.OrderBy(player => player.Order).Select(player => player.Placement));
         Assert.Equal(new int?[] { 100, 90, 90, 80 }, saved.Session.Players.OrderBy(p => p.Order).Select(p => p.ArkNova!.Attractiveness));
         var history = await new CompletedGameSessionsQuery(database).ListAsync(cancellationToken: Token);
         Assert.Equal(database.Players[3 - playerIndex].Id, Assert.Single(history).Players[1].PlayerId);
@@ -396,7 +397,7 @@ public sealed class TieResolutionTests {
             scores ??= [100, 90, 90, 80];
             for (int index = 0; index < database.Players.Length; index++) {
                 ArkNovaGameSessionPlayer player = new(database.Session.Id, database.Players[index].Id, index * 2 + 1);
-            context.GameSessionPlayerColors.Add(new(database.Session.Id, database.Players[index].Id, (PlayerColor)(index + 1)));
+                context.GameSessionPlayerColors.Add(new(database.Session.Id, database.Players[index].Id, (PlayerColor)(index + 1)));
                 player.SetScoreValues(scores[index], 7, null);
                 context.Add(player);
             }

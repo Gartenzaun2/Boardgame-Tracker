@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:header="clr-namespace:BoardgameTracker.App.Presentation.Controls"
+    xmlns:controls="clr-namespace:BoardgameTracker.App.Presentation.Controls"
     xmlns:vm="clr-namespace:BoardgameTracker.App.Presentation.GameSessions"
     x:Class="BoardgameTracker.App.Presentation.Controls.PlacementSelection"
     x:DataType="vm:IPlacementSelection">
@@ -18,12 +18,16 @@
             <Setter Property="BorderColor" Value="{DynamicResource Outline}" />
         </Style>
     </ContentView.Resources>
+    <!-- Keep vacant ranks visible when players share a place. -->
     <VerticalStackLayout BindableLayout.ItemsSource="{Binding PlacementGroups}" Spacing="12">
         <BindableLayout.ItemTemplate>
             <DataTemplate x:DataType="vm:PlacementGroupViewModel">
                 <VerticalStackLayout Spacing="6">
-                    <Label Text="{Binding Title}" FontAttributes="Bold" />
-                    <BoxView Style="{StaticResource HeaderDivider}" />
+                    <VerticalStackLayout IsVisible="{Binding HasRank}" Spacing="6">
+                        <Label Text="{Binding Title}" FontAttributes="Bold" />
+                        <BoxView Style="{StaticResource HeaderDivider}" />
+                    </VerticalStackLayout>
+                    <!-- Players and optional scores -->
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Players}" Spacing="4">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="vm:PlacementPlayerViewModel">
@@ -33,20 +37,33 @@
                                             <Setter Property="BackgroundColor" Value="{Binding ColorStyle.BackgroundHex}" />
                                         </DataTrigger>
                                     </Border.Triggers>
-                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-                                        <header:PlayerName Player="{Binding Name}" ColorName="{Binding ColorName}" TextColor="{DynamicResource TextPrimary}" VerticalOptions="Center">
-                                            <header:PlayerName.Triggers>
-                                                <DataTrigger TargetType="header:PlayerName" Binding="{Binding HasColor}" Value="True">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
+                                        <controls:PlayerName Player="{Binding Name}" ColorName="{Binding ColorName}" TextColor="{DynamicResource TextPrimary}" VerticalOptions="Center">
+                                            <controls:PlayerName.Triggers>
+                                                <DataTrigger TargetType="controls:PlayerName" Binding="{Binding HasColor}" Value="True">
                                                     <Setter Property="TextColor" Value="{Binding ColorStyle.TextHex}" />
                                                 </DataTrigger>
-                                            </header:PlayerName.Triggers>
-                                        </header:PlayerName>
-                                        <HorizontalStackLayout Grid.Column="1" VerticalOptions="Center" BindableLayout.ItemsSource="{Binding PlacementOptions}" IsVisible="{Binding HasPlacementOptions}" Spacing="4">
+                                            </controls:PlayerName.Triggers>
+                                        </controls:PlayerName>
+                                        <!-- Wrap choices for larger groups. -->
+                                        <FlexLayout Grid.Column="1" VerticalOptions="Center" IsVisible="{Binding HasChoices}" Wrap="NoWrap" BindableLayout.ItemsSource="{Binding PlacementOptions}">
+                                            <FlexLayout.Triggers>
+                                                <DataTrigger TargetType="FlexLayout" Binding="{Binding WrapChoices}" Value="True">
+                                                    <Setter Property="Grid.Row" Value="1" />
+                                                    <Setter Property="Grid.Column" Value="0" />
+                                                    <Setter Property="Grid.ColumnSpan" Value="3" />
+                                                    <Setter Property="Wrap" Value="Wrap" />
+                                                </DataTrigger>
+                                            </FlexLayout.Triggers>
                                             <BindableLayout.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:PlacementOptionViewModel">
-                                                    <Button Text="{Binding Text}" CommandParameter="{Binding .}" Clicked="OnPlacementClicked"
-                                                        Style="{StaticResource PlacementButton}" SemanticProperties.Description="{Binding Description}">
+                                                    <Button Style="{StaticResource PlacementButton}" Margin="0,4,4,0" Text="{Binding Text}"
+                                                        Command="{Binding Command}" CommandParameter="{Binding .}" SemanticProperties.Description="{Binding Description}">
                                                         <Button.Triggers>
+                                                            <DataTrigger TargetType="Button" Binding="{Binding IsWinnerChoice}" Value="True">
+                                                                <Setter Property="WidthRequest" Value="-1" />
+                                                                <Setter Property="Padding" Value="12,0" />
+                                                            </DataTrigger>
                                                             <DataTrigger TargetType="Button" Binding="{Binding IsSelected}" Value="True">
                                                                 <Setter Property="BackgroundColor" Value="{DynamicResource SelectedSurface}" />
                                                                 <Setter Property="BorderColor" Value="{DynamicResource SelectedBorder}" />
@@ -56,8 +73,8 @@
                                                     </Button>
                                                 </DataTemplate>
                                             </BindableLayout.ItemTemplate>
-                                        </HorizontalStackLayout>
-                                        <Label Grid.Column="2" Text="{Binding ScoreText}" FontSize="16" FontAttributes="Bold" HorizontalTextAlignment="End" VerticalOptions="Center">
+                                        </FlexLayout>
+                                        <Label Grid.Column="2" Margin="6,0,0,0" IsVisible="{Binding HasScore}" Text="{Binding ScoreText}" FontSize="16" FontAttributes="Bold" HorizontalTextAlignment="End" VerticalOptions="Center">
                                             <Label.Triggers>
                                                 <DataTrigger TargetType="Label" Binding="{Binding HasColor}" Value="True">
                                                     <Setter Property="TextColor" Value="{Binding ColorStyle.TextHex}" />

@@ -26,6 +26,7 @@ public partial class TerraformingMarsMaterialsPage : ContentPage, IQueryAttribut
             await Shell.Current.GoToAsync("..", false);
     }
 
+    /// <summary>Close the material editor first and keep the page open during a write.</summary>
     protected override bool OnBackButtonPressed() {
         if (ViewModel.CanInteract)
             return base.OnBackButtonPressed();

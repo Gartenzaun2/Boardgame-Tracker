@@ -1,3 +1,7 @@
+using BoardgameTracker.App.Games.TerraformingMars.Features.GameSessions;
+using BoardgameTracker.App.Games.TerraformingMars.Features.GameSessions.Running;
+using BoardgameTracker.App.Presentation.Controls;
+using BoardgameTracker.App.Presentation.GameSessions;
 using BoardgameTracker.App.Games.TerraformingMars.Features.GameSessions.Preparation;
 using BoardgameTracker.App.Games.TerraformingMars.Features.GameSessions.Scoring;
 using BoardgameTracker.App.Persistence.SQLite;
@@ -30,16 +34,22 @@ public sealed class TerraformingMarsSessionTests {
     private readonly ClockFake _clock = new();
 
     private sealed class ClockFake : TimeProvider {
-        public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow.AddHours(-2);
-        public override DateTimeOffset GetUtcNow() => Now;
+        public DateTimeOffset Now { get; set; } = new(2026, 12, 21, 14, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow()
+            => Now;
     }
 
     private sealed class SettingsFake : ITerraformingMarsSettings {
         public bool CaptureCorporations { get; set; } = true;
         public bool CaptureGenerations { get; set; } = true;
         public bool Drafting { get; set; } = true;
-        public bool IsActive(string planId) => planId != "amazonis-planitia";
-        public void SetActive(string planId, bool active) => throw new NotSupportedException();
+
+        public bool IsActive(string planId)
+            => planId != "amazonis-planitia";
+
+        public void SetActive(string planId, bool active)
+            => throw new NotSupportedException();
     }
 
     private async Task<Guid> StartAsync(SliceDatabase database, string corporation = "beginner-corporation") {
@@ -72,72 +82,126 @@ public sealed class TerraformingMarsSessionTests {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         _settings.CaptureCorporations = false;
         _settings.CaptureGenerations = false;
-        Guid id = await StartAsync(database, "ecoline");
+        Guid gameSessionId = await StartAsync(database, "ecoline");
         _settings.CaptureCorporations = true;
         _settings.CaptureGenerations = true;
-        TerraformingMarsGameSession detail = (await new TerraformingMarsSessionQuery(database).GetAsync(id, Token))!;
+        TerraformingMarsGameSession detail = (await new TerraformingMarsSessionQuery(database).GetAsync(gameSessionId, Token))!;
         Assert.False(detail.Drafting);
         Assert.False(detail.CaptureCorporations);
         Assert.All(detail.Session.Players, player => Assert.Null(player.TerraformingMars!.CorporationId));
-        Assert.False(await new TerraformingMarsRunningGameSessionUseCase(database, _clock).AdvanceAsync(id, 0, _clock.Now, Token));
+        Assert.False(await new TerraformingMarsRunningGameSessionUseCase(database, _clock).AdvanceAsync(gameSessionId, 0, _clock.Now, Token));
     }
 
     [Fact(DisplayName = "App and widget share a durable lock, correction revision and one final boundary")]
     public async Task RejectsStaleActionsAfterCorrectionAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
-        Guid id = await StartAsync(database);
+        Guid gameSessionId = await StartAsync(database);
         DateTimeOffset start = _clock.Now;
         LiveGameTests.Adapter adapter = new();
         TerraformingMarsRunningGameSessionUseCase running = new(database, _clock);
         LiveGameCoordinator host = new(new(new TestPreferences()), adapter, new(database), new(database),
             new(database, []), new MainSectionNavigationTests.SettingsStore(),
             [new TerraformingMarsLiveGameExtension(new(database), running)], NullLogger<LiveGameCoordinator>.Instance);
-        await host.SelectAsync(id);
+        await host.SelectAsync(gameSessionId);
         LiveGameReference initial = adapter.Current!.Reference;
         Assert.Equal(0, initial.Revision);
+        Assert.False(await host.HandleAsync(initial with { Revision = null }, LiveGameAction.Module));
+        Assert.False(await host.HandleAsync(initial with { DisplayId = Guid.NewGuid() }, LiveGameAction.Module));
+        Assert.False(await host.HandleAsync(initial with { Revision = 42 }, LiveGameAction.Module));
+        Assert.False(await host.HandleAsync(initial, (LiveGameAction)99));
+        Assert.Equal("Start: Anna", adapter.Current.Content?.Detail);
         _clock.Now = start.AddSeconds(12);
-        Assert.True(await host.HandleAsync(initial, LiveGameAction.Advance));
-        Assert.False(await running.AdvanceAsync(id, 0, start, Token));
-        Assert.True(await running.CorrectAsync(id, 1, _clock.Now, Token));
+        Assert.True(await host.HandleAsync(initial, LiveGameAction.Module));
+        using JsonDocument payload = JsonDocument.Parse(LiveGamePayload.Encode(adapter.Current));
+        JsonElement state = payload.RootElement;
+        Assert.Equal("G2", state.GetProperty("Status").GetString());
+        Assert.Equal("Ben → Anna → Ben", state.GetProperty("Detail").GetString());
+        Assert.Equal("Nächste Generation", state.GetProperty("ActionTitle").GetString());
+        Assert.Equal("#FF9A80", state.GetProperty("Colors").GetProperty("Status").GetString());
+        Assert.Equal(start.AddSeconds(17).ToUnixTimeMilliseconds(), state.GetProperty("AvailableAt").GetInt64());
+        Assert.False(await host.HandleAsync(adapter.Current.Reference, LiveGameAction.Module));
+        Assert.False(await running.AdvanceAsync(gameSessionId, 0, start, Token));
+        Assert.True(await running.CorrectAsync(gameSessionId, 1, _clock.Now, Token));
         running = new(database, _clock);
         _clock.Now = start.AddSeconds(16);
-        Assert.False(await running.AdvanceAsync(id, 2, start.AddSeconds(12), Token));
+        Assert.False(await running.AdvanceAsync(gameSessionId, 2, start.AddSeconds(12), Token));
         _clock.Now = start.AddSeconds(17);
-        Assert.False(await host.HandleAsync(initial, LiveGameAction.Advance));
-        Assert.True(await running.AdvanceAsync(id, 2, start.AddSeconds(12), Token));
+        Assert.False(await host.HandleAsync(initial, LiveGameAction.Module));
+        Assert.True(await running.AdvanceAsync(gameSessionId, 2, start.AddSeconds(12), Token));
         DateTimeOffset pause = start.AddSeconds(18);
-        await new RunningGameSessionUseCase(database).SetPausedAsync(id, true, pause, Token);
+        await new RunningGameSessionUseCase(database).SetPausedAsync(gameSessionId, true, pause, Token);
         _clock.Now = start.AddSeconds(30);
-        Assert.True(await running.AdvanceAsync(id, 3, pause, Token));
-        Assert.True(await running.CorrectAsync(id, 4, _clock.Now, Token));
-        Assert.True(await running.CorrectAsync(id, 5, _clock.Now, Token));
-        await running.BeginScoringAsync(id, 6, _clock.Now, Token);
-        await running.BeginScoringAsync(id, 6, _clock.Now, Token);
-        TerraformingMarsGameSession detail = (await new TerraformingMarsSessionQuery(database).GetAsync(id, Token))!;
+        Assert.True(await running.AdvanceAsync(gameSessionId, 3, pause, Token));
+        Assert.True(await running.CorrectAsync(gameSessionId, 4, _clock.Now, Token));
+        Assert.True(await running.CorrectAsync(gameSessionId, 5, _clock.Now, Token));
+        await running.BeginScoringAsync(gameSessionId, 6, _clock.Now, Token);
+        await running.BeginScoringAsync(gameSessionId, 6, _clock.Now, Token);
+        TerraformingMarsGameSession detail = (await new TerraformingMarsSessionQuery(database).GetAsync(gameSessionId, Token))!;
         Assert.Equal(TimeSpan.FromSeconds(18), Assert.Single(detail.Generations).Duration);
         Assert.Equal(TimeSpan.FromMinutes(3), detail.Session.AdministrationDuration);
         Assert.Equal(TimeSpan.FromSeconds(12), detail.Session.PausedDuration);
         Assert.Equal(GameSessionStatus.Scoring, detail.Session.Status);
     }
 
+    [Fact(DisplayName = "Reload and undo use the same deadline for countdown and command availability")]
+    public async Task ProjectsPersistedDeadlineAsync() {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        Guid gameSessionId = await StartAsync(database);
+        DateTimeOffset start = _clock.Now;
+        _clock.Now = start.AddSeconds(60);
+        TerraformingMarsRunningGameSessionUseCase running = new(database, _clock);
+        Assert.True(await running.AdvanceAsync(gameSessionId, 0, start, Token));
+        Assert.True(await running.CorrectAsync(gameSessionId, 1, _clock.Now, Token));
+
+        TerraformingMarsContent content = new(database, _catalog, new(new GameContentLanguageStoreFake()), _settings);
+        TerraformingMarsRunningViewModel model = new(content, new(database), running, new(database), _clock, NullLogger<TerraformingMarsRunningViewModel>.Instance);
+        await model.LoadAsync(gameSessionId, Token);
+        Assert.Equal("G1", model.Generation);
+        Assert.All(model.Players, player => Assert.Null(player.Actions));
+        Assert.False(model.CorrectCommand.CanExecute(null));
+        Assert.Equal("Nächste Generation (5)", model.AdvanceText);
+        Assert.False(model.AdvanceCommand.CanExecute(null));
+        _clock.Now = start.AddSeconds(61);
+        model.RefreshClock();
+        Assert.Equal("Nächste Generation (4)", model.AdvanceText);
+        await new RunningGameSessionUseCase(database).SetPausedAsync(gameSessionId, true, _clock.Now, Token);
+        _clock.Now = start.AddSeconds(65).AddTicks(-1);
+        await model.LoadAsync(gameSessionId, Token);
+        Assert.True(model.Timing?.IsPaused);
+        Assert.Equal("Nächste Generation (1)", model.AdvanceText);
+        Assert.False(model.AdvanceCommand.CanExecute(null));
+        _clock.Now = start.AddSeconds(65);
+        model.RefreshClock();
+        Assert.Equal("Nächste Generation", model.AdvanceText);
+        Assert.True(model.AdvanceCommand.CanExecute(null));
+        Assert.Equal("0:01", model.Duration);
+
+        TerraformingMarsGameSession? saved = await new TerraformingMarsSessionQuery(database).GetAsync(gameSessionId, Token);
+        Assert.NotNull(saved);
+        Assert.Equal(start.AddSeconds(61), saved.Session.ModifiedAt);
+        Assert.Equal(2, saved.Revision);
+        Assert.Equal(start.AddSeconds(65), saved.LockedUntil);
+        Assert.Empty(saved.Generations);
+    }
+
     [Fact(DisplayName = "A corrected result round trips through preview and commit with exact generation ticks")]
     public async Task RoundTripsCorrectedHistoryAsync() {
         await using SliceDatabase source = await SliceDatabase.CreateAsync();
-        Guid id = await StartAsync(source);
+        Guid gameSessionId = await StartAsync(source);
         DateTimeOffset start = _clock.Now;
         _clock.Now = start.AddTicks(13);
-        await new TerraformingMarsRunningGameSessionUseCase(source, _clock).BeginScoringAsync(id, 0, start, Token);
+        await new TerraformingMarsRunningGameSessionUseCase(source, _clock).BeginScoringAsync(gameSessionId, 0, start, Token);
         TerraformingMarsScoringUseCase scoring = new(source, _clock);
-        Dictionary<Guid, int?> points = new() { [source.First.Id] = 0, [source.Second.Id] = 0 };
-        Dictionary<Guid, int> placements = new() { [source.First.Id] = 1, [source.Second.Id] = 1 };
-        await scoring.CompleteAsync(id, _clock.Now, points, placements, Token);
-        points[source.Second.Id] = 5;
-        placements[source.First.Id] = 2;
-        await scoring.CorrectAsync(id, _clock.Now, points, placements, Token);
+        Dictionary<Guid, int?> pointsByPlayerId = new() { [source.First.Id] = 0, [source.Second.Id] = 0 };
+        Dictionary<Guid, int> placementsByPlayerId = new() { [source.First.Id] = 1, [source.Second.Id] = 1 };
+        await scoring.CompleteAsync(gameSessionId, _clock.Now, pointsByPlayerId, placementsByPlayerId, Token);
+        pointsByPlayerId[source.Second.Id] = 5;
+        placementsByPlayerId[source.First.Id] = 2;
+        await scoring.CorrectAsync(gameSessionId, _clock.Now, pointsByPlayerId, placementsByPlayerId, Token);
 
         BgtFormat format = new([new TerraformingMarsTransferSchema(_catalog)]);
         HistoryTransferQuery export = new(new(source, [new TerraformingMarsTransferPersistence()]), format);
-        BgtFile file = await export.ExportAsync([id], "test", Token);
+        BgtFile file = await export.ExportAsync([gameSessionId], "test", Token);
         await using SliceDatabase target = await SliceDatabase.CreateAsync();
         await using BoardgameTrackerDbContext db = target.CreateDbContext();
         await new TerraformingMarsReferenceDataSeeder(_catalog).ExecuteAsync(db, Token);
@@ -145,7 +209,7 @@ public sealed class TerraformingMarsSessionTests {
         using MemoryStream stream = new(JsonSerializer.SerializeToUtf8Bytes(file, BgtFormat.JsonOptions));
         ImportPlan plan = await new HistoryTransferQuery(store, format).AnalyzeAsync(stream, Token);
         await store.CommitAsync(plan, Token);
-        TerraformingMarsGameSession restored = (await new TerraformingMarsSessionQuery(target).GetAsync(id, Token))!;
+        TerraformingMarsGameSession restored = (await new TerraformingMarsSessionQuery(target).GetAsync(gameSessionId, Token))!;
         Assert.Equal(13, Assert.Single(restored.Generations).Duration.Ticks);
         Assert.Equal("hellas", restored.PlanId);
         Assert.Equal(5, restored.Session.Players.Single(player => player.Placement == 1).TerraformingMars!.Points);
@@ -170,12 +234,33 @@ public sealed class TerraformingMarsSessionTests {
         draft.Clock.TogglePauseCommand.Execute(null);
         PreparationTiming? timing = draft.Clock.Draft;
         Assert.True(timing!.Timing.IsPaused);
-        draft.Players[0].Search = "  eCo  ";
-        Assert.Equal("ecoline", draft.Players[0].Suggestions[0].Id);
-        draft.Players[0].SelectCorporationCommand.Execute(draft.Players[0].Suggestions[0]);
-        draft.Players[1].Search = "eco";
-        Assert.DoesNotContain(draft.Players[1].Suggestions, item => item.Id == "ecoline");
+        TerraformingMarsParticipantViewModel first = draft.Players[0];
+        TerraformingMarsParticipantViewModel second = draft.Players[1];
+        Assert.True(first.Actions?.HasActions);
+        Assert.True(first.Actions?.HasOrderActions);
+        Assert.True(first.Actions?.HasPalette);
+        Assert.Equal("Corporation auswählen", first.CorporationText);
+        TerraformingMarsMaterialChoice[] choices = draft.GetAvailableCorporations(first);
+        string[] names = choices.Select(choice => choice.Name).ToArray();
+        Assert.Empty(SelectionSearch.FindMatches(names, "  "));
+        Assert.Equal([1, 2, 0], SelectionSearch.FindMatches(["NeoEco", "Ecoline", "EcoTec"], "  eCo  "));
+        int index = SelectionSearch.FindMatches(names, "  eCo  ").First();
+        Assert.Equal("ecoline", choices[index].Id);
+
+        draft.SelectCorporation(first, choices[index]);
+        draft.SelectCorporation(first, null);
+        Assert.Equal("Ecoline", first.CorporationText);
+        Assert.DoesNotContain(draft.GetAvailableCorporations(second), item => item.Id == "ecoline");
+        draft.SelectCorporation(second, choices[index]);
+        Assert.Null(second.Corporation);
         Assert.False(draft.CanStart);
+
+        TerraformingMarsMaterialChoice beginner = choices.Single(choice => choice.Id == "beginner-corporation");
+        draft.SelectCorporation(first, beginner);
+        draft.SelectCorporation(second, beginner);
+        Assert.True(draft.CanStart);
+        Assert.Equal("Beginner Corporation", second.CorporationText);
+        draft.SelectCorporation(first, choices[index]);
 
         _settings.CaptureCorporations = false;
         await draft.LoadAsync(TerraformingMarsGame.Key, database.Group.Id, Token);
@@ -184,20 +269,20 @@ public sealed class TerraformingMarsSessionTests {
         await draft.LoadAsync(TerraformingMarsGame.Key, database.Group.Id, Token);
         Assert.Equal("ecoline", draft.Players[0].Corporation!.Id);
         Assert.Same(timing, draft.Clock.Draft);
-        draft.Players[1].Search = "ecotec";
-        draft.Players[1].SelectCorporationCommand.Execute(Assert.Single(draft.Players[1].Suggestions));
-        Guid? id = await draft.StartAsync(Token);
-        Assert.NotNull(id);
-        Assert.Equal(id, await draft.StartAsync(Token));
+        draft.SelectCorporation(second, draft.GetAvailableCorporations(second).Single(choice => choice.Id == "ecotec"));
+        Assert.Equal("EcoTec", second.CorporationText);
+        Guid? gameSessionId = await draft.StartAsync(Token);
+        Assert.NotNull(gameSessionId);
+        Assert.Equal(gameSessionId, await draft.StartAsync(Token));
         Assert.Single(await db.GameSessions.ToArrayAsync(Token));
     }
 
     [Fact(DisplayName = "A failed final segment insert rolls back scoring and pause completion")]
     public async Task RollsBackScoringTransitionAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
-        Guid id = await StartAsync(database);
+        Guid gameSessionId = await StartAsync(database);
         DateTimeOffset pause = _clock.Now.AddMinutes(1);
-        await new RunningGameSessionUseCase(database).SetPausedAsync(id, true, pause, Token);
+        await new RunningGameSessionUseCase(database).SetPausedAsync(gameSessionId, true, pause, Token);
         _clock.Now = pause.AddMinutes(2);
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         await db.Database.ExecuteSqlRawAsync("""
@@ -205,8 +290,8 @@ public sealed class TerraformingMarsSessionTests {
             BEGIN SELECT RAISE(ABORT, 'test'); END;
             """, Token);
         TerraformingMarsRunningGameSessionUseCase running = new(database, _clock);
-        await Assert.ThrowsAsync<DbUpdateException>(() => running.BeginScoringAsync(id, 0, pause, Token));
-        TerraformingMarsGameSession restored = (await new TerraformingMarsSessionQuery(database).GetAsync(id, Token))!;
+        await Assert.ThrowsAsync<DbUpdateException>(() => running.BeginScoringAsync(gameSessionId, 0, pause, Token));
+        TerraformingMarsGameSession restored = (await new TerraformingMarsSessionQuery(database).GetAsync(gameSessionId, Token))!;
         Assert.Empty(restored.Generations);
         Assert.Equal(pause, restored.Session.PausedAt);
         Assert.Equal(GameSessionStatus.Running, restored.Session.Status);
@@ -216,35 +301,38 @@ public sealed class TerraformingMarsSessionTests {
     [Fact(DisplayName = "Incomplete drafts resume, ties are resolved once and unchanged decisions survive correction")]
     public async Task ResumesScoringAndPreservesTiesAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
-        Guid id = await StartAsync(database);
+        Guid gameSessionId = await StartAsync(database);
         TerraformingMarsRunningGameSessionUseCase running = new(database, _clock);
-        await running.BeginScoringAsync(id, 0, _clock.Now, Token);
-        TerraformingMarsScoringViewModel CreateModel() => new(new(database), new(database, _clock), running,
-            NullLogger<TerraformingMarsScoringViewModel>.Instance);
+        await running.BeginScoringAsync(gameSessionId, 0, _clock.Now, Token);
+        TerraformingMarsScoringViewModel CreateModel()
+            => new(new(database), new(database, _clock), running, NullLogger<TerraformingMarsScoringViewModel>.Instance);
         TerraformingMarsScoringViewModel scoring = CreateModel();
-        await scoring.LoadAsync(id, false);
+        await scoring.LoadAsync(gameSessionId, false);
         scoring.Players[0].PointsText = "0";
         Assert.False(scoring.CanSubmit);
         Assert.True(await scoring.SaveDraftAsync());
         scoring = CreateModel();
-        await scoring.LoadAsync(id, false);
+        await scoring.LoadAsync(gameSessionId, false);
         Assert.Equal("0", scoring.Players[0].PointsText);
         scoring.Players[1].PointsText = "0";
         Assert.False(await scoring.SubmitAsync());
         Assert.True(scoring.Resolving);
-        scoring.SelectPlacement(database.First.Id, 2);
+        PlacementOptionViewModel secondPlace = scoring.PlacementGroups[0].Players.Single(player => player.PlayerId == database.First.Id).PlacementOptions[1];
+        secondPlace.Command.Execute(secondPlace);
+        Assert.Equal(database.First.Id, Assert.Single(scoring.PlacementGroups[1].Players).PlayerId);
         Assert.True(await scoring.SubmitAsync());
         Assert.True(await scoring.SubmitAsync());
 
         TerraformingMarsScoringViewModel correction = CreateModel();
-        await correction.LoadAsync(id, true);
+        await correction.LoadAsync(gameSessionId, true);
         Assert.True(await correction.SubmitAsync());
-        TerraformingMarsGameSession result = (await new TerraformingMarsSessionQuery(database).GetAsync(id, Token))!;
+        TerraformingMarsGameSession result = (await new TerraformingMarsSessionQuery(database).GetAsync(gameSessionId, Token))!;
         Assert.Equal(2, result.Session.Players.Single(player => player.PlayerId == database.First.Id).Placement);
+        Assert.Equal(1, result.Session.Players.Single(player => player.PlayerId == database.Second.Id).Placement);
         Assert.Equal(TimeSpan.Zero, Assert.Single(result.Generations).Duration);
     }
 
-    private sealed class FileDatabase(string connectionString) : IDbContextFactory<BoardgameTrackerDbContext> {
+    private sealed class FileDatabaseFactory(string connectionString) : IDbContextFactory<BoardgameTrackerDbContext> {
         public BoardgameTrackerDbContext CreateDbContext()
             => new(new DbContextOptionsBuilder<BoardgameTrackerDbContext>().UseSqlite(connectionString)
                 .AddInterceptors(new SqliteNameCollationInterceptor()).Options);
@@ -253,7 +341,7 @@ public sealed class TerraformingMarsSessionTests {
     [Fact(DisplayName = "Concurrent app and live advances on separate SQLite connections commit exactly once")]
     public async Task SerializesConcurrentAdvancesAsync() {
         await using SliceDatabase source = await SliceDatabase.CreateAsync();
-        Guid id = await StartAsync(source);
+        Guid gameSessionId = await StartAsync(source);
         DateTimeOffset start = _clock.Now;
         _clock.Now = start.AddMinutes(1);
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".db");
@@ -264,21 +352,21 @@ public sealed class TerraformingMarsSessionTests {
                 await destination.OpenAsync(Token);
                 ((SqliteConnection)db.Database.GetDbConnection()).BackupDatabase(destination);
             }
-            FileDatabase database = new(connectionString);
+            FileDatabaseFactory database = new(connectionString);
             TerraformingMarsRunningGameSessionUseCase running = new(database, _clock);
             TerraformingMarsLiveGameExtension live = new(new(database), running);
-            LiveGameReference reference = new(id, Guid.NewGuid(), start, new(start, null, null, TimeSpan.Zero), 0);
+            LiveGameReference reference = new(gameSessionId, Guid.NewGuid(), start, new(start, null, null, TimeSpan.Zero), 0);
             TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
             async Task<bool> CompeteAsync(Func<Task<bool>> advance) {
                 await release.Task;
                 return await advance();
             }
-            Task<bool> app = CompeteAsync(() => running.AdvanceAsync(id, 0, start, Token));
-            Task<bool> widget = CompeteAsync(() => live.AdvanceAsync(reference));
+            Task<bool> app = CompeteAsync(() => running.AdvanceAsync(gameSessionId, 0, start, Token));
+            Task<bool> widget = CompeteAsync(() => live.HandleActionAsync(reference));
             release.SetResult();
             bool[] accepted = await Task.WhenAll(app, widget);
             Assert.Single(accepted, changed => changed);
-            TerraformingMarsGameSession result = (await new TerraformingMarsSessionQuery(database).GetAsync(id, Token))!;
+            TerraformingMarsGameSession result = (await new TerraformingMarsSessionQuery(database).GetAsync(gameSessionId, Token))!;
             Assert.Equal(1, result.Revision);
             Assert.Equal(TimeSpan.FromMinutes(1), Assert.Single(result.Generations).Duration);
         } finally {

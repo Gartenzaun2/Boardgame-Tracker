@@ -20,10 +20,13 @@ public sealed class TerraformingMarsGameSessionTests {
         TerraformingMarsMaterial plan = new(TerraformingMarsMaterialKind.Plan, id, " My plan ");
         Assert.Equal("My plan", plan.UserName);
         plan.Edit("Renamed", true);
+        Assert.Equal("Renamed", plan.UserName);
         Assert.True(plan.IsArchived);
         Assert.Equal(new TerraformingMarsMaterial(TerraformingMarsMaterialKind.Plan, id, "Other"), plan);
         Assert.NotEqual(new TerraformingMarsMaterial(TerraformingMarsMaterialKind.Corporation, id, "Other"), plan);
         Assert.Throws<ArgumentOutOfRangeException>(() => plan.Edit(new string('a', 121), false));
+        Assert.Equal("Renamed", plan.UserName);
+        Assert.True(plan.IsArchived);
         Assert.Throws<InvalidOperationException>(() => new TerraformingMarsMaterial(TerraformingMarsMaterialKind.Plan, "hellas").Edit("New", false));
     }
 }

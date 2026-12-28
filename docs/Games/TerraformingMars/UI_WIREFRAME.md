@@ -14,12 +14,12 @@ schematisch; fachliche Regeln stehen in [PRODUCT_SPEC.md](PRODUCT_SPEC.md).
 - Darunter Spielplan-Auswahl aus dem aktiven Katalog; kein Planbild. Ist kein Plan
   verfügbar, Hinweis auf Spieleinstellungen und Start deaktiviert. Auslosung
   nicht anbieten bzw. deaktivieren, wenn die Auswahlmenge leer ist.
-- Bei aktiver Corporation-Erfassung je Spielerkarte ein Such-/Auswahlfeld unter
-  dem Kopfbereich. Aktuelle Auswahl sichtbar, gezielt ersetzbar; Vorschläge in
-  kompakter, bei Überlauf scrollbarer Liste. Tap übernimmt die Corporation direkt
-  und zeigt sie an. Kein zusätzlicher Bestätigungsdialog oder Freitext-Speichern.
-  Normale bereits anderen Spielern zugeordnete Corporations nicht als gültige
-  Auswahl anbieten, fachlich mehrfach zulässige Einträge bleiben auswählbar.
+- Bei aktiver Corporation-Erfassung je Spielerkarte ein Lookup wie beim
+  Spielplan. Die Fläche zeigt **Corporation auswählen** oder den gewählten
+  Namen und öffnet in beiden Fällen denselben Auswahldialog. Nur dort stehen
+  Suchfeld und scrollbare dynamische Trefferliste. Ein Tap übernimmt den
+  Treffer und schließt den Dialog. Zurück bricht ohne Änderung ab.
+  Suchreihenfolge und zulässige Treffer gemäß [Produktregel](PRODUCT_SPEC.md#corporation-auswahl).
 - Bei deaktivierter Erfassung entfällt das Corporation-Feld ohne Leerraum. Keine
   Erfassungsswitches in der Vorbereitung. Bei Rückkehr aus Settings aktuellen
   Entwurfszustand/Verfügbarkeit aktualisieren, Zeitmessungszustand nicht zurücksetzen.
@@ -34,10 +34,9 @@ Letzte Partie: Datum
 [ Plan losen ] [ Spieler rotieren ] [Würfel]
 Spielplan: [ Elysium                      v ]
 [1] Anna (Blau)                     [↑][↓][Palette]
-    Corporation: [ Ec... ]
-    Ecoline                                 ← Vorschlag
+    Corporation: [ Ecoline                v ]
 [2] Ben (Rot)                       [↑][↓][Palette]
-    Corporation: [ Auswählen ]
+    Corporation: [ Corporation auswählen  v ]
 ...
 [Zeit/Reset] [        Partie starten        ]
 ```
@@ -57,6 +56,7 @@ Live-Spielanzeige                             [Ein]
 Spielplan: Elysium
 G3  0:26                 [Korr.-Icon] [Nächste Generation]
 Draft: Chris → Ben → Anna → Chris
+-------------------------------------------------
 [1] Anna (Blau)
     Ecoline
 [2] Ben (Rot)
@@ -71,16 +71,19 @@ aktuelle Generationsdauer. Rechts kompakter destruktiv gestalteter
 Korrektur-IconButton (**Vorherige Generation**) und **Nächste Generation**.
 Korrektur-Icon und Accessibility-Name unterscheiden sich von der allgemeinen
 Header-Zurück-Navigation. Der Korrekturbutton ist in G1 deaktiviert, sonst nach
-fachlicher Verfügbarkeit unmittelbar nutzbar; keine Sicherheitsabfrage. Advance
-während der gemeinsamen Sperre deaktiviert, **kein sichtbarer Countdown**.
+fachlicher Verfügbarkeit unmittelbar nutzbar; keine Sicherheitsabfrage. Während der
+Sperre bleibt **Nächste Generation** deaktiviert und zeigt bei gleicher Breite
+**Nächste Generation (5)** bis **Nächste Generation (1)**, danach wieder den
+Text ohne Zusatz.
 Beide Controls bleiben bei Zeitpause nach fachlichen Regeln verfügbar.
 
 Darunter die geschlossene Draftkette mit Pfeilen oder der Startspielerhinweis
 `Start: Name`. Bei ausreichender Breite eine Zeile, andernfalls nach allgemeinen
 Namenskettenregeln umbrechen. Keine zusätzlichen Richtungssymbole, keine
 zusätzliche Aktionsreihenfolge. Die Spielerkarten ändern ihre ursprüngliche
-Sitzposition beim Generationswechsel nicht. Ohne Generationen entfallen der
-Generations-/Draftbereich und seine Abstände. Ohne Corporation-Erfassung entfällt
+Sitzposition beim Generationswechsel nicht. Eine dezente Trennlinie schließt
+den Generations-/Draftbereich vor den Spielerkarten ab. Ohne Generationen
+entfallen Bereich, Linie und Abstände. Ohne Corporation-Erfassung entfällt
 der jeweilige Zusatzinhalt auf den Spielerlisten.
 
 ## 4. Live-Spielanzeige (iOS)
@@ -106,9 +109,8 @@ klein skalieren; Namen erst kürzen, wenn auch zwei Zeilen nicht genügen. Volls
 Namen bzw. Kette bleiben als Accessibility-Information verfügbar. Allgemeine Zeit,
 Lesbarkeit und Funktionsflächen haben Vorrang. Keine Scrollbereiche.
 
-Zweite Aktion in der Funktionsleiste für den Generationswechsel, während der
-Sperrfrist ohne Countdown deaktiviert, soweit die native Variante dies unterstützt;
-fachlicher Schutz bleibt unabhängig davon wirksam. Keine Rückkorrektur und keine
+Die zweite Aktion in der Funktionsleiste wechselt die Generation. Sie zeigt
+keinen Countdown. Ein Tap während der Sperrfrist bleibt wirkungslos. Keine Rückkorrektur und keine
 laufende Generationsdauer in der Live-Anzeige. Ohne Generationserfassung
 unveränderte gemeinsame Standarddarstellung.
 

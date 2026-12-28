@@ -31,14 +31,15 @@ public sealed class TerraformingMarsCatalog : GameContentCatalog {
         }
     }
 
-    public bool CanRepeat(string id) => _repeatable.Contains(id);
+    public bool CanRepeat(string id)
+        => _repeatable.Contains(id);
 
     public void ValidateSelection(bool? capture, IEnumerable<string?> selections) {
         HashSet<string> assigned = [];
         foreach (string? id in selections) {
-            if (capture.HasValue && capture.Value != (id is not null))
+            if (capture.HasValue && capture.Value != (id != null))
                 throw new InvalidDataException("InvalidCorporationCapture");
-            if (id is not null && !CanRepeat(id) && !assigned.Add(id))
+            if (id != null && !CanRepeat(id) && !assigned.Add(id))
                 throw new InvalidDataException("DuplicateCorporation");
         }
     }

@@ -1,8 +1,5 @@
 using static BoardgameTracker.App.Persistence.SQLite.SchemaVerification;
 using System.Data;
-using System.Security.Cryptography;
-using System.Text.Json;
-using System.Text.RegularExpressions;
 using BoardgameTracker.Application.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +8,13 @@ using Microsoft.Extensions.Logging;
 namespace BoardgameTracker.App.Persistence.SQLite;
 
 /// <summary>Adds administration duration to the supported local schema without rewriting the existing rows.</summary>
-public sealed class GameSessionAdministrationSchemaUpgrade(ILogger<GameSessionAdministrationSchemaUpgrade> logger) : IDatabaseInitializationStep {
+public sealed class GameSessionAdministrationSchemaUpgrade : IDatabaseInitializationStep {
+    private readonly ILogger<GameSessionAdministrationSchemaUpgrade> _logger;
+
+    public GameSessionAdministrationSchemaUpgrade(ILogger<GameSessionAdministrationSchemaUpgrade> logger) {
+        _logger = logger;
+    }
+
     private const string AdministrationColumn = """
         "AdministrationDuration" INTEGER NULL
         """;
@@ -62,7 +65,7 @@ public sealed class GameSessionAdministrationSchemaUpgrade(ILogger<GameSessionAd
                 throw Refused("An existing row or database object changed; the transaction will roll back.");
 
             await transaction.CommitAsync(cancellationToken);
-            logger.LogInformation("Added GameSession administration duration. Verified backup: {BackupFile}", Path.GetFileName(backupPath));
+            _logger.LogInformation("Added GameSession administration duration. Verified backup: {BackupFile}", Path.GetFileName(backupPath));
         } finally {
             if (openedHere)
                 await dbContext.Database.CloseConnectionAsync();

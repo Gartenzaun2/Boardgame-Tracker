@@ -106,8 +106,8 @@ Schnelle lokale Suche ab einem Zeichen; Eingabe trimmen, Groß-/Kleinschreibung
 beim Suchvergleich ignorieren. Treffer am Namensanfang stehen vor Teilstring-
 Treffern, danach stabile Namensreihenfolge. Vorschläge verwenden die aufgelösten
 Materialnamen, sind direkt antippbar und erfordern keine zusätzliche
-Bestätigung. Freitext ist keine gültige Corporation-Auswahl. Bestehende Wahl
-bleibt sichtbar und gezielt ersetzbar.
+Bestätigung. Freitext ist keine gültige Corporation-Auswahl. Abbrechen der Suche
+erhält die bisherige Auswahl.
 
 ### Änderungen während der Vorbereitung
 
@@ -170,7 +170,8 @@ Nutzer, keine zusätzlichen App-Zustände. Pausen folgen der gemeinsamen Zeitreg
 - **Nächste Generation** schließt die bisherige Generation mit ihrer Netto-Dauer ab
   und beginnt die nächste. Nach erfolgreichem Wechsel ist die Aktion fünf reale
   Sekunden lang gesperrt, gemeinsam für App und Live-Spielanzeige. Die Sperre gilt
-  unabhängig von der Nettozeit auch nach App-Neustart. Kein sichtbarer Countdown.
+  unabhängig von der Nettozeit auch nach App-Neustart. Die App zeigt die
+  verbleibenden Sekunden der Sperre auch bei pausierter Spielzeit an.
 - **Vorherige Generation** (Korrektur) ist unmittelbar und nur in der App möglich,
   bis G1 erreicht ist. Mehrere Rückschritte sind erlaubt; keine Sicherheitsabfrage.
   Die Nettozeit der irrtümlich begonnenen Generation zählt zur vorherigen, die

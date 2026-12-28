@@ -1,3 +1,5 @@
+using BoardgameTracker.Core.GameSessions;
+
 namespace BoardgameTracker.Core.Games.ManualGames;
 
 public enum ManualHistoricalPlacements { None, Winners, Full }
@@ -48,14 +50,11 @@ public sealed record ManualHistoricalResult(ManualResultMode ResultMode, ManualP
                     throw new ArgumentException("This historical result has no individual placements.");
                 break;
             case ManualResultMode.Winner:
-                if (values.Any(player => player.Placement is not (null or 1)) || !values.Any(player => player.Placement == 1))
-                    throw new ArgumentException("A winner result requires at least one winner and no other ranks.");
+                PlacementRules.ValidateWinners(values.Select(player => player.Placement).ToArray(), allowTies: true, complete: true);
                 break;
             case ManualResultMode.Placements:
                 // Historical corrections preserve shared ranks and gaps, even if today's settings forbid ties.
-                if (values.Any(player => player.Placement is not int rank || rank < 1 || rank > values.Count)
-                    || !values.Any(player => player.Placement == 1))
-                    throw new ArgumentException("Full placements require a valid rank for every participant and a first place.");
+                PlacementRules.ValidateFullResult(values.Select(player => player.Placement).ToArray(), allowTies: true, requireCompetitionRanks: false);
                 break;
         }
     }

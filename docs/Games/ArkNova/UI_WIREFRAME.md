@@ -20,7 +20,12 @@ Die allgemeine Inline-Farbauswahl verwendet die für Arche Nova erlaubte Palette
 
 ## 3. Laufende Partie
 
-Gemeinsame laufende Partie; ergänzend zeigt jede Spielerkachel den gewählten Zooplan samt bestehender Grafik/Kennzeichnung.
+Die kompakte Spielerkachel zeigt links oben Positionskreis, Name und Farbe im
+gemeinsamen Spielerkopf, darunter den ausgeschriebenen Zooplannamen in
+kleinerer Schrift. Lange Namen dürfen umbrechen. Rechts steht die kleine
+Zooplangrafik mit Kennzeichnung vertikal mittig neben dem gesamten Textblock.
+Sie behält ihr Seitenverhältnis. Der Textblock bestimmt im Regelfall die Höhe.
+Ziel sind vier vollständig sichtbare Kacheln auf üblichen Zielgeräten.
 
 ## 4. Wertungsübersicht
 

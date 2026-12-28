@@ -1,3 +1,5 @@
+using BoardgameTracker.App.Presentation.GameSessions;
+using CommunityToolkit.Mvvm.Input;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using BoardgameTracker.Application.Games.ManualGames.GameSessions;
@@ -11,28 +13,23 @@ namespace BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Scoring;
 
 public partial class ManualScoringPlayerViewModel(Guid id, string name) : ManualParticipantViewModel(id, name) {
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPoints))]
     public partial string PointsText { get; set; } = string.Empty;
 
-    public bool HasPoints => !string.IsNullOrWhiteSpace(PointsText);
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsWinner))]
     public partial int? Placement { get; set; }
     public bool IsWinner => Placement == 1;
     public bool AllowNegativePoints { get; init; }
-    public bool IsWinnerSelection { get; set; }
-    public bool IsRankSelection => !IsWinnerSelection;
-    public ObservableCollection<ManualRankChoice> Ranks { get; } = [];
+    public IReadOnlyList<int> Ranks { get; set; } = [];
 }
-
-public sealed record ManualRankChoice(int Rank, bool IsSelected, Func<Task> ChooseAsync);
 
 public enum ManualSubmitResult {
     Decision,
     Completed
 }
 
-public partial class ManualScoringViewModel : ObservableObject {
+/// <summary>Edits points, cooperative outcomes and competitive choices under the recorded session rules.</summary>
+public partial class ManualScoringViewModel : ObservableObject, IPlacementSelection {
     private readonly ManualSessionQuery _scoringQuery;
     private readonly ManualScoringUseCase _scoringUseCase;
     private readonly CompleteManualGameSessionUseCase _completeGameSessionUseCase;
@@ -69,7 +66,7 @@ public partial class ManualScoringViewModel : ObservableObject {
     private bool _isCompleted;
     private bool _isLoaded;
     private bool _isDiscarded;
-    private Dictionary<Guid, int?> _seenPoints = [];
+    private Dictionary<Guid, int?> _seenPointsByPlayerId = [];
     public Guid SessionId => _data?.GameSessionId ?? Guid.Empty;
     public bool HasPointsStep => _data is not null && (Rules.PointsMode != ManualPointsMode.None || IsCooperative);
     public bool IsCooperative => _data is not null && Rules.ResultMode == ManualResultMode.Cooperative;
@@ -88,6 +85,8 @@ public partial class ManualScoringViewModel : ObservableObject {
 
     public ObservableCollection<ManualScoringPlayerViewModel> Players { get; } = [];
     public ObservableCollection<ManualScoringPlayerViewModel> DecisionPlayers { get; } = [];
+    public ObservableCollection<PlacementGroupViewModel> PlacementGroups { get; } = [];
+
     [ObservableProperty]
     public partial string GameName { get; private set; } = string.Empty;
 
@@ -116,7 +115,7 @@ public partial class ManualScoringViewModel : ObservableObject {
     public partial bool IsSaving { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanEdit))]
+    [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanEdit), nameof(CanSubmit))]
     public partial bool IsConfirming { get; set; }
 
     [ObservableProperty]
@@ -176,6 +175,7 @@ public partial class ManualScoringViewModel : ObservableObject {
         _isLoaded = false;
         Players.Clear();
         DecisionPlayers.Clear();
+        PlacementGroups.Clear();
         OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(CanSubmit));
     }
@@ -222,7 +222,7 @@ public partial class ManualScoringViewModel : ObservableObject {
                 }
                 _isLoaded = true;
                 _saved = _data.GetScoreInputs();
-                _seenPoints = _saved.ToDictionary(player => player.PlayerId, player => player.Points);
+                _seenPointsByPlayerId = _saved.ToDictionary(player => player.PlayerId, player => player.Points);
                 RefreshDecision();
             } finally {
                 _writes.Release();
@@ -268,7 +268,8 @@ public partial class ManualScoringViewModel : ObservableObject {
 
     private void RefreshDecision() {
         DecisionPlayers.Clear();
-        if (_data is null || !TryValues(out ManualScoreInput[] values) || !TrySharedPoints(out int? sharedPoints)) {
+        PlacementGroups.Clear();
+        if (_data is null || !TryValues(out ManualScoreInput[] values) || !TrySharedPoints(out _)) {
             OnPropertyChanged(nameof(CanSubmit));
             return;
         }
@@ -278,39 +279,71 @@ public partial class ManualScoringViewModel : ObservableObject {
             ManualDecisionKind.Placements => AppResources.ManualAssignPlacements,
             _ => AppResources.ManualResolveTies
         };
-        PrimaryText = IsPointsPage && decision.Kind != ManualDecisionKind.None ? AppResources.ManualContinue
-            : IsCorrection ? AppResources.SaveCorrection : AppResources.CompleteScoring;
-        foreach (ManualScoreBlock block in decision.Blocks)
-            foreach (Guid id in block.PlayerIds) {
-                ManualScoringPlayerViewModel player = Players.Single(player => player.PlayerId == id);
-                player.IsWinnerSelection = decision.Kind is ManualDecisionKind.Winners or ManualDecisionKind.WinnerTie;
-                player.Ranks.Clear();
-                if (!player.IsWinnerSelection)
-                    foreach (int rank in Enumerable.Range(block.FirstRank, block.PlayerIds.Count)) {
-                        int selectedRank = rank;
-                        player.Ranks.Add(new(rank, rank == player.Placement, () => SelectRankAsync(player, selectedRank)));
-                    }
-                DecisionPlayers.Add(player);
-            }
+        if (IsPointsPage && decision.Kind != ManualDecisionKind.None)
+            PrimaryText = AppResources.ManualContinue;
+        else
+            PrimaryText = IsCorrection ? AppResources.SaveCorrection : AppResources.CompleteScoring;
+
+        if (IsDecisionPage && decision.Kind != ManualDecisionKind.None)
+            CreateChoices(decision, values);
+
         OnPropertyChanged(nameof(CanSubmit));
+    }
+
+    private void CreateChoices(ManualDecision decision, ManualScoreInput[] values) {
+        bool winners = decision.Kind is ManualDecisionKind.Winners or ManualDecisionKind.WinnerTie;
+        Dictionary<Guid, ManualScoringPlayerViewModel> playersById = Players.ToDictionary(player => player.PlayerId);
+        Dictionary<Guid, int?> pointsByPlayerId = values.ToDictionary(player => player.PlayerId, player => player.Points);
+        List<PlacementPlayerViewModel> rows = [];
+        foreach (PlacementBlock block in decision.Blocks) {
+            IReadOnlyList<int> ranks = winners ? [1] : block.AvailablePlacements;
+            foreach (Guid playerId in block.PlayerIds) {
+                ManualScoringPlayerViewModel player = playersById[playerId];
+                player.Ranks = ranks;
+                DecisionPlayers.Add(player);
+                rows.Add(PlacementPlayerViewModel.Create(playerId, player.Name, pointsByPlayerId[playerId], player.Placement, player.Color, ranks, SelectPlacementCommand, winners ? AppResources.ManualWinner : null));
+            }
+        }
+
+        if (decision.Kind == ManualDecisionKind.PlacementTies)
+            PlacementGroupViewModel.RefreshRanked(PlacementGroups, rows, decision.Blocks.SelectMany(block => block.AvailablePlacements));
+        else
+            PlacementGroups.Add(new(null, rows));
+    }
+
+    /// <summary>Accept further choices while the existing draft queue serializes their writes.</summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task SelectPlacementAsync(PlacementOptionViewModel? option) {
+        if (option == null || !CanEdit || !PlacementGroups.SelectMany(group => group.Players)
+                .SelectMany(row => row.PlacementOptions).Any(choice => ReferenceEquals(choice, option)))
+            return;
+
+        ManualScoringPlayerViewModel? player = DecisionPlayers.SingleOrDefault(candidate => candidate.PlayerId == option.PlayerId);
+        if (player == null)
+            return;
+
+        if (Rules.ResultMode == ManualResultMode.Winner)
+            await SelectWinnerAsync(player, !option.IsSelected);
+        else
+            await SelectRankAsync(player, option.Placement);
     }
 
     public async Task PointsChangedAsync() {
         if (IsBusy || _isCompleted || _data is null)
             return;
         bool parsed = TryValues(out ManualScoreInput[] current);
-        bool changed = !parsed || current.Any(player => player.Points != _seenPoints.GetValueOrDefault(player.PlayerId));
+        bool changed = !parsed || current.Any(player => player.Points != _seenPointsByPlayerId.GetValueOrDefault(player.PlayerId));
         if (Rules.PointsResultMode != ManualPointsResultMode.Manual && changed)
             foreach (ManualScoringPlayerViewModel player in Players)
                 player.Placement = null;
         if (parsed)
-            _seenPoints = current.ToDictionary(player => player.PlayerId, player => player.Points);
+            _seenPointsByPlayerId = current.ToDictionary(player => player.PlayerId, player => player.Points);
         RefreshDecision();
         await SaveDraftAsync();
     }
 
     public async Task SelectWinnerAsync(ManualScoringPlayerViewModel player, bool selected) {
-        if (!CanEdit || !DecisionPlayers.Contains(player) || player.IsWinner == selected)
+        if (!CanEdit || Rules.ResultMode != ManualResultMode.Winner || !DecisionPlayers.Contains(player) || player.IsWinner == selected)
             return;
         if (selected && !Rules.AllowTies)
             foreach (ManualScoringPlayerViewModel other in Players.Where(other => other != player))
@@ -321,7 +354,7 @@ public partial class ManualScoringViewModel : ObservableObject {
     }
 
     public async Task SelectRankAsync(ManualScoringPlayerViewModel player, int rank) {
-        if (!CanEdit || !DecisionPlayers.Contains(player) || !player.Ranks.Any(choice => choice.Rank == rank))
+        if (!CanEdit || Rules.ResultMode != ManualResultMode.Placements || !DecisionPlayers.Contains(player) || !player.Ranks.Contains(rank))
             return;
         player.Placement = player.Placement == rank ? null : rank;
         RefreshDecision();

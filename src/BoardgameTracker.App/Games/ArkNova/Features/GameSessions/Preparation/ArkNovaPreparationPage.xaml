@@ -42,7 +42,7 @@
                         <FlexLayout Wrap="Wrap" AlignItems="Center" AlignContent="Start">
                             <Button Style="{StaticResource SecondaryActionButton}" Margin="0,0,6,4" Text="{x:Static res:AppResources.DrawZooPlans}" Command="{Binding DrawZooPlansCommand}" />
                             <Button Style="{StaticResource SecondaryActionButton}" Margin="0,0,6,4" Text="{x:Static res:AppResources.RotateOrder}" Command="{Binding RotateOrderCommand}" />
-                            <ImageButton Source="icon_dice.png" Style="{StaticResource IconButton}" FlexLayout.Shrink="0" Clicked="OnRandomStartClicked"
+                            <ImageButton Source="icon_dice.png" Style="{StaticResource StartingPlayerDiceButton}" FlexLayout.Shrink="0" Clicked="OnRandomStartClicked"
                                 SemanticProperties.Description="{x:Static res:AppResources.DetermineStartingPlayer}" />
                         </FlexLayout>
                         <!-- Player order, colors and zoo plan choices -->

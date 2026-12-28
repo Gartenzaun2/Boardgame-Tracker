@@ -7,27 +7,28 @@ namespace BoardgameTracker.App.Games.TerraformingMars.Features.GameSessions.Resu
 
 public partial class TerraformingMarsResultPage : ContentPage, IQueryAttributable {
     private readonly TerraformingMarsResultViewModel _viewModel;
-    private readonly TerraformingMarsGameSessionNavigationHandler _navigation;
+    private readonly TerraformingMarsGameSessionNavigationHandler _sessionNavigation;
     private readonly ILogger<TerraformingMarsResultPage> _logger;
-    private Guid _id;
+    private Guid _gameSessionId;
     private bool _isNavigating;
-    public TerraformingMarsResultPage(TerraformingMarsResultViewModel viewModel, TerraformingMarsGameSessionNavigationHandler navigation, ILogger<TerraformingMarsResultPage> logger) {
+
+    public TerraformingMarsResultPage(TerraformingMarsResultViewModel viewModel, TerraformingMarsGameSessionNavigationHandler sessionNavigation, ILogger<TerraformingMarsResultPage> logger) {
         InitializeComponent();
         _viewModel = viewModel;
-        _navigation = navigation;
+        _sessionNavigation = sessionNavigation;
         _logger = logger;
         BindingContext = viewModel;
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query) {
         if (query.TryGetValue(NavigationParameters.GameSessionId, out object? value) && value is Guid id)
-            _id = id;
+            _gameSessionId = id;
     }
 
     /// <summary>Reload the recorded values after returning from the correction form.</summary>
     protected override async void OnAppearing() {
         base.OnAppearing();
-        await _viewModel.LoadAsync(_id);
+        await _viewModel.LoadAsync(_gameSessionId);
     }
 
     private async void OnEditClicked(object? sender, EventArgs e) {
@@ -35,7 +36,7 @@ public partial class TerraformingMarsResultPage : ContentPage, IQueryAttributabl
             return;
         _isNavigating = true;
         try {
-            await _navigation.OpenCorrectionAsync(_id);
+            await _sessionNavigation.OpenCorrectionAsync(_gameSessionId);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not open historical Terraforming Mars correction.");
             await AppDialogPage.ShowAsync(this, AppResources.EditResult, AppResources.ScoringLoadFailed, AppResources.Ok);
@@ -60,7 +61,7 @@ public partial class TerraformingMarsResultPage : ContentPage, IQueryAttributabl
 
     /// <summary>Routes system back to the retained caller so completed session pages do not remain in the back stack.</summary>
     protected override bool OnBackButtonPressed() {
-        // The synchronous back callback dispatches the asynchronous close/navigation flow.
+        // The synchronous back callback dispatches the asynchronous close/sessionNavigation flow.
         Dispatcher.Dispatch(async () => await ReturnAsync());
         return true;
     }

@@ -66,8 +66,8 @@ Erfassungsregeln bleiben spielabhängig.
 Der gemeinsame `GameContentCatalog` prüft die Sprachmetadaten und löst Namen
 auf. `TerraformingMarsCatalog` verwaltet die typbezogenen Schlüssel und
 Mehrfachvergaben. Die lokalen Einstellungen bleiben getrennt von den
-Materialzeilen. Für die Gleichstandsauflösung nutzen Arche Nova und TFM
-`PlacementRules`, `TieBlock` und das MAUI-Control `PlacementSelection`.
+Materialzeilen. TFM nutzt die [gemeinsame kompetitive Wertung](../../ARCHITECTURE.md#kompetitive-wertung)
+mit absteigender Punktzahl und frei auflösbaren Gleichstandsblöcken.
 
 Der initiale Namenskatalog ist im [Datenmodell](DATA_MODEL.md#2-spielmaterial)
 festgelegt. Er enthält ausschließlich sachliche Identifikationsdaten mit eigenen
@@ -80,8 +80,8 @@ Die App darf keine offizielle Autorisierung durch den Verlag suggerieren.
 
 ## 4. Live-Spielanzeige und konkurrierende Aktionen
 
-Die iOS-Erweiterung liefert aktuelle Generation als Hauptstatus, berechnete
-Draft-/Startspielerinformation und Fortschrittsaktion mit aktueller Verfügbarkeit.
+Das TFM-Modul liefert Generation, Statusfarbe, Draftkette bzw. Startspieler,
+Aktionsbeschriftung, Fortschrittsrevision und Ende der Realzeit-Sperrfrist.
 Native Darstellung und Aktionsweiterleitung erfolgen über die
 [gemeinsamen Live-Verträge](../../ARCHITECTURE.md#live-spielanzeige); gemeinsame
 Bausteine nur um tatsächlich benötigte Darstellungsvarianten ergänzen. Keine
@@ -100,10 +100,11 @@ TFM-fachlichen Voraussetzungen. Ungültige, verspätete oder doppelte Aktionen
 
 Anzeige nach akzeptierter Zustandsänderung aus kanonischem Zustand aktualisieren.
 Gültige Sperre auch nach Neustart wahren; reine UI-Aktualisierung nach Ablauf der
-Sperrfrist ist keine fachliche Aktion. Kein sichtbarer Countdown, keine
-sekündliche Hintergrundarbeit und keine DB-Writes dafür. Falls die native
-Oberfläche die erneute Freigabe des Buttons nicht exakt darstellen kann, bleibt
-der gemeinsame fachliche Schutz verbindlich. Fehler der nativen Anzeige
+Sperrfrist ist keine fachliche Aktion. Die laufende Seite berechnet die verbleibenden Sekunden
+aus der gespeicherten Frist beim Aktualisieren der Anzeige. Dafür entstehen
+keine DB-Schreibvorgänge oder Hintergrundtimer. ActivityKit bietet keine
+verlässliche sekundengenaue Aktualisierung der Schaltfläche. Der native Intent
+prüft die Frist beim Tap. Der fachliche Schutz bleibt verbindlich. Fehler der nativen Anzeige
 dürfen die Bedienbarkeit der Partie nicht beeinträchtigen.
 
 ## 5. History-Transfer

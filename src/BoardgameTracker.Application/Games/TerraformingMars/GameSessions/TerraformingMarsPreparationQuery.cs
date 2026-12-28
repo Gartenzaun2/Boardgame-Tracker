@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Games.TerraformingMars.GameSessions;
 
-/// <summary>Combines the current roster and color defaults with the last completed result for this game and group.</summary>
+/// <summary>Combines the current roster and color defaults with the lastSessionStart completed result for this game and group.</summary>
 public sealed class TerraformingMarsPreparationQuery {
     private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
 
@@ -21,7 +21,7 @@ public sealed class TerraformingMarsPreparationQuery {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         (Game configuration, Group group) = await LoadEligibleGameAndGroupAsync(db, gameKey, groupId, trackChanges: false, cancellationToken);
 
-        Dictionary<Guid, PlayerColor> colors = await db.GroupGamePlayerColors
+        Dictionary<Guid, PlayerColor> colorsByPlayerId = await db.GroupGamePlayerColors
             .Where(color => color.GroupId == groupId && color.GameId == configuration.Id)
             .ToDictionaryAsync(color => color.PlayerId, color => color.DefaultColor, cancellationToken);
 
@@ -29,21 +29,23 @@ public sealed class TerraformingMarsPreparationQuery {
         var completed = await db.GameSessions
             .Where(gameSession => gameSession.GameId == configuration.Id && gameSession.GroupId == groupId && gameSession.Status == GameSessionStatus.Completed)
             .Select(gameSession => new { gameSession.Id, gameSession.StartedAt }).ToArrayAsync(cancellationToken);
-        var last = completed.OrderByDescending(gameSession => gameSession.StartedAt).ThenBy(gameSession => gameSession.Id).FirstOrDefault();
+        var lastSessionStart = completed
+            .OrderByDescending(gameSession => gameSession.StartedAt)
+            .ThenBy(gameSession => gameSession.Id)
+            .FirstOrDefault();
 
         TerraformingMarsGameSession? lastGameSession = null;
-        if (last != null)
+        if (lastSessionStart != null)
             lastGameSession = await db.Set<TerraformingMarsGameSession>().IgnoreAutoIncludes()
                 .Include(detail => detail.Session).ThenInclude(gameSession => gameSession.Players).ThenInclude(player => player.Player)
                 .Include(detail => detail.Session).ThenInclude(gameSession => gameSession.Players).ThenInclude(player => player.TerraformingMars)
-                .SingleAsync(detail => detail.GameSessionId == last.Id, cancellationToken);
+                .SingleAsync(detail => detail.GameSessionId == lastSessionStart.Id, cancellationToken);
 
-        return new(configuration, group, colors, lastGameSession);
+        return new(configuration, group, colorsByPlayerId, lastGameSession);
     }
 
     /// <summary>Loads the current game metadata and eligible roster together. Throws if either is unavailable.</summary>
-    internal static async Task<(Game Configuration, Group Group)> LoadEligibleGameAndGroupAsync(
-        BoardgameTrackerDbContext db, string gameKey, Guid groupId, bool trackChanges, CancellationToken cancellationToken) {
+    internal static async Task<(Game Configuration, Group Group)> LoadEligibleGameAndGroupAsync(BoardgameTrackerDbContext db, string gameKey, Guid groupId, bool trackChanges, CancellationToken cancellationToken) {
         ArgumentException.ThrowIfNullOrWhiteSpace(gameKey);
         ArgumentOutOfRangeException.ThrowIfEqual(groupId, Guid.Empty);
         if (gameKey != TerraformingMarsGame.Key)
@@ -58,5 +60,4 @@ public sealed class TerraformingMarsPreparationQuery {
 }
 
 /// <summary>LastGameSession is the most recently started completed game session for this game and group.</summary>
-public sealed record TerraformingMarsPreparationData(Game Configuration, Group Group,
-    IReadOnlyDictionary<Guid, PlayerColor> DefaultColors, TerraformingMarsGameSession? LastGameSession);
+public sealed record TerraformingMarsPreparationData(Game Configuration, Group Group, IReadOnlyDictionary<Guid, PlayerColor> DefaultColorsByPlayerId, TerraformingMarsGameSession? LastGameSession);

@@ -31,13 +31,13 @@ Die folgenden Prüfungen betreffen die reguläre App-Integration.
   sowie das Ende bei Scoring und Verwerfen abnehmen.
 - Die drei Dynamic-Island-Varianten auf geeigneter Hardware oder im Simulator
   prüfen. Das iPhone 12 Pro besitzt keine Dynamic Island.
-- Auf dem Mac Swift-Framework und Widget bauen und beide App Intents im
-  Host-Bundle prüfen. Auf dem iPhone die TFM-Darstellung mit fünf langen Namen,
-  Startspieler und Draftkette, Generationswechsel bei Pause und nach Prozessende,
-  Sperrfrist und Synchronisierung nach App-Korrektur prüfen. Zusätzlich die
-  Standardanzeige ohne Generationserfassung und die Bedienung der TFM-Seiten
-  einschließlich Suche, Wertung und Korrektur abnehmen. Geräteprüfungen nur
-  nach ausdrücklicher Freigabe.
+- Auf dem Mac Swift-Framework und Widget bauen und `SetBGTLivePauseIntent`
+  und `BGTModuleActionIntent` im Host-Bundle nachweisen. Auf dem iPhone
+  Statusfarbe, fünf lange Namen, Startspieler und Draftkette sowie die
+  Standardanzeige ohne Generationserfassung abnehmen. Bei Pause und nach
+  Prozessende vor und nach Fristablauf tippen. Prüfen, dass veraltete Aktionen
+  auch nach Rückkorrektur und erneutem Wechsel wirkungslos bleiben und die
+  Anzeige dem App-Zustand folgt. Geräteprüfungen nur nach ausdrücklicher Freigabe.
 
 ## .NET 11 / MAUI 11: ausstehende Plattformabnahme
 
@@ -67,6 +67,17 @@ Das native Android-ARM64-Geräte-Gate bleibt separat bestehen. Umfang und
 Freigaben richten sich nach `AGENTS.md` und `SETUP.md`.
 
 ## Plattformnachweise
+
+- Nach Freigabe auf iOS und Android in allen drei Modulen prüfen, ob der
+  Würfelbutton zu den Nachbaraktionen passt, die Dauer erst ab Messbeginn
+  erscheint und die laufende Partie keine Lücken für Reihenfolge oder Palette
+  lässt. In Arche Nova vier Kacheln, lange Spieler- und Zooplannamen und
+  unverzerrte Bilder auf üblichen Bildschirmgrößen prüfen.
+- In TFM den Corporation-Dialog mit Tastatur, Trefferwahl, Austausch und
+  Abbruch, die Trennlinie und die unveränderte Buttonbreite beim Countdown
+  von 5 bis 1 auch bei Pause und nach erneutem Öffnen abnehmen.
+- Bei Wertung und Korrektur geteilte und unbesetzte Ränge, Umbruch der
+  Platzchips, optionale Punkte sowie Einzel- und Mehrfachsieger prüfen.
 
 ### iOS M-04: Native Haupttabzuordnung zur Laufzeit verifizieren
 

@@ -80,7 +80,8 @@ Reine Auswahlseiten verwenden den gemeinsamen Zurück-/Exit-IconButton ohne unte
 
 Header **Partie vorbereiten**, Spiel-Capsule und Gruppenname. Sobald die
 vorbereitende Zeitmessung gestartet ist, zeigt derselbe Header wie bei laufenden
-Partien die Netto-Zeit als weitere Unterüberschrift und rechts Pause/Fortsetzen.
+Partien die Netto-Zeit als **Dauer: H:mm** in einer weiteren Unterüberschrift
+und rechts Pause/Fortsetzen.
 Ohne Zeitmessung oder nach Reset entfallen beide Elemente. Das Würfelicon steht
 nicht mehr im Header.
 
@@ -135,12 +136,12 @@ Designsystem. Farbwahl inline unterhalb des Spielerkopfes gemäß
 
 ### Gemeinsame laufende Partie
 
-Laufende Spielseiten zeigen die Netto-Spielzeit kompakt im gemeinsamen
+Laufende Spielseiten zeigen die Netto-Spielzeit als **Dauer: H:mm** im gemeinsamen
 Spielkontext-Header. Rechts im Header befindet sich die gemeinsame
 **Partie pausieren**-Aktion. Bei aktiver Pause erscheint dort
 **Partie fortsetzen**. Spieler verwenden denselben Kopfbereich wie in der
-Vorbereitung, ohne Vorbereitungsaktionen; spielspezifische Zusatzinhalte
-bleiben erhalten. Gemeinsame Inhaltsränder 18 dp; Abstand zwischen Header und
+Vorbereitung. Reihenfolge- und Farbaktionen entfallen samt Platzbedarf.
+Spielspezifische Zusatzinhalte bleiben erhalten. Gemeinsame Inhaltsränder 18 dp; Abstand zwischen Header und
 Live-Spielanzeige 8 dp; Fehlermeldung oberhalb des scrollbaren Spielbereichs
 (nur bei vorhandenem Fehler). Die fixierten Abschlussaktionen stehen
 nebeneinander: **Verwerfen** als kompakte destruktive Nebenaktion links,
@@ -372,6 +373,12 @@ zentriert, sofern die native Darstellung dies erlaubt. Nicht benötigte
 Informationszeilen beanspruchen keinen Platz.
 
 ### Erweiterte Standarddarstellung
+
+Der gemeinsame Renderer unterstützt einen kurzen Hauptstatus mit Modulfarbe,
+einen Detailtext und eine zweite Aktion neben Pause/Fortsetzen. Weitere
+Bausteine der folgenden Maximalvariante sind Gestaltungsmöglichkeiten für
+künftigen Bedarf. Der aktuelle [Erweiterungsvertrag](ARCHITECTURE.md#live-spielanzeige)
+setzt sie nicht voraus.
 
 ```text
 +------------------------------------------------+

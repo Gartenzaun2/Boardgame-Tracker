@@ -7,6 +7,7 @@
 - Das allgemeine `Game` trägt Identität, Namen, Capsule-Tag und Spielergrenzen; `ManualGame` trägt den variablen Erfassungsvertrag.
 - Fest registrierte Modulschlüssel bleiben integrierten Spielen vorbehalten. Der reservierte lokale Schlüsselraum `manual:<GUID>` wird vom **einen** ManualGames-Modul aufgelöst. Ein zusätzliches persistiertes `ModuleKey` ist nicht nötig.
 - Navigation, Resume, Wertung, historische Korrektur und Transfer sind eigene ManualGames-Handler, die vorhandene allgemeine Infrastruktur nutzen.
+- Für Sieger und Platzierungen nutzt das Modul die [gemeinsame kompetitive Wertung](../../ARCHITECTURE.md#kompetitive-wertung). Manuelle vollständige Neuvergaben verlangen Wettbewerbsränge. Historische Korrekturen wahren zulässige Ranglücken.
 - Die gemeinsame Farb- und Session-Persistenz wird auch von Arche Nova verwendet; ManualGames spezifiziert lediglich deren optionale Verwendung.
 - Spieleigene Konfigurationsänderungen verändern keine bereits gestarteten Session-Verträge; historische Ergebnisse werden nicht anhand aktueller Einstellungen rekonstruiert.
 

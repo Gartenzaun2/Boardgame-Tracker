@@ -12,7 +12,7 @@ internal sealed class TerraformingMarsConfiguration : IEntityTypeConfiguration<T
     public void Configure(EntityTypeBuilder<TerraformingMarsMaterial> builder) {
         builder.ToTable("TerraformingMarsMaterials");
         builder.HasKey(material => new { material.Kind, material.Id });
-        builder.Property(material => material.UserName).HasMaxLength(120);
+        builder.Property(material => material.UserName).HasMaxLength(TerraformingMarsMaterial.MaxNameLength);
     }
 
     public void Configure(EntityTypeBuilder<TerraformingMarsGameSession> builder) {

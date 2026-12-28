@@ -1,3 +1,4 @@
+using BoardgameTracker.App.Resources.Localization;
 using System.Windows.Input;
 using BoardgameTracker.App.Presentation.GameSessions;
 using BoardgameTracker.Core.GameSessions;
@@ -56,7 +57,7 @@ public partial class AppPageHeader : ContentView {
     public bool IsBackVisible => Variant == AppPageHeaderVariant.Subpage && ShowBack;
     public bool HasBadge => !string.IsNullOrWhiteSpace(BadgeText);
     public string DisplayedMetadata => Timing is { } timing
-        ? GameSessionDurationText.Format(timing.GetNetDuration(DateTimeOffset.UtcNow))
+        ? string.Format(AppResources.HeaderDurationFormat, GameSessionDurationText.Format(timing.GetNetDuration(DateTimeOffset.UtcNow)))
         : Metadata;
     public bool HasMetadata => Timing.HasValue || !string.IsNullOrWhiteSpace(Metadata);
     public bool CanTogglePause => Timing is { EndedAt: null } && TogglePauseCommand is not null;

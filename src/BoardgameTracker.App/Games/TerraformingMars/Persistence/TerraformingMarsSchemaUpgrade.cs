@@ -10,7 +10,13 @@ using static BoardgameTracker.App.Persistence.SQLite.SchemaVerification;
 namespace BoardgameTracker.App.Games.TerraformingMars.Persistence;
 
 /// <summary>Adds only the module tables and indexes to the supported post-administration schema.</summary>
-public sealed class TerraformingMarsSchemaUpgrade(ILogger<TerraformingMarsSchemaUpgrade> logger) : IDatabaseInitializationStep {
+public sealed class TerraformingMarsSchemaUpgrade : IDatabaseInitializationStep {
+    private readonly ILogger<TerraformingMarsSchemaUpgrade> _logger;
+
+    public TerraformingMarsSchemaUpgrade(ILogger<TerraformingMarsSchemaUpgrade> logger) {
+        _logger = logger;
+    }
+
     public async Task ExecuteAsync(BoardgameTrackerDbContext dbContext, CancellationToken cancellationToken = default) {
         bool openedHere = dbContext.Database.GetDbConnection().State != ConnectionState.Open;
         if (openedHere)
@@ -51,7 +57,7 @@ public sealed class TerraformingMarsSchemaUpgrade(ILogger<TerraformingMarsSchema
             if (before != await FingerprintAsync(connection, transaction, false, cancellationToken, tables))
                 throw Refused("Existing database objects or rows changed.");
             await transaction.CommitAsync(cancellationToken);
-            logger.LogInformation("Added Terraforming Mars tables. Verified backup: {BackupFile}", Path.GetFileName(path));
+            _logger.LogInformation("Added Terraforming Mars tables. Verified backup: {BackupFile}", Path.GetFileName(path));
         } finally {
             if (openedHere)
                 await dbContext.Database.CloseConnectionAsync();

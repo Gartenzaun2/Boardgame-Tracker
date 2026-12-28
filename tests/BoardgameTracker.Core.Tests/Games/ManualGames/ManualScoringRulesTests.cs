@@ -123,6 +123,24 @@ public sealed class ManualScoringRulesTests {
         Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(rules, values));
     }
 
+    [Fact(DisplayName = "Lowest score keeps unassigned ties undecided until both players have distinct ranks")]
+    public void ResolveLowestScoreTie() {
+        ScoringRulesSnapshot rules = Rules(new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, false, ManualPointsResultMode.Lowest));
+        ManualScoreInput[] values = Values([4, -2, 0, -2], [null, 2, null, null]);
+        ManualDecision decision = ManualScoringRules.GetDecision(rules, values);
+        Assert.Equal(ManualDecisionKind.PlacementTies, decision.Kind);
+        Assert.Equal([values[1].PlayerId, values[3].PlayerId], Assert.Single(decision.Blocks).PlayerIds);
+
+        ManualScoringRules.ValidateDraft(rules, values);
+        Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(rules, values));
+        values[3] = values[3] with { Placement = 2 };
+        Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(rules, values));
+
+        values[3] = values[3] with { Placement = 1 };
+        IReadOnlyDictionary<Guid, int?> result = ManualScoringRules.ResolveFinal(rules, values);
+        Assert.Equal(new int?[] { 4, 2, 3, 1 }, values.Select(player => result[player.PlayerId]));
+    }
+
     [Fact(DisplayName = "Manual ranking rejects dense ranks, forbidden ties and incomplete results")]
     public void ManualRankingRejectsDenseRanksForbiddenTiesIncompleteResults() {
         ScoringRulesSnapshot ties = Rules(new(ManualResultMode.Placements, ManualPointsMode.None, false, true, ManualPointsResultMode.Manual, false, false));

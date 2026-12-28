@@ -1021,6 +1021,9 @@ Platzierungen: Allen Teilnehmern einen Platz zuweisen.</value></data>
   <data name="MarsDraw" xml:space="preserve"><value>Plan losen</value></data>
   <data name="MarsChoosePlan" xml:space="preserve"><value>Spielplan auswählen</value></data>
   <data name="MarsNoPlans" xml:space="preserve"><value>Bitte in den Spieleinstellungen einen Spielplan aktivieren.</value></data>
+  <data name="MarsChooseCorporation" xml:space="preserve"><value>Corporation auswählen</value></data>
+  <data name="HeaderDurationFormat" xml:space="preserve"><value>Dauer: {0}</value></data>
+  <data name="MarsAdvanceCountdown" xml:space="preserve"><value>Nächste Generation ({0})</value></data>
   <data name="MarsSearch" xml:space="preserve"><value>Corporation suchen</value></data>
   <data name="MarsAdvance" xml:space="preserve"><value>Nächste Generation</value></data>
   <data name="MarsCorrect" xml:space="preserve"><value>Vorherige Generation</value></data>

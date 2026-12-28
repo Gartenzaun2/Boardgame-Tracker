@@ -8,16 +8,27 @@ using Microsoft.Extensions.Logging;
 namespace BoardgameTracker.App.Games.TerraformingMars.Features.Settings;
 
 /// <summary>Maintains one catalog at a time. Only user-owned entries have an editor.</summary>
-public partial class TerraformingMarsMaterialsViewModel(TerraformingMarsContent content, ITerraformingMarsSettings settings,
-    ILogger<TerraformingMarsMaterialsViewModel> logger) : ObservableObject {
-    private string? _editingId;
-    private TerraformingMarsMaterialRow[] _all = [];
+public partial class TerraformingMarsMaterialsViewModel : ObservableObject {
+    private readonly TerraformingMarsContent _content;
+    private readonly ITerraformingMarsSettings _settings;
+    private readonly ILogger<TerraformingMarsMaterialsViewModel> _logger;
+
+    public TerraformingMarsMaterialsViewModel(TerraformingMarsContent content, ITerraformingMarsSettings settings, ILogger<TerraformingMarsMaterialsViewModel> logger) {
+        _content = content;
+        _settings = settings;
+        _logger = logger;
+    }
+
+    /// <summary>Null opens a new material draft. Only existing user entries can be archived.</summary>
+    private string? _editedMaterialId;
+    private TerraformingMarsMaterialRow[] _materials = [];
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Title))]
     public partial TerraformingMarsMaterialKind Kind { get; set; }
     public string Title => Kind == TerraformingMarsMaterialKind.Plan ? AppResources.MarsPlans : AppResources.MarsCorporations;
-    public IEnumerable<TerraformingMarsMaterialRow> Items => _all.Where(row => ShowArchived || !row.Archived);
-    public bool CanArchive => _editingId != null;
+    public IEnumerable<TerraformingMarsMaterialRow> Items => _materials.Where(row => ShowArchived || !row.Archived);
+    public bool CanArchive => _editedMaterialId != null;
     public bool CanInteract => !IsBusy && ActiveSubdialog == TerraformingMarsMaterialSubdialog.None;
 
     [ObservableProperty]
@@ -44,7 +55,9 @@ public partial class TerraformingMarsMaterialsViewModel(TerraformingMarsContent 
     public async Task LoadAsync() {
         if (!CanInteract)
             return;
+
         IsBusy = true;
+        ErrorMessage = null;
         try {
             await ReloadAsync();
         } catch (Exception exception) {
@@ -55,19 +68,19 @@ public partial class TerraformingMarsMaterialsViewModel(TerraformingMarsContent 
     }
 
     private async Task ReloadAsync() {
-        TerraformingMarsMaterial[] all = await content.LoadAsync();
-        _all = all.Where(item => item.Kind == Kind)
-            .Select(item => new TerraformingMarsMaterialRow(item.Id, content.Name(item), item.UserName != null, item.IsArchived,
-                Kind == TerraformingMarsMaterialKind.Plan && !item.IsArchived, settings))
+        TerraformingMarsMaterial[] materials = await _content.LoadAsync();
+        _materials = materials.Where(item => item.Kind == Kind)
+            .Select(item => new TerraformingMarsMaterialRow(item.Id, _content.Name(item), item.UserName != null, item.IsArchived,
+                Kind == TerraformingMarsMaterialKind.Plan && !item.IsArchived, _settings))
             .OrderBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
         OnPropertyChanged(nameof(Items));
     }
 
     [RelayCommand]
     private void Edit(TerraformingMarsMaterialRow? row) {
-        if (!CanInteract || row != null && (!row.Editable || !_all.Contains(row)))
+        if (!CanInteract || row != null && (!row.Editable || !_materials.Contains(row)))
             return;
-        _editingId = row?.Id;
+        _editedMaterialId = row?.Id;
         Name = row?.Name ?? string.Empty;
         Archived = row?.Archived == true;
         ErrorMessage = null;
@@ -86,7 +99,7 @@ public partial class TerraformingMarsMaterialsViewModel(TerraformingMarsContent 
             return;
         IsBusy = true;
         try {
-            await content.SaveAsync(Kind, _editingId, Name, Archived);
+            await _content.SaveAsync(Kind, _editedMaterialId, Name, Archived);
             ActiveSubdialog = TerraformingMarsMaterialSubdialog.None;
             ErrorMessage = null;
             await ReloadAsync();
@@ -98,7 +111,7 @@ public partial class TerraformingMarsMaterialsViewModel(TerraformingMarsContent 
     }
 
     private void Report(Exception exception) {
-        logger.LogError(exception, "Material operation failed.");
+        _logger.LogError(exception, "Material operation failed.");
         ErrorMessage = AppResources.MarsMaterialFailed;
     }
 }

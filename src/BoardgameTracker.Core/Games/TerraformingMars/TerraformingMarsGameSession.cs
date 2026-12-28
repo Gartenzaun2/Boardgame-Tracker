@@ -9,43 +9,62 @@ public sealed class TerraformingMarsGameSession : Entity<Guid> {
 
     private TerraformingMarsGameSession() { }
 
-    public TerraformingMarsGameSession(Guid gameSessionId, string? planId, bool? captureCorporations, bool? captureGenerations,
-        bool? drafting, IEnumerable<long>? completedTicks = null) {
+    /// <summary>Restores closed durations only for tracked games. Null options denote unknown historical settings.</summary>
+    public TerraformingMarsGameSession(Guid gameSessionId, string? planId, bool? captureCorporations, bool? captureGenerations, bool? drafting, IEnumerable<long>? completedTicks = null) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
-        if (captureGenerations == true ? drafting is null : drafting != captureGenerations || completedTicks is not null)
-            throw new ArgumentException("Inconsistent generation options.");
+        if (captureGenerations == true && drafting == null)
+            throw new ArgumentException("Tracked generations require a drafting choice.", nameof(drafting));
+        if (captureGenerations != true && (drafting != captureGenerations || completedTicks != null))
+            throw new ArgumentException("Untracked generations cannot have a draft or durations.");
+
         GameSessionId = gameSessionId;
         PlanId = planId;
         CaptureCorporations = captureCorporations;
         CaptureGenerations = captureGenerations;
         Drafting = drafting;
-        if (completedTicks is not null)
-            foreach (long ticks in completedTicks)
-                Append(TimeSpan.FromTicks(ticks));
+
+        if (completedTicks == null)
+            return;
+
+        foreach (long ticks in completedTicks)
+            AppendGeneration(TimeSpan.FromTicks(ticks));
     }
 
     public Guid GameSessionId { get; private set; }
+
+    /// <summary>Explicitly loaded for session queries and changes, omitted from segment-only exports.</summary>
     public GameSession Session { get; private set; } = null!;
     public TerraformingMarsMaterialKind PlanKind { get; private set; } = TerraformingMarsMaterialKind.Plan;
     public string? PlanId { get; private set; }
+
+    /// <summary>Session queries include the recorded plan even if it is now inactive.</summary>
     public TerraformingMarsMaterial? Plan { get; private set; }
     public bool? CaptureCorporations { get; private set; }
     public bool? CaptureGenerations { get; private set; }
     public bool? Drafting { get; private set; }
+
+    /// <summary>Increases on both advance and undo to reject actions from a previous visit to the same generation.</summary>
     public long Revision { get; private set; }
+
+    /// <summary>Absolute deadline for the next advance. Neither pause nor undo cancels it.</summary>
     public DateTimeOffset? LockedUntil { get; private set; }
+
+    /// <summary>Explicitly loaded for timing, result and export. Use the segment number for chronological order.</summary>
     public IReadOnlyCollection<TerraformingMarsGeneration> Generations => _generations;
 
     public TimeSpan CurrentDuration(GameSessionTiming timing, DateTimeOffset now) {
-        TimeSpan play = timing.GetNetDuration(now) - timing.AdministrationDuration!.Value;
+        TimeSpan administration = timing.AdministrationDuration ?? throw new InvalidOperationException("Tracked play requires known administration time.");
+        TimeSpan play = timing.GetNetDuration(now) - administration;
         return play - TimeSpan.FromTicks(_generations.Sum(segment => segment.Duration.Ticks));
     }
 
+    /// <summary>Uses the original seating order. Return the starter alone before drafting or a closed hand-off route.</summary>
     public IReadOnlyList<string> GetRoute(IReadOnlyList<string> names) {
         int start = _generations.Count % names.Count;
         if (Drafting != true || _generations.Count == 0)
             return [names[start]];
 
+        // The first draft starts generation two and proceeds clockwise.
         int direction = _generations.Count % 2 == 1 ? 1 : -1;
         return Enumerable.Range(0, names.Count + 1)
             .Select(index => names[(start + index * direction + names.Count) % names.Count]).ToArray();
@@ -55,7 +74,7 @@ public sealed class TerraformingMarsGameSession : Entity<Guid> {
         if (!CanChange(expectedRevision, now) || LockedUntil > now)
             return false;
 
-        Append(CurrentDuration(Session.GetTiming(), now));
+        AppendGeneration(CurrentDuration(Session.GetTiming(), now));
         LockedUntil = now.AddSeconds(5);
         RecordChange(now);
         return true;
@@ -74,9 +93,10 @@ public sealed class TerraformingMarsGameSession : Entity<Guid> {
     public void BeginScoring(long expectedRevision, DateTimeOffset now) {
         if (Revision != expectedRevision)
             throw new InvalidOperationException("Stale generation state.");
+
         Session.BeginScoring(now);
         if (CaptureGenerations == true)
-            Append(CurrentDuration(Session.GetTiming(), now));
+            AppendGeneration(CurrentDuration(Session.GetTiming(), now));
     }
 
     private bool CanChange(long expectedRevision, DateTimeOffset now)
@@ -88,6 +108,6 @@ public sealed class TerraformingMarsGameSession : Entity<Guid> {
         Session.RecordProgress(now);
     }
 
-    private void Append(TimeSpan duration)
+    private void AppendGeneration(TimeSpan duration)
         => _generations.Add(new(GameSessionId, _generations.Count + 1, duration));
 }

@@ -49,9 +49,9 @@ private extension GameState {
         .buttonStyle(.plain)
     }
 
-    @ViewBuilder var progress: some View {
+    @ViewBuilder var moduleStatus: some View {
         if let status {
-            Text(status).font(.subheadline.bold()).foregroundStyle(color("MarsStatus"))
+            Text(status).font(.subheadline.bold()).foregroundStyle(color("Status"))
         }
     }
 
@@ -61,7 +61,7 @@ private extension GameState {
             if let actionTitle {
                 // ActivityKit snapshots cannot guarantee a redraw at the unlock instant.
                 let unlock = Date(timeIntervalSince1970: Double(availableAt ?? 0) / 1000)
-                Button(intent: AdvanceBGTLiveIntent(reference: reference, availableAt: unlock)) {
+                Button(intent: BGTModuleActionIntent(reference: reference, availableAt: unlock)) {
                     Text(actionTitle).font(.subheadline).lineLimit(1).minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, minHeight: 40)
                         .foregroundStyle(color("PrimaryForeground"))
@@ -119,7 +119,7 @@ struct BGTLiveActivityWidget: Widget {
                         HStack {
                             Text(state.group).font(.subheadline).lineLimit(state.status == nil ? 2 : 1)
                             Spacer(minLength: 2)
-                            state.progress
+                            state.moduleStatus
                         }
                         if let detail = state.detail {
                             Text(detail).font(.caption).lineLimit(2).accessibilityLabel(Text(detail))
@@ -142,7 +142,7 @@ struct BGTLiveActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.trailing) { state.clock(width: 66, font: .subheadline) }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 6) {
-                        HStack { state.capsule; state.progress }
+                        HStack { state.capsule; state.moduleStatus }
                         Text(state.group).font(.subheadline).lineLimit(1)
                         state.actions(backgroundOpacity: actionOpacity)
                     }

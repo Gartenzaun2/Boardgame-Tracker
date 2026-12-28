@@ -16,8 +16,7 @@ public partial class TerraformingMarsPreparationPage : ContentPage, IQueryAttrib
     private bool _isNavigating;
     private readonly LiveGameCoordinator _liveGames;
 
-    public TerraformingMarsPreparationPage(TerraformingMarsPreparationViewModel viewModel, ILogger<TerraformingMarsPreparationPage> logger,
-        LiveGameCoordinator liveGames) {
+    public TerraformingMarsPreparationPage(TerraformingMarsPreparationViewModel viewModel, ILogger<TerraformingMarsPreparationPage> logger, LiveGameCoordinator liveGames) {
         _liveGames = liveGames;
         InitializeComponent();
         _viewModel = viewModel;
@@ -62,6 +61,21 @@ public partial class TerraformingMarsPreparationPage : ContentPage, IQueryAttrib
         }
     }
 
+    private async void OnCorporationClicked(object? sender, EventArgs e) {
+        if (_isNavigating || !_viewModel.CanEdit || sender is not Button { BindingContext: TerraformingMarsParticipantViewModel player })
+            return;
+
+        _isNavigating = true;
+        try {
+            TerraformingMarsMaterialChoice[] choices = _viewModel.GetAvailableCorporations(player);
+            int index = await AppDialogPage.ChooseAsync(this, AppResources.MarsChooseCorporation, choices.Select(choice => choice.Name).ToArray(),
+                Array.IndexOf(choices, player.Corporation), searchPlaceholder: AppResources.MarsSearch);
+            _viewModel.SelectCorporation(player, index < 0 ? null : choices[index]);
+        } finally {
+            _isNavigating = false;
+        }
+    }
+
     private async void OnRandomStartClicked(object? sender, EventArgs e) {
         if (_viewModel.CanInteract && sender is ImageButton button)
             await StartingPlayerDice.RollAsync(button, () => _viewModel.RotateRandom());
@@ -87,7 +101,7 @@ public partial class TerraformingMarsPreparationPage : ContentPage, IQueryAttrib
         if (_isNavigating || !_viewModel.CanStart)
             return;
         Guid? id = await _viewModel.StartAsync();
-        if (id is null)
+        if (id == null)
             return;
         _isNavigating = true;
         try {

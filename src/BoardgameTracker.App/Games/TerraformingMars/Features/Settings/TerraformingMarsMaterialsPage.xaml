@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentPage x:Name="Page" xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:core="clr-namespace:BoardgameTracker.Core.Games.TerraformingMars;assembly=BoardgameTracker.Core"
     xmlns:controls="clr-namespace:BoardgameTracker.App.Presentation.Controls"
     xmlns:res="clr-namespace:BoardgameTracker.App.Resources.Localization"
     xmlns:local="clr-namespace:BoardgameTracker.App.Games.TerraformingMars.Features.Settings"
@@ -25,8 +26,8 @@
                                 <Label Text="{x:Static res:AppResources.Archived}" IsVisible="{Binding Archived}" />
                             </VerticalStackLayout>
                             <ImageButton Grid.Column="1" Source="icon_edit.png" Style="{StaticResource IconButton}" IsVisible="{Binding Editable}"
-                                Command="{Binding Source={x:Reference Page}, Path=ViewModel.EditCommand, x:DataType=local:TerraformingMarsMaterialsPage}"
-                                CommandParameter="{Binding .}" SemanticProperties.Description="{Binding Name}" />
+                                Command="{Binding Source={x:Reference Page}, Path=ViewModel.EditCommand, x:DataType=local:TerraformingMarsMaterialsPage}" CommandParameter="{Binding .}"
+                                SemanticProperties.Description="{Binding Name}" />
                             <Switch Grid.Column="2" IsToggled="{Binding Active}" IsVisible="{Binding CanActivate}" SemanticProperties.Description="{Binding Name}" />
                         </Grid>
                     </DataTemplate>
@@ -38,7 +39,7 @@
             IsVisible="{Binding ActiveSubdialog, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static local:TerraformingMarsMaterialSubdialog.Edit}}">
             <Border Style="{StaticResource SelectionDialog}" VerticalOptions="Center">
                 <VerticalStackLayout Spacing="12">
-                    <Entry Text="{Binding Name}" MaxLength="120" Placeholder="{x:Static res:AppResources.MarsName}" />
+                    <Entry Text="{Binding Name}" MaxLength="{x:Static core:TerraformingMarsMaterial.MaxNameLength}" Placeholder="{x:Static res:AppResources.MarsName}" />
                     <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding CanArchive}">
                         <Label Text="{x:Static res:AppResources.Archived}" />
                         <Switch Grid.Column="1" IsToggled="{Binding Archived}" SemanticProperties.Description="{x:Static res:AppResources.Archived}" />

@@ -35,35 +35,26 @@
                 </controls:PlayerName.Triggers>
             </controls:PlayerName>
             <!-- Order and color actions supplied by the preparation screen -->
-            <HorizontalStackLayout Grid.Column="2" Spacing="0">
-                <ImageButton Command="{Binding Actions.Up}" Style="{StaticResource IconButton}" Source="icon_up.png"
+            <HorizontalStackLayout Grid.Column="2" Spacing="0" IsVisible="{Binding Actions.HasActions, FallbackValue=False, TargetNullValue=False}">
+                <ImageButton IsVisible="{Binding Actions.HasOrderActions, FallbackValue=False, TargetNullValue=False}" Command="{Binding Actions.Up}" Style="{StaticResource IconButton}" Source="icon_up.png"
                     SemanticProperties.Description="{x:Static res:AppResources.MoveUp}">
                     <ImageButton.Triggers>
-                        <DataTrigger TargetType="ImageButton" Binding="{Binding Actions.Up}" Value="{x:Null}">
-                            <Setter Property="IsVisible" Value="False" />
-                        </DataTrigger>
                         <DataTrigger TargetType="ImageButton" Binding="{Binding HasColor}" Value="True">
                             <Setter Property="presentation:IconTint.Color" Value="{Binding PlayerTextColor}" />
                         </DataTrigger>
                     </ImageButton.Triggers>
                 </ImageButton>
-                <ImageButton Command="{Binding Actions.Down}" Style="{StaticResource IconButton}" Source="icon_down.png"
+                <ImageButton IsVisible="{Binding Actions.HasOrderActions, FallbackValue=False, TargetNullValue=False}" Command="{Binding Actions.Down}" Style="{StaticResource IconButton}" Source="icon_down.png"
                     SemanticProperties.Description="{x:Static res:AppResources.MoveDown}">
                     <ImageButton.Triggers>
-                        <DataTrigger TargetType="ImageButton" Binding="{Binding Actions.Down}" Value="{x:Null}">
-                            <Setter Property="IsVisible" Value="False" />
-                        </DataTrigger>
                         <DataTrigger TargetType="ImageButton" Binding="{Binding HasColor}" Value="True">
                             <Setter Property="presentation:IconTint.Color" Value="{Binding PlayerTextColor}" />
                         </DataTrigger>
                     </ImageButton.Triggers>
                 </ImageButton>
-                <ImageButton Command="{Binding Actions.Palette}" Style="{StaticResource IconButton}" Source="icon_palette.png"
+                <ImageButton IsVisible="{Binding Actions.HasPalette, FallbackValue=False, TargetNullValue=False}" Command="{Binding Actions.Palette}" Style="{StaticResource IconButton}" Source="icon_palette.png"
                     SemanticProperties.Description="{x:Static res:AppResources.ChooseColor}">
                     <ImageButton.Triggers>
-                        <DataTrigger TargetType="ImageButton" Binding="{Binding Actions.Palette}" Value="{x:Null}">
-                            <Setter Property="IsVisible" Value="False" />
-                        </DataTrigger>
                         <DataTrigger TargetType="ImageButton" Binding="{Binding HasColor}" Value="True">
                             <Setter Property="presentation:IconTint.Color" Value="{Binding PlayerTextColor}" />
                         </DataTrigger>

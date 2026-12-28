@@ -8,6 +8,7 @@ public sealed class TerraformingMarsGameSessionPlayer : Entity<(Guid GameSession
         => GameSessionId != Guid.Empty && PlayerId != Guid.Empty ? (GameSessionId, PlayerId) : null;
 
     private TerraformingMarsGameSessionPlayer() { }
+
     public TerraformingMarsGameSessionPlayer(Guid gameSessionId, Guid playerId, string? corporationId, int? points = null) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(playerId, Guid.Empty);
@@ -23,6 +24,8 @@ public sealed class TerraformingMarsGameSessionPlayer : Entity<(Guid GameSession
 
     public TerraformingMarsMaterialKind CorporationKind { get; private set; } = TerraformingMarsMaterialKind.Corporation;
     public string? CorporationId { get; private set; }
+
+    /// <summary>Included by the session query for display, even for archived corporations.</summary>
     public TerraformingMarsMaterial? Corporation { get; private set; }
     public int? Points { get; set; }
 }

@@ -40,59 +40,7 @@
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
                     <!-- Winner and placement decisions within the allowed ranks -->
-                    <VerticalStackLayout IsVisible="{Binding IsDecisionPage}" BindableLayout.ItemsSource="{Binding DecisionPlayers}">
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="local:ManualScoringPlayerViewModel">
-                                <Border Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,8">
-                                    <Border.Triggers>
-                                        <DataTrigger TargetType="Border" Binding="{Binding HasColor}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{Binding ColorBrush}" />
-                                        </DataTrigger>
-                                    </Border.Triggers>
-                                    <VerticalStackLayout Spacing="8">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                            <controls:PlayerName Player="{Binding Name}" ColorName="{Binding ColorName}" TextColor="{DynamicResource TextPrimary}" VerticalOptions="Center">
-                                                <controls:PlayerName.Triggers>
-                                                    <DataTrigger TargetType="controls:PlayerName" Binding="{Binding HasColor}" Value="True">
-                                                        <Setter Property="TextColor" Value="{Binding PlayerTextColor}" />
-                                                    </DataTrigger>
-                                                </controls:PlayerName.Triggers>
-                                            </controls:PlayerName>
-                                            <Label Text="{Binding PointsText}" FontAttributes="Bold" FontSize="16" TextColor="{DynamicResource TextPrimary}" Grid.Column="1" IsVisible="{Binding HasPoints}">
-                                                <Label.Triggers>
-                                                    <DataTrigger TargetType="Label" Binding="{Binding HasColor}" Value="True">
-                                                        <Setter Property="TextColor" Value="{Binding PlayerTextColor}" />
-                                                    </DataTrigger>
-                                                </Label.Triggers>
-                                            </Label>
-                                        </Grid>
-                                        <CheckBox IsChecked="{Binding IsWinner, Mode=OneWay}" IsVisible="{Binding IsWinnerSelection}" CheckedChanged="OnWinnerChanged" SemanticProperties.Description="{Binding Name}" Color="{DynamicResource TextPrimary}">
-                                            <CheckBox.Triggers>
-                                                <DataTrigger TargetType="CheckBox" Binding="{Binding HasColor}" Value="True">
-                                                    <Setter Property="Color" Value="{Binding PlayerTextColor}" />
-                                                </DataTrigger>
-                                            </CheckBox.Triggers>
-                                        </CheckBox>
-                                        <FlexLayout Wrap="Wrap" IsVisible="{Binding IsRankSelection}" BindableLayout.ItemsSource="{Binding Ranks}">
-                                            <BindableLayout.ItemTemplate>
-                                                <DataTemplate x:DataType="local:ManualRankChoice">
-                                                    <Button Text="{Binding Rank}" Clicked="OnRankClicked" Style="{StaticResource SecondaryActionButton}" WidthRequest="32" HeightRequest="32" MinimumWidthRequest="32" MinimumHeightRequest="32" Padding="2" Margin="0,0,6,4">
-                                                        <Button.Triggers>
-                                                            <DataTrigger TargetType="Button" Binding="{Binding IsSelected}" Value="True">
-                                                                <Setter Property="BackgroundColor" Value="{DynamicResource SelectedSurface}" />
-                                                                <Setter Property="BorderColor" Value="{DynamicResource SelectedBorder}" />
-                                                                <Setter Property="TextColor" Value="{DynamicResource TextPrimary}" />
-                                                            </DataTrigger>
-                                                        </Button.Triggers>
-                                                    </Button>
-                                                </DataTemplate>
-                                            </BindableLayout.ItemTemplate>
-                                        </FlexLayout>
-                                    </VerticalStackLayout>
-                                </Border>
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
-                    </VerticalStackLayout>
+                    <controls:PlacementSelection IsVisible="{Binding IsDecisionPage}" />
                 </VerticalStackLayout>
             </ScrollView>
             <!-- Validation and navigation between scoring steps -->

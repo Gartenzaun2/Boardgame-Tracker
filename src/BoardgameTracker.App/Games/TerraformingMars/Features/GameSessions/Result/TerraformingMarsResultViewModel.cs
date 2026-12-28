@@ -13,12 +13,12 @@ namespace BoardgameTracker.App.Games.TerraformingMars.Features.GameSessions.Resu
 /// <summary>Presents the recorded result form independently of later configuration changes.</summary>
 public partial class TerraformingMarsResultViewModel : ObservableObject {
     private readonly TerraformingMarsContent _content;
-    private readonly TerraformingMarsSessionQuery _scoringQuery;
+    private readonly TerraformingMarsSessionQuery _sessionQuery;
     private readonly ILogger<TerraformingMarsResultViewModel> _logger;
 
-    public TerraformingMarsResultViewModel(TerraformingMarsContent content, TerraformingMarsSessionQuery scoringQuery, ILogger<TerraformingMarsResultViewModel> logger) {
+    public TerraformingMarsResultViewModel(TerraformingMarsContent content, TerraformingMarsSessionQuery sessionQuery, ILogger<TerraformingMarsResultViewModel> logger) {
         _content = content;
-        _scoringQuery = scoringQuery;
+        _sessionQuery = sessionQuery;
         _logger = logger;
     }
 
@@ -32,6 +32,7 @@ public partial class TerraformingMarsResultViewModel : ObservableObject {
     public ObservableCollection<TerraformingMarsTimeRow> Times { get; } = [];
 
     public ObservableCollection<TerraformingMarsResultPlayerViewModel> Players { get; } = [];
+
     [ObservableProperty]
     public partial string GameName { get; private set; } = string.Empty;
 
@@ -58,25 +59,25 @@ public partial class TerraformingMarsResultViewModel : ObservableObject {
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
 
-    public async Task LoadAsync(Guid id, CancellationToken token = default) {
+    public async Task LoadAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
         if (IsBusy)
             return;
         IsBusy = true;
         ErrorMessage = null;
         CanCorrect = false;
         try {
-            TerraformingMarsGameSession data = await _scoringQuery.GetAsync(id, token) ?? throw new InvalidOperationException("Terraforming Mars result not found.");
+            TerraformingMarsGameSession data = await _sessionQuery.GetAsync(gameSessionId, cancellationToken) ?? throw new InvalidOperationException("Terraforming Mars result not found.");
             if (data.Session.Status != GameSessionStatus.Completed)
                 throw new InvalidOperationException("The session is not completed.");
             GameName = data.Session.Game.Name;
             BadgeText = data.Session.Game.BadgeText;
             GroupName = data.Session.Group.Name;
-            TimeSpan duration = data.Session.GetTiming().GetNetDuration(DateTimeOffset.UtcNow);
+            GameSessionTiming timing = data.Session.GetTiming();
+            TimeSpan duration = timing.GetNetDuration(DateTimeOffset.UtcNow);
             string elapsed = GameSessionDurationText.Format(duration);
-            Metadata = data.Session.GetTiming().StartedAt.ToLocalTime().ToString("g") + " · " + elapsed;
+            Metadata = timing.StartedAt.ToLocalTime().ToString("g") + " · " + elapsed;
             Order = new(data.Session.Players.OrderBy(player => player.Order).Select(player => (player.Order, player.Player.Name)));
             Plan = data.Plan == null ? null : _content.Name(data.Plan);
-            CanCorrect = true;
             LoadTimes(data);
             Players.Clear();
             foreach (GameSessionPlayer player in data.Session.Players.OrderBy(player => player.Placement).ThenBy(player => player.Order))
@@ -86,6 +87,8 @@ public partial class TerraformingMarsResultViewModel : ObservableObject {
                     Placement = player.Placement,
                     Corporation = player.TerraformingMars?.Corporation is { } item ? new(item.Id, _content.Name(item)) : null
                 });
+
+            CanCorrect = true;
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load Terraforming Mars result.");
             ErrorMessage = AppResources.ScoringLoadFailed;
@@ -108,9 +111,8 @@ public partial class TerraformingMarsResultViewModel : ObservableObject {
             intervals.Add(($"G{segment.Number}", segment.Duration));
 
         double longest = intervals.Max(interval => interval.Duration.Ticks);
-        foreach (var interval in intervals)
-            Times.Add(new(interval.Title, GameSessionDurationText.Format(interval.Duration),
-                longest == 0 ? 0 : interval.Duration.Ticks / longest));
+        foreach ((string title, TimeSpan duration) in intervals)
+            Times.Add(new(title, GameSessionDurationText.Format(duration), longest == 0 ? 0 : duration.Ticks / longest));
     }
 }
 

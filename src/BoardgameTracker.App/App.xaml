@@ -107,6 +107,13 @@
                 <Setter Property="Padding" Value="10" />
             </Style>
 
+            <Style x:Key="StartingPlayerDiceButton" TargetType="ImageButton" BasedOn="{StaticResource IconButton}">
+                <Setter Property="BackgroundColor" Value="{DynamicResource SurfaceSecondary}" />
+                <Setter Property="BorderColor" Value="{DynamicResource SelectedBorder}" />
+                <Setter Property="BorderWidth" Value="1" />
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="Margin" Value="0,0,6,4" />
+            </Style>
             <Style x:Key="HeaderIconButton" TargetType="ImageButton" BasedOn="{StaticResource IconButton}">
                 <Setter Property="WidthRequest" Value="44" />
                 <Setter Property="HeightRequest" Value="44" />

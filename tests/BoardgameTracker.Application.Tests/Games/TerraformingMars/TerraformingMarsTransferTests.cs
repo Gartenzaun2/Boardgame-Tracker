@@ -13,34 +13,35 @@ namespace BoardgameTracker.Application.Tests.Games.TerraformingMars;
 public sealed class TerraformingMarsTransferTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private readonly TerraformingMarsCatalog _catalog = TerraformingMarsCatalog.LoadBuiltIn();
-    private readonly Guid _plan = Guid.NewGuid();
-    private readonly Guid _first = Guid.NewGuid();
-    private readonly Guid _second = Guid.NewGuid();
+    private readonly Guid _planId = Guid.NewGuid();
+    private readonly Guid _firstPlayerId = Guid.NewGuid();
+    private readonly Guid _secondPlayerId = Guid.NewGuid();
 
-    private BgtFile History() {
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-        BgtPlayer[] players = [new(_first, "One", false, false, now), new(_second, "Two", false, false, now)];
-        BgtGroup group = new(Guid.NewGuid(), "History", false, false, [new(_first, 1), new(_second, 2)]);
+    private BgtFile CreateHistory() {
+        DateTimeOffset now = new(2026, 12, 21, 14, 0, 0, TimeSpan.Zero);
+        BgtPlayer[] players = [new(_firstPlayerId, "One", false, false, now), new(_secondPlayerId, "Two", false, false, now)];
+        BgtGroup group = new(Guid.NewGuid(), "History", false, false, [new(_firstPlayerId, 1), new(_secondPlayerId, 2)]);
         BgtGame game = new(Guid.NewGuid(), "terraforming-mars", 1, Json(new TerraformingMarsTransferGame(
-            [new(_plan, "Remote", true), new(Guid.NewGuid(), "Unused", false)], [new(_plan, "User", true)])));
-        TerraformingMarsTransferSession detail = new(_plan.ToString("N").ToUpperInvariant(), null, null, null, null,
-            [new(_first, null, _plan.ToString(), 10), new(_second, PlayerColor.Green, null, 0)]);
+            [new(_planId, "Remote", true), new(Guid.NewGuid(), "Unused", false)], [new(_planId, "User", true)])));
+        TerraformingMarsTransferSession detail = new(_planId.ToString("N").ToUpperInvariant(), null, null, null, null,
+            [new(_firstPlayerId, null, _planId.ToString(), 10), new(_secondPlayerId, PlayerColor.Green, null, 0)]);
         BgtGameSession session = new(Guid.NewGuid(), game.Id, group.Id, now, now.AddTicks(3), now.AddTicks(3),
-            [new(_first, null, 1), new(_second, null, 2)], Json(detail));
+            [new(_firstPlayerId, null, 1), new(_secondPlayerId, null, 2)], Json(detail));
         return new(3, "test", now, [game], players, [group], [session]);
     }
 
-    private static JsonElement Json<T>(T value) => JsonSerializer.SerializeToElement(value, BgtFormat.JsonOptions);
+    private static JsonElement Json<T>(T value)
+        => JsonSerializer.SerializeToElement(value, BgtFormat.JsonOptions);
 
     [Fact(DisplayName = "History retains unknown fields, prunes unused content and matches GUIDs by type")]
     public async Task RoundTripsPartialHistoryAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         await new TerraformingMarsReferenceDataSeeder(_catalog).ExecuteAsync(db, Token);
-        db.Add(new TerraformingMarsMaterial(TerraformingMarsMaterialKind.Plan, _plan, "Local"));
+        db.Add(new TerraformingMarsMaterial(TerraformingMarsMaterialKind.Plan, _planId, "Local"));
         await db.SaveChangesAsync(Token);
 
-        BgtFile file = History();
+        BgtFile file = CreateHistory();
         HistoryTransferPersistence store = new(database, [new TerraformingMarsTransferPersistence()]);
         HistoryTransferQuery query = new(store, new([new TerraformingMarsTransferSchema(_catalog)]));
         using MemoryStream stream = new(JsonSerializer.SerializeToUtf8Bytes(file, BgtFormat.JsonOptions));
@@ -53,7 +54,7 @@ public sealed class TerraformingMarsTransferTests {
         Assert.Equal("Local", Assert.Single(content.Plans).UserName);
         Assert.True(Assert.Single(content.Corporations).IsArchived);
         TerraformingMarsTransferSession detail = exported.GameSessions[0].Data.Deserialize<TerraformingMarsTransferSession>(BgtFormat.JsonOptions)!;
-        Assert.Equal(_plan.ToString(), detail.PlanId);
+        Assert.Equal(_planId.ToString(), detail.PlanId);
         Assert.Null(detail.CaptureCorporations);
         Assert.Null(detail.CaptureGenerations);
         Assert.Null(detail.GenerationDurationTicks);
@@ -68,12 +69,12 @@ public sealed class TerraformingMarsTransferTests {
     [InlineData(0, 0)]
     [InlineData(3, long.MaxValue)]
     public void RejectsInvalidDurations(long first, long second) {
-        BgtFile file = History();
+        BgtFile file = CreateHistory();
         BgtGameSession session = file.GameSessions[0];
         TerraformingMarsTransferSession data = session.Data.Deserialize<TerraformingMarsTransferSession>(BgtFormat.JsonOptions)!;
         file.GameSessions[0] = session with {
             AdministrationDurationTicks = 0,
-            Players = [new(_first, 1, 1), new(_second, 2, 2)],
+            Players = [new(_firstPlayerId, 1, 1), new(_secondPlayerId, 2, 2)],
             Data = Json(data with { CaptureGenerations = true, Drafting = true, GenerationDurationTicks = [first, second] })
         };
         Assert.Throws<InvalidDataException>(() => new BgtFormat([new TerraformingMarsTransferSchema(_catalog)]).Validate(file));
@@ -84,7 +85,7 @@ public sealed class TerraformingMarsTransferTests {
     [InlineData("00000000-0000-0000-0000-000000000000")]
     [InlineData("unknown")]
     public void RejectsInvalidPlan(string planId) {
-        BgtFile file = History();
+        BgtFile file = CreateHistory();
         BgtGameSession session = file.GameSessions[0];
         TerraformingMarsTransferSession data = session.Data.Deserialize<TerraformingMarsTransferSession>(BgtFormat.JsonOptions)!;
         file.GameSessions[0] = session with { Data = Json(data with { PlanId = planId }) };

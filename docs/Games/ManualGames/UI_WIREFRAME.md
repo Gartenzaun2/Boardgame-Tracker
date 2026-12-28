@@ -46,10 +46,10 @@ Für **Sieger** oder **Platzierungen** zeigt die Punkteingabe die Primäraktion 
 
 ## 5. Genau eine bedingte Auswahlseite für kompetitive Ergebnisse
 
-- **Sieger auswählen:** Nur bei manueller Siegerermittlung ohne Platzierung. Alle Spieler als gemeinsames Mehrfachauswahlmuster (Checkbox/ausgewählte Fläche), kein Reihenfolgekreis, kein zusätzlicher Platz-Dialog. Genau ein markierter Sieger, bei erlaubtem Gleichstand mehrere.
+- **Sieger auswählen:** Nur bei manueller Siegerermittlung ohne Platzierung. Alle Spieler mit markierbarer **Sieger**-Fläche der gemeinsamen Platzierungsauswahl, kein Reihenfolgekreis, kein zusätzlicher Platz-Dialog. Genau ein markierter Sieger, bei erlaubtem Gleichstand mehrere.
 - **Plätze zuordnen:** Nur bei manueller vollständiger Platzierung. Alle Spieler und wählbare Platz-Chips `1..n`, keine Reihenfolgekreise. Alle Spieler benötigen einen Platz; Gleichstände nur falls erlaubt.
 - **Sieger-Gleichstand auflösen:** Nur bei automatisch ermitteltem Sieger und punktgleicher bester Punktzahl. Eine oder – falls erlaubt – mehrere Personen **nur aus diesem Kandidatenkreis** wählen. Andere Spieler sind nicht bearbeitbar; keine allgemeine Rangmaske.
-- **Platz-Gleichstände auflösen:** Nur bei automatisch vollständiger Platzierung und Punktgleichstand. Arche-Nova-Muster mit Platzgruppen und ca. 32-dp-Chips; je Scoreblock nur seine ursprünglichen Platzpositionen verfügbar, Punkte rechts, keine Pfeile/Drag-and-drop/Reihenfolgekreise. Andere Scoreblöcke unverändert.
+- **Platz-Gleichstände auflösen:** Nur bei automatisch vollständiger Platzierung und Punktgleichstand. Gemeinsame Platzierungsauswahl mit Platzgruppen und ca. 32-dp-Chips; je Scoreblock nur seine ursprünglichen Platzpositionen verfügbar, Punkte rechts, keine Pfeile/Drag-and-drop/Reihenfolgekreise. Andere Scoreblöcke unverändert.
 
 Die letzte Auswahl bietet **Wertung abschließen** und führt unmittelbar zum Ergebnis. Ohne benötigten Wertungsschritt folgt direkt das Ergebnis. Eine offene Wertung kann sicher verworfen oder später fortgesetzt werden.
 

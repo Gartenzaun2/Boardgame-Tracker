@@ -27,6 +27,7 @@ public sealed class TerraformingMarsTransferPersistence(string planLabel = "Plan
         return Serialize(materials);
     }
 
+    /// <summary>Only referenced user materials with stored names reach the transfer document.</summary>
     private static JsonElement Serialize(TerraformingMarsMaterial[] materials) {
         TerraformingMarsTransferMaterial[] Entries(TerraformingMarsMaterialKind kind)
             => materials.Where(item => item.Kind == kind)
@@ -36,29 +37,28 @@ public sealed class TerraformingMarsTransferPersistence(string planLabel = "Plan
             Entries(TerraformingMarsMaterialKind.Corporation)), BgtFormat.JsonOptions);
     }
 
-    public async Task<IReadOnlyDictionary<Guid, JsonElement>> ExportGameSessionsAsync(BoardgameTrackerDbContext db,
-        Guid[] gameSessionIds, CancellationToken cancellationToken) {
+    public async Task<IReadOnlyDictionary<Guid, JsonElement>> ExportGameSessionsAsync(BoardgameTrackerDbContext db, Guid[] gameSessionIds, CancellationToken cancellationToken) {
         TerraformingMarsGameSession[] sessions = await db.Set<TerraformingMarsGameSession>().IgnoreAutoIncludes()
             .Where(detail => gameSessionIds.Contains(detail.GameSessionId)).Include(detail => detail.Generations)
             .ToArrayAsync(cancellationToken);
+        // Export includes only completed sessions, where every module participant has points.
         var participants = await db.GameSessionPlayers.Where(player => gameSessionIds.Contains(player.GameSessionId))
             .Select(player => new {
                 player.GameSessionId,
                 Data = new TerraformingMarsTransferPlayer(player.PlayerId, player.ColorSnapshot == null ? null : player.ColorSnapshot.Color,
                     player.TerraformingMars!.CorporationId, player.TerraformingMars.Points!.Value)
             }).ToArrayAsync(cancellationToken);
-        var roster = participants.ToLookup(item => item.GameSessionId, item => item.Data);
+        ILookup<Guid, TerraformingMarsTransferPlayer> playersBySessionId = participants.ToLookup(item => item.GameSessionId, item => item.Data);
         return sessions.ToDictionary(detail => detail.GameSessionId, detail => JsonSerializer.SerializeToElement(
             new TerraformingMarsTransferSession(detail.PlanId, detail.CaptureCorporations, detail.CaptureGenerations, detail.Drafting,
                 detail.CaptureGenerations == true ? detail.Generations.OrderBy(segment => segment.Number)
                     .Select(segment => segment.Duration.Ticks).ToArray() : null,
-                roster[detail.GameSessionId].ToArray()), BgtFormat.JsonOptions));
+                playersBySessionId[detail.GameSessionId].ToArray()), BgtFormat.JsonOptions));
     }
 
-    public async Task<TransferReferenceCount[]> PreviewAsync(BoardgameTrackerDbContext db, BgtGame game,
-        IReadOnlyList<BgtGameSession> gameSessions, CancellationToken cancellationToken) {
-        TerraformingMarsMaterial[] needed = Required(game, gameSessions);
-        HashSet<TerraformingMarsMaterial> local = [.. await LocalAsync(db, cancellationToken)];
+    public async Task<TransferReferenceCount[]> PreviewAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, CancellationToken cancellationToken) {
+        TerraformingMarsMaterial[] needed = GetRequiredMaterials(game, gameSessions);
+        HashSet<TerraformingMarsMaterial> local = [.. await LoadLocalMaterialsAsync(db, cancellationToken)];
         return [Count(TerraformingMarsMaterialKind.Plan, planLabel), Count(TerraformingMarsMaterialKind.Corporation, corporationLabel)];
 
         TransferReferenceCount Count(TerraformingMarsMaterialKind kind, string label) {
@@ -68,15 +68,14 @@ public sealed class TerraformingMarsTransferPersistence(string planLabel = "Plan
         }
     }
 
-    public async Task ImportAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions,
-        IReadOnlyDictionary<Guid, Guid> players, CancellationToken cancellationToken) {
-        db.AddRange(Required(game, gameSessions).Except(await LocalAsync(db, cancellationToken)));
+    public async Task ImportAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, IReadOnlyDictionary<Guid, Guid> playerIdsByImportedId, CancellationToken cancellationToken) {
+        db.AddRange(GetRequiredMaterials(game, gameSessions).Except(await LoadLocalMaterialsAsync(db, cancellationToken)));
         foreach (BgtGameSession session in gameSessions) {
             TerraformingMarsTransferSession data = Read<TerraformingMarsTransferSession>(session.Data);
             db.Add(new TerraformingMarsGameSession(session.Id, Canonical(data.PlanId), data.CaptureCorporations,
                 data.CaptureGenerations, data.Drafting, data.GenerationDurationTicks));
             foreach (TerraformingMarsTransferPlayer player in data.Players) {
-                Guid playerId = players[player.PlayerId];
+                Guid playerId = playerIdsByImportedId[player.PlayerId];
                 db.Add(new TerraformingMarsGameSessionPlayer(session.Id, playerId, Canonical(player.CorporationId), player.Points));
                 if (player.Color is PlayerColor color)
                     db.GameSessionPlayerColors.Add(new(session.Id, playerId, color));
@@ -84,10 +83,10 @@ public sealed class TerraformingMarsTransferPersistence(string planLabel = "Plan
         }
     }
 
-    private static Task<TerraformingMarsMaterial[]> LocalAsync(BoardgameTrackerDbContext db, CancellationToken token)
+    private static Task<TerraformingMarsMaterial[]> LoadLocalMaterialsAsync(BoardgameTrackerDbContext db, CancellationToken token)
         => db.Set<TerraformingMarsMaterial>().Where(item => item.UserName != null).ToArrayAsync(token);
 
-    private static TerraformingMarsMaterial[] Required(BgtGame game, IReadOnlyList<BgtGameSession> sessions) {
+    private static TerraformingMarsMaterial[] GetRequiredMaterials(BgtGame game, IReadOnlyList<BgtGameSession> sessions) {
         TerraformingMarsTransferGame content = Read<TerraformingMarsTransferGame>(game.Data);
         HashSet<(TerraformingMarsMaterialKind, string?)> used = [];
         foreach (BgtGameSession session in sessions) {

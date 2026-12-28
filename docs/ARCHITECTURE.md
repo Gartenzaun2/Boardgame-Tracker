@@ -146,6 +146,22 @@ Persistierte Vererbung wird nur für eine echte stabile is-a-Beziehung mit
 polymorphem Verhalten eingesetzt. Value Objects werden für echte fachliche
 Werteblöcke eingeführt, nicht als technische Pflicht.
 
+### Kompetitive Wertung
+
+Das Spielmodul bestimmt Ergebnisart, Punkterichtung, Teilnehmer und zulässige
+Gleichstände. `PlacementRules` bildet aus Punkten Rangbereiche oder prüft
+Sieger und vollständige Ergebnisse nach den Modulvorgaben. Bei freier manueller
+Platzierung gilt ein gemeinsamer Bereich für alle Teilnehmer. Ein `TieBlock`
+behält beim Umverteilen die ursprünglichen Plätze der punktgleichen Spieler.
+Das Modul entscheidet, welche Blöcke bei einer Korrektur neu zu bearbeiten sind.
+Unbesetzte Ränge, fehlende Eingaben und nicht platzierte Teilnehmer einer
+reinen Siegerwahl bleiben unterscheidbar.
+
+Die gemeinsame `PlacementSelection` zeigt die vom Modul angebotenen Gruppen,
+Spieler, optionalen Punkte und wählbaren Plätze oder Siegermarkierungen.
+Das Modul validiert Entwurf und Abschluss getrennt und verantwortet die
+Persistenz. Kooperative und reine Erfassungsergebnisse bleiben eigenständig.
+
 ## 7. Application und Persistenz
 
 Application verwendet EF Core direkt.
@@ -435,15 +451,20 @@ Ende/Verwerfen nicht für andere Partien weiterverwendet.
 
 Die gemeinsame Infrastruktur bereitet aus dem kanonischen Partiezustand eine
 kompakte Präsentation für die nativen Adapter auf. Die Standarddarstellung
-wird für alle Spiele angeboten; kleine optionale Modul-Erweiterungspunkte
-liefern zusätzliche Daten und Aktionen (einschließlich Priorität, Sichtbarkeit
-und Verfügbarkeit). Ein Spielmodul darf bei konkretem Bedarf einen eigenen
-Renderer für eine oder mehrere native Darstellungsvarianten bereitstellen.
-Die gemeinsamen Verträge und das fachliche Verhalten gelten auch dann;
-fehlt eine individuelle Variante, greift die Standarddarstellung. Auch hier gelten
-die Modulgrenzen aus Abschnitt 3.
-ManualGames leitet seine Erweiterungen innerhalb des gemeinsamen Moduls aus
-der jeweiligen Spielkonfiguration ab.
+steht jedem Spiel zur Verfügung. Eine für den Spielschlüssel registrierte
+`ILiveGameExtension` liefert optional `LiveGameContent` mit Status, Farbtoken,
+Detailtext und einer beschrifteten Modulaktion samt Revision und optionalem
+frühestem Ausführungszeitpunkt. Ohne Inhalt bleibt die Standardansicht.
+Der Host löst das Farbtoken im aktuellen Theme auf. Ein gemeinsamer Renderer
+zeigt die gelieferten Texte und zusätzlich zur Pause-/Fortsetzen-Aktion
+höchstens eine Modulaktion. Damit entfällt eine Priorisierung oder Auswahl
+über Aktionsschlüssel.
+
+Die native Seite gibt die unveränderte Referenz mit Sitzungs- und Anzeige-ID,
+Änderungszeitpunkt, Zeitstatus und optionaler Revision zurück. Der Host prüft
+die Zuordnung zur aktiven Anzeige und leitet Modulaktionen anhand des Spiels
+an die zuständige Erweiterung weiter. Das Modul prüft die fachlichen
+Voraussetzungen erneut am persistenten Zustand, auch nach Prozessende.
 
 - Native Adapter für iOS und Android verantworten Darstellung, System-Lifecycle
   und Aktionsweiterleitung. Der gemeinsame Teil enthält keine nativen

@@ -343,7 +343,7 @@ Diese Dateien und Hilfsbuilds bleiben lokal; die obigen Freigaberegeln gelten.
 Xcode extrahiert die App-Intent-Metadaten beim Framework-Build. MSBuild übernimmt
 dessen `Metadata.appintents` vor dem Signieren ins Host-Bundle. Bei der Paketprüfung
 neben Bundle-IDs, Signaturen, Profilen, Entitlements und `NSSupportsLiveActivities`
-die Einträge `SetBGTLivePauseIntent` und `AdvanceBGTLiveIntent` in
+die Einträge `SetBGTLivePauseIntent` und `BGTModuleActionIntent` in
 `Metadata.appintents/extract.actionsdata` des Hosts prüfen. Dieser Schritt hängt
 vom Xcode-Metadatenformat ab, siehe [dotnet/macios #24863](https://github.com/dotnet/macios/issues/24863).
 

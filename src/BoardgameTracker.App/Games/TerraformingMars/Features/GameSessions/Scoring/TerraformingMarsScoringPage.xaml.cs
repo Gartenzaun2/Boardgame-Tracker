@@ -5,26 +5,26 @@ using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Games.TerraformingMars.Features.GameSessions.Scoring;
 
-// The same concrete layout serves the points step or the single conditional decision step.
+/// <summary>Hosts point entry and the optional tie step while preserving the navigation target for corrections.</summary>
 public partial class TerraformingMarsScoringPage : ContentPage, IQueryAttributable {
     private readonly TerraformingMarsScoringViewModel _viewModel;
-    private readonly TerraformingMarsGameSessionNavigationHandler _navigation;
+    private readonly TerraformingMarsGameSessionNavigationHandler _sessionNavigation;
     private readonly ILogger<TerraformingMarsScoringPage> _logger;
-    private Guid _id;
+    private Guid _gameSessionId;
     private bool _isCorrection;
     private bool _isNavigating;
-    public TerraformingMarsScoringPage(TerraformingMarsScoringViewModel viewModel, TerraformingMarsGameSessionNavigationHandler navigation,
-        ILogger<TerraformingMarsScoringPage> logger) {
+
+    public TerraformingMarsScoringPage(TerraformingMarsScoringViewModel viewModel, TerraformingMarsGameSessionNavigationHandler sessionNavigation, ILogger<TerraformingMarsScoringPage> logger) {
         InitializeComponent();
         _viewModel = viewModel;
-        _navigation = navigation;
+        _sessionNavigation = sessionNavigation;
         _logger = logger;
         BindingContext = viewModel;
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query) {
         if (query.TryGetValue(NavigationParameters.GameSessionId, out object? id) && id is Guid value)
-            _id = value;
+            _gameSessionId = value;
         _isCorrection = query.TryGetValue(TerraformingMarsGameSessionNavigationHandler.CorrectionParameter, out object? mode) && mode is true;
     }
 
@@ -34,7 +34,7 @@ public partial class TerraformingMarsScoringPage : ContentPage, IQueryAttributab
         if (AppDialogPage.IsOpen(this))
             return;
 
-        await _viewModel.LoadAsync(_id, _isCorrection);
+        await _viewModel.LoadAsync(_gameSessionId, _isCorrection);
     }
 
     private void OnPointsEntryReady(object? sender, EventArgs e) {
@@ -60,9 +60,9 @@ public partial class TerraformingMarsScoringPage : ContentPage, IQueryAttributab
         _isNavigating = true;
         try {
             if (_isCorrection)
-                await _navigation.ReturnFromCorrectionAsync();
+                await _sessionNavigation.ReturnFromCorrectionAsync();
             else
-                await _navigation.ContinueAsync(_id);
+                await _sessionNavigation.ContinueAsync(_gameSessionId);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not navigate after Terraforming Mars scoring.");
             await AppDialogPage.ShowAsync(this, AppResources.Scoring, AppResources.ScoringLoadFailed, AppResources.Ok);
@@ -81,7 +81,7 @@ public partial class TerraformingMarsScoringPage : ContentPage, IQueryAttributab
             if (!_isCorrection && !await _viewModel.SaveDraftAsync())
                 return;
             if (_isCorrection)
-                await _navigation.ReturnFromCorrectionAsync();
+                await _sessionNavigation.ReturnFromCorrectionAsync();
             else
                 await ((AppShell)Shell.Current).ReturnToGameSessionCallerAsync();
         } finally {
@@ -92,7 +92,7 @@ public partial class TerraformingMarsScoringPage : ContentPage, IQueryAttributab
     private async void OnBackClicked(object? sender, EventArgs e)
         => await BackAsync();
 
-    /// <summary>Routes system back through draft saving or correction cancellation before navigation.</summary>
+    /// <summary>Routes system back through draft saving or correction cancellation before sessionNavigation.</summary>
     protected override bool OnBackButtonPressed() {
         // MAUI needs an immediate handled result; the guarded asynchronous flow runs via the dispatcher.
         if (_viewModel.CanInteract && !_isNavigating)
@@ -106,7 +106,7 @@ public partial class TerraformingMarsScoringPage : ContentPage, IQueryAttributab
         if (_isCorrection) {
             _isNavigating = true;
             try {
-                await _navigation.ReturnFromCorrectionAsync();
+                await _sessionNavigation.ReturnFromCorrectionAsync();
             } finally {
                 _isNavigating = false;
             }

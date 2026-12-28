@@ -1,3 +1,5 @@
+using BoardgameTracker.App.Presentation.GameSessions;
+using CommunityToolkit.Mvvm.Input;
 using BoardgameTracker.App;
 using BoardgameTracker.App.Games.ManualGames;
 using BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Scoring;
@@ -288,7 +290,12 @@ public sealed class ManualScoringTests {
         await model.LoadAsync(fixture.Id, false, Token);
         Assert.Equal(fixture.Players.Take(2), model.DecisionPlayers.Select(player => player.PlayerId));
         Assert.False(model.CanSubmit);
-        await model.SelectWinnerAsync(model.Players[1], true);
+        PlacementPlayerViewModel candidate = Assert.Single(model.PlacementGroups).Players[1];
+        Assert.Equal("10 Punkte", candidate.ScoreText);
+        PlacementOptionViewModel choice = Assert.Single(candidate.PlacementOptions);
+        Assert.Equal("Sieger", choice.Text);
+        await Assert.IsAssignableFrom<IAsyncRelayCommand>(choice.Command).ExecuteAsync(choice);
+        Assert.True(model.Players[1].IsWinner);
         Assert.True(model.CanSubmit);
         ManualScoringViewModel resumed = fixture.ViewModel();
         await resumed.LoadAsync(fixture.Id, false, Token);
@@ -315,8 +322,9 @@ public sealed class ManualScoringTests {
         ManualScoringViewModel decisions = fixture.ViewModel();
         await decisions.LoadAsync(fixture.Id, false, Token);
         Assert.Equal(fixture.Players.Skip(1).Take(4), decisions.DecisionPlayers.Select(player => player.PlayerId));
-        Assert.Equal(new[] { 2, 3 }, decisions.Players[1].Ranks.Select(rank => rank.Rank));
-        Assert.Equal(new[] { 4, 5 }, decisions.Players[3].Ranks.Select(rank => rank.Rank));
+        Assert.Equal(new int?[] { null, 2, 3, 4, 5 }, decisions.PlacementGroups.Select(group => group.Placement));
+        Assert.Equal(new[] { 2, 3 }, decisions.Players[1].Ranks);
+        Assert.Equal(new[] { 4, 5 }, decisions.Players[3].Ranks);
         await decisions.SelectRankAsync(decisions.Players[1], 2);
         await decisions.SelectRankAsync(decisions.Players[2], 2);
         await decisions.SelectRankAsync(decisions.Players[3], 4);
@@ -336,6 +344,7 @@ public sealed class ManualScoringTests {
         await using Fixture fixture = await Fixture.CreateAsync(new((full ? ManualResultMode.Placements : ManualResultMode.Winner), ManualPointsMode.None, false, ties, ManualPointsResultMode.Manual, false, false), 3);
         ManualScoringViewModel model = fixture.ViewModel();
         await model.LoadAsync(fixture.Id, false, Token);
+        Assert.All(Assert.Single(model.PlacementGroups).Players, player => Assert.False(player.HasScore));
         Assert.Equal(full ? AppResources.ManualAssignPlacements : AppResources.ManualSelectWinners, model.Title);
         Assert.False(model.CanSubmit);
         if (full) {

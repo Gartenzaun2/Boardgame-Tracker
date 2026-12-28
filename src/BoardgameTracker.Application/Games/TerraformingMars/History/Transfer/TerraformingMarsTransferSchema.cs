@@ -11,11 +11,16 @@ namespace BoardgameTracker.Application.Games.TerraformingMars.History.Transfer;
 public sealed record TerraformingMarsTransferMaterial(Guid Id, string UserName, bool IsArchived);
 public sealed record TerraformingMarsTransferGame(TerraformingMarsTransferMaterial[] Plans, TerraformingMarsTransferMaterial[] Corporations);
 public sealed record TerraformingMarsTransferPlayer(Guid PlayerId, PlayerColor? Color, string? CorporationId, int Points);
-public sealed record TerraformingMarsTransferSession(string? PlanId, bool? CaptureCorporations, bool? CaptureGenerations,
-    bool? Drafting, long[]? GenerationDurationTicks, TerraformingMarsTransferPlayer[] Players);
+public sealed record TerraformingMarsTransferSession(string? PlanId, bool? CaptureCorporations, bool? CaptureGenerations, bool? Drafting, long[]? GenerationDurationTicks, TerraformingMarsTransferPlayer[] Players);
 
 /// <summary>Validates history independently of local tracking options and active plans.</summary>
-public sealed class TerraformingMarsTransferSchema(TerraformingMarsCatalog catalog) : IGameTransferSchema {
+public sealed class TerraformingMarsTransferSchema : IGameTransferSchema {
+    private readonly TerraformingMarsCatalog _catalog;
+
+    public TerraformingMarsTransferSchema(TerraformingMarsCatalog catalog) {
+        _catalog = catalog;
+    }
+
     public string GameKey => TerraformingMarsGame.Key;
     public int SchemaVersion => 1;
 
@@ -40,15 +45,17 @@ public sealed class TerraformingMarsTransferSchema(TerraformingMarsCatalog catal
             TerraformingMarsTransferSession data = Read<TerraformingMarsTransferSession>(session.Data);
             BgtFormat.CheckCollection(data.Players);
             BgtFormat.CheckIds(data.Players.Select(player => player.PlayerId));
-            if (data.Players.Length is < 2 or > 5 || session.Players.Length != data.Players.Length
+            if (data.Players.Length is < TerraformingMarsGame.MinPlayers or > TerraformingMarsGame.MaxPlayers || session.Players.Length != data.Players.Length
                 || !data.Players.Select(player => player.PlayerId).ToHashSet().SetEquals(session.Players.Select(player => player.PlayerId)))
                 throw new InvalidDataException("InvalidParticipants");
-            if (data.PlanId != null && !plans.Contains(Canonical(data.PlanId)!))
+
+            if (Canonical(data.PlanId) is string planId && !plans.Contains(planId))
                 throw new InvalidDataException("UnknownPlan");
+
             string?[] selections = [.. data.Players.Select(player => Canonical(player.CorporationId))];
             if (selections.OfType<string>().Any(id => !corporations.Contains(id)))
                 throw new InvalidDataException("UnknownCorporation");
-            catalog.ValidateSelection(data.CaptureCorporations, selections);
+            _catalog.ValidateSelection(data.CaptureCorporations, selections);
             TerraformingMarsPlayerColors.Rules.Validate(data.Players.Select(player => player.Color));
             GameSession.ValidateStartingOrder(session.Players.Select(player => player.Order).ToArray());
             ValidateDurations(session, data);
@@ -60,9 +67,9 @@ public sealed class TerraformingMarsTransferSchema(TerraformingMarsCatalog catal
     private HashSet<string> ValidateMaterials(TerraformingMarsTransferMaterial[] entries, TerraformingMarsMaterialKind kind) {
         BgtFormat.CheckCollection(entries);
         BgtFormat.CheckIds(entries.Select(entry => entry.Id));
-        HashSet<string> ids = catalog.Keys.Where(key => key.Kind == kind).Select(key => key.Id).ToHashSet();
+        HashSet<string> ids = _catalog.Keys.Where(key => key.Kind == kind).Select(key => key.Id).ToHashSet();
         foreach (TerraformingMarsTransferMaterial entry in entries) {
-            if (entry.UserName.Trim().Length is < 1 or > 120)
+            if (string.IsNullOrWhiteSpace(entry.UserName) || entry.UserName.Trim().Length > TerraformingMarsMaterial.MaxNameLength)
                 throw new InvalidDataException("InvalidUserName");
             ids.Add(entry.Id.ToString());
         }

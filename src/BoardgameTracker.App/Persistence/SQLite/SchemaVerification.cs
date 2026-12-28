@@ -2,10 +2,7 @@ using System.Data;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using BoardgameTracker.Application.Persistence;
 using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Persistence.SQLite;
 
@@ -16,8 +13,7 @@ internal static class SchemaVerification {
         return ddl.Length > 0 ? ddl : throw Refused("Could not obtain the table definition from EF.");
     }
 
-    internal static async Task<string> ReadTableDdlAsync(SqliteConnection connection, SqliteTransaction? transaction,
-        string table, CancellationToken token) {
+    internal static async Task<string> ReadTableDdlAsync(SqliteConnection connection, SqliteTransaction? transaction, string table, CancellationToken token) {
         using SqliteCommand command = Command(connection, transaction, "SELECT sql FROM sqlite_schema WHERE type = 'table' AND name = $table");
         command.Parameters.AddWithValue("$table", table);
         return (string?)await command.ExecuteScalarAsync(token) ?? throw Refused("A required table is missing.");

@@ -21,6 +21,8 @@ public sealed class MauiTerraformingMarsSettings : ITerraformingMarsSettings {
         set => Preferences.Default.Set(Prefix + nameof(Drafting), value);
     }
 
-    public bool IsActive(string planId) => Preferences.Default.Get(Prefix + "plan." + planId, planId != "amazonis-planitia");
-    public void SetActive(string planId, bool active) => Preferences.Default.Set(Prefix + "plan." + planId, active);
+    public bool IsActive(string planId)
+        => Preferences.Default.Get(Prefix + "plan." + planId, planId != "amazonis-planitia");
+    public void SetActive(string planId, bool active)
+        => Preferences.Default.Set(Prefix + "plan." + planId, active);
 }

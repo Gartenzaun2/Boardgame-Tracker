@@ -77,16 +77,6 @@ public partial class ManualScoringPage : ContentPage, IQueryAttributable {
         }
     }
 
-    private async void OnWinnerChanged(object? sender, CheckedChangedEventArgs e) {
-        if (sender is CheckBox { BindingContext: ManualScoringPlayerViewModel player })
-            await _viewModel.SelectWinnerAsync(player, e.Value);
-    }
-
-    private async void OnRankClicked(object? sender, EventArgs e) {
-        if (sender is Button { BindingContext: ManualRankChoice choice })
-            await choice.ChooseAsync();
-    }
-
     private async void OnPrimaryClicked(object? sender, EventArgs e) {
         if (_isNavigating || !_viewModel.CanSubmit)
             return;

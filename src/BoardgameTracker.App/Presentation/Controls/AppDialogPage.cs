@@ -13,7 +13,7 @@ public sealed class AppDialogPage : ContentPage {
     /// <summary>Prevents concurrent modal pops; a failed pop releases this guard so dismissal can be retried.</summary>
     private bool _closing;
 
-    private AppDialogPage(string title, string? message, string closeText, string? acceptText, bool destructive, IReadOnlyList<string>? options, int selectedIndex) {
+    private AppDialogPage(string title, string? message, string closeText, string? acceptText, bool destructive, IReadOnlyList<string>? options, int selectedIndex, string? searchPlaceholder = null) {
         Shell.SetNavBarIsVisible(this, false);
         SetDynamicResource(BackgroundColorProperty, "ModalOverlay");
         Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific.Page.SetModalPresentationStyle(
@@ -28,25 +28,21 @@ public sealed class AppDialogPage : ContentPage {
         _navigationError.SetDynamicResource(Label.TextColorProperty, "Danger");
         body.Children.Add(_navigationError);
 
-        if (options is not null) {
-            for (int index = 0; index < options.Count; index++) {
-                int choice = index;
-                bool selected = index == selectedIndex;
-                Button option = new() {
-                    Text = selected ? $"✓  {options[index]}" : options[index],
-                    Style = Resource<Style>("SecondaryActionButton"),
-                    HorizontalOptions = LayoutOptions.Fill,
-                    MinimumHeightRequest = 48,
-                    AutomationId = $"DialogOption{index}"
+        if (options != null) {
+            VerticalStackLayout choices = new() { Spacing = 8 };
+            if (searchPlaceholder != null) {
+                Entry search = new() { Placeholder = searchPlaceholder, ClearButtonVisibility = ClearButtonVisibility.WhileEditing };
+                search.TextChanged += (_, change) => {
+                    choices.Children.Clear();
+                    foreach (int index in SelectionSearch.FindMatches(options, change.NewTextValue ?? string.Empty))
+                        choices.Children.Add(CreateOption(options, index, selectedIndex));
                 };
-                option.SetDynamicResource(Button.BackgroundColorProperty, selected ? "SelectedSurface" : "Surface");
-                option.SetDynamicResource(Button.BorderColorProperty, selected ? "SelectedBorder" : "Outline");
-                SemanticProperties.SetDescription(option, selected
-                    ? $"{options[index]} · {AppResources.SelectedSymbol}"
-                    : options[index]);
-                option.Clicked += async (_, _) => await CloseAsync(choice);
-                body.Children.Add(option);
+                body.Children.Add(search);
+            } else {
+                for (int index = 0; index < options.Count; index++)
+                    choices.Children.Add(CreateOption(options, index, selectedIndex));
             }
+            body.Children.Add(choices);
         }
 
         VerticalStackLayout actions = new() { Spacing = 8 };
@@ -106,6 +102,24 @@ public sealed class AppDialogPage : ContentPage {
         Content = backdrop;
     }
 
+    private Button CreateOption(IReadOnlyList<string> options, int index, int selectedIndex) {
+        bool selected = index == selectedIndex;
+        Button option = new() {
+            Text = selected ? $"✓  {options[index]}" : options[index],
+            Style = Resource<Style>("SecondaryActionButton"),
+            HorizontalOptions = LayoutOptions.Fill,
+            MinimumHeightRequest = 48,
+            AutomationId = $"DialogOption{index}"
+        };
+        option.SetDynamicResource(Button.BackgroundColorProperty, selected ? "SelectedSurface" : "Surface");
+        option.SetDynamicResource(Button.BorderColorProperty, selected ? "SelectedBorder" : "Outline");
+        SemanticProperties.SetDescription(option, selected
+            ? $"{options[index]} · {AppResources.SelectedSymbol}"
+            : options[index]);
+        option.Clicked += async (_, _) => await CloseAsync(index);
+        return option;
+    }
+
     /// <summary>Lets owners skip reloads during modal dismissal so unsaved form and correction drafts survive.</summary>
     public static bool IsOpen(Page owner)
         => Owners.Contains(owner);
@@ -117,8 +131,8 @@ public sealed class AppDialogPage : ContentPage {
         return await PresentAsync(owner, dialog) == 0;
     }
 
-    public static Task<int> ChooseAsync(Page owner, string title, IReadOnlyList<string> options, int selectedIndex, string? cancelText = null)
-        => PresentAsync(owner, new AppDialogPage(title, null, cancelText ?? AppResources.Close, null, false, options, selectedIndex));
+    public static Task<int> ChooseAsync(Page owner, string title, IReadOnlyList<string> options, int selectedIndex, string? cancelText = null, string? searchPlaceholder = null)
+        => PresentAsync(owner, new AppDialogPage(title, null, cancelText ?? AppResources.Close, null, false, options, selectedIndex, searchPlaceholder));
 
     private static async Task<int> PresentAsync(Page owner, AppDialogPage dialog) {
         if (!Owners.Add(owner))

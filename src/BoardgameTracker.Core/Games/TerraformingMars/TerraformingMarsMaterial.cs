@@ -2,7 +2,9 @@ namespace BoardgameTracker.Core.Games.TerraformingMars;
 
 /// <summary>Stable reference key. Only user material stores an editable name.</summary>
 public sealed class TerraformingMarsMaterial : Entity<(TerraformingMarsMaterialKind Kind, string Id)> {
-    protected override (TerraformingMarsMaterialKind Kind, string Id)? Identity => Id is null ? null : (Kind, Id);
+    public const int MaxNameLength = 120;
+
+    protected override (TerraformingMarsMaterialKind Kind, string Id)? Identity => Id == null ? null : (Kind, Id);
 
     private TerraformingMarsMaterial() { }
 
@@ -30,7 +32,7 @@ public sealed class TerraformingMarsMaterial : Entity<(TerraformingMarsMaterialK
         if (!Guid.TryParse(Id, out _))
             throw new InvalidOperationException("Built-in material cannot be edited.");
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        if (name.Trim().Length > 120)
+        if (name.Trim().Length > MaxNameLength)
             throw new ArgumentOutOfRangeException(nameof(name));
         UserName = name.Trim();
         IsArchived = archived;

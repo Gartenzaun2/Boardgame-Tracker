@@ -6,6 +6,7 @@ using MauiColor = Microsoft.Maui.Graphics.Color;
 
 namespace BoardgameTracker.App.Presentation.GameSessions;
 
+/// <summary>Shared identity and optional preparation commands. Running rows supply no actions.</summary>
 public interface IPlayerHeader {
     string Name { get; }
     string PositionText { get; }
@@ -26,6 +27,9 @@ public partial class PreparationActions(IRelayCommand? up, IRelayCommand? down, 
     public IRelayCommand? Up { get; } = up;
     public IRelayCommand? Down { get; } = down;
     public IRelayCommand? Palette { get; } = palette;
+    public bool HasActions => Up != null || Down != null || Palette != null;
+    public bool HasOrderActions => Up != null || Down != null;
+    public bool HasPalette => Palette != null;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOpen))]

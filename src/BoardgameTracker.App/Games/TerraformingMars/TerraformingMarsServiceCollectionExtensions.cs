@@ -20,6 +20,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace BoardgameTracker.App.Games.TerraformingMars;
 
+/// <summary>Registers module operations and host entry points without coupling the other games to Terraforming Mars.</summary>
 public static class TerraformingMarsServiceCollectionExtensions {
     public static IServiceCollection AddTerraformingMars(this IServiceCollection services) {
         services.AddSingleton(TerraformingMarsCatalog.LoadBuiltIn());
@@ -28,9 +29,9 @@ public static class TerraformingMarsServiceCollectionExtensions {
         services.AddSingleton<ITerraformingMarsSettings, MauiTerraformingMarsSettings>();
         services.AddSingleton<IDatabaseInitializationStep, TerraformingMarsSchemaUpgrade>();
         services.AddSingleton<IDatabaseInitializationStep, TerraformingMarsReferenceDataSeeder>();
+        // The host retains this extension. Its stateless dependencies create a new context per operation.
         services.AddSingleton<ILiveGameExtension, TerraformingMarsLiveGameExtension>();
         services.AddTransient<TerraformingMarsGameSessionNavigationHandler>();
-        services.AddTransient<TerraformingMarsMaterialsPage>();
         services.AddSingleton<IGameTransferSchema, TerraformingMarsTransferSchema>();
         services.AddSingleton<IGameTransferPersistence>(_ => new TerraformingMarsTransferPersistence(
             AppResources.MarsPlanCategory, AppResources.MarsCorporationCategory));
@@ -44,7 +45,9 @@ public static class TerraformingMarsServiceCollectionExtensions {
         services.AddTransient<TerraformingMarsRunningGameSessionUseCase>();
         services.AddTransient<TerraformingMarsSessionQuery>();
         services.AddTransient<TerraformingMarsScoringUseCase>();
+
         services.AddTransient<TerraformingMarsMaterialsViewModel>();
+        services.AddTransient<TerraformingMarsMaterialsPage>();
         services.AddTransient<TerraformingMarsPreparationViewModel>();
         services.AddTransient<TerraformingMarsPreparationPage>();
         services.AddTransient<TerraformingMarsRunningViewModel>();

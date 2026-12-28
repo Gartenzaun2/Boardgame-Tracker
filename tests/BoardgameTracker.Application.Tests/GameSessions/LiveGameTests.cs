@@ -61,6 +61,20 @@ public sealed class LiveGameTests {
         Assert.False(await host.HandleAsync(old, LiveGameAction.Pause));
     }
 
+    [Fact(DisplayName = "A standard display exposes no module action and rejects unregistered callbacks")]
+    public async Task RejectUnregisteredModuleActionAsync() {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        GameSession session = await database.AddSessionAsync();
+        LiveGameCoordinator host = Create(database);
+        await host.SelectAsync(session.Id);
+        LiveGameDisplay display = Assert.IsType<LiveGameDisplay>(_adapter.Current);
+        Assert.Null(display.Content);
+        using System.Text.Json.JsonDocument payload = System.Text.Json.JsonDocument.Parse(LiveGamePayload.Encode(display));
+        Assert.False(payload.RootElement.GetProperty("Colors").TryGetProperty("Status", out _));
+        Assert.False(await host.HandleAsync(display.Reference with { Revision = 1 }, LiveGameAction.Module));
+        Assert.Equal(display.Reference, _adapter.Current?.Reference);
+    }
+
     [Fact(DisplayName = "Native reference round trips every tick")]
     public async Task NativeReferenceRoundTripsEveryTickAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();

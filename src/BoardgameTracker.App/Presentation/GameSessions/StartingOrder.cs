@@ -9,8 +9,8 @@ public sealed record StartingOrderPlayer(string Name, bool HasPrevious, string? 
 /// <summary>Keep arrows paired with names and expose the whole order to screen readers.</summary>
 public sealed class StartingOrder {
     public StartingOrder(IEnumerable<(int? Order, string Name)> players) {
-        var ordered = players.OrderBy(player => player.Order).ToArray();
-        if (ordered.Length == 0 || ordered.Any(player => player.Order is null))
+        (int? Order, string Name)[] ordered = players.OrderBy(player => player.Order).ToArray();
+        if (ordered.Length == 0 || ordered.Any(player => player.Order == null))
             return;
 
         string[] names = [.. ordered.Select(player => player.Name)];
@@ -24,9 +24,8 @@ public sealed class StartingOrder {
         StartingOrderText = string.Format(format, string.Join(" → ", names));
     }
 
-    private static StartingOrderPlayer[] CreatePlayers(IEnumerable<string> names, string format) {
-        return names.Select((name, index) => new StartingOrderPlayer(name, index > 0, format)).ToArray();
-    }
+    private static StartingOrderPlayer[] CreatePlayers(IEnumerable<string> names, string format)
+        => names.Select((name, index) => new StartingOrderPlayer(name, index > 0, format)).ToArray();
 
     public IReadOnlyList<StartingOrderPlayer> StartingOrderPlayers { get; } = [];
     public string StartingOrderText { get; } = string.Empty;

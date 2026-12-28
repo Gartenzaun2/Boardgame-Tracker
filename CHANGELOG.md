@@ -39,6 +39,18 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.28.1.0 – 2026-12-28
+
+- Arche Nova, Terraforming Mars und manuelle Spiele nutzen gemeinsame Regeln
+  und Auswahlflächen für kompetitive Platzierungen, Sieger und Gleichstände.
+- Die iOS-Live-Anzeige rendert Modulstatus und Modulaktion spielunabhängig.
+  Terraforming Mars liefert Statusfarbe, Texte, Revision und Sperrfrist.
+- Die Corporation-Suche öffnet sich im Auswahldialog. In der laufenden Partie
+  zeigt **Nächste Generation** die verbleibenden Sperrsekunden an.
+- Gemeinsame Partieheader zeigen **Dauer:** ab Messbeginn. Die Vorbereitung
+  verwendet einen einheitlichen Würfelbutton. Laufende Partien sparen den
+  Platz für Bearbeitungsaktionen ein, Arche Nova zeigt kompakte Zooplankacheln.
+
 ## 0.28.0.0 – 2026-12-27
 
 - Terraforming Mars ist als eigenes Spiel für zwei bis fünf Spieler integriert.

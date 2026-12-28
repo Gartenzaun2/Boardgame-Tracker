@@ -7,8 +7,10 @@ namespace BoardgameTracker.App.Games.TerraformingMars.Features.Settings;
 
 public partial class TerraformingMarsSettingsPage : ContentPage {
     private readonly TerraformingMarsSettingsViewModel _viewModel;
-    private bool _isChoosingOrNavigating;
     private readonly MyGamesViewModel _gamesSettingsViewModel;
+
+    /// <summary>Prevents overlapping modal presentation and navigation while awaiting Shell.</summary>
+    private bool _isChoosingOrNavigating;
 
     public TerraformingMarsSettingsPage(TerraformingMarsSettingsViewModel viewModel, MyGamesViewModel gamesSettingsViewModel) {
         InitializeComponent();
@@ -26,7 +28,7 @@ public partial class TerraformingMarsSettingsPage : ContentPage {
         EnablementPanel.IsEnabled = false;
         await _gamesSettingsViewModel.LoadAsync();
         EnablementPanel.BindingContext = _gamesSettingsViewModel.Games.SingleOrDefault(game => game.GameKey == TerraformingMarsGame.Key);
-        EnablementPanel.IsEnabled = !_gamesSettingsViewModel.HasError && EnablementPanel.BindingContext is not null;
+        EnablementPanel.IsEnabled = !_gamesSettingsViewModel.HasError && EnablementPanel.BindingContext != null;
         EnablementError.Text = _gamesSettingsViewModel.ErrorMessage;
         EnablementError.IsVisible = _gamesSettingsViewModel.HasError;
         LiveSwitch.Configure(TerraformingMarsGame.Key);
@@ -58,9 +60,11 @@ public partial class TerraformingMarsSettingsPage : ContentPage {
         }
     }
 
-    private async void OnPlansClicked(object? sender, EventArgs e) => await OpenAsync(TerraformingMarsMaterialKind.Plan);
+    private async void OnPlansClicked(object? sender, EventArgs e)
+        => await OpenAsync(TerraformingMarsMaterialKind.Plan);
 
-    private async void OnCorporationsClicked(object? sender, EventArgs e) => await OpenAsync(TerraformingMarsMaterialKind.Corporation);
+    private async void OnCorporationsClicked(object? sender, EventArgs e)
+        => await OpenAsync(TerraformingMarsMaterialKind.Corporation);
 
     private async Task OpenAsync(TerraformingMarsMaterialKind kind) {
         if (_isChoosingOrNavigating)

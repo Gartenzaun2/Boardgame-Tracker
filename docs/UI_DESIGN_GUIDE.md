@@ -145,7 +145,9 @@ Fachlich farbige Spielerflächen bleiben als bewusste Ausnahme themeunabhängig
 ## 5. Aktionen und Icons
 
 - **PrimaryCompactButton:** wichtigste Seitenaktion.
-- **SecondaryActionButton:** normale nachgeordnete Aktion.
+- **SecondaryActionButton:** normale nachgeordnete Aktion. Der quadratische
+  Würfelbutton zur Startspielerwahl übernimmt Höhe, Hintergrund, Umrandung und
+  Rundung der benachbarten Vorbereitungsaktionen über den gemeinsamen Iconbuttonstil.
 - **TextActionButton:** kleine kontextuelle Aktion ohne starke Fläche.
 - **DangerButton:** destruktive Aktion; bei weitreichenden Folgen bestätigen.
 
@@ -191,7 +193,7 @@ spielspezifische Einstellungen nutzen dieselben Styles:
   Info/Switch jeweils mindestens 44 dp Touchfläche, getrennte Spalten ohne
   Überlappung. Konkrete Sperrbegründung sichtbar, solange Bedienung gesperrt.
 
-Spielzeitdauern werden einheitlich als `H:mm` (Stunden ohne führende Null, Minuten zweistellig, volle Minuten abgeschnitten, keine Sekunden oder nachgestellte Einheit) angezeigt; optionale Kontextlabels wie „Dauer:“ bleiben möglich. Der gemeinsame Formatter wird für App-eigene Darstellungen genutzt; native Plattformgrenzen folgen der Produktregel zur Live-Spielanzeige. Die Anzeigepräzision verändert gespeicherte Zeitwerte nicht.
+Spielzeitdauern werden einheitlich als `H:mm` (Stunden ohne führende Null, Minuten zweistellig, volle Minuten abgeschnitten, keine Sekunden oder nachgestellte Einheit) angezeigt; der Partieheader stellt nach Beginn der Zeitmessung „Dauer:“ voran. Der gemeinsame Formatter wird für App-eigene Darstellungen genutzt; native Plattformgrenzen folgen der Produktregel zur Live-Spielanzeige. Die Anzeigepräzision verändert gespeicherte Zeitwerte nicht.
 
 Sichtbare echte Zeitpunkte werden lokal im kulturabhängigen kurzen Datum-/Uhrzeitformat dargestellt (bei deutscher Kultur etwa 31.07.2026 13:55). Reine Kalenderdaten und Monatsüberschriften behalten ihr fachlich passendes Format. Persistenz, Offset-/UTC-Behandlung und Serialisierung werden dadurch nicht verändert.
 

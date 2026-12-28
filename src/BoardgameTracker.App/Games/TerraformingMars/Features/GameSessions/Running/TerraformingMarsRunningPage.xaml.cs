@@ -8,15 +8,16 @@ namespace BoardgameTracker.App.Games.TerraformingMars.Features.GameSessions.Runn
 
 public partial class TerraformingMarsRunningPage : ContentPage, IQueryAttributable {
     private readonly TerraformingMarsRunningViewModel _viewModel;
-    private readonly TerraformingMarsGameSessionNavigationHandler _navigation;
+    private readonly TerraformingMarsGameSessionNavigationHandler _sessionNavigation;
     private readonly ILogger<TerraformingMarsRunningPage> _logger;
-    private Guid _sessionId;
+    private Guid _gameSessionId;
     private bool _isTransitioning;
     private readonly IDispatcherTimer _clock;
-    public TerraformingMarsRunningPage(TerraformingMarsRunningViewModel viewModel, TerraformingMarsGameSessionNavigationHandler navigation, ILogger<TerraformingMarsRunningPage> logger) {
+
+    public TerraformingMarsRunningPage(TerraformingMarsRunningViewModel viewModel, TerraformingMarsGameSessionNavigationHandler sessionNavigation, ILogger<TerraformingMarsRunningPage> logger) {
         InitializeComponent();
         _viewModel = viewModel;
-        _navigation = navigation;
+        _sessionNavigation = sessionNavigation;
         _logger = logger;
         BindingContext = viewModel;
         _clock = Dispatcher.CreateTimer();
@@ -26,7 +27,7 @@ public partial class TerraformingMarsRunningPage : ContentPage, IQueryAttributab
 
     public void ApplyQueryAttributes(IDictionary<string, object> query) {
         if (query.TryGetValue(NavigationParameters.GameSessionId, out object? value) && value is Guid id)
-            _sessionId = id;
+            _gameSessionId = id;
     }
 
     /// <summary>Subscribe while visible so a live display action can refresh the clock without rebuilding the roster.</summary>
@@ -37,13 +38,13 @@ public partial class TerraformingMarsRunningPage : ContentPage, IQueryAttributab
             liveGames.TimingChanged += OnTimingChanged;
         PageHeader.SetTimingPageVisible(true);
         if (!AppDialogPage.IsOpen(this))
-            await _viewModel.LoadAsync(_sessionId);
-        LiveSwitch.Configure(_viewModel.GameKey, _sessionId);
+            await _viewModel.LoadAsync(_gameSessionId);
+        LiveSwitch.Configure(_viewModel.GameKey, _gameSessionId);
     }
 
     private void OnTimingChanged(Guid id) {
         Dispatcher.Dispatch(async () => {
-            if (id == _sessionId)
+            if (id == _gameSessionId)
                 await _viewModel.RefreshTimingAsync(id);
         });
     }
@@ -72,7 +73,7 @@ public partial class TerraformingMarsRunningPage : ContentPage, IQueryAttributab
 
     /// <summary>Routes system back to the retained session caller instead of popping an arbitrary session page.</summary>
     protected override bool OnBackButtonPressed() {
-        // The synchronous back callback dispatches the asynchronous close/navigation flow.
+        // The synchronous back callback dispatches the asynchronous close/sessionNavigation flow.
         if (_viewModel.CanInteract && !_isTransitioning)
             Dispatcher.Dispatch(async () => await ReturnAsync());
         return true;
@@ -84,7 +85,7 @@ public partial class TerraformingMarsRunningPage : ContentPage, IQueryAttributab
         _isTransitioning = true;
         try {
             if (await _viewModel.BeginScoringAsync())
-                await _navigation.ContinueAsync(_viewModel.SessionId);
+                await _sessionNavigation.ContinueAsync(_viewModel.SessionId);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not open Terraforming Mars scoring.");
             await AppDialogPage.ShowAsync(this, AppResources.Scoring,

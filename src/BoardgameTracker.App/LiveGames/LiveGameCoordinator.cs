@@ -11,76 +11,93 @@ namespace BoardgameTracker.App.LiveGames;
 /// One host singleton serializes preference changes, native callbacks and publication.
 /// SQLite separately protects the session against writers outside this host.
 /// </summary>
-public sealed class LiveGameCoordinator(LiveGamePreferences preferences, ILiveGameAdapter adapter,
-    RunningSessionQuery query, RunningGameSessionUseCase running, DatabaseInitializer initializer,
-    IAppNavigationSettingsStore navigation, IEnumerable<ILiveGameExtension> extensions,
-    ILogger<LiveGameCoordinator> logger) {
+public sealed class LiveGameCoordinator {
+    private readonly LiveGamePreferences _preferences;
+    private readonly ILiveGameAdapter _adapter;
+    private readonly RunningSessionQuery _runningSessionQuery;
+    private readonly RunningGameSessionUseCase _runningGameSessionUseCase;
+    private readonly DatabaseInitializer _databaseInitializer;
+    private readonly IAppNavigationSettingsStore _navigationSettingsStore;
+    private readonly IEnumerable<ILiveGameExtension> _extensions;
+    private readonly ILogger<LiveGameCoordinator> _logger;
+
+    public LiveGameCoordinator(LiveGamePreferences preferences, ILiveGameAdapter adapter, RunningSessionQuery runningSessionQuery, RunningGameSessionUseCase runningGameSessionUseCase, DatabaseInitializer databaseInitializer, IAppNavigationSettingsStore navigationSettingsStore, IEnumerable<ILiveGameExtension> extensions, ILogger<LiveGameCoordinator> logger) {
+        _preferences = preferences;
+        _adapter = adapter;
+        _runningSessionQuery = runningSessionQuery;
+        _runningGameSessionUseCase = runningGameSessionUseCase;
+        _databaseInitializer = databaseInitializer;
+        _navigationSettingsStore = navigationSettingsStore;
+        _extensions = extensions;
+        _logger = logger;
+    }
+
     private readonly SemaphoreSlim _gate = new(1);
 
     public event Action<Guid>? TimingChanged;
     public event Action? DisplayChanged;
-    public bool Supported => adapter is not UnavailableLiveGameAdapter;
+    public bool Supported => _adapter is not UnavailableLiveGameAdapter;
     public bool Available { get; private set; }
 
-    public Task SelectAsync(Guid id)
+    public Task SelectAsync(Guid gameSessionId)
         => ExecuteAsync(async () => {
-            if (await query.GetAsync(id) is not null)
-                Select(id);
+            if (await _runningSessionQuery.GetAsync(gameSessionId) != null)
+                Select(gameSessionId);
         });
 
-    private void Select(Guid id) {
-        if (preferences.Selection?.SessionId != id)
-            preferences.Selection = new(id, Guid.NewGuid(), false);
+    private void Select(Guid gameSessionId) {
+        if (_preferences.Selection?.SessionId != gameSessionId)
+            _preferences.Selection = new(gameSessionId, Guid.NewGuid(), false);
     }
 
     public Task SetGlobalAsync(bool enabled)
         => ExecuteAsync(() => {
-            preferences.SetGlobal(enabled);
+            _preferences.SetGlobal(enabled);
             return Task.CompletedTask;
         });
 
     public Task SetGameAsync(string key, bool enabled)
         => ExecuteAsync(() => {
-            if (preferences.Global)
-                preferences.SetGame(key, enabled);
+            if (_preferences.Global)
+                _preferences.SetGame(key, enabled);
             return Task.CompletedTask;
         });
 
-    public Task SetSessionAsync(Guid id, bool enabled)
+    public Task SetSessionAsync(Guid gameSessionId, bool enabled)
         => ExecuteAsync(async () => {
-            if (await query.GetAsync(id) is not { } session || !preferences.Get(session.GameKey, id).CanEditSession)
+            if (await _runningSessionQuery.GetAsync(gameSessionId) is not { } session || !_preferences.Get(session.GameKey, gameSessionId).CanEditSession)
                 return;
-            preferences.SetSession(id, enabled);
+            _preferences.SetSession(gameSessionId, enabled);
             if (enabled)
-                Select(id);
+                Select(gameSessionId);
         });
 
-    public Task EndedAsync(Guid id)
+    public Task EndedAsync(Guid gameSessionId)
         => ExecuteAsync(() => {
-            Forget(id);
+            Forget(gameSessionId);
             return Task.CompletedTask;
         });
 
-    private void Forget(Guid id) {
-        preferences.SetSession(id, true);
-        if (preferences.Selection?.SessionId == id)
-            preferences.Selection = null;
+    private void Forget(Guid gameSessionId) {
+        _preferences.SetSession(gameSessionId, true);
+        if (_preferences.Selection?.SessionId == gameSessionId)
+            _preferences.Selection = null;
     }
 
     public Task RemovedAsync(Guid displayId)
         => ExecuteAsync(() => {
-            if (preferences.Selection is { Started: true } current && current.DisplayId == displayId)
+            if (_preferences.Selection is { Started: true } current && current.DisplayId == displayId)
                 Dismiss(current);
             return Task.CompletedTask;
         });
 
     private void Dismiss(LiveSelection current) {
-        preferences.SetSession(current.SessionId, false);
-        preferences.Selection = null;
+        _preferences.SetSession(current.SessionId, false);
+        _preferences.Selection = null;
     }
 
-    internal async Task<GameSessionTiming?> ReadTimingAsync(Guid id)
-        => (await query.GetAsync(id))?.Timing;
+    internal async Task<GameSessionTiming?> ReadTimingAsync(Guid gameSessionId)
+        => (await _runningSessionQuery.GetAsync(gameSessionId))?.Timing;
 
     public Task RefreshAsync()
         => ExecuteAsync();
@@ -88,32 +105,36 @@ public sealed class LiveGameCoordinator(LiveGamePreferences preferences, ILiveGa
     public Task RestoreAsync()
         => ExecuteAsync(async () => {
             // A process may have died after scoring committed but before preference cleanup.
-            foreach (Guid id in preferences.Disabled) {
-                if (await query.GetAsync(id) is null)
-                    Forget(id);
+            foreach (Guid gameSessionId in _preferences.Disabled) {
+                if (await _runningSessionQuery.GetAsync(gameSessionId) == null)
+                    Forget(gameSessionId);
             }
         });
 
+    /// <summary>Routes only callbacks for the selected, enabled display to the current session's registered handler.</summary>
+    /// <returns>False for unknown actions, obsolete displays and rejected or failed writes.</returns>
     public async Task<bool> HandleAsync(LiveGameReference reference, LiveGameAction action) {
         bool changed = false;
-        if (action is not (LiveGameAction.Pause or LiveGameAction.Resume or LiveGameAction.Advance)
+        if (action is not (LiveGameAction.Pause or LiveGameAction.Resume or LiveGameAction.Module)
             || reference.SessionId == Guid.Empty || reference.DisplayId == Guid.Empty)
             return false;
         await ExecuteAsync(async () => {
-            await initializer.InitializeAsync();
-            if (preferences.Selection != new LiveSelection(reference.SessionId, reference.DisplayId, true))
+            await _databaseInitializer.InitializeAsync();
+            if (_preferences.Selection != new LiveSelection(reference.SessionId, reference.DisplayId, true))
                 return;
-            LiveGameStatus status = await adapter.InspectAsync();
-            if (!status.Available || status.DisplayId != reference.DisplayId || status.SessionId != reference.SessionId
-                || await query.GetAsync(reference.SessionId) is not { } session
-                || !preferences.Get(session.GameKey, session.Id).Enabled)
+            LiveGameStatus status = await _adapter.InspectAsync();
+            if (!status.Available || status.DisplayId != reference.DisplayId || status.SessionId != reference.SessionId)
                 return;
 
-            if (action == LiveGameAction.Advance) {
-                ILiveGameExtension? extension = extensions.FirstOrDefault(item => item.CanHandle(session.GameKey));
-                changed = extension != null && reference.Revision.HasValue && await extension.AdvanceAsync(reference);
+            RunningSession? session = await _runningSessionQuery.GetAsync(reference.SessionId);
+            if (session == null || !_preferences.Get(session.GameKey, session.Id).Enabled)
+                return;
+
+            if (action == LiveGameAction.Module) {
+                ILiveGameExtension? extension = _extensions.SingleOrDefault(extension => extension.CanHandle(session.GameKey));
+                changed = extension != null && await extension.HandleActionAsync(reference);
             } else {
-                PauseResult result = await running.TrySetPausedAsync(session.Id, action == LiveGameAction.Pause,
+                PauseResult result = await _runningGameSessionUseCase.TrySetPausedAsync(session.Id, action == LiveGameAction.Pause,
                     reference.Timing, reference.ModifiedAt);
                 changed = result.Changed;
             }
@@ -123,45 +144,45 @@ public sealed class LiveGameCoordinator(LiveGamePreferences preferences, ILiveGa
         return changed;
     }
 
-    // Optional presentation failures must never turn a committed app action into a failed one.
+    /// <summary>Serializes publication and isolates optional presentation failures from committed app actions.</summary>
     private async Task ExecuteAsync(Func<Task>? change = null) {
         await _gate.WaitAsync();
         try {
-            if (change is not null)
+            if (change != null)
                 await change();
             await PublishAsync();
         } catch (Exception exception) {
-            logger.LogWarning(exception, "Could not synchronize the live game display.");
+            _logger.LogWarning(exception, "Could not synchronize the live game display.");
         } finally {
             _gate.Release();
             try {
                 DisplayChanged?.Invoke();
             } catch (Exception exception) {
-                logger.LogWarning(exception, "Could not refresh the live game switch.");
+                _logger.LogWarning(exception, "Could not refresh the live game switch.");
             }
         }
     }
 
     private async Task PublishAsync() {
-        LiveSelection? selection = preferences.Selection;
+        LiveSelection? selection = _preferences.Selection;
         RunningSession? session = null;
         if (selection is { } selected)
-            session = await query.GetAsync(selected.SessionId);
-        if (selection is { } previous && session is null)
+            session = await _runningSessionQuery.GetAsync(selected.SessionId);
+        if (selection is { } previous && session == null)
             Forget(previous.SessionId);
 
-        bool enabled = session is not null && preferences.Get(session.GameKey, session.Id).Enabled;
+        bool enabled = session != null && _preferences.Get(session.GameKey, session.Id).Enabled;
         // Even an unconfirmed start may already have created a native display.
-        if (!enabled && session is not null && selection is { } active)
-            preferences.Selection = new(active.SessionId, Guid.NewGuid(), false);
+        if (!enabled && session != null && selection is { } active)
+            _preferences.Selection = new(active.SessionId, Guid.NewGuid(), false);
 
-        LiveGameStatus status = await adapter.InspectAsync();
+        LiveGameStatus status = await _adapter.InspectAsync();
         Available = status.Available;
-        if (!enabled || selection is not { } current || session is null || !status.Available) {
+        if (!enabled || selection is not { } current || session == null || !status.Available) {
             if (enabled && selection is { } unavailable)
-                preferences.Selection = new(unavailable.SessionId, Guid.NewGuid(), false);
+                _preferences.Selection = new(unavailable.SessionId, Guid.NewGuid(), false);
             if (status.DisplayId.HasValue)
-                await adapter.EndAsync();
+                await _adapter.EndAsync();
             return;
         }
 
@@ -169,30 +190,29 @@ public sealed class LiveGameCoordinator(LiveGamePreferences preferences, ILiveGa
         if (current.Started && !matches) {
             Dismiss(current);
             if (status.DisplayId.HasValue)
-                await adapter.EndAsync();
+                await _adapter.EndAsync();
             return;
         }
 
         DateTimeOffset now = DateTimeOffset.UtcNow;
         TimeSpan duration = session.Timing.GetNetDuration(now);
         bool paused = session.Timing.IsPaused;
-        ILiveGameExtension? extension = extensions.FirstOrDefault(item => item.CanHandle(session.GameKey));
-        IReadOnlyList<LiveGameItem> items = [];
+        ILiveGameExtension? extension = _extensions.SingleOrDefault(extension => extension.CanHandle(session.GameKey));
+        LiveGameContent? content = null;
         if (extension != null)
-            items = await extension.GetItemsAsync(session);
+            content = await extension.GetContentAsync(session);
 
-        LiveGameDisplay display = new(new(session.Id, current.DisplayId, session.ModifiedAt, session.Timing,
-                items.FirstOrDefault(item => item.Visible && item.Revision.HasValue)?.Revision),
-            session.GameKey, session.GameName, session.BadgeText, session.GroupName, navigation.Get().Theme,
+        LiveGameDisplay display = new(new(session.Id, current.DisplayId, session.ModifiedAt, session.Timing, content?.Revision),
+            session.GameKey, session.GameName, session.BadgeText, session.GroupName, _navigationSettingsStore.Get().Theme,
             paused ? null : now - duration, paused ? duration : null, GameSessionDurationText.Format(duration),
             paused ? LiveGameAction.Resume : LiveGameAction.Pause,
-            items);
+            content);
 
         if (matches)
-            await adapter.UpdateAsync(display);
+            await _adapter.UpdateAsync(display);
         else
-            await adapter.StartAsync(display);
+            await _adapter.StartAsync(display);
         if (!current.Started)
-            preferences.Selection = current with { Started = true };
+            _preferences.Selection = current with { Started = true };
     }
 }

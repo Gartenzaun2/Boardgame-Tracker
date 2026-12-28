@@ -36,7 +36,7 @@
                         <FlexLayout Wrap="Wrap" AlignItems="Center" AlignContent="Start">
                             <Button Text="{x:Static res:AppResources.MarsDraw}" Style="{StaticResource SecondaryActionButton}" IsEnabled="{Binding HasPlans}" Command="{Binding DrawPlanCommand}" Margin="0,0,6,4" />
                             <Button Style="{StaticResource SecondaryActionButton}" Margin="0,0,6,4" Text="{x:Static res:AppResources.RotateOrder}" Command="{Binding RotateOrderCommand}" />
-                            <ImageButton Source="icon_dice.png" Style="{StaticResource IconButton}" FlexLayout.Shrink="0" Clicked="OnRandomStartClicked"
+                            <ImageButton Source="icon_dice.png" Style="{StaticResource StartingPlayerDiceButton}" FlexLayout.Shrink="0" Clicked="OnRandomStartClicked"
                                 SemanticProperties.Description="{x:Static res:AppResources.DetermineStartingPlayer}" />
                         </FlexLayout>
                         <Button Text="{Binding PlanText}" Style="{StaticResource SecondaryActionButton}" ImageSource="icon_lookup_down.png" ContentLayout="Right,6" Clicked="OnPlanClicked" IsVisible="{Binding HasPlans}" />
@@ -52,21 +52,8 @@
                                         </Border.Triggers>
                                         <VerticalStackLayout Spacing="6">
                                             <controls:PlayerHeader />
-                                            <VerticalStackLayout IsVisible="{Binding CaptureCorporations}">
-                                                <Label Text="{Binding Corporation.Name}" IsVisible="{Binding HasCorporation}" TextColor="{Binding PlayerTextColor}" />
-                                                <Entry Text="{Binding Search}" Placeholder="{x:Static res:AppResources.MarsSearch}" BackgroundColor="{DynamicResource Surface}" TextColor="{DynamicResource TextPrimary}" />
-                                                <ScrollView IsVisible="{Binding HasSuggestions}" MaximumHeightRequest="160">
-                                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Suggestions}">
-                                                        <BindableLayout.ItemTemplate>
-                                                            <DataTemplate x:DataType="rows:TerraformingMarsMaterialChoice">
-                                                                <Button Text="{Binding Name}" Style="{StaticResource SecondaryActionButton}"
-                                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type rows:TerraformingMarsParticipantViewModel}}, Path=SelectCorporationCommand, x:DataType=rows:TerraformingMarsParticipantViewModel}"
-                                                                    CommandParameter="{Binding .}" />
-                                                            </DataTemplate>
-                                                        </BindableLayout.ItemTemplate>
-                                                    </VerticalStackLayout>
-                                                </ScrollView>
-                                            </VerticalStackLayout>
+                                            <Button IsVisible="{Binding CaptureCorporations}" Style="{StaticResource SecondaryActionButton}" ImageSource="icon_lookup_down.png" ContentLayout="Right,6"
+                                                Text="{Binding CorporationText}" Clicked="OnCorporationClicked" />
                                         </VerticalStackLayout>
                                     </Border>
                                 </DataTemplate>

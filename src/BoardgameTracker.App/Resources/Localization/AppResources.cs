@@ -16,6 +16,9 @@ public static class AppResources {
     public static string MarsDraw => GetString(nameof(MarsDraw));
     public static string MarsChoosePlan => GetString(nameof(MarsChoosePlan));
     public static string MarsNoPlans => GetString(nameof(MarsNoPlans));
+    public static string MarsChooseCorporation => GetString(nameof(MarsChooseCorporation));
+    public static string HeaderDurationFormat => GetString(nameof(HeaderDurationFormat));
+    public static string MarsAdvanceCountdown => GetString(nameof(MarsAdvanceCountdown));
     public static string MarsSearch => GetString(nameof(MarsSearch));
     public static string MarsAdvance => GetString(nameof(MarsAdvance));
     public static string MarsCorrect => GetString(nameof(MarsCorrect));

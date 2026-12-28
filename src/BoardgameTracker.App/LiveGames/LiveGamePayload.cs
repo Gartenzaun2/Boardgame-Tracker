@@ -4,23 +4,21 @@ using BoardgameTracker.App.Theming;
 
 namespace BoardgameTracker.App.LiveGames;
 
-// Swift treats Reference as opaque text. Only the presentation clock uses Unix milliseconds.
-internal sealed record LiveGamePayload(string Session, string Display, string Reference, string Game,
-    string Group, string Badge, long? Start, string? Frozen, Dictionary<string, string> Colors,
-    string? Status, string? Detail, string? ActionTitle, long? AvailableAt) {
+/// <summary>Swift treats Reference as opaque text. Only presentation timestamps use Unix milliseconds.</summary>
+internal sealed record LiveGamePayload(string Session, string Display, string Reference, string Game, string Group, string Badge, long? Start, string? Frozen, Dictionary<string, string> Colors, string? Status, string? Detail, string? ActionTitle, long? AvailableAt) {
     public static string Encode(LiveGameDisplay display) {
-        var palette = ThemePalette.Get(display.Theme);
-        string[] tokens = ["Surface", "TextPrimary", "TextSecondary", "Primary", "PrimaryForeground",
-            "GameContextText", "GameContextBorder", "MarsStatus"];
-        LiveGameItem? progress = display.Items.FirstOrDefault(item => item.Visible && item.Revision.HasValue);
+        IReadOnlyDictionary<string, string> paletteByToken = ThemePalette.Get(display.Theme);
+        string[] tokens = ["Surface", "TextPrimary", "Primary", "PrimaryForeground", "GameContextText", "GameContextBorder"];
+        Dictionary<string, string> colorsByToken = tokens.ToDictionary(token => token, token => paletteByToken[token]);
+        LiveGameContent? content = display.Content;
+        if (content != null)
+            colorsByToken["Status"] = paletteByToken[content.StatusColorToken];
+
         LiveGamePayload payload = new(display.Reference.SessionId.ToString(), display.Reference.DisplayId.ToString(),
             JsonSerializer.Serialize(display.Reference, LiveJson.Default.LiveGameReference),
             display.GameName, display.GroupName, display.BadgeText, display.NetStart?.ToUnixTimeMilliseconds(),
-            display.FrozenDuration is { } duration
-                ? FormatFrozenTime(duration)
-                : null,
-            tokens.ToDictionary(key => key, key => palette[key]), progress?.Text, progress?.Detail, progress?.ActionTitle,
-            progress?.AvailableAt?.ToUnixTimeMilliseconds());
+            display.FrozenDuration is { } duration ? FormatFrozenTime(duration) : null,
+            colorsByToken, content?.Status, content?.Detail, content?.ActionTitle, content?.AvailableAt?.ToUnixTimeMilliseconds());
         return JsonSerializer.Serialize(payload, LiveJson.Default.LiveGamePayload);
     }
 
