@@ -39,6 +39,16 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.28.5.0 – 2026-12-28
+
+- Gemeinsame Schalterzeilen richten Beschriftung, Info-Icon und Switch in den
+  Einstellungen aller Spiele und bei der Live-Spielanzeige einheitlich aus.
+- Terraforming Mars gruppiert die Einstellungen, verwendet auf Deutsch „Konzern“
+  und zeigt Spielpläne und Konzerne im Layout der Spezialkartenverwaltung.
+- Nach dem Löschen einer Partie bleibt bei fehlgeschlagener Rückkehr nur die
+  Navigation wiederholbar. Arche Nova zeigt bei historischen Gleichständen
+  **Korrektur speichern**.
+
 ## 0.28.4.0 – 2026-12-28
 
 - Untere Seitenaktionen bleiben beim Scrollen sichtbar. Spiele- und

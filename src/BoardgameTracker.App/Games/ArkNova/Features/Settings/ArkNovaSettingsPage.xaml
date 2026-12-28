@@ -22,29 +22,22 @@
             <ScrollView Grid.Row="0">
                 <VerticalStackLayout Style="{StaticResource SettingsContent}">
                     <Label Text="{x:Static res:AppResources.SettingsGeneral}" Style="{StaticResource SettingsSectionTitle}" />
-                    <Grid x:Name="EnablementPanel" x:DataType="games:GameSettingsRow" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="4" Style="{StaticResource SettingsRow}">
-                        <Label Text="{x:Static res:AppResources.ShowGame}" Style="{StaticResource SettingsItemLabel}" />
-                        <Switch Grid.Column="1" IsToggled="{Binding IsEnabled, Mode=OneWay}" IsEnabled="{Binding CanToggle}" Toggled="OnGameEnabledToggled" SemanticProperties.Description="{x:Static res:AppResources.ShowGame}" />
-                        <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{x:Static res:AppResources.GameDisableBlocked}" IsVisible="{Binding IsLocked}" Style="{StaticResource SettingsHintLabel}" />
-                    </Grid>
+                    <header:SettingsSwitchRow x:Name="EnablementPanel" x:DataType="games:GameSettingsRow" Title="{x:Static res:AppResources.ShowGame}"
+                        Hint="{x:Static res:AppResources.GameDisableBlocked}" ShowHint="{Binding IsLocked}">
+                        <Switch IsToggled="{Binding IsEnabled, Mode=OneWay}" IsEnabled="{Binding CanToggle}" Toggled="OnGameEnabledToggled" />
+                    </header:SettingsSwitchRow>
                     <header:LiveGameSwitch x:Name="LiveSwitch" />
                     <Label x:Name="EnablementError" IsVisible="False" TextColor="{DynamicResource Danger}" />
                     <Label Text="{x:Static res:AppResources.Scoring}" Style="{StaticResource SettingsSectionTitle}" />
                     <!-- Score display and reputation capture -->
-                    <Grid ColumnDefinitions="*,Auto,Auto" Style="{StaticResource SettingsRow}">
-                        <Label Text="{x:Static res:AppResources.CaptureReputation}" Style="{StaticResource SettingsItemLabel}" />
-                        <ImageButton Grid.Column="1" Source="icon_info.png" Style="{StaticResource IconButton}"
-                            Clicked="OnCaptureReputationInfoClicked" SemanticProperties.Description="{x:Static res:AppResources.CaptureReputation}"
-                            ToolTipProperties.Text="{x:Static res:AppResources.CaptureReputationHint}" />
-                        <Switch Grid.Column="2" IsToggled="{Binding CaptureReputation}" SemanticProperties.Description="{x:Static res:AppResources.CaptureReputation}" />
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto,Auto" Style="{StaticResource SettingsRow}">
-                        <Label Text="{x:Static res:AppResources.OldScoringDisplay}" Style="{StaticResource SettingsItemLabel}" />
-                        <ImageButton Grid.Column="1" Source="icon_info.png" Style="{StaticResource IconButton}"
-                            Clicked="OnOldScoringInfoClicked" SemanticProperties.Description="{x:Static res:AppResources.OldScoringDisplay}"
-                            ToolTipProperties.Text="{x:Static res:AppResources.OldScoringDisplayHint}" />
-                        <Switch Grid.Column="2" IsToggled="{Binding UseOldScoring}" SemanticProperties.Description="{x:Static res:AppResources.OldScoringDisplay}" />
-                    </Grid>
+                    <header:SettingsSwitchRow Title="{x:Static res:AppResources.CaptureReputation}"
+                        InfoText="{x:Static res:AppResources.CaptureReputationHint}" InfoClicked="OnCaptureReputationInfoClicked">
+                        <Switch IsToggled="{Binding CaptureReputation}" />
+                    </header:SettingsSwitchRow>
+                    <header:SettingsSwitchRow Title="{x:Static res:AppResources.OldScoringDisplay}"
+                        InfoText="{x:Static res:AppResources.OldScoringDisplayHint}" InfoClicked="OnOldScoringInfoClicked">
+                        <Switch IsToggled="{Binding UseOldScoring}" />
+                    </header:SettingsSwitchRow>
                     <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}">
                         <Label Text="{x:Static res:AppResources.GameMaterial}" Style="{StaticResource SettingsSectionTitle}" />
                         <ImageButton Grid.Column="1" Source="icon_info.png" Style="{StaticResource IconButton}"

@@ -278,7 +278,7 @@ public sealed class TerraformingMarsSessionTests {
         Assert.True(first.Actions?.HasActions);
         Assert.True(first.Actions?.HasOrderActions);
         Assert.True(first.Actions?.HasPalette);
-        Assert.Equal("Corporation auswählen", first.CorporationText);
+        Assert.Equal("Konzern auswählen", first.CorporationText);
         TerraformingMarsMaterialChoice[] choices = draft.GetAvailableCorporations(first);
         string[] names = choices.Select(choice => choice.Name).ToArray();
         Assert.Empty(SelectionSearch.FindMatches(names, "  "));
@@ -373,6 +373,29 @@ public sealed class TerraformingMarsSessionTests {
         Assert.Equal(2, result.Session.Players.Single(player => player.PlayerId == database.First.Id).Placement);
         Assert.Equal(1, result.Session.Players.Single(player => player.PlayerId == database.Second.Id).Placement);
         Assert.Equal(TimeSpan.Zero, Assert.Single(result.Generations).Duration);
+    }
+
+    [Fact(DisplayName = "Deleted Mars corrections allow back navigation but no further submission")]
+    public async Task DeletedCorrectionStaysLockedAsync() {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        Guid id = await StartAsync(database);
+        TerraformingMarsRunningGameSessionUseCase running = new(database, _clock);
+        await running.BeginScoringAsync(id, 0, _clock.Now, Token);
+        TerraformingMarsScoringViewModel scoring = new(new(database), new(database, _clock), running, NullLogger<TerraformingMarsScoringViewModel>.Instance);
+        await scoring.LoadAsync(id, false);
+        scoring.Players[0].PointsText = "1";
+        scoring.Players[1].PointsText = "2";
+        Assert.True(await scoring.SubmitAsync());
+        TerraformingMarsScoringViewModel editor = new(new(database), new(database, _clock), running, NullLogger<TerraformingMarsScoringViewModel>.Instance);
+        await editor.LoadAsync(id, true);
+        Assert.True(editor.CanSubmit);
+
+        editor.MarkDeleted();
+
+        Assert.True(editor.CanInteract);
+        Assert.False(editor.CanEdit);
+        Assert.False(editor.CanSubmit);
+        Assert.False(await editor.SubmitAsync());
     }
 
     private sealed class FileDatabaseFactory(string connectionString) : IDbContextFactory<BoardgameTrackerDbContext> {

@@ -32,10 +32,9 @@
             </VerticalStackLayout>
             <!-- Card catalog: show user-defined cards and optionally include archived cards. -->
             <Grid Grid.Row="1" Style="{StaticResource ActionPageBody}" RowDefinitions="Auto,*,Auto">
-                <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-                    <Label Text="{x:Static res:AppResources.Archived}" VerticalOptions="Center" />
-                    <Switch Grid.Column="1" IsToggled="{Binding ShowArchived}" IsEnabled="{Binding IsBusy, Converter={StaticResource NegateBool}}" />
-                </Grid>
+                <header:SettingsSwitchRow Title="{x:Static res:AppResources.ShowArchived}">
+                    <Switch IsToggled="{Binding ShowArchived}" IsEnabled="{Binding IsBusy, Converter={StaticResource NegateBool}}" />
+                </header:SettingsSwitchRow>
                 <CollectionView Grid.Row="1" ItemsSource="{Binding Cards}" SelectionMode="None">
                     <CollectionView.EmptyView>
                         <Label Text="{x:Static res:AppResources.NoSpecialCards}" />

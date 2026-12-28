@@ -51,10 +51,18 @@ public sealed class ManualEditorConfigurationTests {
         XDocument page = AppPageHeaderTests.ReadPage("ManualGameEditorPage");
         Assert.Equal(3, page.Descendants().Count(element => (string?)element.Attribute("Style") == "{StaticResource SettingsLookup}"));
         foreach ((string label, string visibility) in new[] { ("AllowNegativePoints", "ShowNegativePoints"), ("AllowTies", "ShowTies"), ("ResultFromPoints", "ShowPointsResult") }) {
-            XElement item = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Text") == "{x:Static res:AppResources." + label + "}");
-            XElement row = item.Ancestors().First(element => element.Name.LocalName == "Grid");
+            string resource = "{x:Static res:AppResources." + label + "}";
+            XElement row;
+            if (label == "ResultFromPoints") {
+                XElement item = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Text") == resource);
+                row = item.Ancestors().First(element => element.Name.LocalName == "Grid");
+                Assert.Equal("{StaticResource SettingsRow}", (string?)row.Attribute("Style"));
+            } else {
+                row = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Title") == resource);
+                Assert.Equal("SettingsSwitchRow", row.Name.LocalName);
+                Assert.Equal("{Binding " + label + "}", (string?)Assert.Single(row.Elements()).Attribute("IsToggled"));
+            }
             Assert.Equal("{Binding " + visibility + "}", (string?)row.Attribute("IsVisible"));
-            Assert.Equal("{StaticResource SettingsRow}", (string?)row.Attribute("Style"));
             Assert.Null(row.Attribute("IsEnabled"));
         }
         XElement info = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Clicked") == "OnResultModeInfoClicked");
@@ -71,8 +79,8 @@ public sealed class ManualEditorConfigurationTests {
             || (string?)element.Attribute("Source") == "icon_chevron.png");
         foreach (string option in new[] { "CapturePlayerOrder", "CapturePlayerColors" }) {
             XElement control = Assert.Single(page.Descendants(), element => (string?)element.Attribute("IsToggled") == "{Binding " + option + "}");
-            Assert.Equal("1", (string?)control.Attribute("Grid.Column"));
-            Assert.Equal("{StaticResource SettingsRow}", (string?)control.Parent!.Attribute("Style"));
+            Assert.Equal("SettingsSwitchRow", control.Parent!.Name.LocalName);
+            Assert.Equal("{x:Static res:AppResources." + option + "}", (string?)control.Parent.Attribute("Title"));
         }
     }
 

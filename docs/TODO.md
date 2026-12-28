@@ -76,12 +76,21 @@ Freigaben richten sich nach `AGENTS.md` und `SETUP.md`.
 
 ## Plattformnachweise
 
+- Auf iOS und Android die gemeinsamen Einstellungszeilen bei normaler und
+  großer Schrift abnehmen. Zentrierung, Umbruch, Touchflächen, Screenreader,
+  Info-Aktionen und Sperrhinweise einschließlich Live-Spielanzeige prüfen.
+  In den Katalogen für Spezialkarten, Spielpläne und Konzerne die Capsule,
+  Archivfilter, Karten, Aktivierung und Bearbeitung sowie das Scrollen bei
+  feststehender Anlegen-Aktion und sichtbarer Fehlermeldung prüfen.
+
 - Nach Freigabe auf iOS und Android die unteren Aktionen bei leeren, kurzen
   und langen Listen, sichtbaren Meldungen und geöffneter Tastatur prüfen.
   Insbesondere Abstand zur Tab-Leiste, Safe Areas und Bedienbarkeit auf
   kleinen Displays in allen Hauptreitern und Editoren abnehmen.
 - Mit Testpartien aller drei Module Abbruch, Korrektur, Löschen und Rückkehr
   zur gefilterten Historie inklusive aktualisierter Exportauswahl prüfen.
+  Nach einem Navigationsfehler bei erfolgreicher Löschung prüfen, dass nur
+  die Rückkehr über Header- und System-Zurück möglich bleibt.
   Im Gruppenheader Rückkehr nach Änderung von Name, Tag, Spielergrenzen und
   Sichtbarkeit sowie nach Löschen eines unbenutzten manuellen Spiels prüfen.
 

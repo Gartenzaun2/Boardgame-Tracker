@@ -22,22 +22,7 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
 
 ## Nächste Arbeitspakete (priorisiert)
 
-### 1. Historische Terraforming-Mars-Partien übernehmen
-
-- [ ] Die zwei vorhandenen manuellen
-  TFM-Partien einmalig anhand ihrer tatsächlichen Exporte übernehmen.
-  Gesicherte Originale, formatkonforme Transferdatei, Testimport und bestätigte
-  ID-/Lösch-/Importreihenfolge sind Voraussetzung. Vorhandene Punkte,
-  Platzierungen, Zeiten, Gruppe/Spieler und ggf. historisch erfasste Reihenfolge
-  und Farben unverändert übernehmen; fehlende Angaben unbekannt lassen.
-  Gleiche Session-IDs werden beim normalen Import übersprungen; keine
-  automatische Konvertierung oder ungefragte Löschung. Am Ende exakt zwei
-  integrierte TFM-Partien ohne manuellen Doppelbestand, bereits bestehende
-  Gruppe gegebenenfalls manuell dem integrierten TFM zuordnen. Die konkrete ID-Strategie
-  und produktive Übernahme sind erst mit Originalexporten abzustimmen und
-  nicht Bestandteil der Modulimplementierung.
-
-### 2. Kleinere Verbesserungen
+### 1. Kleinere Verbesserungen
 
 #### Partienotizen (S, 0,5–1 Tag)
 
@@ -46,7 +31,7 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
 - Auch abgeschlossene Partien sollen Notizen ergänzen oder ändern können.
 - Historientransfer berücksichtigen. Fotos sind ein separates optionales Feature.
 
-### 3. Live-Spielanzeige / Sperrbildschirm (M–L, 2–5 Tage)
+### 2. Live-Spielanzeige / Sperrbildschirm (M–L, 2–5 Tage)
 
 - [ ] Natives Android-Pendant an dieselben Verträge und Bedienelemente anbinden.
 - [ ] Weitere Bausteine und individuelle Renderer bei konkretem Spielbedarf
@@ -100,9 +85,9 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
   Platzierungen und vergleichbare Punkte.
 - Kooperative und kompetitive Ergebnisse getrennt auswerten; fehlende historische
   Informationen nicht als Nullwerte, Niederlagen oder Plätze interpretieren.
-- Spielspezifische Auswertungen (z. B. Zoopläne, Start-Corporations,
+- Spielspezifische Auswertungen (z. B. Zoopläne, Startkonzerne,
   Spielpläne, Generationen, Rundenverläufe) erst in späteren Ausbaustufen.
-  Für TFM insbesondere Generationenanzahl/-dauer, Plan, Start-Corporation,
+  Für TFM insbesondere Generationenanzahl/-dauer, Plan, Startkonzern,
   Spielerzahl und Ergebnisse auswerten, soweit historisch erfasst.
 
 ### Arche Nova – bessere Fotoerkennung (zwei Ausbaustufen)

@@ -8,6 +8,7 @@ namespace BoardgameTracker.App.Resources.Localization;
 /// Provides strongly named access to localized UI strings used by the MAUI app.
 /// </summary>
 public static class AppResources {
+    public static string MarsTracking => GetString(nameof(MarsTracking));
     public static string MarsTimes => GetString(nameof(MarsTimes));
     public static string TransferReferenceCountFormat => GetString(nameof(TransferReferenceCountFormat));
     public static string MarsPlanCategory => GetString(nameof(MarsPlanCategory));

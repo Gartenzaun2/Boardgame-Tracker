@@ -125,11 +125,20 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
     public bool CanInteract => !IsBusy && !IsConfirming;
-    public bool CanEdit => CanInteract && _isLoaded && !_isCompleted && !_isDiscarded;
+
+    /// <summary>Locks the persisted deletion before navigation so only returning to the caller can be retried.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanEdit), nameof(CanSubmit))]
+    public partial bool IsDeleted { get; private set; }
+
+    public void MarkDeleted()
+        => IsDeleted = true;
+
+    public bool CanEdit => !IsDeleted && CanInteract && _isLoaded && !_isCompleted && !_isDiscarded;
     public bool HasScoringFields => _historicalForm?.CanCorrect != false;
     public bool CanSubmit {
         get {
-            if (!HasScoringFields || !CanInteract || IsSaving || _data is null || !_isLoaded || _isDiscarded)
+            if (IsDeleted || !HasScoringFields || !CanInteract || IsSaving || _data is null || !_isLoaded || _isDiscarded)
                 return false;
             if (_isCompleted)
                 return true;
@@ -176,7 +185,7 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
         // Returning from a confirmation or switching tabs must not reload a correction over its unsaved edits.
         if (isCorrection && IsCorrection && _isLoaded && SessionId == id && _historicalForm is not null)
             return;
-        if (IsBusy)
+        if (IsDeleted || IsBusy)
             return;
         IsBusy = true;
         _isLoaded = false;
@@ -326,7 +335,7 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
     }
 
     public async Task PointsChangedAsync() {
-        if (IsBusy || _isCompleted || _data is null)
+        if (IsDeleted || IsBusy || _isCompleted || _data is null)
             return;
         bool parsed = TryValues(out ManualScoreInput[] current);
         bool changed = !parsed || current.Any(player => player.Points != _seenPointsByPlayerId.GetValueOrDefault(player.PlayerId));
@@ -418,7 +427,7 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
 
     /// <returns>The next decision step or completed result; null when blocked, invalid, discarded, or saving fails.</returns>
     public async Task<ManualSubmitResult?> SubmitAsync(CancellationToken token = default) {
-        if (!CanInteract || _data is null || _isDiscarded)
+        if (IsDeleted || !CanInteract || _data is null || _isDiscarded)
             return null;
         if (_isCompleted)
             return ManualSubmitResult.Completed;

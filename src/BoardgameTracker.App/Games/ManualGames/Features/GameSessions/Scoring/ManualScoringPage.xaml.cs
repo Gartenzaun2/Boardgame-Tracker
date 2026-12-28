@@ -64,21 +64,21 @@ public partial class ManualScoringPage : ContentPage, IQueryAttributable {
     }
 
     private async void OnSharedPointsTextChanged(object? sender, TextChangedEventArgs e) {
-        if (!_viewModel.IsBusy) {
+        if (_viewModel.CanEdit) {
             _viewModel.SharedPointsText = e.NewTextValue;
             await _viewModel.PointsChangedAsync();
         }
     }
 
     private async void OnCooperativeWonChanged(object? sender, ToggledEventArgs e) {
-        if (!_viewModel.IsBusy) {
+        if (_viewModel.CanEdit) {
             _viewModel.CooperativeWon = e.Value;
             await _viewModel.PointsChangedAsync();
         }
     }
 
     private async void OnPointsTextChanged(object? sender, TextChangedEventArgs e) {
-        if (!_viewModel.IsBusy && sender is Entry { BindingContext: ManualScoringPlayerViewModel player }) {
+        if (_viewModel.CanEdit && sender is Entry { BindingContext: ManualScoringPlayerViewModel player }) {
             player.PointsText = e.NewTextValue;
             await _viewModel.PointsChangedAsync();
         }
@@ -112,6 +112,10 @@ public partial class ManualScoringPage : ContentPage, IQueryAttributable {
             return;
         _isNavigating = true;
         try {
+            if (_viewModel.IsDeleted) {
+                await _deletion.ReturnAfterDeletionAsync();
+                return;
+            }
             if (_isCorrection) {
                 await _navigation.ReturnFromCorrectionAsync();
                 _viewModel.CancelCorrection();
@@ -153,7 +157,7 @@ public partial class ManualScoringPage : ContentPage, IQueryAttributable {
 
             _viewModel.IsConfirming = true;
             try {
-                await _deletion.DeleteAsync(this, session);
+                await _deletion.DeleteAsync(this, session, _viewModel.MarkDeleted);
             } finally {
                 _viewModel.IsConfirming = false;
             }

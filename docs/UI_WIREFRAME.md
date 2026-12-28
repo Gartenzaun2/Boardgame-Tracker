@@ -192,7 +192,9 @@ Bearbeitungsmodus erreichbar, nicht über Swipe oder andere direkte Listenaktion
 Die Sicherheitsabfrage identifiziert die Partie durch Spiel, Datum und Gruppe.
 Abbrechen erhält die Partie und den Bearbeitungszustand; erfolgreiches Löschen
 führt zum ursprünglichen Aufrufer zurück und aktualisiert dessen Inhalt.
-Zurück verwirft ungespeicherte Korrekturen und zeigt wieder das Ergebnis.
+Scheitert diese Rückkehr nach persistenter Löschung, bleiben Bearbeitung,
+Speichern und Löschen gesperrt. Header- und System-Zurück wiederholen nur die Rückkehr.
+Bei bestehender Partie verwirft Zurück ungespeicherte Korrekturen und zeigt wieder das Ergebnis.
 **Korrektur speichern** führt nach gegebenenfalls nötigen Wertungsschritten zum
 aktualisierten Ergebnis derselben Partie; dessen ursprüngliches Rückziel bleibt
 erhalten.
@@ -361,6 +363,15 @@ Direkt nach **Spiel anzeigen** steht in allen Spieleinstellungen der Switch
 verständlicher Erläuterung; seine individuelle Einstellung bleibt erhalten.
 Er ist unabhängig von der Sperre des Switches **Spiel anzeigen** bei
 offenen Partien.
+
+### Material- und Katalogverwaltung
+
+Unter dem Unterseitenheader mit Spielkontext-Capsule steht **Archivierte anzeigen**.
+Nur die Kartenliste im verbleibenden Bereich scrollt. Jede Karte zeigt den Namen,
+gegebenenfalls **Archiviert** und rechts die für diesen Eintrag zulässigen Aktionen.
+Die Anlegen-Aktion bleibt unter der Liste sichtbar. Listenfehler stehen direkt
+darüber, Eingabefehler im Editor. Das gemeinsame Layout verwendet `ActionPageBody`
+mit Zeilen `Auto,*,Auto` und `CardBorder` mit 12 dp Innen- und 8 dp Kartenabstand.
 
 ## 7. Open-Source-Lizenzen
 

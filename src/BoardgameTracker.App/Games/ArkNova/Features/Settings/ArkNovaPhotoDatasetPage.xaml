@@ -20,10 +20,9 @@
                     <Border Style="{StaticResource CardBorder}" Padding="16">
                         <VerticalStackLayout Spacing="12">
                             <Label Text="{x:Static res:AppResources.PhotoDatasetLocalHint}" />
-                            <Grid ColumnDefinitions="*,Auto">
-                                <Label Text="{x:Static res:AppResources.PhotoDatasetCollection}" VerticalOptions="Center" />
-                                <Switch x:Name="CollectionSwitch" Grid.Column="1" Toggled="OnCollectionToggled" />
-                            </Grid>
+                            <header:SettingsSwitchRow Title="{x:Static res:AppResources.PhotoDatasetCollection}">
+                                <Switch x:Name="CollectionSwitch" Toggled="OnCollectionToggled" />
+                            </header:SettingsSwitchRow>
                             <Label x:Name="SummaryLabel" />
                         </VerticalStackLayout>
                     </Border>

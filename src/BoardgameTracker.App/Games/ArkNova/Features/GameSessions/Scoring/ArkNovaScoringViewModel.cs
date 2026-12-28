@@ -54,8 +54,17 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
     [NotifyPropertyChangedFor(nameof(CanComplete), nameof(CanEditScoring), nameof(CompleteText))]
     public partial bool IsSaveCompleted { get; private set; }
 
-    public bool CanEditScoring => IsScoringContentEnabled && !IsSaveCompleted;
-    public bool CanComplete => IsScoringContentEnabled && (IsSaveCompleted || Players.Count > 0 && Players.All(player => player.HasRequiredValues));
+
+    /// <summary>Locks the persisted deletion before navigation so only returning to the caller can be retried.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanEditScoring), nameof(CanComplete))]
+    public partial bool IsDeleted { get; private set; }
+
+    public void MarkDeleted()
+        => IsDeleted = true;
+
+    public bool CanEditScoring => !IsDeleted && IsScoringContentEnabled && !IsSaveCompleted;
+    public bool CanComplete => !IsDeleted && IsScoringContentEnabled && (IsSaveCompleted || Players.Count > 0 && Players.All(player => player.HasRequiredValues));
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
@@ -114,7 +123,7 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
     }
 
     public Task LoadAsync(Guid gameSessionId, CancellationToken cancellationToken = default)
-        => IsIdle && !IsSaveCompleted ? ReloadScoringAsync(gameSessionId, cancellationToken) : Task.CompletedTask;
+        => !IsDeleted && IsIdle && !IsSaveCompleted ? ReloadScoringAsync(gameSessionId, cancellationToken) : Task.CompletedTask;
 
     private async Task ReloadScoringAsync(Guid gameSessionId, CancellationToken cancellationToken) {
         try {
@@ -191,6 +200,8 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
     }
 
     public async Task AssignSpecialCardAsync(Guid playerId, Guid specialCardId, CancellationToken cancellationToken = default) {
+        if (IsDeleted)
+            return;
         CloseSpecialCardPicker();
         if (IsHistorical)
             Draft!.SetCard(playerId, specialCardId, true); else {
@@ -201,6 +212,8 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
     }
 
     public async Task RemoveSpecialCardAsync(Guid playerId, Guid specialCardId, CancellationToken cancellationToken = default) {
+        if (IsDeleted)
+            return;
         CloseSpecialCardPicker();
         if (IsHistorical)
             Draft!.SetCard(playerId, specialCardId, false); else {
@@ -229,9 +242,10 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
         }
     }
 
+    /// <param name="isReturn">Only back navigation remains available after persistent deletion.</param>
     /// <returns>True when scoring content can start navigation and acquires the busy guard; false while another operation or overlay blocks it.</returns>
-    public bool TryBeginNavigation() {
-        if (!CanEditScoring)
+    public bool TryBeginNavigation(bool isReturn = false) {
+        if (!IsScoringContentEnabled || IsSaveCompleted || IsDeleted && !isReturn)
             return false;
 
         IsBusy = true;

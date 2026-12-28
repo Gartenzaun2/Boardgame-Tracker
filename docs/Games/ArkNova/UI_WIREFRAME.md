@@ -96,7 +96,7 @@ Gemeinsamer Unterseitenheader mit Titel **Einstellungen** und Capsule **Arche No
 
 Erreichbar über **Einstellungen → Spiele verwalten → Arche Nova**, auch bei verborgenem Spiel. Die Seite ist flach und scrollt, mit den gemeinsamen Einstellungsstyles und folgenden Gruppen:
 
-1. **Allgemein**: **Spiel anzeigen**, mit sichtbarer Sperrbegründung ausschließlich bei offener Partie/Wertung; beim normal bedienbaren Switch erscheint kein Untertext.
+1. **Allgemein** mit **Spiel anzeigen** und **Live-Spielanzeige** gemäß den [gemeinsamen Einstellungen](../../UI_WIREFRAME.md#6-einstellungen).
 2. **Wertung**: **Ruf erfassen** und **Alte Punkteanzeige**, jeweils mit Info-Icon zwischen Beschriftung und Switch. Das Info-Icon öffnet den bisherigen Erklärungstext im App-Informationsdialog; kein dauerhafter Untertext. Info und Switch besitzen getrennte Touchbereiche.
 3. **Spielmaterial**: bestehendes Info-Icon an der Gruppenüberschrift; darunter **Sprache** als gemeinsamer Lookup mit Chevron nach unten und die navigierbare **Spezialkartenverwaltung** mit rechtem Chevron.
 4. **Debug-Einstellungen**: bestehender Einstieg in die **CV-Datensammlung** mit rechtem Chevron.
@@ -111,7 +111,7 @@ Der Spezialkarteneditor gibt Eingaben und Speichern erst nach vollständiger Ini
 
 Sowohl Spezialkartenübersicht als auch Spezialkarteneditor verwenden den gemeinsamen Unterseitenheader mit **Arche Nova**-Badge.
 
-Liste: Header Zurück · **Spezialkarten** · Info; darunter **Archivierte anzeigen**, scrollbare Kartenliste und unten **Spezialkarte anlegen**. Eintrag zeigt 0–3 Symbole in Reihenfolge, Name, optional **Archiviert** und direkt das Bearbeiten-Icon. Keine Lösch-/Archivaktion in der Liste.
+[Katalogverwaltung](../../UI_WIREFRAME.md#material--und-katalogverwaltung) mit Titel **Spezialkarten**, Info im Header und **Spezialkarte anlegen**. Vor dem Namen stehen 0–3 Symbole in Reihenfolge. Direktes Bearbeiten-Icon, keine Lösch- oder Archivaktion in der Liste.
 
 Create/Edit: Header **Spezialkarte anlegen** bzw. **Spezialkarte bearbeiten** mit **Arche Nova**-Badge; darunter Name, Vorschau `Symbol1 → Symbol2 → Symbol3 → Name`, drei nummerierte Symbolpositionen, bei Edit zusätzlich Archiv-Switch, unten **Speichern**. Symbolwahl öffnet `SelectionDialog` mit Grafik, Name und sichtbarer aktueller Auswahl; Wiederholungen sind möglich. Nach Leeren einer Position schließen sichtbare Folgepositionen lückenlos auf.
 

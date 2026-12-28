@@ -14,13 +14,13 @@ schematisch; fachliche Regeln stehen in [PRODUCT_SPEC.md](PRODUCT_SPEC.md).
 - Darunter Spielplan-Auswahl aus dem aktiven Katalog; kein Planbild. Ist kein Plan
   verfügbar, Hinweis auf Spieleinstellungen und Start deaktiviert. Auslosung
   nicht anbieten bzw. deaktivieren, wenn die Auswahlmenge leer ist.
-- Bei aktiver Corporation-Erfassung je Spielerkarte ein Lookup wie beim
-  Spielplan. Die Fläche zeigt **Corporation auswählen** oder den gewählten
+- Bei aktiver Konzernerfassung je Spielerkarte ein Lookup wie beim
+  Spielplan. Die Fläche zeigt **Konzern auswählen** oder den gewählten
   Namen und öffnet in beiden Fällen denselben Auswahldialog. Nur dort stehen
   Suchfeld und scrollbare dynamische Trefferliste. Ein Tap übernimmt den
   Treffer und schließt den Dialog. Zurück bricht ohne Änderung ab.
-  Zulässige Treffer gemäß [Produktregel](PRODUCT_SPEC.md#corporation-auswahl).
-- Bei deaktivierter Erfassung entfällt das Corporation-Feld ohne Leerraum. Keine
+  Zulässige Treffer gemäß [Produktregel](PRODUCT_SPEC.md#konzernauswahl).
+- Bei deaktivierter Erfassung entfällt das Konzernfeld ohne Leerraum. Keine
   Erfassungsswitches in der Vorbereitung. Bei Rückkehr aus Settings aktuellen
   Entwurfszustand/Verfügbarkeit aktualisieren, Zeitmessungszustand nicht zurücksetzen.
 
@@ -34,9 +34,9 @@ Letzte Partie: Datum
 [ Plan losen ] [ Spieler rotieren ] [Würfel]
 Spielplan: [ Elysium                      v ]
 [1] Anna (Blau)                     [↑][↓][Palette]
-    Corporation: [ Ecoline                v ]
+    Konzern: [ Ecoline                v ]
 [2] Ben (Rot)                       [↑][↓][Palette]
-    Corporation: [ Corporation auswählen  v ]
+    Konzern: [ Konzern auswählen      v ]
 ...
 [Zeit/Reset] [        Partie starten        ]
 ```
@@ -85,7 +85,7 @@ Namenskettenregeln umbrechen. Keine zusätzlichen Richtungssymbole, keine
 zusätzliche Aktionsreihenfolge. Die Spielerkarten ändern ihre ursprüngliche
 Sitzposition beim Generationswechsel nicht. Eine dezente Trennlinie schließt
 den Generations-/Draftbereich vor den Spielerkarten ab. Ohne Generationen
-entfallen Bereich, Linie und Abstände. Ohne Corporation-Erfassung entfällt
+entfallen Bereich, Linie und Abstände. Ohne Konzernerfassung entfällt
 der jeweilige Zusatzinhalt auf den Spielerlisten.
 
 ## 4. Live-Spielanzeige (iOS)
@@ -138,11 +138,11 @@ Datum · 1:53
 Start: Anna → Ben → Chris
 Spielplan: Elysium
 [1] Chris (Grün)                               95
-    Corporation
+    Konzern
 [2] Anna (Blau)                                82
     Ecoline
 [3] Ben (Rot)                                  74
-    Corporation
+    Konzern
 Zeiten
 Verwaltungszeit  0:15  ######
 G1               0:30  ############
@@ -151,7 +151,7 @@ G3               0:43  #################
 ```
 
 Gemeinsame historische Startzeile und nach Placement geordnete Ergebniskarten
-nutzen. Spielplan zwischen Startzeile und Spielern; Start-Corporation unter dem
+nutzen. Spielplan zwischen Startzeile und Spielern; Startkonzern unter dem
 jeweiligen Namen. Passende gemeinsame Inhaltskapseln gemäß TFM-Designregeln.
 
 Zeitblock darunter, bekannte positive Verwaltungszeit zuerst, Generationen
@@ -164,17 +164,17 @@ Generationenblock.
 
 ## 6. Spieleinstellungen und Katalogverwaltung
 
-Gemeinsame Spieleinstellungsseite: nach **Spiel anzeigen** und **Live-Spielanzeige**
-TFM-Erfassungsswitches **Corporations erfassen**, **Generationen erfassen** und
-**Drafting**, letzterer nur bei aktivierter Generationserfassung. Danach
-Materialsprache (anfänglich Englisch) und navigierbare Einträge **Spielpläne
-verwalten**, **Corporations verwalten**. Keine zusätzlichen Trackingoptionen
-in der Partievorbereitung.
+1. **Allgemein** – **Spiel anzeigen**, **Live-Spielanzeige**
+2. **Partieerfassung** – **Konzerne erfassen**, **Generationen erfassen**,
+   **Drafting** (nur bei aktiver Generationserfassung)
+3. **Spielmaterial** – **Sprache**, **Spielpläne verwalten**, **Konzerne verwalten**
+
+Beide Listen folgen der [gemeinsamen Katalogverwaltung](../../UI_WIREFRAME.md#material--und-katalogverwaltung).
 
 Spielplanverwaltung: offizielle und eigene Einträge mit aktueller Aktivierung;
 bei auswählbaren Plänen individuelle Switches. Eigene Pläne über separate
 Anlegen-/Bearbeiten-Aktion, nur Name als Eingabe, Archivieren im eigenen Editor.
-Corporation-Verwaltung: gesamter Katalog, offizielle Einträge informativ und
+Konzernverwaltung: gesamter Katalog, offizielle Einträge informativ und
 nicht editierbar, eigene Einträge anlegen/bearbeiten/archivieren, nur Name.
 Keine Filterung nach Erweiterungen oder Eingabe zusätzlicher Metadaten.
 Archivierte Nutzerinhalte bei Bedarf einblendbar und als archiviert erkennbar.

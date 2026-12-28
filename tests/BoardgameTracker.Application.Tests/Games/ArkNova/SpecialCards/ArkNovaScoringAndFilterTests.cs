@@ -37,6 +37,40 @@ public sealed class ArkNovaScoringAndFilterTests {
         Assert.Contains(vm.Cards, item => item.Card.Card.Id == ArkNovaSpecialCardDefaults.SunBear && item.IsArchived);
     }
 
+    [Fact(DisplayName = "Deleted Ark Nova corrections remain locked when the page reappears")]
+    public async Task DeletedCorrectionStaysLockedAsync() {
+        await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
+        GameSession session = await database.AddSessionAsync(true);
+        ArkNovaScoringViewModel editor = new(new(database), new(database), database.Scoring, new(database),
+            new ScoringSettingsStub(), new(null!, null!), NullLogger<ArkNovaScoringViewModel>.Instance);
+        await editor.LoadAsync(session.Id, Token);
+        Assert.True(editor.CanComplete);
+
+        editor.MarkDeleted();
+        await editor.LoadAsync(session.Id, Token);
+
+        Assert.True(editor.IsScoringContentEnabled);
+        Assert.False(editor.CanEditScoring);
+        Assert.False(editor.TryBeginNavigation());
+        Assert.False(editor.CanComplete);
+        Assert.True(editor.TryBeginNavigation(isReturn: true));
+        Assert.False(editor.TryBeginNavigation(isReturn: true));
+        editor.EndNavigation();
+        Assert.True(editor.TryBeginNavigation(isReturn: true));
+    }
+
+    [Fact(DisplayName = "Tie resolution changes the save label when a correction draft arrives")]
+    public async Task TieResolutionLabelsCorrectionAsync() {
+        await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
+        GameSession session = await database.AddSessionAsync(true);
+        ArkNovaTieResolutionViewModel ties = new(new(database), database.Scoring, new(database));
+        Assert.Equal("Wertung speichern", ties.FinishText);
+
+        ties.Draft = new((await database.Scoring.LoadGameSessionResultAsync(session.Id, Token))!);
+
+        Assert.Equal("Korrektur speichern", ties.FinishText);
+    }
+
     [Theory(DisplayName = "Retrying navigation after scoring skips the completed write")]
     [InlineData(false)]
     [InlineData(true)]

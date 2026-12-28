@@ -3,9 +3,8 @@ using BoardgameTracker.App.Resources.Localization;
 
 namespace BoardgameTracker.App.Presentation.Controls;
 
-public sealed class LiveGameSwitch : VerticalStackLayout {
-    private readonly Switch _toggle = new();
-    private readonly Label _hint = new();
+public sealed class LiveGameSwitch : ContentView {
+    private readonly SettingsSwitchRow _row = new() { Title = AppResources.LiveGameTitle, Toggle = new() };
     private LiveGameCoordinator? _host;
     private LiveGamePreferences? _preferences;
     private string? _game;
@@ -16,16 +15,8 @@ public sealed class LiveGameSwitch : VerticalStackLayout {
 
     public LiveGameSwitch() {
         IsVisible = false;
-        Grid row = new() { ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto)] };
-        Label title = new() { Text = AppResources.LiveGameTitle };
-        title.SetDynamicResource(StyleProperty, "SettingsItemLabel");
-        _hint.SetDynamicResource(StyleProperty, "SettingsHintLabel");
-        SemanticProperties.SetDescription(_toggle, AppResources.LiveGameTitle);
-        row.Add(title);
-        row.Add(_toggle, 1);
-        Children.Add(row);
-        Children.Add(_hint);
-        _toggle.Toggled += OnToggled;
+        Content = _row;
+        _row.Toggle.Toggled += OnToggled;
         Loaded += OnLoaded;
         Unloaded += (_, _) => {
             if (_host is not null)
@@ -63,20 +54,19 @@ public sealed class LiveGameSwitch : VerticalStackLayout {
         bool locked = !Global && !settings.Global;
         _refreshing = true;
         if (Global)
-            _toggle.IsToggled = settings.Global;
+            _row.Toggle.IsToggled = settings.Global;
         else
-            _toggle.IsToggled = _session is null ? settings.Game : settings.Session;
+            _row.Toggle.IsToggled = _session is null ? settings.Game : settings.Session;
         _refreshing = false;
-        _toggle.IsEnabled = !locked;
+        _row.Toggle.IsEnabled = !locked;
         if (locked)
-            _hint.Text = AppResources.LiveGameGlobalOff;
+            _row.Hint = AppResources.LiveGameGlobalOff;
         else if (!_host.Available)
-            _hint.Text = AppResources.LiveGameUnavailable;
+            _row.Hint = AppResources.LiveGameUnavailable;
         else if (_session is Guid id && _preferences.Selection is { Started: false } pending && pending.SessionId == id && settings.Enabled)
-            _hint.Text = AppResources.LiveGamePending;
+            _row.Hint = AppResources.LiveGamePending;
         else
-            _hint.Text = null;
-        _hint.IsVisible = _hint.Text is not null;
+            _row.Hint = null;
     }
 
     private async void OnToggled(object? sender, ToggledEventArgs args) {

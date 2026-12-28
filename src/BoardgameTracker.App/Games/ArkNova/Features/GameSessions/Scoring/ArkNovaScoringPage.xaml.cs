@@ -103,7 +103,7 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
         _viewModel.IsSaving = true;
         try {
             if (_viewModel.Draft is { } draft) {
-                await _deletion.DeleteAsync(this, draft.Data.Session);
+                await _deletion.DeleteAsync(this, draft.Data.Session, _viewModel.MarkDeleted);
                 return;
             }
 
@@ -141,10 +141,10 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
             await _viewModel.CompleteAsync(NavigateAfterCompletionAsync);
             return;
         }
-        if (!_viewModel.TryBeginNavigation())
+        if (!_viewModel.TryBeginNavigation(isReturn: true))
             return;
         try {
-            if (_viewModel.IsHistorical) {
+            if (_viewModel.IsHistorical && !_viewModel.IsDeleted) {
                 await Shell.Current.GoToAsync("..", false);
                 return;
             }

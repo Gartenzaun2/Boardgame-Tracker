@@ -210,6 +210,25 @@ public sealed partial class EventBoundaryTests {
         Assert.False(page.ViewModel.IsBusy);
     }
 
+    [Theory(DisplayName = "Back after deletion skips the stale result even on retry")]
+    [InlineData("OnBackClicked")]
+    [InlineData("OnBackButtonPressed")]
+    public async Task ReturnAfterDeletionAsync(string action) {
+        EventBoundaryTestHost page = Create("ArkNovaScoringPage.xaml.cs");
+        page.ViewModel.IsHistorical = true;
+        page.ViewModel.IsDeleted = true;
+        page.Navigation.FailNavigation = true;
+        await page.InvokeAsync(action);
+        Assert.Equal(AppResources.NavigationFailed, Assert.Single(page.Messages));
+
+        page.Navigation.FailNavigation = false;
+        await page.InvokeAsync(action);
+
+        Assert.Equal(2, page.Navigation.Calls.Count);
+        Assert.All(page.Navigation.Calls, call => Assert.Equal("return", call.Route));
+        Assert.False(page.ViewModel.IsBusy);
+    }
+
     [Theory(DisplayName = "Concurrent editor requests open a single page")]
     [InlineData("GamesPage.xaml.cs", "OnCreateGameClicked")]
     [InlineData("ArkNovaSpecialCardsPage.xaml.cs", "OnNewClicked")]
@@ -452,6 +471,7 @@ public sealed class BoundaryViewModel {
     public bool IsBusy { get; set; }
 
     public bool IsHistorical { get; set; }
+    public bool IsDeleted { get; set; }
     public bool IsScoringContentEnabled => !IsBusy;
     public bool IsIdle => !IsBusy;
     public bool IsSaveCompleted => false;
@@ -464,8 +484,8 @@ public sealed class BoundaryViewModel {
     public Task CancelPhotoReviewAsync()
         => Task.CompletedTask;
 
-    public bool TryBeginNavigation() {
-        if (IsBusy)
+    public bool TryBeginNavigation(bool isReturn = false) {
+        if (IsBusy || IsDeleted && !isReturn)
             return false;
         IsBusy = true;
         return true;

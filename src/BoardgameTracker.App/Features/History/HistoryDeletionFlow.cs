@@ -19,7 +19,7 @@ public sealed class HistoryDeletionFlow {
     /// <summary>A failed return can be retried without attempting a second deletion.</summary>
     public bool IsDeleted { get; private set; }
 
-    public async Task DeleteAsync(Page owner, GameSession session) {
+    public async Task DeleteAsync(Page owner, GameSession session, Action onDeleted) {
         if (session.Status != GameSessionStatus.Completed)
             return;
 
@@ -31,12 +31,16 @@ public sealed class HistoryDeletionFlow {
 
                 await _deleteSession.DeleteAsync(session.Id, session.Game.Key);
                 IsDeleted = true;
+                onDeleted();
             }
 
-            await AppShell.CurrentInstance.ReturnToGameSessionCallerAsync();
+            await ReturnAfterDeletionAsync();
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not delete or leave completed session {GameSessionId}. Deleted: {Deleted}.", session.Id, IsDeleted);
             await AppDialogPage.ShowAsync(owner, AppResources.DeleteGameSessionTitle, IsDeleted ? AppResources.NavigationFailed : AppResources.HistoryDeleteFailed, AppResources.Ok);
         }
     }
+
+    public Task ReturnAfterDeletionAsync()
+        => AppShell.CurrentInstance.ReturnToGameSessionCallerAsync();
 }

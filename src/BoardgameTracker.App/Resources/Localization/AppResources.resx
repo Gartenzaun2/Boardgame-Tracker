@@ -1022,10 +1022,10 @@ Platzierungen: Allen Teilnehmern einen Platz zuweisen.</value></data>
   <data name="MarsDraw" xml:space="preserve"><value>Plan losen</value></data>
   <data name="MarsChoosePlan" xml:space="preserve"><value>Spielplan auswählen</value></data>
   <data name="MarsNoPlans" xml:space="preserve"><value>Bitte in den Spieleinstellungen einen Spielplan aktivieren.</value></data>
-  <data name="MarsChooseCorporation" xml:space="preserve"><value>Corporation auswählen</value></data>
+  <data name="MarsChooseCorporation" xml:space="preserve"><value>Konzern auswählen</value></data>
   <data name="HeaderDurationFormat" xml:space="preserve"><value>Dauer: {0}</value></data>
   <data name="MarsAdvanceCountdown" xml:space="preserve"><value>Nächste Generation ({0})</value></data>
-  <data name="MarsSearch" xml:space="preserve"><value>Corporation suchen</value></data>
+  <data name="MarsSearch" xml:space="preserve"><value>Konzern suchen</value></data>
   <data name="MarsAdvance" xml:space="preserve"><value>Nächste Generation</value></data>
   <data name="MarsCorrect" xml:space="preserve"><value>Vorherige Generation</value></data>
   <data name="MarsChangeFailed" xml:space="preserve"><value>Die Generation konnte nicht geändert werden.</value></data>
@@ -1034,20 +1034,21 @@ Platzierungen: Allen Teilnehmern einen Platz zuweisen.</value></data>
   <data name="MarsAdministration" xml:space="preserve"><value>Verwaltungszeit</value></data>
   <data name="MarsTie" xml:space="preserve"><value>Bei Punktgleichstand entscheiden die verbleibenden MegaCredits. Bei gleichem Betrag bleibt der Gleichstand bestehen.</value></data>
   <data name="MarsScoreFailed" xml:space="preserve"><value>Die Wertung konnte nicht geladen oder gespeichert werden.</value></data>
-  <data name="MarsCaptureCorporations" xml:space="preserve"><value>Corporations erfassen</value></data>
+  <data name="MarsTracking" xml:space="preserve"><value>Partieerfassung</value></data>
+  <data name="MarsCaptureCorporations" xml:space="preserve"><value>Konzerne erfassen</value></data>
   <data name="MarsCaptureGenerations" xml:space="preserve"><value>Generationen erfassen</value></data>
   <data name="MarsDrafting" xml:space="preserve"><value>Drafting</value></data>
   <data name="MarsEnglish" xml:space="preserve"><value>Englisch</value></data>
   <data name="MarsPlans" xml:space="preserve"><value>Spielpläne verwalten</value></data>
-  <data name="MarsCorporations" xml:space="preserve"><value>Corporations verwalten</value></data>
+  <data name="MarsCorporations" xml:space="preserve"><value>Konzerne verwalten</value></data>
   <data name="MarsMaterialFailed" xml:space="preserve"><value>Spielmaterial konnte nicht geladen oder gespeichert werden. Bitte einen Namen mit 1–120 Zeichen angeben.</value></data>
   <data name="MarsAdd" xml:space="preserve"><value>Anlegen</value></data>
   <data name="MarsName" xml:space="preserve"><value>Name</value></data>
-  <data name="MarsPreparationFailed" xml:space="preserve"><value>Bitte Spielplan, Corporations und Spielerfarben prüfen.</value></data>
+  <data name="MarsPreparationFailed" xml:space="preserve"><value>Bitte Spielplan, Konzerne und Spielerfarben prüfen.</value></data>
   <data name="MarsLoadFailed" xml:space="preserve"><value>Die Partie konnte nicht geladen werden.</value></data>
   <data name="TransferReferenceCountFormat" xml:space="preserve"><value>{0}: {1} vorhanden, {2} neu</value></data>
   <data name="MarsPlanCategory" xml:space="preserve"><value>Spielpläne</value></data>
-  <data name="MarsCorporationCategory" xml:space="preserve"><value>Corporations</value></data>
+  <data name="MarsCorporationCategory" xml:space="preserve"><value>Konzerne</value></data>
   <data name="MarsPoints" xml:space="preserve"><value>Gesamtpunkte</value></data>
   <data name="MarsTimes" xml:space="preserve"><value>Zeiten</value></data>
 </root>

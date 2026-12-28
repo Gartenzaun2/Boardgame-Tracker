@@ -23,7 +23,12 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject, IPlacemen
         _historyCorrectionUseCase = historyCorrectionUseCase;
     }
 
-    public ArkNovaHistoryCorrectionDraft? Draft { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FinishText))]
+    public partial ArkNovaHistoryCorrectionDraft? Draft { get; set; }
+
+    public string FinishText => Draft == null ? AppResources.SaveScoring : AppResources.SaveCorrection;
+
     private readonly Dictionary<Guid, int> _scoresByPlayerId = [];
     private readonly Dictionary<Guid, int> _placementsByPlayerId = [];
     private readonly Dictionary<Guid, string> _namesByPlayerId = [];

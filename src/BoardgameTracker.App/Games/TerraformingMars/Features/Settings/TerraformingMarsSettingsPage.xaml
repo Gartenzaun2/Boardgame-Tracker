@@ -22,26 +22,23 @@
             <ScrollView Grid.Row="0">
                 <VerticalStackLayout Style="{StaticResource SettingsContent}">
                     <Label Text="{x:Static res:AppResources.SettingsGeneral}" Style="{StaticResource SettingsSectionTitle}" />
-                    <Grid x:Name="EnablementPanel" x:DataType="games:GameSettingsRow" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="4" Style="{StaticResource SettingsRow}">
-                        <Label Text="{x:Static res:AppResources.ShowGame}" Style="{StaticResource SettingsItemLabel}" />
-                        <Switch Grid.Column="1" IsToggled="{Binding IsEnabled, Mode=OneWay}" IsEnabled="{Binding CanToggle}" Toggled="OnGameEnabledToggled" SemanticProperties.Description="{x:Static res:AppResources.ShowGame}" />
-                        <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{x:Static res:AppResources.GameDisableBlocked}" IsVisible="{Binding IsLocked}" Style="{StaticResource SettingsHintLabel}" />
-                    </Grid>
+                    <header:SettingsSwitchRow x:Name="EnablementPanel" x:DataType="games:GameSettingsRow" Title="{x:Static res:AppResources.ShowGame}"
+                        Hint="{x:Static res:AppResources.GameDisableBlocked}" ShowHint="{Binding IsLocked}">
+                        <Switch IsToggled="{Binding IsEnabled, Mode=OneWay}" IsEnabled="{Binding CanToggle}" Toggled="OnGameEnabledToggled" />
+                    </header:SettingsSwitchRow>
                     <header:LiveGameSwitch x:Name="LiveSwitch" />
                     <Label x:Name="EnablementError" IsVisible="False" TextColor="{DynamicResource Danger}" />
-                    <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}">
-                        <Label Text="{x:Static res:AppResources.MarsCaptureCorporations}" Style="{StaticResource SettingsItemLabel}" />
-                        <Switch Grid.Column="1" IsToggled="{Binding CaptureCorporations}" SemanticProperties.Description="{x:Static res:AppResources.MarsCaptureCorporations}" />
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}">
-                        <Label Text="{x:Static res:AppResources.MarsCaptureGenerations}" Style="{StaticResource SettingsItemLabel}" />
-                        <Switch Grid.Column="1" IsToggled="{Binding CaptureGenerations}" SemanticProperties.Description="{x:Static res:AppResources.MarsCaptureGenerations}" />
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}" IsVisible="{Binding CaptureGenerations}">
-                        <Label Text="{x:Static res:AppResources.MarsDrafting}" Style="{StaticResource SettingsItemLabel}" />
-                        <Switch Grid.Column="1" IsToggled="{Binding Drafting}" SemanticProperties.Description="{x:Static res:AppResources.MarsDrafting}" />
-                    </Grid>
-                    <!-- Content language and module tools -->
+                    <Label Text="{x:Static res:AppResources.MarsTracking}" Style="{StaticResource SettingsSectionTitle}" />
+                    <header:SettingsSwitchRow Title="{x:Static res:AppResources.MarsCaptureCorporations}">
+                        <Switch IsToggled="{Binding CaptureCorporations}" />
+                    </header:SettingsSwitchRow>
+                    <header:SettingsSwitchRow Title="{x:Static res:AppResources.MarsCaptureGenerations}">
+                        <Switch IsToggled="{Binding CaptureGenerations}" />
+                    </header:SettingsSwitchRow>
+                    <header:SettingsSwitchRow IsVisible="{Binding CaptureGenerations}" Title="{x:Static res:AppResources.MarsDrafting}">
+                        <Switch IsToggled="{Binding Drafting}" />
+                    </header:SettingsSwitchRow>
+                    <Label Text="{x:Static res:AppResources.GameMaterial}" Style="{StaticResource SettingsSectionTitle}" />
                     <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}">
                         <Label Text="{x:Static res:AppResources.ContentLanguage}" Style="{StaticResource SettingsItemLabel}" />
                         <Grid Grid.Column="1" Style="{StaticResource SettingsLookupHost}">

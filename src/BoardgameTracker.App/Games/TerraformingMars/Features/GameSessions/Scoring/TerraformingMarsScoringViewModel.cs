@@ -46,8 +46,17 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
     internal GameSession? HistoricalSession => IsCorrection ? _gameSession?.Session : null;
     public string PrimaryText => IsCorrection ? AppResources.SaveCorrection : AppResources.CompleteScoring;
     public bool CanInteract => !IsBusy && !IsConfirming;
-    public bool CanEdit => _gameSession != null && !_isSaveCompleted;
-    public bool CanSubmit => CanInteract && _gameSession != null && Players.All(player => player.Points.HasValue);
+
+    /// <summary>Locks the persisted deletion before navigation so only returning to the caller can be retried.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanEdit), nameof(CanSubmit))]
+    public partial bool IsDeleted { get; private set; }
+
+    public void MarkDeleted()
+        => IsDeleted = true;
+
+    public bool CanEdit => !IsDeleted && _gameSession != null && !_isSaveCompleted;
+    public bool CanSubmit => !IsDeleted && CanInteract && _gameSession != null && Players.All(player => player.Points.HasValue);
     public bool ShowPlayerPoints => !Resolving;
 
     [ObservableProperty]
@@ -158,7 +167,7 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
     }
 
     public bool ReturnToPoints() {
-        if (!CanInteract || !Resolving || _isSaveCompleted)
+        if (!CanInteract || !CanEdit || !Resolving)
             return false;
         Resolving = false;
         _plan = null;
@@ -172,7 +181,7 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
     }
 
     public void SelectPlacement(Guid playerId, int placement) {
-        if (!CanInteract || _isSaveCompleted || !Resolving || _plan == null)
+        if (!CanInteract || !CanEdit || !Resolving || _plan == null)
             return;
 
         if (TieBlock.TrySelectPlacement(_plan.Ties, _plan.PlacementsByPlayerId, playerId, placement))

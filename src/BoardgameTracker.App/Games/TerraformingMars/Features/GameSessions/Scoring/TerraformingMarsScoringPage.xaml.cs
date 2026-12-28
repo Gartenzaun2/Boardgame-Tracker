@@ -54,7 +54,7 @@ public partial class TerraformingMarsScoringPage : ContentPage, IQueryAttributab
     private static partial void ConfigurePointsKeyboard(Entry entry, bool allowNegativePoints);
 
     private async void OnPointsTextChanged(object? sender, TextChangedEventArgs e) {
-        if (!_viewModel.IsBusy && sender is Entry { BindingContext: TerraformingMarsScoringPlayerViewModel player }) {
+        if (!_viewModel.IsBusy && _viewModel.CanEdit && sender is Entry { BindingContext: TerraformingMarsScoringPlayerViewModel player }) {
             player.PointsText = e.NewTextValue;
             await _viewModel.SaveDraftAsync();
         }
@@ -87,6 +87,10 @@ public partial class TerraformingMarsScoringPage : ContentPage, IQueryAttributab
             return;
         _isNavigating = true;
         try {
+            if (_viewModel.IsDeleted) {
+                await _deletion.ReturnAfterDeletionAsync();
+                return;
+            }
             if (!_isCorrection && _viewModel.ReturnToPoints())
                 return;
             if (!_isCorrection && !await _viewModel.SaveDraftAsync())
@@ -123,7 +127,7 @@ public partial class TerraformingMarsScoringPage : ContentPage, IQueryAttributab
 
             _viewModel.IsConfirming = true;
             try {
-                await _deletion.DeleteAsync(this, session);
+                await _deletion.DeleteAsync(this, session, _viewModel.MarkDeleted);
             } finally {
                 _viewModel.IsConfirming = false;
             }

@@ -16,11 +16,14 @@ individuelle Spieler-/Zugzeit und keine vollständige Regelvalidierung.
 
 ## 2. Einstellungen und Spielmaterial
 
+Die deutsche Oberfläche verwendet **Konzern** und **Konzerne**. Eigennamen
+wie **Beginner Corporation** folgen der Spielmaterialsprache.
+
 Die folgenden Optionen stehen ausschließlich in den TFM-Spieleinstellungen:
 
 | Option | Standard |
 |---|---|
-| Corporations erfassen | Ein |
+| Konzerne erfassen | Ein |
 | Generationen erfassen | Ein |
 | Drafting | Ein; nur bei Generationserfassung wirksam |
 | Spielmaterialsprache | Englisch (einzige initial unterstützte Sprache) |
@@ -32,10 +35,10 @@ Partiestart wirksamen Optionen gelten unverändert für diese Partie. Spätere
 Einstellungsänderungen ändern weder offene Partien noch historische Ergebnisse.
 
 Der Built-in-Katalog umfasst Grundspiel einschließlich Corporate Era und
-Beginner Corporation, offizielle Corporations der Erweiterungen und Promos
+Beginner Corporation, offizielle Konzerne der Erweiterungen und Promos
 des ursprünglichen Terraforming Mars sowie die sieben Spielpläne unten.
-Der initiale Bestand ist mit 48 Corporations im Datenmodell festgelegt. Keine unveröffentlichten Karten, Fan-Inhalte, Ares Expedition,
-Dice Game oder Automa-Inhalte im offiziellen Katalog. Keine Corporation-Filter
+Der initiale Bestand ist mit 48 Konzernen im Datenmodell festgelegt. Keine unveröffentlichten Karten, Fan-Inhalte, Ares Expedition,
+Dice Game oder Automa-Inhalte im offiziellen Katalog. Keine Konzernfilter
 nach Erweiterungen; die Suche umfasst den gesamten auswählbaren Bestand.
 
 Spielmaterial- und App-Sprache sind unabhängig. Weitere Materialsprachen können
@@ -61,7 +64,7 @@ Die Ozeanzahl bezeichnet das Terraforming-Ziel, nicht alle möglichen
 Ozeanfelder. Eine andere Größe oder ein anderes Material desselben Plans allein
 begründet keine neue Planidentität.
 
-Nutzer können eigene Pläne (auch Fan-Varianten) und Corporations anlegen,
+Nutzer können eigene Pläne (auch Fan-Varianten) und Konzerne anlegen,
 umbenennen und archivieren. Bei Anlage genügt der Name; keine Ozeanzahl,
 Erweiterungsangabe, Beschreibung oder Übersetzung. Ein neu angelegter eigener
 Plan ist automatisch aktiv. Archivierte Nutzerinhalte bleiben für bereits
@@ -90,22 +93,22 @@ Eine gültige Planauswahl ist bei jeder neuen Partie verpflichtend. Der Plan der
 letzten Partie wird nicht automatisch übernommen. Wiederholungen beim Losen
 sind ausdrücklich zulässig.
 
-### Corporation-Auswahl
+### Konzernauswahl
 
-Bei aktiver Erfassung wählt jeder Spieler **genau eine Start-Corporation**.
-Es wird ausschließlich die Hauptcorporation beim Start erfasst. Zusätzliche
-Corporations durch Karten, Preludes oder Erweiterungseffekte werden weder bei
+Bei aktiver Erfassung wählt jeder Spieler **genau einen Startkonzern**.
+Es wird ausschließlich der Hauptkonzern beim Start erfasst. Zusätzliche
+Konzerne durch Karten, Preludes oder Erweiterungseffekte werden weder bei
 der Vorbereitung zusätzlich zugeordnet noch während der Partie nachgetragen.
-Corporations werden einer Partie nicht mehrfach zugeordnet, außer ein offizieller
+Konzerne werden einer Partie nicht mehrfach zugeordnet, außer ein offizieller
 Katalogeintrag ist fachlich mehrfach spielbar (insbesondere Beginner Corporation).
-Eigene Corporations dürfen immer nur einem Spieler derselben Partie zugeordnet
-werden. Ohne Corporation-Erfassung bestehen keine Auswahlpflichten und es werden
-keine Corporation-IDs gespeichert.
+Eigene Konzerne dürfen immer nur einem Spieler derselben Partie zugeordnet
+werden. Ohne Konzernerfassung bestehen keine Auswahlpflichten und es werden
+keine Konzern-IDs gespeichert.
 
 Die lokale Suche folgt der [gemeinsamen Auswahlsuche](../../UI_DESIGN_GUIDE.md#appdialogpage).
 Die zulässigen Einträge werden in Namensreihenfolge angeboten. Vorschläge verwenden die aufgelösten
 Materialnamen, sind direkt antippbar und erfordern keine zusätzliche
-Bestätigung. Freitext ist keine gültige Corporation-Auswahl. Abbrechen der Suche
+Bestätigung. Freitext ist keine gültige Konzernauswahl. Abbrechen der Suche
 erhält die bisherige Auswahl.
 
 ### Änderungen während der Vorbereitung
@@ -113,23 +116,23 @@ erhält die bisherige Auswahl.
 Beim Rückwechsel aus den Einstellungen passt sich derselbe noch nicht gestartete
 Entwurf den aktuellen Einstellungen an:
 
-- Corporation-Erfassung aus: Felder ausblenden, bisherige Entwurfsauswahl im
+- Konzernerfassung aus: Felder ausblenden, bisherige Entwurfsauswahl im
   Speicher behalten; bei Wiederaktivierung die bisherigen Auswahlen wieder anzeigen.
 - Generationserfassung aus: Drafting unwirksam und ausgeblendet; bei erneuter
   Aktivierung den bestehenden Drafting-Wunsch wiederherstellen.
 - Ausgewählter Plan deaktiviert oder archiviert: Auswahl zurücksetzen. Auswahlliste
-  und Corporation-Vorschläge an aktuellen zulässigen Katalogbestand anpassen;
-  nicht mehr gültige Corporation-Auswahlen können keinen gültigen Start ergeben.
+  und Konzernvorschläge an aktuellen zulässigen Katalogbestand anpassen;
+  die Partie kann erst starten, wenn alle gewählten Konzerne zulässig sind.
 - Die laufende oder pausierte Vorbereitungszeit bleibt unverändert erhalten.
 
 Der tatsächliche Start setzt gültigen Plan, vollständige Reihenfolge/Farben und
-bei aktiver Erfassung genau eine gültige Corporation je Spieler voraus. Die
+bei aktiver Erfassung genau einen gültigen Konzern je Spieler voraus. Die
 allgemeinen Startbedingungen werden erneut geprüft. Bei deaktivierter Erfassung
 werden etwaige ausgeblendete Corp-Entwurfsauswahlen nicht in die Session übernommen.
 
 ## 4. Laufende Partie und Generationen
 
-Spielplan und gegebenenfalls erfasste Start-Corporations sind sichtbar. Die
+Spielplan und gegebenenfalls erfasste Startkonzerne sind sichtbar. Die
 Spielerkarten behalten die ursprüngliche Sitzreihenfolge. Ohne Generationserfassung
 entfallen Nummer, Generationsdauer, Fortschrittsaktionen und Draft-/Startanzeige
 vollständig; die sonstigen Partiefunktionen bleiben erhalten.
@@ -149,7 +152,7 @@ zusätzlichen Richtungssymbole und keine separate Aktionsreihenfolge.
 
 | Spielabschnitt | Zuordnung zur erfassten Zeit |
 |---|---|
-| Vorbereitung einschließlich Corporation-Auswahl | Netto-Verwaltungszeit nach gemeinsamer Zeitregel |
+| Vorbereitung einschließlich Konzernauswahl | Netto-Verwaltungszeit nach gemeinsamer Zeitregel |
 | Tatsächlicher Partiestart | Beginn G1 |
 | Produktion zum Generationsende | Bisherige Generation |
 | Startspielerwechsel, Drafting, Research | Neue Generation |
@@ -201,7 +204,7 @@ Punkten entscheiden verbleibende MegaCredits, bei gleichem Betrag bleibt ein
 Gleichstand. Kein Geldfeld, keine Speicherung von MegaCredits; keine detaillierten
 Wertungskategorien. Unvollständige Wertungen bleiben in Scoring.
 
-Im Ergebnis stehen Plan, erfasste Start-Corporations, historische Startreihenfolge
+Im Ergebnis stehen Plan, erfasste Startkonzerne, historische Startreihenfolge
 und Farben soweit vorhanden, Gesamtpunkte, Platzierungen sowie eine Zeitübersicht
 mit bekannter positiver Verwaltungsdauer und chronologischen Generationsdauern.
 Unbekannte oder nicht erfasste Angaben werden ausgeblendet, niemals durch heutige
@@ -210,10 +213,10 @@ weiterhin erfasst.
 
 Die historische Korrektur betrifft ausschließlich Gesamtpunkte und daraus folgende
 Platzierungen/Gleichstände. Nur betroffene Gleichstandsblöcke werden neu aufgelöst;
-Zeit, Plan, Corporations, Teilnehmer und historische Reihenfolge/Farben bleiben
+Zeit, Plan, Konzerne, Teilnehmer und historische Reihenfolge/Farben bleiben
 erhalten. Bestehende Löschmechanismen gelten.
 
-Die Daten ermöglichen spätere Auswertungen nach Punkten, Platzierungen, Corporation,
+Die Daten ermöglichen spätere Auswertungen nach Punkten, Platzierungen, Konzern,
 Plan, Spielerzahl sowie Anzahl und Dauer der Generationen; keine neue Statistikseite
 in diesem Umfang.
 
@@ -221,5 +224,5 @@ in diesem Umfang.
 
 Der History-Transfer folgt [IMPORT_EXPORT.md](IMPORT_EXPORT.md). Eigene
 Katalogreferenzen bleiben beim Austausch erhalten. Historische Partien können
-unbekannte Pläne, Corporations, Startreihenfolgen, Farben und Generationsdaten
+unbekannte Pläne, Konzerne, Startreihenfolgen, Farben und Generationsdaten
 enthalten. Keine allgemeine Konvertierung manueller Spiele oder Nacherfassung.

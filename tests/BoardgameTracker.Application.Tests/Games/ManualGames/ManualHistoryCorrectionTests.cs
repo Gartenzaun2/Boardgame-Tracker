@@ -308,21 +308,30 @@ public sealed class ManualHistoryCorrectionTests {
         HistoryDeletionFlow deletion = new(new(fixture.Database), NullLogger<HistoryDeletionFlow>.Instance);
         HistoryDialogOwner owner = new();
 
-        await deletion.DeleteAsync(owner, session);
+        await deletion.DeleteAsync(owner, session, editor.MarkDeleted);
         Assert.Equal($"Manual · {session.StartedAt.ToLocalTime():g}\nCorrection\n\n{AppResources.DeleteGameSessionMessage}", owner.Message);
         Assert.Same(correction, shell.CurrentItem.CurrentItem.Navigation.NavigationStack[^1]);
         Assert.Equal("9", editor.Players[0].PointsText);
         Assert.NotNull(await fixture.Query.GetAsync(fixture.Id, Token));
 
+        Assert.True(editor.CanEdit);
+        Assert.True(editor.CanSubmit);
         owner.Confirm = true;
         if (failFirstReturn) {
             shell.FailNextNavigation = NavigationFailurePoint.Before;
-            await deletion.DeleteAsync(owner, session);
+            await deletion.DeleteAsync(owner, session, editor.MarkDeleted);
             Assert.True(deletion.IsDeleted);
             Assert.Null(await fixture.Query.GetAsync(fixture.Id, Token));
             Assert.Equal(AppResources.NavigationFailed, owner.Message);
+            Assert.True(editor.CanInteract);
+            Assert.False(editor.CanEdit);
+            Assert.False(editor.CanSubmit);
+            Assert.Null(await editor.SubmitAsync(Token));
+            await deletion.ReturnAfterDeletionAsync();
+        } else {
+            await deletion.DeleteAsync(owner, session, editor.MarkDeleted);
         }
-        await deletion.DeleteAsync(owner, session);
+        Assert.True(editor.IsDeleted);
         Assert.Equal(2, owner.Confirmations);
         Assert.Null(await fixture.Query.GetAsync(fixture.Id, Token));
         Assert.Same(history, shell.CurrentItem.CurrentItem.Navigation.NavigationStack[^1]);

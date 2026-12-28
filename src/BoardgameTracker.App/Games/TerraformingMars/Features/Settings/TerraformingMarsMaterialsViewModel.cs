@@ -40,7 +40,7 @@ public partial class TerraformingMarsMaterialsViewModel : ObservableObject {
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanArchive))]
+    [NotifyPropertyChangedFor(nameof(CanInteract), nameof(CanArchive), nameof(HasListError))]
     public partial TerraformingMarsMaterialSubdialog ActiveSubdialog { get; private set; }
 
     [ObservableProperty]
@@ -50,7 +50,10 @@ public partial class TerraformingMarsMaterialsViewModel : ObservableObject {
     public partial bool Archived { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError), nameof(HasListError))]
     public partial string? ErrorMessage { get; private set; }
+    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
+    public bool HasListError => HasError && ActiveSubdialog == TerraformingMarsMaterialSubdialog.None;
 
     public async Task LoadAsync() {
         if (!CanInteract)
@@ -89,8 +92,10 @@ public partial class TerraformingMarsMaterialsViewModel : ObservableObject {
 
     [RelayCommand]
     public void Cancel() {
-        if (!IsBusy)
-            ActiveSubdialog = TerraformingMarsMaterialSubdialog.None;
+        if (IsBusy || ActiveSubdialog != TerraformingMarsMaterialSubdialog.Edit)
+            return;
+        ErrorMessage = null;
+        ActiveSubdialog = TerraformingMarsMaterialSubdialog.None;
     }
 
     [RelayCommand]

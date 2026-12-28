@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentPage x:Name="Page" xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:gameNav="clr-namespace:BoardgameTracker.App.Games.TerraformingMars"
     xmlns:core="clr-namespace:BoardgameTracker.Core.Games.TerraformingMars;assembly=BoardgameTracker.Core"
     xmlns:controls="clr-namespace:BoardgameTracker.App.Presentation.Controls"
     xmlns:res="clr-namespace:BoardgameTracker.App.Resources.Localization"
@@ -9,30 +10,42 @@
     x:DataType="local:TerraformingMarsMaterialsViewModel" Shell.NavBarIsVisible="False">
     <Grid>
         <!-- Catalog and plan activation -->
-        <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8" IsEnabled="{Binding CanInteract}">
-            <controls:AppPageHeader Title="{Binding Title}" Variant="Subpage" BackClicked="OnBackClicked" />
-            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Padding="18,0">
-                <Label Text="{x:Static res:AppResources.ShowArchived}" VerticalOptions="Center" />
-                <Switch Grid.Column="1" IsToggled="{Binding ShowArchived}" SemanticProperties.Description="{x:Static res:AppResources.ShowArchived}" />
-                <Button Grid.Column="2" Text="{x:Static res:AppResources.MarsAdd}" Style="{StaticResource PrimaryCompactButton}" Command="{Binding EditCommand}" />
+        <Grid RowDefinitions="Auto,*" RowSpacing="12" IsEnabled="{Binding CanInteract}">
+            <controls:AppPageHeader Title="{Binding Title}" Variant="Subpage" BackClicked="OnBackClicked"
+                GameName="{x:Static gameNav:TerraformingMarsGameSessionNavigationHandler.GameDisplayName}"
+                BadgeText="{x:Static gameNav:TerraformingMarsGameSessionNavigationHandler.GameBadgeText}" />
+            <Grid Grid.Row="1" Style="{StaticResource ActionPageBody}" RowDefinitions="Auto,*,Auto">
+                <controls:SettingsSwitchRow Title="{x:Static res:AppResources.ShowArchived}">
+                    <Switch IsToggled="{Binding ShowArchived}" />
+                </controls:SettingsSwitchRow>
+                <CollectionView Grid.Row="1" ItemsSource="{Binding Items}" SelectionMode="None">
+                    <CollectionView.ItemsLayout>
+                        <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+                    </CollectionView.ItemsLayout>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="local:TerraformingMarsMaterialRow">
+                            <Border Style="{StaticResource CardBorder}" Padding="12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                        <Label Text="{Binding Name}" Style="{StaticResource SettingsItemLabel}" />
+                                        <Label Text="{x:Static res:AppResources.Archived}" IsVisible="{Binding Archived}" FontSize="12" FontAttributes="Italic" />
+                                    </VerticalStackLayout>
+                                    <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">
+                                        <ImageButton Source="icon_edit.png" Style="{StaticResource IconButton}" IsVisible="{Binding Editable}" VerticalOptions="Center"
+                                            Command="{Binding Source={x:Reference Page}, Path=ViewModel.EditCommand, x:DataType=local:TerraformingMarsMaterialsPage}" CommandParameter="{Binding .}"
+                                            SemanticProperties.Description="{Binding Name}" />
+                                        <Switch IsToggled="{Binding Active}" IsVisible="{Binding CanActivate}" VerticalOptions="Center" SemanticProperties.Description="{Binding Name}" />
+                                    </HorizontalStackLayout>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+                <VerticalStackLayout Grid.Row="2" Spacing="8">
+                    <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasListError}" TextColor="{DynamicResource Danger}" />
+                    <Button Text="{x:Static res:AppResources.MarsAdd}" Style="{StaticResource PrimaryCompactButton}" Command="{Binding EditCommand}" />
+                </VerticalStackLayout>
             </Grid>
-            <Label Grid.Row="2" Text="{Binding ErrorMessage}" TextColor="{DynamicResource Danger}" />
-            <CollectionView Grid.Row="3" ItemsSource="{Binding Items}" Margin="18,0">
-                <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="local:TerraformingMarsMaterialRow">
-                        <Grid ColumnDefinitions="*,Auto,Auto" Style="{StaticResource SettingsRow}">
-                            <VerticalStackLayout VerticalOptions="Center">
-                                <Label Text="{Binding Name}" Style="{StaticResource SettingsItemLabel}" />
-                                <Label Text="{x:Static res:AppResources.Archived}" IsVisible="{Binding Archived}" />
-                            </VerticalStackLayout>
-                            <ImageButton Grid.Column="1" Source="icon_edit.png" Style="{StaticResource IconButton}" IsVisible="{Binding Editable}"
-                                Command="{Binding Source={x:Reference Page}, Path=ViewModel.EditCommand, x:DataType=local:TerraformingMarsMaterialsPage}" CommandParameter="{Binding .}"
-                                SemanticProperties.Description="{Binding Name}" />
-                            <Switch Grid.Column="2" IsToggled="{Binding Active}" IsVisible="{Binding CanActivate}" SemanticProperties.Description="{Binding Name}" />
-                        </Grid>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
         </Grid>
         <!-- User material editor -->
         <Grid BackgroundColor="{DynamicResource ModalOverlay}" Padding="18"
@@ -40,11 +53,10 @@
             <Border Style="{StaticResource SelectionDialog}" VerticalOptions="Center">
                 <VerticalStackLayout Spacing="12">
                     <Entry Text="{Binding Name}" MaxLength="{x:Static core:TerraformingMarsMaterial.MaxNameLength}" Placeholder="{x:Static res:AppResources.MarsName}" />
-                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding CanArchive}">
-                        <Label Text="{x:Static res:AppResources.Archived}" />
-                        <Switch Grid.Column="1" IsToggled="{Binding Archived}" SemanticProperties.Description="{x:Static res:AppResources.Archived}" />
-                    </Grid>
-                    <Label Text="{Binding ErrorMessage}" TextColor="{DynamicResource Danger}" />
+                    <controls:SettingsSwitchRow IsVisible="{Binding CanArchive}" Title="{x:Static res:AppResources.Archived}">
+                        <Switch IsToggled="{Binding Archived}" />
+                    </controls:SettingsSwitchRow>
+                    <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="{DynamicResource Danger}" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                         <Button Text="{x:Static res:AppResources.Cancel}" Command="{Binding CancelCommand}" Style="{StaticResource SecondaryActionButton}" />
                         <Button Grid.Column="1" Text="{x:Static res:AppResources.Save}" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryCompactButton}" />

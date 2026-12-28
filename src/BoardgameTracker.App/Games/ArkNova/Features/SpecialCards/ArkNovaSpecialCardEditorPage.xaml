@@ -54,10 +54,9 @@
                                 </Button.CommandParameter>
                             </Button>
                         </Grid>
-                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsEditing}">
-                            <Label Text="{x:Static res:AppResources.Archived}" VerticalOptions="Center" />
-                            <Switch Grid.Column="1" IsToggled="{Binding IsCardArchived}" />
-                        </Grid>
+                        <header:SettingsSwitchRow IsVisible="{Binding IsEditing}" Title="{x:Static res:AppResources.Archived}">
+                            <Switch IsToggled="{Binding IsCardArchived}" />
+                        </header:SettingsSwitchRow>
                     </VerticalStackLayout>
                 </ScrollView>
                 <VerticalStackLayout Grid.Row="1" Spacing="8">

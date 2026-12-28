@@ -21,13 +21,10 @@
                         <VerticalStackLayout Style="{StaticResource SettingsContent}" IsEnabled="{Binding CanEdit}">
 
                             <!-- Enablement: an immediate preference write, independent of saving the configuration. -->
-                            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}" IsVisible="{Binding IsEditing}">
-                                <Label Text="{x:Static res:AppResources.ShowGame}" Style="{StaticResource SettingsItemLabel}" />
-                                <Switch Grid.Column="1" IsToggled="{Binding IsEnabled, Mode=OneWay}" IsEnabled="{Binding IsEnablementLocked, Converter={StaticResource NegateBool}}"
-                                    Toggled="OnEnabledToggled"
-                                    SemanticProperties.Description="{x:Static res:AppResources.ShowGame}" />
-                            </Grid>
-                            <Label Text="{x:Static res:AppResources.GameDisableBlocked}" IsVisible="{Binding IsEnablementLocked}" Style="{StaticResource SettingsHintLabel}" />
+                            <controls:SettingsSwitchRow IsVisible="{Binding IsEditing}" Title="{x:Static res:AppResources.ShowGame}"
+                                Hint="{x:Static res:AppResources.GameDisableBlocked}" ShowHint="{Binding IsEnablementLocked}">
+                                <Switch IsToggled="{Binding IsEnabled, Mode=OneWay}" IsEnabled="{Binding IsEnablementLocked, Converter={StaticResource NegateBool}}" Toggled="OnEnabledToggled" />
+                            </controls:SettingsSwitchRow>
 
                             <controls:LiveGameSwitch x:Name="LiveSwitch" />
                             <!-- Game metadata: name, badge and player limits. -->
@@ -65,14 +62,12 @@
                                     <Button Text="{Binding PointsModeText}" Clicked="OnPointsModeClicked" Style="{StaticResource SettingsLookup}" SemanticProperties.Description="{x:Static res:AppResources.ManualPointsModeLabel}" />
                                 </Grid>
                             </Grid>
-                            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}" IsVisible="{Binding ShowNegativePoints}">
-                                <Label Text="{x:Static res:AppResources.AllowNegativePoints}" Style="{StaticResource SettingsItemLabel}" />
-                                <Switch Grid.Column="1" IsToggled="{Binding AllowNegativePoints}" SemanticProperties.Description="{x:Static res:AppResources.AllowNegativePoints}" />
-                            </Grid>
-                            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}" IsVisible="{Binding ShowTies}">
-                                <Label Text="{x:Static res:AppResources.AllowTies}" Style="{StaticResource SettingsItemLabel}" />
-                                <Switch Grid.Column="1" IsToggled="{Binding AllowTies}" SemanticProperties.Description="{x:Static res:AppResources.AllowTies}" />
-                            </Grid>
+                            <controls:SettingsSwitchRow IsVisible="{Binding ShowNegativePoints}" Title="{x:Static res:AppResources.AllowNegativePoints}">
+                                <Switch IsToggled="{Binding AllowNegativePoints}" />
+                            </controls:SettingsSwitchRow>
+                            <controls:SettingsSwitchRow IsVisible="{Binding ShowTies}" Title="{x:Static res:AppResources.AllowTies}">
+                                <Switch IsToggled="{Binding AllowTies}" />
+                            </controls:SettingsSwitchRow>
                             <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}" IsVisible="{Binding ShowPointsResult}">
                                 <Label Text="{x:Static res:AppResources.ResultFromPoints}" Style="{StaticResource SettingsItemLabel}" />
                                 <Grid Grid.Column="1" Style="{StaticResource SettingsLookupHost}">
@@ -83,14 +78,12 @@
 
                             <!-- Preparation: independent player order and color options. -->
                             <Label Text="{x:Static res:AppResources.ManualPreparationSettings}" Style="{StaticResource SettingsSectionTitle}" />
-                            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}">
-                                <Label Text="{x:Static res:AppResources.CapturePlayerOrder}" Style="{StaticResource SettingsItemLabel}" />
-                                <Switch Grid.Column="1" IsToggled="{Binding CapturePlayerOrder}" SemanticProperties.Description="{x:Static res:AppResources.CapturePlayerOrder}" />
-                            </Grid>
-                            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingsRow}">
-                                <Label Text="{x:Static res:AppResources.CapturePlayerColors}" Style="{StaticResource SettingsItemLabel}" />
-                                <Switch Grid.Column="1" IsToggled="{Binding CapturePlayerColors}" SemanticProperties.Description="{x:Static res:AppResources.CapturePlayerColors}" />
-                            </Grid>
+                            <controls:SettingsSwitchRow Title="{x:Static res:AppResources.CapturePlayerOrder}">
+                                <Switch IsToggled="{Binding CapturePlayerOrder}" />
+                            </controls:SettingsSwitchRow>
+                            <controls:SettingsSwitchRow Title="{x:Static res:AppResources.CapturePlayerColors}">
+                                <Switch IsToggled="{Binding CapturePlayerColors}" />
+                            </controls:SettingsSwitchRow>
                         </VerticalStackLayout>
                     </VerticalStackLayout>
                 </ScrollView>

@@ -11,7 +11,7 @@ Anordnung und Screenzustände: [UI_WIREFRAME.md](UI_WIREFRAME.md).
 - Korrektur des Generationswechsels ist eine kompakte destruktiv gestaltete
   Iconaktion; Advance nutzt die gemeinsame Hauptaktionsdarstellung. Gemeinsame
   Icon-, Disabled- und Accessibility-Regeln gelten.
-- Spielplan und Start-Corporation als reine Materialinformation darstellen,
+- Spielplan und Startkonzern als reine Materialinformation darstellen,
   im Ergebnis passende gemeinsame Inhaltskapseln nutzen. Nicht die
   Spielkontext-Capsule oder ihre exklusiven Farbrollen als Inhalts-/Statusbadge
   wiederverwenden. Keine Spiellogos, Plan- oder Kartenbilder erforderlich.

@@ -132,20 +132,63 @@ public sealed class UxConsolidationTests {
     [InlineData("UseOldScoring", "OldScoringDisplayHint", "OnOldScoringInfoClicked")]
     public void SwitchExplanationsOpenFromAdjacentInfoAction(string setting, string hint, string action) {
         var page = AppPageHeaderTests.ReadPage("ArkNovaSettingsPage");
-        var info = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Clicked") == action);
-        Assert.Equal("ImageButton", info.Name.LocalName);
-        Assert.Equal("icon_info.png", (string?)info.Attribute("Source"));
-        Assert.Equal("{StaticResource IconButton}", (string?)info.Attribute("Style"));
-        var toggle = Assert.Single(info.Parent!.Elements(), element => element.Name.LocalName == "Switch");
+        var row = Assert.Single(page.Descendants(), element => (string?)element.Attribute("InfoClicked") == action);
+        Assert.Equal("SettingsSwitchRow", row.Name.LocalName);
+        Assert.Equal("{x:Static res:AppResources." + hint + "}", (string?)row.Attribute("InfoText"));
+        var toggle = Assert.Single(row.Elements(), element => element.Name.LocalName == "Switch");
         Assert.Equal("{Binding " + setting + "}", (string?)toggle.Attribute("IsToggled"));
-        Assert.NotEqual((string?)info.Attribute("Grid.Column"), (string?)toggle.Attribute("Grid.Column"));
+        Assert.Null(row.Attribute("Hint"));
         Assert.DoesNotContain(page.Descendants(), element => element.Name.LocalName == "Label" && (string?)element.Attribute("Text") == "{x:Static res:AppResources." + hint + "}");
-        var locked = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Text") == "{x:Static res:AppResources.GameDisableBlocked}");
-        Assert.Equal("{Binding IsLocked}", (string?)locked.Attribute("IsVisible"));
+        var locked = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Hint") == "{x:Static res:AppResources.GameDisableBlocked}");
+        Assert.Equal("{Binding IsLocked}", (string?)locked.Attribute("ShowHint"));
         var assembly = typeof(UxConsolidationTests).Assembly;
         string resource = Assert.Single(assembly.GetManifestResourceNames(), name => name.EndsWith("ArkNovaSettingsPage.xaml.cs", StringComparison.Ordinal));
         using StreamReader source = new(assembly.GetManifestResourceStream(resource)!);
         Assert.Contains("AppResources." + hint + ", AppResources.Ok", source.ReadToEnd());
+    }
+
+    [Fact(DisplayName = "Settings keep the centered switch and information button in separate touch targets")]
+    public void SettingsSeparateSwitchAndInfo() {
+        string row = Resource("SettingsSwitchRow.cs");
+        Assert.Contains("icon_info.png", row);
+        Assert.Contains("SetDynamicResource(StyleProperty, \"IconButton\")", row);
+        Assert.Contains("SetDynamicResource(StyleProperty, \"SettingsRow\")", row);
+        Assert.Contains("_actions.Children.Add(_info)", row);
+        Assert.Contains("_actions.Children.Add(_switchHost)", row);
+        Assert.Contains("value.VerticalOptions = LayoutOptions.Center", row);
+        Assert.Contains("SemanticProperties.SetDescription(value, Title)", row);
+    }
+
+    [Fact(DisplayName = "Mars separates tracking from material and hides drafting without generations")]
+    public void MarsGroupsSettings() {
+        var page = AppPageHeaderTests.ReadPage("TerraformingMarsSettingsPage");
+        var headings = page.Descendants().Where(element => (string?)element.Attribute("Style") == "{StaticResource SettingsSectionTitle}");
+        string[] sections = ["SettingsGeneral", "MarsTracking", "GameMaterial"];
+        Assert.Equal(sections.Select(section => "{x:Static res:AppResources." + section + "}"), headings.Select(element => (string?)element.Attribute("Text")));
+        var switches = page.Descendants().Where(element => element.Name.LocalName == "Switch").ToArray();
+        Assert.All(switches, toggle => Assert.Equal("SettingsSwitchRow", toggle.Parent!.Name.LocalName));
+        Assert.Equal(new[] { "{Binding IsEnabled, Mode=OneWay}", "{Binding CaptureCorporations}", "{Binding CaptureGenerations}", "{Binding Drafting}" },
+            switches.Select(toggle => (string?)toggle.Attribute("IsToggled")));
+        Assert.Equal("{Binding CaptureGenerations}", (string?)switches[^1].Parent!.Attribute("IsVisible"));
+    }
+
+    [Theory(DisplayName = "Catalogs keep the archive filter and create action outside the scrolling list")]
+    [InlineData("ArkNovaSpecialCardsPage")]
+    [InlineData("TerraformingMarsMaterialsPage")]
+    public void CatalogsKeepActionsVisible(string screen) {
+        var page = AppPageHeaderTests.ReadPage(screen);
+        var header = Assert.Single(page.Descendants(), element => element.Name.LocalName == "AppPageHeader");
+        Assert.NotNull(header.Attribute("GameName"));
+        Assert.NotNull(header.Attribute("BadgeText"));
+        var body = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Style") == "{StaticResource ActionPageBody}");
+        Assert.Equal("Auto,*,Auto", (string?)body.Attribute("RowDefinitions"));
+        var filter = Assert.Single(body.Elements(), element => element.Name.LocalName == "SettingsSwitchRow");
+        Assert.Equal("{Binding ShowArchived}", (string?)Assert.Single(filter.Elements()).Attribute("IsToggled"));
+        var list = Assert.Single(body.Elements(), element => element.Name.LocalName == "CollectionView");
+        Assert.Equal("1", (string?)list.Attribute("Grid.Row"));
+        Assert.Contains(list.Descendants(), element => (string?)element.Attribute("Style") == "{StaticResource CardBorder}");
+        var footer = Assert.Single(body.Elements(), element => (string?)element.Attribute("Grid.Row") == "2");
+        Assert.Contains(footer.Elements(), element => (string?)element.Attribute("Style") == "{StaticResource PrimaryCompactButton}");
     }
 
     [Fact(DisplayName = "History visibility does not filter the transfer snapshot")]

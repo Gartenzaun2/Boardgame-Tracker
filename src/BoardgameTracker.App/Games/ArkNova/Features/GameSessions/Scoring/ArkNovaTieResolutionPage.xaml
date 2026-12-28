@@ -29,7 +29,7 @@
                 <header:PlacementSelection />
             </ScrollView>
             <Label Grid.Row="1" Text="{Binding ValidationMessage}" IsVisible="{Binding HasValidationMessage}" TextColor="{DynamicResource Danger}" />
-            <Button Grid.Row="2" Text="{x:Static res:AppResources.SaveScoring}" Style="{StaticResource PrimaryCompactButton}" IsEnabled="{Binding CanFinish}" Clicked="OnFinishClicked" />
+            <Button Grid.Row="2" Text="{Binding FinishText}" Style="{StaticResource PrimaryCompactButton}" IsEnabled="{Binding CanFinish}" Clicked="OnFinishClicked" />
         </Grid>
     </Grid>
 </ContentPage>

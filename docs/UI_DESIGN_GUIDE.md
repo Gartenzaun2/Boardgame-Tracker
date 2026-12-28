@@ -195,8 +195,14 @@ spielspezifische Einstellungen nutzen dieselben Styles:
   Kontur/Pfeil ohne eigene Touch-/Accessibility-Ziele.
 - Lange Werte/Beschriftungen und größere Systemschrift dürfen umbrechen;
   Höhe wächst ohne feste Maximalhöhe oder Auslassungspunkte.
-- Navigierbare Zeilen: Chevron rechts. Switches nur für boolesche Einstellungen,
-  mit gemeinsamem Switch-Stil.
+- Abschnitte mit `SettingsSectionTitle` beginnen. Navigierbare Zeilen behalten
+  den Chevron rechts, Auswahlen die gemeinsamen Lookup-Styles.
+- Boolesche Einstellungen einschließlich Live-Spielanzeige verwenden
+  `SettingsSwitchRow` mit `SettingsRow`. Beschriftung links, optionales Info-Icon
+  und nativer Switch rechts, jeweils vertikal zur gemeinsamen Zeilenmitte
+  ausgerichtet. Zwischen sichtbaren Elementen liegen 12 dp. Ein konkreter
+  Hinweis steht 4 dp darunter. Fehlende Elemente belegen keinen Platz.
+  Switch und Info-Aktion sind für Screenreader beschriftet.
 - Allgemeine Erklärungen in App-Informationsdialogen hinter dem Info-Icon neben
   der Beschriftung.
   Info/Switch jeweils mindestens 44 dp Touchfläche, getrennte Spalten ohne
