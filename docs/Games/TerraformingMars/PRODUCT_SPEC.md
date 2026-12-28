@@ -207,11 +207,11 @@ Gleichstand. Kein Geldfeld, keine Speicherung von MegaCredits; keine detailliert
 Wertungskategorien. Unvollständige Wertungen bleiben in Scoring.
 
 Im Ergebnis stehen Plan, erfasste Startkonzerne, historische Startreihenfolge
-und Farben soweit vorhanden, Gesamtpunkte, Platzierungen sowie eine Zeitübersicht
-mit bekannter positiver Verwaltungsdauer und chronologischen Generationsdauern.
-Unbekannte oder nicht erfasste Angaben werden ausgeblendet, niemals durch heutige
-Standards ersetzt. Ein bekannter Stunden-/Minutenwert von 0 bei Generationen ist
-weiterhin erfasst.
+und Farben soweit vorhanden, Gesamtpunkte und Platzierungen. Die Abschnitte
+für die Zeitübersicht sind bekannte positive Verwaltungsdauer und danach
+chronologische Generationsdauern. Unbekannte oder nicht erfasste Angaben werden
+ausgeblendet, niemals durch heutige Standards ersetzt. Bekannte Generationen
+mit der Dauer 0 zählen als Abschnitt.
 
 Die historische Korrektur betrifft ausschließlich Gesamtpunkte und daraus folgende
 Platzierungen/Gleichstände. Nur betroffene Gleichstandsblöcke werden neu aufgelöst;

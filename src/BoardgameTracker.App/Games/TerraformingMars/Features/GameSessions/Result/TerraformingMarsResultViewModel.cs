@@ -98,9 +98,12 @@ public partial class TerraformingMarsResultViewModel : ObservableObject {
         IReadOnlyCollection<TerraformingMarsGeneration> generations) {
         List<SessionTimeSection> sections = [];
         if (administrationDuration is TimeSpan administration && administration > TimeSpan.Zero)
-            sections.Add(new(AppResources.AdministrationTime, administration, "TextSecondary"));
+            sections.Add(new(AppResources.AdministrationTime, administration, "TextSecondary",
+                Icon: "icon_clipboard.png", Explanation: AppResources.AdministrationTimeExplanation));
         foreach (TerraformingMarsGeneration generation in generations.OrderBy(generation => generation.Number))
-            sections.Add(new($"G{generation.Number}", generation.Duration));
+            sections.Add(new(string.Format(AppResources.MarsGenerationLabel, generation.Number), generation.Duration,
+                ShortLabel: string.Format(AppResources.MarsGenerationShortLabel, generation.Number),
+                Explanation: AppResources.MarsGenerationExplanation));
 
         if (sections.Count == 0)
             return null;

@@ -39,6 +39,13 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.28.6.2 – 2026-12-28
+
+- Die Ergebnis-Zeitübersicht erscheint ab zwei Abschnitten. Zwei oder drei
+  Abschnitte erhalten Balken über die volle Breite, längere Übersichten
+  kompakte Zeilen mit erklärten Symbolen und Kürzeln. Zeiten unter einer Minute
+  erscheinen mit leerer Balkenspur.
+
 ## 0.28.6.1 – 2026-12-28
 
 - Die letzte Partie öffnet aus der Vorbereitung direkt das historische Ergebnis.

@@ -4,12 +4,12 @@ namespace BoardgameTracker.App.Presentation.GameSessions;
 
 internal static class GameSessionDurationText {
     public static string Format(TimeSpan duration) {
-        long minutes = duration.Ticks / TimeSpan.TicksPerMinute;
+        long minutes = WholeMinutes(duration);
         return string.Format(AppResources.CompactDurationFormat, minutes / 60, minutes % 60);
     }
 
     public static string FormatExpanded(TimeSpan duration) {
-        long totalMinutes = duration.Ticks / TimeSpan.TicksPerMinute;
+        long totalMinutes = WholeMinutes(duration);
         long hours = totalMinutes / 60;
         long minutes = totalMinutes % 60;
         string minuteText = string.Format(minutes == 1 ? AppResources.DurationMinuteFormat : AppResources.DurationMinutesFormat, minutes);
@@ -23,4 +23,7 @@ internal static class GameSessionDurationText {
     public static string Administration(TimeSpan? duration)
         => duration is TimeSpan value && value > TimeSpan.Zero
             ? string.Format(AppResources.AdministrationFormat, Format(value)) : string.Empty;
+
+    internal static long WholeMinutes(TimeSpan duration)
+        => duration.Ticks / TimeSpan.TicksPerMinute;
 }

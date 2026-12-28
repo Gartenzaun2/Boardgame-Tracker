@@ -1,4 +1,5 @@
 using BoardgameTracker.App.Navigation;
+using BoardgameTracker.App.Presentation.Controls;
 
 namespace BoardgameTracker.App.Games.TerraformingMars.Features.GameSessions.Result;
 
@@ -29,7 +30,8 @@ public partial class TerraformingMarsResultPage : ContentPage, IQueryAttributabl
     /// <summary>Reload the recorded values after returning from the correction form.</summary>
     protected override async void OnAppearing() {
         base.OnAppearing();
-        await _viewModel.LoadAsync(_gameSessionId);
+        if (!AppDialogPage.IsOpen(this))
+            await _viewModel.LoadAsync(_gameSessionId);
     }
 
     private async void OnEditClicked(object? sender, EventArgs e) {

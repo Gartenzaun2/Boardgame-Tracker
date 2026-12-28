@@ -183,13 +183,12 @@ Platzierungen feste linke Platzierungsspalte (44 dp, 22 dp Bold), Name
 Karten 8 dp, gemeinsame Kartenstyles; andere tatsächlich erfasste Ergebnisarten
 (z. B. reine Siegerkennzeichnung oder kooperativer Ausgang) bleiben möglich.
 Die Ergebnisreihenfolge folgt der gespeicherten Platzierung, nicht der
-Startreihenfolge. Positive gespeicherte Verwaltungszeit steht nach den
-Spielerresultaten im scrollbaren Bereich; unbekannte Dauer bzw. Dauer 0 entfällt.
-Spielmodule mit einer weitergehenden Zeitübersicht verwenden die gemeinsame
-`SessionTimeBreakdownView` an dieser Stelle; kein zusätzliches Label für die
-Verwaltungszeit. Überschrift ist die ausgeschriebene Netto-Gesamtdauer
-(auch weiterhin kompakt im Header vorhanden). Die konkrete Auswahl und
-Reihenfolge der Zeitabschnitte definiert das Spielmodul.
+Startreihenfolge. Zeitinformationen stehen nach den Spielerresultaten im
+scrollbaren Bereich. Manuelle Spiele zeigen dort bekannte positive Verwaltungszeit
+als einzelne Zeile. Arche Nova und Terraforming Mars verwenden dort die
+[`SessionTimeBreakdownView`](UI_DESIGN_GUIDE.md#gemeinsame-zeitübersicht) mit
+der ausgeschriebenen Netto-Gesamtdauer als Überschrift. Die Netto-Gesamtdauer
+steht unabhängig davon kompakt im Header.
 
 Beispiel-Wireframes: [Arche Nova](Games/ArkNova/UI_WIREFRAME.md#8-ergebnis-und-historische-wertung)
 und [Terraforming Mars](Games/TerraformingMars/UI_WIREFRAME.md#5-wertung-und-ergebnis).

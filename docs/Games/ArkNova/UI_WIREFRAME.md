@@ -95,12 +95,10 @@ eine gemeinsame Rohwertzeile in der Reihenfolge **Attraktivität · Artenschutz 
 Ruf**; historisch nicht erfasster Ruf entfällt. Spezialkarten folgen darunter
 nach den bestehenden Regeln. Kein zusätzlicher großer Gewinnerblock.
 
-Unter den Spielern steht die gemeinsame Zeitübersicht mit Netto-Gesamtdauer,
-bekannter positiver Verwaltungszeit und reiner Spielzeit. Die Berechnung folgt
-[PRODUCT_SPEC.md](PRODUCT_SPEC.md#10-historische-ergebnisse-und-korrektur);
-bei bekannter Verwaltungszeit 0 wird nur Spielzeit angezeigt. Bei unbekannter Verwaltungszeit
-keine scheinbar exakte Aufteilung; die Gesamtdauer bleibt im Header.
-Keine zusätzliche Verwaltungszeit-Zeile außerhalb der Übersicht.
+Unter den Spielern steht die gemeinsame Zeitübersicht im Layout für zwei
+Abschnitte, wenn eine positive Verwaltungszeit bekannt ist. Die reine
+Spielzeit folgt der [Produktregel](PRODUCT_SPEC.md#10-historische-ergebnisse-und-korrektur).
+Bei Verwaltungszeit 0 oder unbekannt steht die Gesamtdauer im Header.
 
 ```text
 [1] Anna (Blau)                           42
@@ -112,8 +110,12 @@ Keine zusätzliche Verwaltungszeit-Zeile außerhalb der Übersicht.
     Attraktivität 72 · Artenschutz 20
 
 Dauer: 1 Stunde 20 Minuten
-Verwaltungszeit   0:10 h  ██░░░░░░░░░░░░
-Spielzeit         1:10 h  ██████████████
+
+Verwaltungszeit                  0:10 h
+━━━━━─────────────────────────────────
+
+Spielzeit                        1:10 h
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 
 Schematische Beispielwerte. Typografie, Farben und Balkenskalierung gemäß

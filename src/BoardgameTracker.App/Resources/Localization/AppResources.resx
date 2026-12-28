@@ -1026,6 +1026,11 @@ Platzierungen: Allen Teilnehmern einen Platz zuweisen.</value></data>
   <data name="MarsStart" xml:space="preserve"><value>Start: {0}</value></data>
   <data name="MarsDraft" xml:space="preserve"><value>Draft: {0}</value></data>
   <data name="AdministrationTime" xml:space="preserve"><value>Verwaltungszeit</value></data>
+  <data name="AdministrationTimeExplanation" xml:space="preserve"><value>Das Klemmbrett steht für die Verwaltungszeit. Sie umfasst Vorbereitung und Organisation vor dem eigentlichen Spielbeginn und ist Teil der Gesamtdauer.</value></data>
+  <data name="SessionTimeBreakdownInfo" xml:space="preserve"><value>Zeitübersicht</value></data>
+  <data name="MarsGenerationLabel" xml:space="preserve"><value>Generation {0}</value></data>
+  <data name="MarsGenerationShortLabel" xml:space="preserve"><value>G{0}</value></data>
+  <data name="MarsGenerationExplanation" xml:space="preserve"><value>G steht für Generation. Die Zahl gibt an, welche Generation der Balken darstellt.</value></data>
   <data name="MarsTie" xml:space="preserve"><value>Bei Punktgleichstand entscheiden die verbleibenden MegaCredits. Bei gleichem Betrag bleibt der Gleichstand bestehen.</value></data>
   <data name="MarsScoreFailed" xml:space="preserve"><value>Die Wertung konnte nicht geladen oder gespeichert werden.</value></data>
   <data name="MarsTracking" xml:space="preserve"><value>Partieerfassung</value></data>

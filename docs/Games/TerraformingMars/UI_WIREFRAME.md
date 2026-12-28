@@ -134,7 +134,7 @@ bleibt frei von dauerhaftem Hilfetext und zusätzlicher Geldeingabe. Historische
 ```text
 [Zurück] Ergebnis                              [Edit]
 [TFM] Gruppe
-Datum mit Uhrzeit · 1:53 h
+Datum mit Uhrzeit · 2:40 h
 -------------------------------------------------
 Start: Anna → Ben → Chris
 Spielplan: Elysium
@@ -145,23 +145,32 @@ Spielplan: Elysium
 [3] Ben (Rot)                                  74
     Konzern
 
-Dauer: 1 Stunde 53 Minuten
-Verwaltungszeit  0:15 h  █████░░░░░░░░░
-G1               0:30 h  ██████████░░░░
-G2               0:25 h  ████████░░░░░░
-G3               0:43 h  ██████████████
+Dauer: 2 Stunden 40 Minuten  ⓘ
+
+▤    ━━━━━━━━━─────────────   0:10 h
+G1   ━━━━━━━───────────────   0:08 h
+G2   ━━━━━━━━━━━───────────   0:12 h
+G3   ━━━━━━━━━━━━━─────────   0:15 h
+G4   ━━━━━━━━━━━━━━━━──────   0:18 h
+G5   ━━━━━━━━━━━━━━━━━━━───   0:22 h
+G6   ━━━━━━━━━━━━━━━━━━━━━━   0:25 h
+G7   ━━━━━━━━━━━━━━━━━━────   0:20 h
+G8   ━━━━━━━━━━━━──────────   0:14 h
+G9   ━━━━━━━━━─────────────   0:10 h
+G10  ━━━━━─────────────────   0:06 h
 ```
 
 Gemeinsame historische Startzeile und nach Placement geordnete Ergebniskarten
 nutzen. Spielplan zwischen Startzeile und Spielern; Startkonzern unter dem
 jeweiligen Namen. Passende gemeinsame Inhaltskapseln gemäß TFM-Designregeln.
 
-Gemeinsame Zeitübersicht darunter, bekannte positive Verwaltungszeit zuerst,
-Generationen chronologisch. Unbekannte oder nicht erfasste Angaben weglassen;
-bekannte Nullwerte für Generationen bleiben sichtbar. Ohne Generationsdaten
-nur positive bekannte Verwaltungszeit in der gemeinsamen Zeitübersicht; ohne
-anzeigbare Abschnitte entfällt sie. Keine separate Verwaltungszeit-Zeile.
-Balkenskala, Farben und Zeitformate gemäß allgemeinem Designsystem.
+Die gemeinsame Zeitübersicht darunter erhält die Abschnitte gemäß
+[Produktregel](PRODUCT_SPEC.md). Das Beispiel zeigt das kompakte Layout mit
+Klemmbrett (`▤`) und den Kürzeln `G1` bis `G10`. Im Layout für zwei bis
+drei Abschnitte stehen ausgeschriebene Namen wie **Verwaltungszeit** und
+**Generation 1** oberhalb der jeweiligen Balken. Im kompakten Layout erklärt
+die Info-Aktion die angezeigten Symbole und Kürzel. Ohne Generationsdaten
+bleibt die Gesamtdauer im Header.
 
 ## 6. Spieleinstellungen und Katalogverwaltung
 

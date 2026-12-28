@@ -7,6 +7,20 @@ using BoardgameTracker.Core.GameSessions;
 namespace BoardgameTracker.Application.Tests.Presentation;
 
 public sealed class SessionTimeBreakdownTests {
+    [Theory(DisplayName = "The section count determines visibility and layout")]
+    [InlineData(0, "Hidden")]
+    [InlineData(1, "Hidden")]
+    [InlineData(2, "FullWidthBars")]
+    [InlineData(3, "FullWidthBars")]
+    [InlineData(4, "CompactRows")]
+    [InlineData(11, "CompactRows")]
+    public void SelectsLayoutBySectionCount(int count, string expectedLayout) {
+        SessionTimeBreakdown breakdown = new("Dauer: 2 Stunden", Enumerable.Repeat(
+            new SessionTimeSection("Abschnitt", TimeSpan.FromMinutes(10)), count).ToArray());
+
+        Assert.Equal(expectedLayout, breakdown.Layout.ToString());
+    }
+
     [Theory(DisplayName = "Compact and expanded durations truncate to whole minutes")]
     [InlineData(0, "0:00 h", "0 Minuten")]
     [InlineData(60, "0:01 h", "1 Minute")]
@@ -52,19 +66,79 @@ public sealed class SessionTimeBreakdownTests {
             TimeSpan.FromSeconds(105), TimeSpan.FromSeconds(15), session.Generations.Reverse().ToArray()));
 
         Assert.Equal("Dauer: 1 Minute", result.Heading);
-        Assert.Equal(new[] { "Verwaltungszeit", "G1", "G2", "G3" }, result.Sections.Select(section => section.Label));
-        Assert.Equal(new[] { 0.25, 0, 0.5, 1 }, result.CalculateBarFractions());
+        Assert.Equal(new[] { "Verwaltungszeit", "Generation 1", "Generation 2", "Generation 3" },
+            result.Sections.Select(section => section.Label));
+        Assert.Equal(new string?[] { null, "G1", "G2", "G3" }, result.Sections.Select(section => section.ShortLabel));
+        Assert.Equal("icon_clipboard.png", result.Sections[0].Icon);
+        Assert.Equal(new[] { 0d, 0d, 0d, 1d }, result.CalculateBarFractions());
     }
 
-    [Fact(DisplayName = "Mars shows administration alone when only that duration is known")]
-    public void MarsShowsAdministrationWithoutGenerations() {
+    [Fact(DisplayName = "Mars hides the breakdown when only administration is known")]
+    public void MarsHidesAdministrationWithoutGenerations() {
         TimeSpan duration = TimeSpan.FromMinutes(20);
         Assert.Null(TerraformingMarsResultViewModel.CreateTimeBreakdown(duration, null, []));
         Assert.Null(TerraformingMarsResultViewModel.CreateTimeBreakdown(duration, TimeSpan.Zero, []));
         SessionTimeBreakdown result = Assert.IsType<SessionTimeBreakdown>(
             TerraformingMarsResultViewModel.CreateTimeBreakdown(duration, TimeSpan.FromMinutes(2), []));
         Assert.Equal("Verwaltungszeit", Assert.Single(result.Sections).Label);
-        Assert.Equal(1d, Assert.Single(result.CalculateBarFractions()));
+        Assert.Equal(SessionTimeBreakdownLayout.Hidden, result.Layout);
+        Assert.Empty(result.GetCompactExplanation());
+    }
+
+    [Theory(DisplayName = "A single generation alone is hidden regardless of unknown or zero administration")]
+    [InlineData(null)]
+    [InlineData(0)]
+    public void MarsHidesSingleGeneration(int? administrationMinutes) {
+        TerraformingMarsGameSession session = new(Guid.NewGuid(), null, false, true, true, [0]);
+        TimeSpan? administration = administrationMinutes is int minutes ? TimeSpan.FromMinutes(minutes) : null;
+
+        SessionTimeBreakdown result = Assert.IsType<SessionTimeBreakdown>(
+            TerraformingMarsResultViewModel.CreateTimeBreakdown(TimeSpan.Zero, administration, session.Generations));
+
+        Assert.Equal("Generation 1", Assert.Single(result.Sections).Label);
+        Assert.Equal(SessionTimeBreakdownLayout.Hidden, result.Layout);
+    }
+
+    [Fact(DisplayName = "Ten generations retain both labels and distinct compact explanations")]
+    public void MarsRetainsTenGenerations() {
+        int[] generationMinutes = [8, 12, 15, 18, 22, 25, 20, 14, 10, 6];
+        TerraformingMarsGameSession session = new(Guid.NewGuid(), null, false, true, true,
+            generationMinutes.Select(minutes => TimeSpan.FromMinutes(minutes).Ticks));
+
+        SessionTimeBreakdown result = Assert.IsType<SessionTimeBreakdown>(TerraformingMarsResultViewModel.CreateTimeBreakdown(
+            TimeSpan.FromMinutes(160), TimeSpan.FromMinutes(10), session.Generations));
+
+        Assert.Equal(SessionTimeBreakdownLayout.CompactRows, result.Layout);
+        Assert.Equal(new string?[] { null, "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G10" },
+            result.Sections.Select(section => section.ShortLabel));
+        Assert.Equal("Generation 10", result.Sections[^1].Label);
+        Assert.Equal(new[] { 0.4, 0.32, 0.48, 0.6, 0.72, 0.88, 1, 0.8, 0.56, 0.4, 0.24 },
+            result.CalculateBarFractions());
+        Assert.Collection(result.GetCompactExplanation().Split("\n\n"),
+            administration => Assert.Contains("Teil der Gesamtdauer", administration),
+            generation => Assert.StartsWith("G steht für Generation.", generation));
+    }
+
+    [Fact(DisplayName = "Bars use raw proportions but omit fill below one displayed minute")]
+    public void BarsUseRawProportions() {
+        SessionTimeBreakdown breakdown = new("Dauer: 5 Minuten", [
+            new("A", TimeSpan.FromSeconds(59)),
+            new("B", TimeSpan.FromSeconds(75)),
+            new("C", TimeSpan.FromSeconds(150))
+        ]);
+
+        Assert.Equal(new[] { 0d, 0.5, 1d }, breakdown.CalculateBarFractions());
+    }
+
+    [Fact(DisplayName = "Only visible compact symbols and short labels contribute explanations")]
+    public void ExplainsDisplayedShortLabels() {
+        SessionTimeSection symbol = new("Abschnitt", TimeSpan.FromMinutes(1), Icon: "icon_clipboard.png", Explanation: "Symbol");
+        SessionTimeSection full = new("Ausgeschrieben", TimeSpan.FromMinutes(2), Explanation: "Volltext");
+        SessionTimeBreakdown fullWidth = new("Dauer", [symbol, full]);
+        SessionTimeBreakdown compact = new("Dauer", [symbol, full, full, full]);
+
+        Assert.Empty(fullWidth.GetCompactExplanation());
+        Assert.Equal("Symbol", compact.GetCompactExplanation());
     }
 
     [Fact(DisplayName = "A breakdown with only known zero values has no filled bars")]

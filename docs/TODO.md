@@ -20,8 +20,11 @@ Erledigte Einträge entfernen; relevante Historie gehört in Git/CHANGELOG.
 - Die laufende Arche-Nova-Partie mit vier Spielern bei Standardschrift prüfen.
   Auf schmalen Geräten und bei großer Systemschrift Zooplangrafiken, Umbrüche
   sowie die Ergebniszeilen mit vollständigem Zooplannamen und optionalem Ruf
-  prüfen. In beiden Zeitübersichten Wertespalte, Balken und Kontrast in hellen
-  und dunklen Themes prüfen.
+  prüfen. Die Ergebnis-Zeitübersicht auf iOS und Android in beiden Layouts mit
+  großer Schrift und hellen sowie dunklen Themes abnehmen. Im kompakten Layout
+  mit zehn Generationen Spaltenbreite, abgerundete Balken, Klemmbrett und
+  Info-Dialog prüfen. VoiceOver und TalkBack sollen die vollständige Bedeutung
+  von Symbol und Generationskürzel ansagen.
 
 ## Temporäre SQLite-Upgrades
 
@@ -112,9 +115,8 @@ Freigaben richten sich nach `AGENTS.md` und `SETUP.md`.
   erscheint und die laufende Partie keine Lücken für Reihenfolge oder Palette
   lässt. Zeitpunkt und vollständige Touchfläche der letzten Partie, direkte
   Ergebnisnavigation sowie Rückkehr zu unverändertem laufenden/pausierten
-  Entwurf über Spielen in allen drei Modulen prüfen. Gemeinsames Zeitformat und
-  Ergebnis-Zeitübersicht mit kurzen und langen Dauern, fehlenden Zeitdaten,
-  großen Schriften und den hellen/dunklen Themes abnehmen. In Arche Nova vier
+  Entwurf über Spielen in allen drei Modulen prüfen. Gemeinsames Zeitformat mit
+  kurzen und langen Dauern sowie fehlenden Zeitdaten abnehmen. In Arche Nova vier
   Kacheln, lange Spieler- und Zooplannamen und vergrößerte, unverzerrte Zooplanbilder auf üblichen Bildschirmgrößen prüfen.
 - In durchsuchbaren Auswahldialogen Autofokus, sofortige Eingabe und
   Sichtbarkeit der Treffer bei geöffneter Tastatur auf iOS und Android prüfen.

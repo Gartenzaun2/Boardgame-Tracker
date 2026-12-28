@@ -184,8 +184,8 @@ Nach gültiger Auflösung werden Placements gespeichert und die Partie `Complete
 
 Abgeschlossene Arche-Nova-Partien werden nach gespeichertem Placement sortiert; bei gleichem Placement entscheidet die ursprüngliche Startreihenfolge. Der Score ersetzt niemals das Placement.
 
-Im Ergebnis wird die erfasste Netto-Gesamtdauer bei bekannter Verwaltungsdauer
-in Verwaltung und reine Spielzeit aufgeschlüsselt. Reine Spielzeit ist die
+Im Ergebnis wird die erfasste Netto-Gesamtdauer bei bekannter positiver
+Verwaltungsdauer in Verwaltung und reine Spielzeit aufgeschlüsselt. Reine Spielzeit ist die
 Netto-Gesamtdauer abzüglich der Verwaltungsdauer; Pausen sind bereits aus der
 Netto-Gesamtdauer herausgerechnet. Bei unbekannter Verwaltungsdauer ist keine
 exakte Aufteilung möglich.

@@ -223,23 +223,34 @@ Sichtbare echte Zeitpunkte werden lokal im kulturabhängigen kurzen Datum-/Uhrze
 
 ### Gemeinsame Zeitübersicht
 
-- `SessionTimeBreakdownView`: spielneutrale Darstellung mit Abschnittsüberschrift
-  im bestehenden Überschriftenstil und einer Zeile pro Zeitabschnitt.
-- Je Zeile: Beschriftung links, rechtsbündige kompakte Dauer in einer
-  einheitlichen Wertespalte, horizontaler Balken im verbleibenden Platz.
-  Spaltenbreiten an Inhalt und verfügbare Breite anpassen; lange Beschriftungen
-  und große Systemschrift dürfen die Zeilenhöhe vergrößern. Dauer und Balken
-  bleiben unabhängig von der Farbe verständlich.
-- Balken proportional zur längsten angezeigten Dauer (100 %), nicht zur
-  Gesamtdauer; bei ausschließlich Nullwerten keine gefüllten Balken.
-  Berechnung mit tatsächlichen Zeitwerten, nicht gerundeten Anzeigetexten.
-- Standardfarbe `Primary`, Verwaltungszeit neutral und kontrastreich;
-  optionale spielabhängige Balkenfarben über semantische, Theme-fähige Ressourcen.
-  Inaktive Spur dezent; keine zusätzliche Kartenumrandung.
-- Das Spielmodul liefert Überschrift und geordnete Zeitabschnitte mit
-  Beschriftung, Dauer und optionaler Farbe. Die Komponente übernimmt Layout,
-  Formatierung und Skalierung, keine fachliche Zeitberechnung. Ohne anzeigbare
-  Abschnitte entfällt die Komponente samt Abständen.
+- `SessionTimeBreakdownView` verwendet den bestehenden Abschnittsüberschriftenstil.
+  Sie bestimmt Sichtbarkeit und Layout anhand der Zahl der gelieferten
+  Abschnitte. Bei weniger als zwei Abschnitten entfällt die gesamte Übersicht
+  samt Überschrift und Abständen.
+- Bei zwei bis drei Abschnitten stehen die ausgeschriebene Beschriftung links
+  und die kompakte Dauer rechtsbündig über dem jeweiligen Balken. Dieser
+  nutzt die gesamte Inhaltsbreite.
+- Ab vier Abschnitten stehen Kurzbeschriftung oder Symbol links, der Balken
+  mittig und die kompakte Dauer rechtsbündig. Die linke Spalte richtet sich nach
+  ihrem Inhalt. Fehlen Kurzbeschriftung und Symbol, erscheint die
+  ausgeschriebene Beschriftung. Lange Beschriftungen und größere Systemschrift
+  dürfen die Zeilenhöhe vergrößern.
+- Verwaltungszeit erscheint im kompakten Layout als monochromes Klemmbrett.
+  Symbole und Kurzbeschriftungen haben ihre ausgeschriebene Bedeutung für
+  Screenreader. Wenn das Modul lokalisierte Erklärungen zu den sichtbaren
+  Symbolen oder Kürzeln liefert, öffnet das Info-Icon neben der Überschrift den
+  gemeinsamen App-Informationsdialog.
+- Balkenfüllung und dezente Spur sind abgerundet und etwa 6–8 dp hoch.
+  Die Füllung ist proportional zur längsten angezeigten Dauer. Die Skala
+  verwendet tatsächliche Zeitwerte. Abschnittsdauern mit der Anzeige
+  `0:00 h` haben eine leere Spur, auch bei einer positiven Dauer unter
+  einer Minute.
+- Standardfarbe ist `Primary`. Verwaltungszeit verwendet eine neutrale,
+  kontrastreiche Farbrolle. Der Abschnitt erhält keine zusätzliche Kartenumrandung.
+- Das Spielmodul liefert Überschrift und fachlich relevante Abschnitte in
+  Anzeigereihenfolge mit vollständiger Beschriftung, Dauer und optionaler
+  Kurzbeschriftung, Symbolquelle, Erklärung und semantischer Farbressource.
+  Die Komponente formatiert und skaliert diese Werte.
 
 ### Asset-Aufbereitung und Dateigröße
 
