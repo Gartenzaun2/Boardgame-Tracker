@@ -351,6 +351,14 @@ Die optionale Integration ist für iOS 27 konfiguriert. Das gemeinsam geladene
 Swift-Framework verwendet iOS 15 als Deployment-Target, bindet ActivityKit und
 App Intents schwach und schützt die Live-Activity-Aufrufe per API-Verfügbarkeit.
 
+Bei einer zeitweise gesperrten Modulaktion bleibt die Schaltfläche auf
+Sperrbildschirm und erweiterter Dynamic Island optisch unverändert. Der native
+Zeittext läuft unabhängig davon. ActivityKit verwendet [keine Widget-Timeline](https://developer.apple.com/documentation/widgetkit/previewing-widgets-and-live-activities-in-xcode).
+[`staleDate`](https://developer.apple.com/documentation/activitykit/activitycontent/staledate)
+kennzeichnet den gesamten Inhalt als veraltet und garantiert keine sekundengenaue
+Freigabe einer einzelnen Schaltfläche. Der Intent ignoriert vorzeitige Aufrufe
+bei seiner Ausführung. Das Modul prüft Revision und gespeicherte Frist erneut.
+
 ### iOS-Simulator-Builds
 
 Für normale UI-/Navigationsprüfungen im iOS-Simulator `Debug` mit

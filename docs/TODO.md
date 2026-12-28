@@ -31,13 +31,21 @@ Die folgenden Prüfungen betreffen die reguläre App-Integration.
   sowie das Ende bei Scoring und Verwerfen abnehmen.
 - Die drei Dynamic-Island-Varianten auf geeigneter Hardware oder im Simulator
   prüfen. Das iPhone 12 Pro besitzt keine Dynamic Island.
-- Auf dem Mac Swift-Framework und Widget bauen und `SetBGTLivePauseIntent`
-  und `BGTModuleActionIntent` im Host-Bundle nachweisen. Auf dem iPhone
-  Statusfarbe, fünf lange Namen, Startspieler und Draftkette sowie die
-  Standardanzeige ohne Generationserfassung abnehmen. Bei Pause und nach
-  Prozessende vor und nach Fristablauf tippen. Prüfen, dass veraltete Aktionen
-  auch nach Rückkorrektur und erneutem Wechsel wirkungslos bleiben und die
-  Anzeige dem App-Zustand folgt. Geräteprüfungen nur nach ausdrücklicher Freigabe.
+- TFM auf dem [Abnahmegerät](../SETUP.md#plattformkompatibilität) mit neuen
+  Testpartien prüfen. Vor einem Update den [Migrationsschutz](../SETUP.md#upgrade-für-terraforming-mars)
+  beachten. Geräteläufe jeweils erst nach ausdrücklicher Freigabe.
+  - Start und Wiederaufnahme prüfen. Auf dem Sperrbildschirm müssen Nettozeit,
+    farbiges G1 und Draftkette mit fünf langen Namen (maximal zwei Zeilen,
+    vollständig per VoiceOver) bzw. Startspieler zur App passen. Ohne
+    Generationserfassung muss die Standardanzeige erscheinen.
+  - Im Widget wechseln, sofort dort und in der App erneut tippen. Nur ein
+    Wechsel darf zählen. Nach fünf realen Sekunden muss der nächste Wechsel
+    auch ohne Öffnen der App gelingen. Mit vertauschten Rollen wiederholen.
+  - In der App pausieren, im Widget fortsetzen und umgekehrt. Bei stehender
+    Nettozeit wechseln und sofort in der App zurückkorrigieren. Restfrist und
+    Gesamtzeit bleiben erhalten. Auch nach erneutem Wechsel dürfen veraltete
+    Aktionen nichts ändern. Vor und nach Fristablauf auch nach Prozessende
+    prüfen. Bei Wertung oder Verwerfen muss die Anzeige verschwinden.
 
 ## .NET 11 / MAUI 11: ausstehende Plattformabnahme
 
@@ -75,7 +83,9 @@ Freigaben richten sich nach `AGENTS.md` und `SETUP.md`.
   vergrößerte, unverzerrte Zooplanbilder auf üblichen Bildschirmgrößen prüfen.
 - In durchsuchbaren Auswahldialogen Autofokus, sofortige Eingabe und
   Sichtbarkeit der Treffer bei geöffneter Tastatur auf iOS und Android prüfen.
-  In TFM Auswahl, Austausch und Abbruch, Info-Dialog bei Gleichstand sowie
+  In TFM mit englischen Katalognamen `Guild` → Mining Guild und `Cor` → CrediCor
+  prüfen. Auswahl, Austausch und Abbruch ohne Übernahme, Info-Icon und
+  MegaCredits-Hinweis bei Gleichstand sowie
   Abstände, Trennlinie und konstante Buttonbreite beim Countdown von 5 bis 1
   auch bei Pause und nach erneutem Öffnen abnehmen.
 - Bei Wertung und Korrektur geteilte und unbesetzte Ränge, Umbruch der
