@@ -39,6 +39,12 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.28.6.0 – 2026-12-28
+
+- Das iOS-Zahlenrad behält die vorhandene Schrift, falls UIKit keine
+  Systemschrift liefert. Die Android-Tabnavigation nutzt den Shell-Kontext
+  der Basisklasse. Damit entfallen beide Compilerwarnungen.
+
 ## 0.28.5.0 – 2026-12-28
 
 - Gemeinsame Schalterzeilen richten Beschriftung, Info-Icon und Switch in den

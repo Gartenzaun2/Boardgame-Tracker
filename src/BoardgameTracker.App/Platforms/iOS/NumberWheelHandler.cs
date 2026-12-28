@@ -53,7 +53,8 @@ public sealed class NumberWheelHandler() : ViewHandler<NumberWheel, UIPickerView
             UILabel label = view as UILabel ?? new UILabel();
             label.Text = (handler.VirtualView.Minimum + (int)row).ToString();
             label.TextAlignment = UITextAlignment.Center;
-            label.Font = UIFont.SystemFontOfSize(24);
+            if (UIFont.SystemFontOfSize(24) is { } font)
+                label.Font = font;
             label.TextColor = handler.VirtualView.TextColor.ToPlatform();
             return label;
         }

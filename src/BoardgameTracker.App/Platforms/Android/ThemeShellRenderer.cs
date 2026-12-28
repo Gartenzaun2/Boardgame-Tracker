@@ -19,7 +19,7 @@ public sealed class ThemeShellRenderer(Context context) : ShellRenderer(context)
         /// <summary>Android reports a tab tap, including reselection; let Shell reset the target stack instead of native selection alone.</summary>
         protected override bool OnItemSelected(global::Android.Views.IMenuItem item) {
             var tabs = ((IShellItemController)ShellItem).GetItems();
-            if (context.Shell is AppShell shell && item.ItemId >= 0 && item.ItemId < tabs.Count) {
+            if (ShellContext.Shell is AppShell shell && item.ItemId >= 0 && item.ItemId < tabs.Count) {
                 ShellSection tab = tabs[item.ItemId];
                 ILogger<ThemeShellRenderer> logger = shell.Handler!.MauiContext!.Services.GetRequiredService<ILogger<ThemeShellRenderer>>();
                 shell.Dispatcher.Dispatch(async () => {
