@@ -88,9 +88,7 @@ Platz-Chips sind ca. **32 dp**, zeigen nur die Zahl und markieren den eigenen Zu
 
 Gemeinsame Ergebnisansicht einschließlich Startreihenfolge und Verwaltungszeit. Je Spieler zusätzlich Zooplan, Rohwerte und Spezialkarten; kein zusätzlicher großer Gewinnerblock. Nach regulärem Abschluss bleibt der Screen bis **Fertig** geöffnet; **Fertig** führt zu Gruppen.
 
-Historisch geöffnet ist dieselbe Ergebnisansicht read-only. Das Edit-Icon ist semantisch **Ergebnis bearbeiten**, kein Bearbeiten-Textbutton. Header-/System-Zurück führt zum ursprünglichen aufrufenden Screen, insbesondere der Historie.
-
-Edit öffnet die bestehende historische Wertung mit **Korrektur speichern** und **Partie löschen**. Spieler-Tap öffnet die Spielereingabe; Zurück verwirft ungespeicherte Korrekturen und zeigt wieder das Ergebnis. **Korrektur speichern** führt zum aktualisierten Ergebnis derselben Partie zurück, bei nötiger Gleichstandsauflösung über denselben Gleichstandsscreen. Das ursprüngliche Rückziel des Ergebnisses bleibt dabei erhalten.
+Historische Bearbeitung und Löschung folgen dem [gemeinsamen Ablauf](../../UI_WIREFRAME.md#historische-bearbeitung-und-löschung). Spieler-Tap öffnet die Spielereingabe; bei nötiger Gleichstandsauflösung wird derselbe Gleichstandsscreen verwendet.
 
 ## 9. Arche-Nova-Einstellungen
 

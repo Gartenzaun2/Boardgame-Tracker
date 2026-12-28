@@ -11,6 +11,16 @@ Diese Datei wird nicht bei normalen Aufgaben vorsorglich gelesen. Neue Einträge
 nur aufnehmen, wenn ein konkreter technischer Punkt bewusst offen bleibt.
 Erledigte Einträge entfernen; relevante Historie gehört in Git/CHANGELOG.
 
+## UI-Konsolidierung
+
+- Untere Aktionsbereiche gemäß [UI-Designregeln](UI_DESIGN_GUIDE.md#5-aktionen-und-icons)
+  vereinheitlichen. Insbesondere Spiele- und Gruppenübersicht korrigieren,
+  vergleichbare Hauptreiter prüfen und die tatsächliche Layoutmessung klären.
+- Historische Bearbeitung und Löschung gemäß [gemeinsamem Ablauf](UI_WIREFRAME.md#historische-bearbeitung-und-löschung)
+  in allen Spielmodulen konsolidieren; Swipe-Löschung aus der Historie entfernen.
+- Den beschlossenen Zugang zu Spieleinstellungen im Gruppenheader gemäß
+  [Wireframe](UI_WIREFRAME.md#gruppenübersicht-eines-spiels) umsetzen.
+
 ## Temporäre SQLite-Upgrades
 
 - Der Stand aller Entwicklungsinstallationen nach Einführung der Verwaltungszeit

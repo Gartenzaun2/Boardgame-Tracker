@@ -128,8 +128,7 @@ Dynamic Island:
 Wertung: gemeinsame Spielerkarten mit je einem Ganzzahl-Punktefeld (kein
 Spinner). Beim Auflösen eines Gleichstands öffnet das Info-Icon im Header
 den vollständigen Hinweis zu den verbleibenden MegaCredits. Die Platzierung
-bleibt frei von dauerhaftem Hilfetext und zusätzlicher Geldeingabe. Historische Korrektur verwendet den gemeinsamen Korrekturablauf und
-die TFM-Wertungsregeln.
+bleibt frei von dauerhaftem Hilfetext und zusätzlicher Geldeingabe. Historische Bearbeitung und Löschung folgen dem [gemeinsamen Ablauf](../../UI_WIREFRAME.md#historische-bearbeitung-und-löschung); bei Korrekturen gelten die TFM-Wertungsregeln.
 
 ```text
 [Zurück] Ergebnis                              [Edit]

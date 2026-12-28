@@ -161,7 +161,7 @@ verfügbaren Platz.
 ### Gemeinsame Ergebnisansicht
 
 Header **Ergebnis** mit Spiel-Capsule, Gruppe und `Datum · Dauer`; historische
-Bearbeitung über Edit-Icon gemäß bestehendem Ablauf. Direkt unter dem Divider
+Bearbeitung über Edit-Icon gemäß dem folgenden gemeinsamen Ablauf. Direkt unter dem Divider
 steht bei vollständig historisch erfasster Order die Metazeile
 `Start: Anna → Ben → Chris`, sortiert ausschließlich nach
 `GameSessionPlayer.Order`. Ansonsten entfällt sie. Namen und Pfeile sind
@@ -182,17 +182,32 @@ Spielerresultaten im scrollbaren Bereich; unbekannte Dauer bzw. Dauer 0 entfäll
 Spielmodule können diese Information in ihre weitergehende Zeitübersicht
 integrieren. Abschluss-/Korrekturablauf und Rückziele bleiben unverändert.
 
+### Historische Bearbeitung und Löschung
+
+Historisch geöffnete Ergebnisse sind zunächst schreibgeschützt. Das Header-
+Edit-Icon (**Ergebnis bearbeiten**) öffnet die historische Wertung des
+zuständigen Spielmoduls mit **Korrektur speichern** und **Partie löschen**
+(Danger-Aktion). Löschen abgeschlossener Partien ist ausschließlich in diesem
+Bearbeitungsmodus erreichbar, nicht über Swipe oder andere direkte Listenaktionen.
+Die Sicherheitsabfrage identifiziert die Partie durch Spiel, Datum und Gruppe.
+Abbrechen erhält die Partie und den Bearbeitungszustand; erfolgreiches Löschen
+führt zum ursprünglichen Aufrufer zurück und aktualisiert dessen Inhalt.
+Zurück verwirft ungespeicherte Korrekturen und zeigt wieder das Ergebnis.
+**Korrektur speichern** führt nach gegebenenfalls nötigen Wertungsschritten zum
+aktualisierten Ergebnis derselben Partie; dessen ursprüngliches Rückziel bleibt
+erhalten.
+
 ## 3. Spielen: Spiele und Gruppen
 
 ### Spieleübersicht
 
-Header **Spiele**; darunter die scrollende Liste sichtbarer Spiele mit **vollständigem Namen**. Unten **Spiel anlegen** als Primary-Aktion zur Neuanlage eines manuellen Spiels. Keine Bearbeiten-Stifte an Spieleinträgen.
+Header **Spiele**; darunter die scrollende Liste sichtbarer Spiele mit **vollständigem Namen**. Fest unten **Spiel anlegen** als Primary-Aktion zur Neuanlage eines manuellen Spiels. Keine Bearbeiten-Stifte an Spieleinträgen.
 
 Spiele mit offenen Partien/Wertungen stehen zuerst und tragen direkt am Namen das gemeinsame Aktiv-Symbol. Danach folgen Spiele nach zuletzt gestartetem Spielbeginn, ungenutzte zuletzt. Das Statussymbol hat keine eigene Touchfläche. Die gesamte Spieleintrag-Fläche mit rechtem Chevron öffnet die Gruppenübersicht.
 
 ### Gruppenübersicht eines Spiels
 
-Header: Zurück · **Gruppen**; darunter die Spielkontext-Capsule, dann `HeaderDivider`.
+Header: Zurück · **Gruppen** · Bearbeiten-Icon; darunter die Spielkontext-Capsule, dann `HeaderDivider`. Das Icon öffnet die globalen Einstellungen des aktuellen Spiels über dieselbe Seite und Navigation wie **Spiele verwalten**. Zurück bzw. Abschluss des Einstellungsablaufs führt zur Gruppenübersicht zurück; relevante geänderte Einstellungen werden dort berücksichtigt. Kein gruppenspezifischer Einstellungseditor.
 
 Der Eintrag zeigt Gruppenname, Mitglieder und die letzte Nutzung im aktuellen
 Spiel, sofern vorhanden. Bei offener Partie oder Wertung steht das Aktiv-Symbol
@@ -229,7 +244,7 @@ Partiekarte mit ungefähr drei umbrechenden Zeilen:
 1. Anna · 1. Ben · 3. Chris
 ```
 
-Die gesamte Partiekarte mit rechtem Chevron öffnet die Ergebnisansicht des zuständigen Spielmoduls. Wischen nach links legt **Partie löschen** frei. Erst die Sicherheitsabfrage mit Spiel, Datum und Gruppe bestätigt das Löschen. Verborgene Spiele fehlen in der Liste und den Spiel-Filteroptionen. Die Liste besitzt
+Die gesamte Partiekarte mit rechtem Chevron öffnet die Ergebnisansicht des zuständigen Spielmoduls. Bearbeitung und Löschung folgen ausschließlich dem gemeinsamen historischen Bearbeitungsablauf in Abschnitt 2. Verborgene Spiele fehlen in der Liste und den Spiel-Filteroptionen. Die Liste besitzt
 einen eigenen Leer-/Fehlerzustand; Busy blockiert den betroffenen Screen gemäß
 `UI_DESIGN_GUIDE.md`.
 

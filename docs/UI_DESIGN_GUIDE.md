@@ -154,6 +154,15 @@ Fachlich farbige Spielerflächen bleiben als bewusste Ausnahme themeunabhängig
 `CompactActionButton` ist nur gemeinsame Stilbasis. Disabled bleibt technisch
 deaktiviert und visuell erkennbar.
 
+**Untere Aktionsbereiche:** Seitenbezogene Hauptaktionen im unteren
+Aktionsbereich stehen fest außerhalb des scrollbaren Inhalts, unabhängig von
+Listenlänge und Scrollposition. Bei sichtbarer Tab-Navigation liegt der Bereich
+unmittelbar darüber. Vergleichbare Seiten verwenden gemeinsame Layoutmechanismen,
+einheitliche Abstände und Buttonhöhen unter Berücksichtigung der Safe Areas.
+Status- und Fehlermeldungen dürfen keinen Leerraum unter den Aktionen erzeugen.
+Inhaltsbezogene Aktionen verbleiben beim Inhalt; ohne untere Aktionen entfällt
+der Bereich vollständig.
+
 Sichtbare Aktionsicons einheitlich zurückhaltend (**20–24 dp**), unabhängig von
 ihren mindestens **44–48 dp** großen Touchflächen. Zurück, Info, Bearbeiten und
 Farbpalette appweit gleich verwenden. Bildressourcen statt fontabhängiger

@@ -4,7 +4,7 @@ Gemeinsame Header, Capsule-Geometrie, Themes, PlayerColor-Flächen, Textkontrast
 
 ## 1. Spiel anlegen / Einstellungen
 
-**Spiel anlegen** öffnet den ManualGames-Editor; Bearbeiten ist nur unter **Einstellungen → Spiele verwalten → [manuelles Spiel]** erreichbar. Alle Eingaben stehen auf derselben scrollbaren Spielanlage-/Bearbeitungsseite. **Allgemein**, **Wertung** und **Partievorbereitung** sind gleichwertige, rein strukturelle Abschnittsüberschriften mit dem gemeinsamen Stil `SettingsSectionTitle`:
+**Spiel anlegen** öffnet den ManualGames-Editor; Bearbeiten folgt den gemeinsamen Zugängen zu den Spieleinstellungen im [allgemeinen Wireframe](../../UI_WIREFRAME.md). Alle Eingaben stehen auf derselben scrollbaren Spielanlage-/Bearbeitungsseite. **Allgemein**, **Wertung** und **Partievorbereitung** sind gleichwertige, rein strukturelle Abschnittsüberschriften mit dem gemeinsamen Stil `SettingsSectionTitle`:
 
 - **Allgemein:** Spielname, kurzer Capsule-Tag, Min-/Max-Spielerzahl. Beim Bearbeiten steht **Spiel anzeigen** zuerst.
 - **Wertung:** Abschnitt mit Ergebnisart, Punkteart und den gerade relevanten Folgeoptionen.
@@ -57,4 +57,4 @@ Die letzte Auswahl bietet **Wertung abschließen** und führt unmittelbar zum Er
 
 Gemeinsame Ergebnisansicht einschließlich optionaler Startreihenfolge und Verwaltungszeit. Ergebnisliste zeigt alle tatsächlich gespeicherten Punkte und volle Plätze oder eine reine Siegerkennzeichnung mit Pokal. Bei kooperativer Wertung zeigt sie **Gemeinsam gewonnen** oder **Gemeinsam verloren** und, wenn vorhanden, **eine gemeinsame Punktzahl** oder **individuelle Punktzahlen**; keine Pokalmarkierung für individuelle Sieger und keine Plätze. Ohne Werte nur Teilnehmer. Keine Reihenfolgekreise in der Wertung oder Ergebnisliste. Optional eingefärbte Spielerflächen.
 
-**Fertig** verlässt das Ergebnis; historisch geöffnet erscheint dieselbe Seite mit gemeinsamem Edit-Icon. Historische Korrektur verwendet denselben Wertungsablauf für die vorhandenen Ergebnisarten; insbesondere bleibt bei kooperativen Partien der **Gewonnen**-Switch samt ursprünglich vorhandener Punkteart bearbeitbar. Danach **Korrektur speichern**.
+**Fertig** verlässt das Ergebnis; historische Bearbeitung und Löschung folgen dem [gemeinsamen Ablauf](../../UI_WIREFRAME.md#historische-bearbeitung-und-löschung). Historische Korrektur verwendet denselben Wertungsablauf für die vorhandenen Ergebnisarten; insbesondere bleibt bei kooperativen Partien der **Gewonnen**-Switch samt ursprünglich vorhandener Punkteart bearbeitbar. Danach **Korrektur speichern**.
