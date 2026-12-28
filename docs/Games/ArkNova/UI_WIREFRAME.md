@@ -24,7 +24,8 @@ Die kompakte Spielerkachel zeigt links oben Positionskreis, Name und Farbe im
 gemeinsamen Spielerkopf, darunter den ausgeschriebenen Zooplannamen in
 kleinerer Schrift. Lange Namen dürfen umbrechen. Rechts steht die kleine
 Zooplangrafik mit Kennzeichnung vertikal mittig neben dem gesamten Textblock.
-Sie behält ihr Seitenverhältnis. Der Textblock bestimmt im Regelfall die Höhe.
+Sie behält ihr Seitenverhältnis in einem 90 × 60 dp großen Bereich.
+Die Kachel bleibt durch knappe Innenabstände kompakt.
 Ziel sind vier vollständig sichtbare Kacheln auf üblichen Zielgeräten.
 
 ## 4. Wertungsübersicht

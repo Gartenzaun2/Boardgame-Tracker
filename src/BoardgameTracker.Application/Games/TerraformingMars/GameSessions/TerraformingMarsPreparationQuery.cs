@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Games.TerraformingMars.GameSessions;
 
-/// <summary>Combines the current roster and color defaults with the lastSessionStart completed result for this game and group.</summary>
+/// <summary>Combines the current roster and color defaults with the most recently started completed result for this game and group.</summary>
 public sealed class TerraformingMarsPreparationQuery {
     private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
 
@@ -26,20 +26,22 @@ public sealed class TerraformingMarsPreparationQuery {
             .ToDictionaryAsync(color => color.PlayerId, color => color.DefaultColor, cancellationToken);
 
         // SQLite cannot order DateTimeOffset values by instant. Compare the projected starts in memory.
-        var completed = await db.GameSessions
+        (Guid GameSessionId, DateTimeOffset StartedAt)[] completedSessions = await db.GameSessions
             .Where(gameSession => gameSession.GameId == configuration.Id && gameSession.GroupId == groupId && gameSession.Status == GameSessionStatus.Completed)
-            .Select(gameSession => new { gameSession.Id, gameSession.StartedAt }).ToArrayAsync(cancellationToken);
-        var lastSessionStart = completed
+            .Select(gameSession => ValueTuple.Create(gameSession.Id, gameSession.StartedAt))
+            .ToArrayAsync(cancellationToken);
+        Guid? lastGameSessionId = completedSessions
             .OrderByDescending(gameSession => gameSession.StartedAt)
-            .ThenBy(gameSession => gameSession.Id)
+            .ThenBy(gameSession => gameSession.GameSessionId)
+            .Select(gameSession => (Guid?)gameSession.GameSessionId)
             .FirstOrDefault();
 
         TerraformingMarsGameSession? lastGameSession = null;
-        if (lastSessionStart != null)
+        if (lastGameSessionId.HasValue)
             lastGameSession = await db.Set<TerraformingMarsGameSession>().IgnoreAutoIncludes()
                 .Include(detail => detail.Session).ThenInclude(gameSession => gameSession.Players).ThenInclude(player => player.Player)
                 .Include(detail => detail.Session).ThenInclude(gameSession => gameSession.Players).ThenInclude(player => player.TerraformingMars)
-                .SingleAsync(detail => detail.GameSessionId == lastSessionStart.Id, cancellationToken);
+                .SingleAsync(detail => detail.GameSessionId == lastGameSessionId.Value, cancellationToken);
 
         return new(configuration, group, colorsByPlayerId, lastGameSession);
     }

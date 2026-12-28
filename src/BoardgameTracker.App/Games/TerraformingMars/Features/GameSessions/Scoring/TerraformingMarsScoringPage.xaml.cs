@@ -52,6 +52,9 @@ public partial class TerraformingMarsScoringPage : ContentPage, IQueryAttributab
         }
     }
 
+    private async void OnInfoClicked(object? sender, EventArgs e)
+        => await AppDialogPage.ShowAsync(this, AppResources.ResolveTies, AppResources.MarsTie, AppResources.Ok);
+
     private async void OnPrimaryClicked(object? sender, EventArgs e) {
         if (_isNavigating || !_viewModel.CanSubmit)
             return;

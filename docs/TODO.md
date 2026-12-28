@@ -72,10 +72,12 @@ Freigaben richten sich nach `AGENTS.md` und `SETUP.md`.
   Würfelbutton zu den Nachbaraktionen passt, die Dauer erst ab Messbeginn
   erscheint und die laufende Partie keine Lücken für Reihenfolge oder Palette
   lässt. In Arche Nova vier Kacheln, lange Spieler- und Zooplannamen und
-  unverzerrte Bilder auf üblichen Bildschirmgrößen prüfen.
-- In TFM den Corporation-Dialog mit Tastatur, Trefferwahl, Austausch und
-  Abbruch, die Trennlinie und die unveränderte Buttonbreite beim Countdown
-  von 5 bis 1 auch bei Pause und nach erneutem Öffnen abnehmen.
+  vergrößerte, unverzerrte Zooplanbilder auf üblichen Bildschirmgrößen prüfen.
+- In durchsuchbaren Auswahldialogen Autofokus, sofortige Eingabe und
+  Sichtbarkeit der Treffer bei geöffneter Tastatur auf iOS und Android prüfen.
+  In TFM Auswahl, Austausch und Abbruch, Info-Dialog bei Gleichstand sowie
+  Abstände, Trennlinie und konstante Buttonbreite beim Countdown von 5 bis 1
+  auch bei Pause und nach erneutem Öffnen abnehmen.
 - Bei Wertung und Korrektur geteilte und unbesetzte Ränge, Umbruch der
   Platzchips, optionale Punkte sowie Einzel- und Mehrfachsieger prüfen.
 

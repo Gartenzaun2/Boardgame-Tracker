@@ -8,6 +8,7 @@ namespace BoardgameTracker.App.Presentation.Controls;
 public sealed class AppDialogPage : ContentPage {
     private static readonly HashSet<Page> Owners = [];
     private readonly TaskCompletionSource<int> _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly Entry? _search;
     private readonly Label _navigationError = new() { IsVisible = false };
 
     /// <summary>Prevents concurrent modal pops; a failed pop releases this guard so dismissal can be retried.</summary>
@@ -31,13 +32,13 @@ public sealed class AppDialogPage : ContentPage {
         if (options != null) {
             VerticalStackLayout choices = new() { Spacing = 8 };
             if (searchPlaceholder != null) {
-                Entry search = new() { Placeholder = searchPlaceholder, ClearButtonVisibility = ClearButtonVisibility.WhileEditing };
-                search.TextChanged += (_, change) => {
+                _search = new() { Placeholder = searchPlaceholder, ClearButtonVisibility = ClearButtonVisibility.WhileEditing };
+                _search.TextChanged += (_, change) => {
                     choices.Children.Clear();
                     foreach (int index in SelectionSearch.FindMatches(options, change.NewTextValue ?? string.Empty))
                         choices.Children.Add(CreateOption(options, index, selectedIndex));
                 };
-                body.Children.Add(search);
+                body.Children.Add(_search);
             } else {
                 for (int index = 0; index < options.Count; index++)
                     choices.Children.Add(CreateOption(options, index, selectedIndex));
@@ -140,10 +141,38 @@ public sealed class AppDialogPage : ContentPage {
 
         try {
             await owner.Navigation.PushModalAsync(dialog, animated: false);
+            if (dialog._search is { } search) {
+                if (search.IsLoaded)
+                    dialog.FocusSearch(search);
+                else
+                    search.Loaded += dialog.OnSearchLoaded;
+            }
             return await dialog._completion.Task;
         } finally {
             Owners.Remove(owner);
         }
+    }
+
+    private void OnSearchLoaded(object? sender, EventArgs e) {
+        if (sender is Entry search) {
+            search.Loaded -= OnSearchLoaded;
+            FocusSearch(search);
+        }
+    }
+
+    // Let the modal window finish attaching before requesting native keyboard input.
+    private void FocusSearch(Entry search) {
+        Dispatcher.Dispatch(async () => {
+            if (_closing || !search.IsLoaded || search.Window == null)
+                return;
+
+            try {
+                if (search.Focus())
+                    await search.ShowSoftInputAsync(CancellationToken.None);
+            } catch (Exception exception) {
+                Handler?.MauiContext?.Services.GetService<ILogger<AppDialogPage>>()?.LogWarning(exception, "Could not focus the dialog search field.");
+            }
+        });
     }
 
     private async Task CloseAsync(int result) {

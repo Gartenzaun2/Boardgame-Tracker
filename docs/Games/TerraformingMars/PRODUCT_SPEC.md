@@ -102,9 +102,8 @@ Eigene Corporations dürfen immer nur einem Spieler derselben Partie zugeordnet
 werden. Ohne Corporation-Erfassung bestehen keine Auswahlpflichten und es werden
 keine Corporation-IDs gespeichert.
 
-Schnelle lokale Suche ab einem Zeichen; Eingabe trimmen, Groß-/Kleinschreibung
-beim Suchvergleich ignorieren. Treffer am Namensanfang stehen vor Teilstring-
-Treffern, danach stabile Namensreihenfolge. Vorschläge verwenden die aufgelösten
+Die lokale Suche folgt der [gemeinsamen Auswahlsuche](../../UI_DESIGN_GUIDE.md#appdialogpage).
+Die zulässigen Einträge werden in Namensreihenfolge angeboten. Vorschläge verwenden die aufgelösten
 Materialnamen, sind direkt antippbar und erfordern keine zusätzliche
 Bestätigung. Freitext ist keine gültige Corporation-Auswahl. Abbrechen der Suche
 erhält die bisherige Auswahl.

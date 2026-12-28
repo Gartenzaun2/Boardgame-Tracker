@@ -53,15 +53,54 @@ public sealed class TerraformingMarsSessionTests {
     }
 
     private async Task<Guid> StartAsync(SliceDatabase database, string corporation = "beginner-corporation") {
+        await ConfigureGameAsync(database);
+        return await StartConfiguredGameAsync(database, corporation);
+    }
+
+    private async Task ConfigureGameAsync(SliceDatabase database) {
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         await new TerraformingMarsReferenceDataSeeder(_catalog).ExecuteAsync(db, Token);
         Guid gameId = await db.Games.Where(game => game.Key == TerraformingMarsGame.Key).Select(game => game.Id).SingleAsync(Token);
         await new AddGroupGameUseCase(database).AddGroupGameAsync(database.Group.Id, gameId, Token);
+    }
+
+    private async Task<Guid> StartConfiguredGameAsync(SliceDatabase database, string corporation = "beginner-corporation") {
         TerraformingMarsContent content = new(database, _catalog, new(new GameContentLanguageStoreFake()), _settings);
         StartTerraformingMarsGameSessionUseCase start = new(database, _settings, content, _catalog);
         return await start.StartAsync(new(TerraformingMarsGame.Key, database.Group.Id, _clock.Now,
             [new(database.First.Id, 1, PlayerColor.Green, corporation), new(database.Second.Id, 2, PlayerColor.Black, corporation)],
             "hellas", new(_clock.Now.AddMinutes(-3))), Token);
+    }
+
+    [Fact(DisplayName = "Preparation handles empty history and selects the latest completed start, breaking ties by ascending ID")]
+    public async Task SelectsLastCompletedSessionAsync() {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        TerraformingMarsPreparationQuery query = new(database);
+        await ConfigureGameAsync(database);
+        TerraformingMarsPreparationData empty = await query.GetAsync(TerraformingMarsGame.Key, database.Group.Id, Token);
+        Assert.Null(empty.LastGameSession);
+
+        async Task CompleteAsync(Guid gameSessionId) {
+            TerraformingMarsRunningGameSessionUseCase running = new(database, _clock);
+            await running.BeginScoringAsync(gameSessionId, 0, _clock.Now, Token);
+            TerraformingMarsScoringUseCase scoring = new(database, _clock);
+            Dictionary<Guid, int?> pointsByPlayerId = new() { [database.First.Id] = 8, [database.Second.Id] = 2 };
+            Dictionary<Guid, int> placementsByPlayerId = new() { [database.First.Id] = 1, [database.Second.Id] = 2 };
+            await scoring.CompleteAsync(gameSessionId, _clock.Now, pointsByPlayerId, placementsByPlayerId, Token);
+        }
+
+        await CompleteAsync(await StartConfiguredGameAsync(database));
+        _clock.Now = _clock.Now.AddDays(1);
+        Guid second = await StartConfiguredGameAsync(database);
+        await CompleteAsync(second);
+        TerraformingMarsPreparationData latest = await query.GetAsync(TerraformingMarsGame.Key, database.Group.Id, Token);
+        Assert.Equal(second, latest.LastGameSession?.GameSessionId);
+
+        Guid third = await StartConfiguredGameAsync(database);
+        await CompleteAsync(third);
+        Guid expected = second.CompareTo(third) < 0 ? second : third;
+        TerraformingMarsPreparationData tied = await query.GetAsync(TerraformingMarsGame.Key, database.Group.Id, Token);
+        Assert.Equal(expected, tied.LastGameSession?.GameSessionId);
     }
 
     [Fact(DisplayName = "The catalog permits only Beginner Corporation twice and rejects duplicate starts atomically")]

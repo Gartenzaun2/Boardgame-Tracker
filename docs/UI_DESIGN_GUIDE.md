@@ -359,6 +359,15 @@ Informationen, Fehler, Sicherheitsabfragen und einfache App-Auswahlen verwenden
 Längere Inhalte sind scrollbar. In Informations- und Bestätigungsdialogen nutzt Bestätigung Primary bzw. Danger, Abbruch eine
 getrennte Textaktion.
 
+Durchsuchbare Auswahldialoge fokussieren beim Öffnen einmalig das geladene
+Suchfeld und fordern die Bildschirmtastatur an. Die Suche ignoriert äußere
+Leerzeichen und Groß-/Kleinschreibung. Leere Eingaben liefern keine Treffer.
+Der Suchtext muss am Namensanfang, nach Leerraum oder trennenden Satzzeichen
+oder an einem Großbuchstaben des hinterlegten Namens beginnen. So findet
+„Lo“ auch „PhobLog“ und „Phob Log“, aber nicht „Phoblog“. Namensanfänge
+stehen zuerst. Innerhalb beider Treffergruppen bleibt die Reihenfolge der
+angebotenen Auswahl erhalten.
+
 Dialoge verändern keine ungespeicherten Entwürfe der darunterliegenden Page.
 
 ## 8. Info, Busy und Fehler

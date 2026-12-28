@@ -39,6 +39,14 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.28.2.0 – 2026-12-28
+
+- Durchsuchbare Auswahldialoge fokussieren das Suchfeld beim Öffnen und
+  finden Namen an Wortanfängen und inneren Großbuchstaben.
+- Terraforming Mars zeigt eine kompaktere Generationsaktion und öffnet die
+  Gleichstandshilfe über das Info-Icon. In Arche Nova sind die Zooplanbilder
+  während der Partie größer.
+
 ## 0.28.1.0 – 2026-12-28
 
 - Arche Nova, Terraforming Mars und manuelle Spiele nutzen gemeinsame Regeln

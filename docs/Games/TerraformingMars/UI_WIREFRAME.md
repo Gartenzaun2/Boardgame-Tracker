@@ -19,7 +19,7 @@ schematisch; fachliche Regeln stehen in [PRODUCT_SPEC.md](PRODUCT_SPEC.md).
   Namen und öffnet in beiden Fällen denselben Auswahldialog. Nur dort stehen
   Suchfeld und scrollbare dynamische Trefferliste. Ein Tap übernimmt den
   Treffer und schließt den Dialog. Zurück bricht ohne Änderung ab.
-  Suchreihenfolge und zulässige Treffer gemäß [Produktregel](PRODUCT_SPEC.md#corporation-auswahl).
+  Zulässige Treffer gemäß [Produktregel](PRODUCT_SPEC.md#corporation-auswahl).
 - Bei deaktivierter Erfassung entfällt das Corporation-Feld ohne Leerraum. Keine
   Erfassungsswitches in der Vorbereitung. Bei Rückkehr aus Settings aktuellen
   Entwurfszustand/Verfügbarkeit aktualisieren, Zeitmessungszustand nicht zurücksetzen.
@@ -69,6 +69,8 @@ Draft: Chris → Ben → Anna → Chris
 Der Generationsstatus enthält `G` und Generationsnummer, daneben die kleinere
 aktuelle Generationsdauer. Rechts kompakter destruktiv gestalteter
 Korrektur-IconButton (**Vorherige Generation**) und **Nächste Generation**.
+Die begrenzte Buttonbreite lässt Platz für deutliche Abstände zwischen
+Nummer, Zeit und Rückkorrektur. Auf schmalen Geräten darf der Text umbrechen.
 Korrektur-Icon und Accessibility-Name unterscheiden sich von der allgemeinen
 Header-Zurück-Navigation. Der Korrekturbutton ist in G1 deaktiviert, sonst nach
 fachlicher Verfügbarkeit unmittelbar nutzbar; keine Sicherheitsabfrage. Während der
@@ -124,9 +126,9 @@ Dynamic Island:
 ## 5. Wertung und Ergebnis
 
 Wertung: gemeinsame Spielerkarten mit je einem Ganzzahl-Punktefeld (kein
-Spinner), danach bei Punktgleichstand vorhandenen Gleichstandsdialog öffnen.
-Kurzer TFM-Hinweis auf verbleibende MegaCredits als Tie-Break; keine zusätzliche
-Geldeingabe. Historische Korrektur verwendet den gemeinsamen Korrekturablauf und
+Spinner). Beim Auflösen eines Gleichstands öffnet das Info-Icon im Header
+den vollständigen Hinweis zu den verbleibenden MegaCredits. Die Platzierung
+bleibt frei von dauerhaftem Hilfetext und zusätzlicher Geldeingabe. Historische Korrektur verwendet den gemeinsamen Korrekturablauf und
 die TFM-Wertungsregeln.
 
 ```text

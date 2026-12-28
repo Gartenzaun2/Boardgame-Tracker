@@ -8,7 +8,19 @@ public static class SelectionSearch {
             return [];
 
         return Enumerable.Range(0, options.Count)
-            .Where(index => options[index].Contains(query, StringComparison.OrdinalIgnoreCase))
+            .Where(index => Matches(options[index], query))
             .OrderByDescending(index => options[index].StartsWith(query, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static bool Matches(string name, string query) {
+        for (int index = 0; index <= name.Length - query.Length; index++) {
+            if (index > 0 && !char.IsUpper(name[index]) && !char.IsWhiteSpace(name[index - 1]) && !char.IsPunctuation(name[index - 1]))
+                continue;
+
+            if (name.AsSpan(index).StartsWith(query, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
     }
 }

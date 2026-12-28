@@ -23,12 +23,13 @@
                         <Label Text="{Binding Plan}" FontAttributes="Bold" />
                         <!-- The generation clock stays independent of the pause and correction controls. -->
                         <VerticalStackLayout IsVisible="{Binding ShowGenerations}" Spacing="6">
-                            <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="6">
+                            <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="12">
                                 <Label Text="{Binding Generation}" TextColor="{DynamicResource MarsStatus}" FontSize="22" FontAttributes="Bold" VerticalOptions="Center" />
                                 <Label Grid.Column="1" Text="{Binding Duration}" VerticalOptions="Center" />
                                 <ImageButton Grid.Column="2" Source="icon_undo.png" Style="{StaticResource IconButton}" presentation:IconTint.Color="{DynamicResource Danger}"
                                     SemanticProperties.Description="{x:Static res:AppResources.MarsCorrect}" Command="{Binding CorrectCommand}" />
-                                <Button Grid.Column="3" Text="{Binding AdvanceText}" Style="{StaticResource PrimaryCompactButton}" Command="{Binding AdvanceCommand}" LineBreakMode="WordWrap" />
+                                <Button Grid.Column="3" Text="{Binding AdvanceText}" Style="{StaticResource PrimaryCompactButton}" Command="{Binding AdvanceCommand}"
+                                    MaximumWidthRequest="174" HorizontalOptions="Fill" Padding="6,4" FontSize="13" LineBreakMode="WordWrap" />
                             </Grid>
                             <controls:StartingOrderView BindingContext="{Binding Route}" />
                             <BoxView Style="{StaticResource HeaderDivider}" Margin="0,4,0,0" />
