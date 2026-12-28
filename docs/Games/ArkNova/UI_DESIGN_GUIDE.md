@@ -27,6 +27,10 @@ Zooplankachel mit `SelectedBorder` und sichtbarer Auswahlmarkierung. Skizze und
 Kennzeichnung (bei Spezialplänen `Turnier`, `0`, `A`) bleiben sichtbar. Helle
 Grafikbadges verwenden `GameGraphicText`, auch auf dunklen Spielerflächen.
 
+Rechteckige Zooplanbilder verwenden in Vorbereitung und laufender Partie
+`Aspect="Fill"`. Die Skizze füllt die gesamte Bildfläche und das vollständige
+Motiv bleibt sichtbar. Die Anpassung der Bildproportionen ist beabsichtigt.
+
 Im unbesetzten Zooplanbereich der Spielerkachel steht **Zooplan auswählen** als
 `SecondaryActionButton` mit thematischem `SurfaceSecondary` und `TextPrimary`;
 keine Primary-Aktionsfläche und kein zusätzlicher eigener Farbtoken. Die

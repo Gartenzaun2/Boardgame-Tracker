@@ -24,8 +24,8 @@ Die Spielerkachel zeigt links oben Positionskreis, Name und Farbe im
 gemeinsamen Spielerkopf, darunter den ausgeschriebenen Zooplannamen in
 kleinerer Schrift. Lange Namen dürfen umbrechen. Rechts steht die
 Zooplangrafik mit Kennzeichnung vertikal mittig neben dem gesamten Textblock.
-Sie nutzt das rechteckige Seitenverhältnis der Zooplan-Darstellung in der
-Vorbereitung, ohne Verzerrung oder unnötigen Beschnitt. Der Grafikbereich ist
+Sie füllt die rechteckige Bildfläche gemäß [UI Design Guide](UI_DESIGN_GUIDE.md#3-zoopläne).
+Der Grafikbereich ist
 gegenüber 90 × 60 dp etwa 25 % größer (Richtwert 112 × 75 dp). Die Kachel darf
 entsprechend höher werden; vier sichtbare Kacheln bleiben ein Ziel, kein
 Zwang bei langen Namen, großer Schrift oder geringem Platz.

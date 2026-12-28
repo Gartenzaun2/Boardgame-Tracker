@@ -120,7 +120,8 @@ Freigaben richten sich nach `AGENTS.md` und `SETUP.md`.
   Ergebnisnavigation sowie Rückkehr zu unverändertem laufenden/pausierten
   Entwurf über Spielen in allen drei Modulen prüfen. Gemeinsames Zeitformat mit
   kurzen und langen Dauern sowie fehlenden Zeitdaten abnehmen. In Arche Nova vier
-  Kacheln, lange Spieler- und Zooplannamen und vergrößerte, unverzerrte Zooplanbilder auf üblichen Bildschirmgrößen prüfen.
+  Kacheln, lange Spieler- und Zooplannamen und flächenfüllende Zooplanbilder
+  mit vollständigem Motiv auf üblichen Bildschirmgrößen prüfen.
 - In durchsuchbaren Auswahldialogen Autofokus, sofortige Eingabe und
   Sichtbarkeit der Treffer bei geöffneter Tastatur auf iOS und Android prüfen.
   In TFM mit englischen Katalognamen `Guild` → Mining Guild und `Cor` → CrediCor

@@ -49,7 +49,7 @@
                                         </VerticalStackLayout>
                                         <Border Grid.Column="1" HeightRequest="75" VerticalOptions="Center" BackgroundColor="#BFFFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 8">
                                             <Grid>
-                                                <Image Aspect="AspectFit" Source="{Binding ZooPlanIconSource}" />
+                                                <Image Aspect="Fill" Source="{Binding ZooPlanIconSource}" />
                                                 <Border Padding="4,0" BackgroundColor="#DFFFFFFF" HorizontalOptions="Center" VerticalOptions="Start" StrokeThickness="0" StrokeShape="RoundRectangle 8">
                                                     <Label Text="{Binding ZooPlanLabel}" TextColor="{DynamicResource GameGraphicText}" FontAttributes="Bold" FontSize="11" />
                                                 </Border>
