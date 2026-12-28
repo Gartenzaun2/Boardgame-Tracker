@@ -4,6 +4,7 @@ using BoardgameTracker.Application.Games.ArkNova.History.Transfer;
 using BoardgameTracker.Application.Games.ManualGames;
 using BoardgameTracker.Application.Games.ManualGames.GameSessions;
 using BoardgameTracker.Application.Games.ManualGames.History.Transfer;
+using BoardgameTracker.Application.History;
 using BoardgameTracker.Application.History.Transfer;
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Application.Tests.Presentation;
@@ -22,6 +23,40 @@ public sealed class ManualTransferTests {
             foreach (bool won in new[] { true, false })
                 foreach (int points in new[] { -12, 0, 42 })
                     yield return [mode, won, points];
+    }
+
+    [Fact(DisplayName = "Deleting one manual result releases its ID for BGT reimport")]
+    public async Task ReimportDeletedSessionAsync() {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        BgtFile file = File();
+        BgtGameSession session = file.GameSessions[0];
+        Guid otherId = Guid.NewGuid();
+        file = file with { GameSessions = [session, session with { Id = otherId }] };
+        await Store(database).CommitAsync(await AnalyzeAsync(database, file), Token);
+        HistoryTransferQuery transfer = new(Store(database), Format);
+        BgtFile export = await transfer.ExportAsync([session.Id], "test", Token);
+        string key = export.Games.Single().Key;
+        DeleteCompletedGameSessionUseCase deletion = new(database);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => deletion.DeleteAsync(session.Id, "wrong", Token));
+
+        await deletion.DeleteAsync(session.Id, key, Token);
+
+        await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
+            Assert.Equal(otherId, (await db.GameSessions.SingleAsync(Token)).Id);
+            Assert.False(await db.GameSessionPlayers.AnyAsync(row => row.GameSessionId == session.Id, Token));
+            Assert.False(await db.Set<ManualGameSession>().AnyAsync(row => row.GameSessionId == session.Id, Token));
+            Assert.False(await db.Set<ManualGameSessionPlayer>().AnyAsync(row => row.GameSessionId == session.Id, Token));
+            Assert.True(await db.Games.AnyAsync(game => game.Key == key, Token));
+            Assert.True(await db.Groups.AnyAsync(group => group.Id == export.GameSessions[0].GroupId, Token));
+            foreach (BgtPlayer player in export.Players)
+                Assert.True(await db.Players.AnyAsync(row => row.Id == player.Id, Token));
+        }
+
+        ImportPlan plan = await AnalyzeAsync(database, export);
+        GameConflict conflict = Assert.Single(plan.GameConflicts);
+        plan = transfer.Resolve(plan, games: [new(conflict.SourceId, Assert.Single(conflict.Candidates).Id)]);
+        await Store(database).CommitAsync(plan, Token);
+        Assert.NotNull(await new ManualSessionQuery(database).GetAsync(session.Id, Token));
     }
 
     [Theory(DisplayName = "Cooperative transfer preserves outcome and points without ranks")]

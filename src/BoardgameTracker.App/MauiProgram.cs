@@ -119,6 +119,7 @@ public static class MauiProgram {
         builder.Services.AddSingleton<GamesPage>();
         builder.Services.AddSingleton<HistoryPage>();
         builder.Services.AddTransient<CompletedGameSessionsQuery>();
+        builder.Services.AddTransient<DeleteCompletedGameSessionUseCase>();
         builder.Services.AddSingleton<AppSettingsPage>();
         builder.Services.AddSingleton<ILicenseAssetReader, MauiLicenseAssetReader>();
         builder.Services.AddSingleton<LicenseTextService>();

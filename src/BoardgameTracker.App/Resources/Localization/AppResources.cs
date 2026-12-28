@@ -497,6 +497,7 @@ public static class AppResources {
     public static string HistoryAllGames => GetString(nameof(HistoryAllGames));
     public static string HistoryAllGroups => GetString(nameof(HistoryAllGroups));
     public static string HistoryEmpty => GetString(nameof(HistoryEmpty));
+    public static string HistoryDeleteFailed => GetString(nameof(HistoryDeleteFailed));
     public static string HistoryLoadFailed => GetString(nameof(HistoryLoadFailed));
     public static string HistoryOpenFailed => GetString(nameof(HistoryOpenFailed));
     public static string HistoryHeaderFormat => GetString(nameof(HistoryHeaderFormat));

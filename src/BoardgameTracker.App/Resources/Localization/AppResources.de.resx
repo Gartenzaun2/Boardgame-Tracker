@@ -334,6 +334,7 @@
 <data name="HistoryAllGames" xml:space="preserve"><value>Alle Spiele</value></data>
 <data name="HistoryAllGroups" xml:space="preserve"><value>Alle Gruppen</value></data>
 <data name="HistoryEmpty" xml:space="preserve"><value>Keine abgeschlossenen Partien für diese Auswahl.</value></data>
+<data name="HistoryDeleteFailed" xml:space="preserve"><value>Die Partie konnte nicht gelöscht werden.</value></data>
 <data name="HistoryLoadFailed" xml:space="preserve"><value>Die Historie konnte nicht geladen werden.</value></data>
 <data name="HistoryOpenFailed" xml:space="preserve"><value>Die Partie konnte nicht geöffnet werden.</value></data>
 <data name="HistoryHeaderFormat" xml:space="preserve"><value>{0} · {1} · {2}</value></data>

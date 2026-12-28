@@ -18,6 +18,7 @@ namespace BoardgameTracker.App.Features.History;
 ///    the complete filtered source, including hidden games; native picker and modal mechanics stay here.
 /// </summary>
 public partial class HistoryPage : ContentPage {
+    private readonly DeleteCompletedGameSessionUseCase _deleteSession;
     private readonly CompletedGameSessionsQuery _query;
     private readonly GamesQuery _gamesQuery;
     private readonly HistoryTransferQuery _transferQuery;
@@ -27,10 +28,11 @@ public partial class HistoryPage : ContentPage {
     private readonly IAppNavigationSettingsStore _navigationSettingsStore;
     private readonly IEnumerable<IGameSessionNavigationHandler> _navigationHandlers;
 
-    public HistoryPage(CompletedGameSessionsQuery query, IAppNavigationSettingsStore navigationSettingsStore, ILogger<HistoryPage> logger, IEnumerable<IGameSessionNavigationHandler> navigationHandlers, HistoryTransferQuery transferQuery, HistoryTransferUseCase transfer, HistoryExportFlow exportFlow, GamesQuery gamesQuery) {
+    public HistoryPage(CompletedGameSessionsQuery query, DeleteCompletedGameSessionUseCase deleteSession, IAppNavigationSettingsStore navigationSettingsStore, ILogger<HistoryPage> logger, IEnumerable<IGameSessionNavigationHandler> navigationHandlers, HistoryTransferQuery transferQuery, HistoryTransferUseCase transfer, HistoryExportFlow exportFlow, GamesQuery gamesQuery) {
         InitializeComponent();
         ExportButton.Text = string.Format(AppResources.TransferExportMany, 0);
         _query = query;
+        _deleteSession = deleteSession;
         _gamesQuery = gamesQuery;
         _transferQuery = transferQuery;
         _transfer = transfer;
@@ -171,6 +173,33 @@ public partial class HistoryPage : ContentPage {
         Sessions.ItemsSource = months.Select(month => new HistoryMonth(
             new DateTime(month.Key.Year, month.Key.Month, 1).ToString("MMMM yyyy", CultureInfo.CurrentCulture),
             month)).ToArray();
+    }
+
+    private async void OnDeleteInvoked(object? sender, EventArgs e) {
+        if (sender is not SwipeItem { CommandParameter: HistoryCard card } || _isLoading || _isTransferring || _isNavigating || _isFilterSelectionOpen)
+            return;
+
+        _isLoading = true;
+        ErrorLabel.IsVisible = false;
+        try {
+            string message = $"{card.Header}\n{card.GroupName}\n\n{AppResources.DeleteGameSessionMessage}";
+            if (!await AppDialogPage.ShowAsync(this, AppResources.DeleteGameSessionTitle, message,
+                AppResources.DeleteGameSession, AppResources.Cancel, destructive: true))
+                return;
+
+            BusyOverlay.IsVisible = true;
+            await _deleteSession.DeleteAsync(card.Data.GameSessionId, card.Data.GameKey);
+        } catch (Exception exception) {
+            _logger.LogError(exception, "Could not delete the completed game session.");
+            ErrorLabel.Text = AppResources.HistoryDeleteFailed;
+            ErrorLabel.IsVisible = true;
+            return;
+        } finally {
+            _isLoading = false;
+            BusyOverlay.IsVisible = false;
+        }
+
+        await ReloadAsync();
     }
 
     private async void OnSessionSelected(object? sender, SelectionChangedEventArgs e) {

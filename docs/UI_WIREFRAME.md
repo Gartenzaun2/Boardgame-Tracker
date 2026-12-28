@@ -229,7 +229,7 @@ Partiekarte mit ungefähr drei umbrechenden Zeilen:
 1. Anna · 1. Ben · 3. Chris
 ```
 
-Die gesamte Partiekarte mit rechtem Chevron öffnet die Ergebnisansicht des zuständigen Spielmoduls. Verborgene Spiele fehlen in der Liste und den Spiel-Filteroptionen. Die Liste besitzt
+Die gesamte Partiekarte mit rechtem Chevron öffnet die Ergebnisansicht des zuständigen Spielmoduls. Wischen nach links legt **Partie löschen** frei. Erst die Sicherheitsabfrage mit Spiel, Datum und Gruppe bestätigt das Löschen. Verborgene Spiele fehlen in der Liste und den Spiel-Filteroptionen. Die Liste besitzt
 einen eigenen Leer-/Fehlerzustand; Busy blockiert den betroffenen Screen gemäß
 `UI_DESIGN_GUIDE.md`.
 

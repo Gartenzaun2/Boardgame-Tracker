@@ -39,6 +39,10 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.28.3.0 – 2026-12-28
+
+- Abgeschlossene Partien lassen sich in der Historie durch Wischen nach links und Bestätigen einzeln löschen.
+
 ## 0.28.2.0 – 2026-12-28
 
 - Durchsuchbare Auswahldialoge fokussieren das Suchfeld beim Öffnen und

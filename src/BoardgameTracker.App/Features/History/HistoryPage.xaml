@@ -42,16 +42,25 @@
                     </CollectionView.GroupHeaderTemplate>
                     <CollectionView.ItemTemplate>
                         <DataTemplate x:DataType="local:HistoryCard">
-                            <Border Padding="12,9" Margin="0,4" Style="{StaticResource CardBorder}">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" MinimumHeightRequest="44">
-                                    <VerticalStackLayout Spacing="3">
-                                        <Label Text="{Binding Header}" FontSize="13" />
-                                        <Label Text="{Binding GroupName}" FontAttributes="Bold" FontSize="15" />
-                                        <Label Text="{Binding Placements}" FontSize="13" LineBreakMode="WordWrap" />
-                                    </VerticalStackLayout>
-                                    <Image Grid.Column="1" Source="icon_chevron.png" Style="{StaticResource NavigationChevron}" />
-                                </Grid>
-                            </Border>
+                            <SwipeView>
+                                <SwipeView.RightItems>
+                                    <SwipeItems Mode="Reveal">
+                                        <SwipeItem Text="{x:Static res:AppResources.DeleteGameSession}"
+                                                   BackgroundColor="{DynamicResource Danger}"
+                                                   CommandParameter="{Binding .}" Invoked="OnDeleteInvoked" />
+                                    </SwipeItems>
+                                </SwipeView.RightItems>
+                                <Border Padding="12,9" Margin="0,4" Style="{StaticResource CardBorder}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" MinimumHeightRequest="44">
+                                        <VerticalStackLayout Spacing="3">
+                                            <Label Text="{Binding Header}" FontSize="13" />
+                                            <Label Text="{Binding GroupName}" FontAttributes="Bold" FontSize="15" />
+                                            <Label Text="{Binding Placements}" FontSize="13" LineBreakMode="WordWrap" />
+                                        </VerticalStackLayout>
+                                        <Image Grid.Column="1" Source="icon_chevron.png" Style="{StaticResource NavigationChevron}" />
+                                    </Grid>
+                                </Border>
+                            </SwipeView>
                         </DataTemplate>
                     </CollectionView.ItemTemplate>
                 </CollectionView>

@@ -1,3 +1,4 @@
+using BoardgameTracker.Application.History;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova;
@@ -75,12 +76,6 @@ public sealed class ArkNovaHistoryCorrectionUseCase {
         await transaction.CommitAsync(cancellationToken);
     }
 
-    public async Task DeleteCompletedGameSessionAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
-        await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        GameSession gameSession = await dbContext.GameSessions.AsTracking().IgnoreAutoIncludes().SingleAsync(s => s.Id == gameSessionId && s.Game.Key == ArkNovaGame.Key, cancellationToken);
-        if (gameSession.Status != GameSessionStatus.Completed)
-            throw new InvalidOperationException("Only completed sessions can be deleted here.");
-        dbContext.GameSessions.Remove(gameSession);
-        await dbContext.SaveChangesAsync(cancellationToken);
-    }
+    public Task DeleteCompletedGameSessionAsync(Guid gameSessionId, CancellationToken cancellationToken = default)
+        => new DeleteCompletedGameSessionUseCase(_contextFactory).DeleteAsync(gameSessionId, ArkNovaGame.Key, cancellationToken);
 }
