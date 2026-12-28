@@ -41,6 +41,8 @@ historische Aufzeichnung unverändert erhalten.
 
 ## 0.28.6.0 – 2026-12-28
 
+- Die gemeinsame Einstellungszeile zentriert Beschriftung, Info-Icon und
+  nativen Schalter auf dem iPhone auch bei mehrzeiligen Beschriftungen.
 - Das iOS-Zahlenrad behält die vorhandene Schrift, falls UIKit keine
   Systemschrift liefert. Die Android-Tabnavigation nutzt den Shell-Kontext
   der Basisklasse. Damit entfallen beide Compilerwarnungen.
