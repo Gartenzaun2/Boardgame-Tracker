@@ -10,28 +10,28 @@ public sealed class SettingsSwitchRow : VerticalStackLayout {
     private readonly Label _title = new();
     private readonly Label _hint = new() { IsVisible = false };
     private readonly ImageButton _info = new() { Source = "icon_info.png", VerticalOptions = LayoutOptions.Center, IsVisible = false };
-    private readonly HorizontalStackLayout _actions = new() { Spacing = 12, VerticalOptions = LayoutOptions.Center };
-    private readonly Grid _switchHost = new() { MinimumHeightRequest = 44, MinimumWidthRequest = 44, VerticalOptions = LayoutOptions.Center };
+    private readonly Grid _switchHost = new() { MinimumWidthRequest = 44 };
     private Switch? _toggle;
 
     public SettingsSwitchRow() {
         Spacing = 4;
-        Grid row = new() { ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto)] };
+        Grid row = new() { ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto), new(GridLength.Auto)] };
         row.SetDynamicResource(StyleProperty, "SettingsRow");
         _title.SetDynamicResource(StyleProperty, "SettingsItemLabel");
         _hint.SetDynamicResource(StyleProperty, "SettingsHintLabel");
         _info.SetDynamicResource(StyleProperty, "IconButton");
         // Only the uncovered edges receive this tap. Dragging and tapping the native switch stay native.
-        BoxView hitArea = new() { Color = Colors.Transparent };
+        BoxView hitArea = new() { Color = Colors.Transparent, HeightRequest = 44, VerticalOptions = LayoutOptions.Center };
         AutomationProperties.SetIsInAccessibleTree(hitArea, false);
         TapGestureRecognizer tap = new();
         tap.Tapped += OnSwitchEdgeTapped;
         hitArea.GestureRecognizers.Add(tap);
         _switchHost.Add(hitArea);
-        _actions.Children.Add(_info);
-        _actions.Children.Add(_switchHost);
+        Grid.SetColumnSpan(_title, 2);
         row.Add(_title);
-        row.Add(_actions, 1);
+        row.Add(_info, 1);
+        // Fill the row so MAUI expands the host's star cell before centering the native switch.
+        row.Add(_switchHost, 2);
         Children.Add(row);
         Children.Add(_hint);
     }
@@ -65,6 +65,7 @@ public sealed class SettingsSwitchRow : VerticalStackLayout {
             SemanticProperties.SetDescription(_info, value);
             ToolTipProperties.SetText(_info, value ?? string.Empty);
             _info.IsVisible = !string.IsNullOrWhiteSpace(value);
+            Grid.SetColumnSpan(_title, _info.IsVisible ? 1 : 2);
         }
     }
 
