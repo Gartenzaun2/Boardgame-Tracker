@@ -190,6 +190,21 @@ Je nach Deklaration die nicht offensichtlichen Informationen dokumentieren:
   Gründe für Entscheidungen; insbesondere welches Problem verhindert oder
   welche Invariante geschützt wird.
 
+Bei nicht offensichtlichen technischen Konzepten, deren Funktionsweise sich
+erst aus dem Zusammenspiel mehrerer Zustände, Variablen, Anweisungen oder
+Methoden ergibt, das Gesamtkonzept zusammenhängend erläutern. Insbesondere
+das zu lösende Problem, den eingesetzten Mechanismus, die Verantwortlichkeiten
+der beteiligten Zustände und ihr Zusammenspiel erklären.
+
+Bei zeitabhängigen Abläufen, Nebenläufigkeit, Zustandsübergängen oder
+vergleichbar schwer nachvollziehbaren Mechanismen ein konkretes Ablaufbeispiel
+verwenden, wenn dieses das Verständnis wesentlich verbessert.
+
+Die Erklärung an der verantwortlichen Methode oder Klasse konzentrieren,
+statt das Konzept ausschließlich durch verstreute Einzelkommentare zu
+beschreiben. Der Umfang richtet sich nach dem Erklärungsbedarf, nicht nach
+der Anzahl der Codezeilen.
+
 Bei komplexen ViewModels darf die Typ-Summary den tatsächlichen fachlichen Ablauf
 mit Schritten und wichtigen Zustands- oder Persistenzgrenzen erläutern.
 Im Gruppeneditor können nummerierte Schritte etwa Entwurf, Mitgliederauswahl,
@@ -341,6 +356,48 @@ public interface IGameEnabledStore {
 
 Da Application MAUI nicht referenziert, steht hier `<c>` für den Typnamen.
 In der MAUI-Implementierung ist `<see cref="IPreferences"/>` geeignet.
+
+**Beispiel: Zusammenspiel asynchroner Ladevorgänge.** Die Methodendokumentation
+erklärt den gemeinsamen Ablauf und die Koordination der Zustände. Das Example
+zeigt den zeitlichen Ablauf anhand mehrerer überlappender Anfragen. Die
+individuelle Bedeutung privater Ablaufzustände weiterhin an den Feldern
+dokumentieren, ohne die Erklärung des Zusammenspiels dort zu wiederholen.
+
+```csharp
+/// <summary>
+/// Refreshes the groups for the current game without losing
+/// overlapping load requests.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Only one load runs at a time. <c>_loading</c> provides a shared completion
+/// signal, while <c>_pendingLoad</c> stores the latest requested refresh.
+/// A null value means no additional refresh is pending.
+/// </para>
+/// <para>
+/// <c>_contextVersion</c> invalidates results when the game changes
+/// or the page is left.
+/// </para>
+/// <para>
+/// <c>TaskCompletionSource</c> allows overlapping callers to await the
+/// same loading sequence. <c>RunContinuationsAsynchronously</c> prevents
+/// their continuations from executing inline during completion.
+/// </para>
+/// </remarks>
+/// <example>
+/// <para>Three overlapping refresh requests in the same game context:</para>
+/// <list type="number">
+///   <item><description>Request A starts loading.</description></item>
+///   <item><description>Requests B and C arrive during A's database query.</description></item>
+///   <item><description>A discards its obsolete results.</description></item>
+///   <item><description>One additional load processes the latest request (C).</description></item>
+///   <item><description>All waiting callers complete once no refresh remains.</description></item>
+/// </list>
+/// </example>
+public async Task LoadAsync(CancellationToken cancellationToken = default) {
+    // Implementation omitted.
+}
+```
 
 ## 4. Dateien, Klassen und Methoden gliedern
 
