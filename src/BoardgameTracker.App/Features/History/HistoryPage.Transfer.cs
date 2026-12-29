@@ -60,7 +60,10 @@ public partial class HistoryPage {
                 return;
 
             plan = await ResolveImportGamesAsync(plan);
-            if (plan == null || !await ConfirmImportAsync(plan))
+            if (plan == null)
+                return;
+
+            if (!await ConfirmImportAsync(plan))
                 return;
 
             await _transfer.CommitAsync(plan);

@@ -183,9 +183,7 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
     }
 
     public TerraformingMarsMaterialChoice[] GetAvailableCorporations(TerraformingMarsParticipantViewModel player) {
-        if (!CanEdit)
-            return [];
-        if (!player.CaptureCorporations || !Players.Contains(player))
+        if (!CanEdit || !player.CaptureCorporations || !Players.Contains(player))
             return [];
 
         return _corporations.Where(choice => _catalog.CanRepeat(choice.Id)
@@ -202,10 +200,9 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
     }
 
     public void Move(TerraformingMarsParticipantViewModel player, int direction) {
-        if (!CanEdit)
+        if (!CanEdit || !Players.Contains(player))
             return;
-        if (!Players.Contains(player))
-            return;
+
         int source = Players.IndexOf(player);
         int target = source + direction;
         if (target >= 0 && target < Players.Count)
@@ -219,9 +216,7 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
     }
 
     public void RotateRandom(Random? random = null) {
-        if (!CanEdit)
-            return;
-        if (Players.Count < 2)
+        if (!CanEdit || Players.Count < 2)
             return;
 
         int startIndex = (random ?? Random.Shared).Next(Players.Count);
@@ -247,9 +242,7 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
     }
 
     public void OpenColorPicker(TerraformingMarsParticipantViewModel? player) {
-        if (!CanEdit)
-            return;
-        if (player == null || !Players.Contains(player))
+        if (!CanEdit || player == null || !Players.Contains(player))
             return;
 
         bool wasOpen = _colorTarget == player;
@@ -262,10 +255,9 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
     }
 
     public void SelectColor(PlayerColor color) {
-        if (!CanEdit)
+        if (!CanEdit || _colorTarget == null || !TerraformingMarsPlayerColors.Rules.Allows(color))
             return;
-        if (_colorTarget == null || !TerraformingMarsPlayerColors.Rules.Allows(color))
-            return;
+
         TerraformingMarsParticipantViewModel? owner = Players.FirstOrDefault(player => player != _colorTarget && player.Color == color);
         PlayerColor? previous = _colorTarget.Color;
         _colorTarget.Color = color;
@@ -281,10 +273,9 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
     }
 
     public async Task<Guid?> StartAsync(CancellationToken cancellationToken = default) {
-        if (!CanStart)
+        if (!CanStart || _data == null)
             return null;
-        if (_data == null)
-            return null;
+
         if (_startedSessionId != null)
             return _startedSessionId;
         IsBusy = true;

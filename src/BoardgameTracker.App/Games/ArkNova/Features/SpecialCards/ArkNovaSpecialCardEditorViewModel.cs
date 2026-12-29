@@ -95,9 +95,7 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
     public ObservableCollection<ArkNovaSymbolOption> SymbolOptions { get; } = [];
 
     public async Task LoadAsync(Guid? cardId) {
-        if (!CanInteract)
-            return;
-        if (IsSaveCompleted || (_isInitialLoadCompleted && CardId == cardId))
+        if (!CanInteract || IsSaveCompleted || (_isInitialLoadCompleted && CardId == cardId))
             return;
 
         try {
@@ -140,9 +138,7 @@ public partial class ArkNovaSpecialCardEditorViewModel : ObservableObject {
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
     public void OpenSymbolPicker(int position) {
-        if (position < 0 || position > _symbols.Count || position > 2)
-            return;
-        if (!CanEdit)
+        if (position < 0 || position > _symbols.Count || position > 2 || !CanEdit)
             return;
 
         _selectedSymbolIndex = position;

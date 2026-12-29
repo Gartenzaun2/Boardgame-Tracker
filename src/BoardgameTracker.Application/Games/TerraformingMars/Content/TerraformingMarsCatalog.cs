@@ -39,7 +39,10 @@ public sealed class TerraformingMarsCatalog : GameContentCatalog {
         foreach (string? id in selections) {
             if (capture.HasValue && capture.Value != (id != null))
                 throw new InvalidDataException("InvalidCorporationCapture");
-            if (id != null && !CanRepeat(id) && !assigned.Add(id))
+            if (id == null || CanRepeat(id))
+                continue;
+
+            if (!assigned.Add(id))
                 throw new InvalidDataException("DuplicateCorporation");
         }
     }

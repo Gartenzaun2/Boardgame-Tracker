@@ -39,6 +39,12 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.28.9.2 – 2026-12-29
+
+- Zusammengehörige Vorbedingungen stehen wieder in gemeinsamen Guards.
+  Bestätigungen, Schreibvorgänge und Änderungen an Collections bleiben
+  als eigene Schritte erkennbar.
+
 ## 0.28.9.1 – 2026-12-29
 
 - Die Spielvorbereitung vergibt Spielerfarben in allen drei Modulen nach einer

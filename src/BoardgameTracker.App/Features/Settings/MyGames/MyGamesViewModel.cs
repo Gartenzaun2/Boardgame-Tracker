@@ -59,9 +59,7 @@ public partial class MyGamesViewModel : ObservableObject {
 
     [RelayCommand]
     private async Task OpenSettingsAsync(GameSettingsRow? row) {
-        if (!IsNotBusy)
-            return;
-        if (row == null || !Games.Contains(row))
+        if (!IsNotBusy || row == null || !Games.Contains(row))
             return;
 
         IsBusy = true;

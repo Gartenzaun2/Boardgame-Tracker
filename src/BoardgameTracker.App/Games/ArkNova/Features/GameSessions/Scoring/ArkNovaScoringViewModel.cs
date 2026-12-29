@@ -181,9 +181,7 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
 
     [RelayCommand]
     private void OpenSpecialCardPicker(ArkNovaScoringPlayerViewModel player) {
-        if (!CanEditScoring)
-            return;
-        if (player == null || !Players.Contains(player))
+        if (!CanEditScoring || player == null || !Players.Contains(player))
             return;
 
         SpecialCardTargetPlayerId = player.PlayerId;

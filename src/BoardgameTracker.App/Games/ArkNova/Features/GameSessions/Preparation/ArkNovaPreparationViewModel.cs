@@ -184,20 +184,18 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
 
     public void SelectZooPlan(ArkNovaPreparationPlayerViewModel player, int optionNumber) {
         ArgumentNullException.ThrowIfNull(player);
-        if (!CanInteract)
+        if (!CanInteract || !PlansDrawn || !Players.Contains(player))
             return;
-        if (!PlansDrawn || !Players.Contains(player))
-            return;
+
         player.SelectZooPlan(optionNumber);
         OnPropertyChanged(nameof(CanStart));
     }
 
     [RelayCommand]
     public void OpenZooPlanPicker(ArkNovaPreparationPlayerViewModel player) {
-        if (!CanInteract)
+        if (!CanInteract || PlansDrawn || !Players.Contains(player))
             return;
-        if (PlansDrawn || !Players.Contains(player))
-            return;
+
         _zooPlanTargetPlayer = player;
         ZooPlanOptions.Clear();
         foreach (ArkNovaZooPlan plan in ArkNovaZooPlanCatalog.All) {
@@ -211,12 +209,11 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
 
     [RelayCommand]
     public void SelectManualZooPlan(ArkNovaManualZooPlanOptionViewModel option) {
-        if (IsBusy || GroupId == Guid.Empty || PlansDrawn)
+        if (IsBusy || GroupId == Guid.Empty || PlansDrawn
+            || ActiveSubdialog != ArkNovaPreparationSubdialog.SelectZooPlan
+            || _zooPlanTargetPlayer == null || !ZooPlanOptions.Contains(option))
             return;
-        if (ActiveSubdialog != ArkNovaPreparationSubdialog.SelectZooPlan || _zooPlanTargetPlayer == null)
-            return;
-        if (!ZooPlanOptions.Contains(option))
-            return;
+
         _zooPlanTargetPlayer.SetManualZooPlan(option.Number, option.Title);
         CloseZooPlanPicker();
         OnPropertyChanged(nameof(CanStart));
@@ -230,9 +227,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     }
 
     public void RotateToRandomStartingPlayer() {
-        if (!CanInteract)
-            return;
-        if (Players.Count < 2)
+        if (!CanInteract || Players.Count < 2)
             return;
 
         int startIndex = Random.Shared.Next(Players.Count);
@@ -245,9 +240,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
 
     [RelayCommand]
     public void RotateOrder() {
-        if (!CanInteract)
-            return;
-        if (Players.Count < 2)
+        if (!CanInteract || Players.Count < 2)
             return;
 
         IReadOnlyList<ArkNovaPreparationPlayerViewModel> currentOrder = [.. Players];
@@ -261,9 +254,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     public void ToggleColorPicker(ArkNovaPreparationPlayerViewModel player) {
         ArgumentNullException.ThrowIfNull(player);
 
-        if (!CanInteract)
-            return;
-        if (!Players.Contains(player))
+        if (!CanInteract || !Players.Contains(player))
             return;
 
         bool wasOpen = player.Actions?.IsOpen == true;
@@ -275,9 +266,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
 
     public void SetColor(ArkNovaPreparationPlayerViewModel player, PlayerColor color) {
         ArgumentNullException.ThrowIfNull(player);
-        if (!CanInteract)
-            return;
-        if (!Players.Contains(player))
+        if (!CanInteract || !Players.Contains(player))
             return;
 
         ArkNovaPreparationPlayerViewModel? owner = Players.FirstOrDefault(other => other != player && other.Color == color);
@@ -289,9 +278,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     }
 
     public async Task<Guid?> StartAsync(CancellationToken cancellationToken = default) {
-        if (!CanStart)
-            return null;
-        if (!Clock.IsAvailable)
+        if (!CanStart || !Clock.IsAvailable)
             return null;
 
         try {
@@ -362,9 +349,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
     public void MovePlayer(ArkNovaPreparationPlayerViewModel player, int offset) {
         int sourceIndex = Players.IndexOf(player);
         int targetIndex = sourceIndex + offset;
-        if (!CanInteract)
-            return;
-        if (sourceIndex < 0 || offset is not (-1 or 1) || targetIndex < 0 || targetIndex >= Players.Count)
+        if (!CanInteract || sourceIndex < 0 || offset is not (-1 or 1) || targetIndex < 0 || targetIndex >= Players.Count)
             return;
 
         ReplacePlayers(StartingPlayerRotation.MovePlayer([.. Players], sourceIndex, targetIndex));

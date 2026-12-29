@@ -92,10 +92,8 @@ public partial class EditGroupViewModel : ObservableObject {
     #endregion
 
     public async Task LoadAsync(Guid groupId, CancellationToken cancellationToken = default) {
-        if (!IsNotBusy)
-            return;
         // Returning from an overlay must not replace edits to an already loaded group.
-        if (groupId == Guid.Empty || GroupId == groupId)
+        if (!IsNotBusy || groupId == Guid.Empty || GroupId == groupId)
             return;
 
         try {
@@ -146,9 +144,7 @@ public partial class EditGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void AddGame(GroupGameSelection? game) {
-        if (!CanEdit)
-            return;
-        if (game == null || game.IsSelected || !game.IsEnabled || !GameSelections.Contains(game))
+        if (!CanEdit || game == null || game.IsSelected || !game.IsEnabled || !GameSelections.Contains(game))
             return;
 
         game.IsSelected = true;
@@ -158,9 +154,7 @@ public partial class EditGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void RemoveGame(GroupGameSelection? game) {
-        if (!CanEdit)
-            return;
-        if (game == null || !game.IsSelected || !GameSelections.Contains(game) || !game.CanChange)
+        if (!CanEdit || game == null || !game.IsSelected || !GameSelections.Contains(game) || !game.CanChange)
             return;
 
         game.IsSelected = false;
@@ -175,9 +169,7 @@ public partial class EditGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void MovePlayerUp(GroupMemberDraft? player) {
-        if (!CanEdit)
-            return;
-        if (player == null)
+        if (!CanEdit || player == null)
             return;
 
         int index = Players.IndexOf(player);
@@ -190,9 +182,7 @@ public partial class EditGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void MovePlayerDown(GroupMemberDraft? player) {
-        if (!CanEdit)
-            return;
-        if (player == null)
+        if (!CanEdit || player == null)
             return;
 
         int index = Players.IndexOf(player);

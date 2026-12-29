@@ -101,9 +101,7 @@ public static class ImportPlanner {
     }
 
     private static bool CanMatchMembers(BgtGroup group, LocalGroup candidateGroup, Guid[] mappedLocalPlayerIds, ICollection<Guid> allMappedLocalPlayerIds) {
-        if (candidateGroup.PlayerIds.Length != group.GroupPlayers.Length)
-            return false;
-        if (!mappedLocalPlayerIds.All(candidateGroup.PlayerIds.Contains))
+        if (candidateGroup.PlayerIds.Length != group.GroupPlayers.Length || !mappedLocalPlayerIds.All(candidateGroup.PlayerIds.Contains))
             return false;
 
         // A remaining member may already be bound to a different imported player in another group.

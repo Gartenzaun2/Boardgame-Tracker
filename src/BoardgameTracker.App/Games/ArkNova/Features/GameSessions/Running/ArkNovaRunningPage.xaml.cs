@@ -109,7 +109,10 @@ public partial class ArkNovaRunningPage : ContentPage, IQueryAttributable {
                     AppResources.Discard,
                     AppResources.Cancel, destructive: true);
 
-                if (!confirmed || !await _viewModel.DiscardAsync())
+                if (!confirmed)
+                    return;
+
+                if (!await _viewModel.DiscardAsync())
                     return;
                 _isDiscarded = true;
             }

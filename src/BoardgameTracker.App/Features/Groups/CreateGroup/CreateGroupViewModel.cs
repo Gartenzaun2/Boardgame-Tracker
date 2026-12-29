@@ -145,9 +145,7 @@ public partial class CreateGroupViewModel : ObservableObject {
     }
 
     public async Task LoadAsync(CancellationToken cancellationToken = default) {
-        if (!IsNotBusy)
-            return;
-        if (_isInitialLoadCompleted)
+        if (!IsNotBusy || _isInitialLoadCompleted)
             return;
 
         try {
@@ -196,9 +194,8 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void AddExistingPlayer(SelectablePlayer? player) {
-        if (!CanEdit)
-            return;
-        if (player == null || player.Id == Guid.Empty || !AvailablePlayers.Any(candidate => ReferenceEquals(candidate, player))
+        if (!CanEdit || player == null || player.Id == Guid.Empty
+            || !AvailablePlayers.Any(candidate => ReferenceEquals(candidate, player))
             || Players.Any(candidate => candidate.PlayerId == player.Id))
             return;
 
@@ -248,9 +245,7 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void RemovePlayer(GroupMemberDraft? player) {
-        if (!CanEdit)
-            return;
-        if (player == null)
+        if (!CanEdit || player == null)
             return;
 
         if (!Players.Remove(player))
@@ -267,9 +262,7 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void MovePlayerUp(GroupMemberDraft? player) {
-        if (!CanEdit)
-            return;
-        if (player == null)
+        if (!CanEdit || player == null)
             return;
 
         int index = Players.IndexOf(player);
@@ -279,9 +272,7 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void MovePlayerDown(GroupMemberDraft? player) {
-        if (!CanEdit)
-            return;
-        if (player == null)
+        if (!CanEdit || player == null)
             return;
 
         int index = Players.IndexOf(player);
@@ -297,9 +288,7 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void AddGame(GroupGameSelection? game) {
-        if (!CanEdit)
-            return;
-        if (game == null || game.IsSelected || !Games.Contains(game) || !game.SupportsPlayerCount(Players.Count))
+        if (!CanEdit || game == null || game.IsSelected || !Games.Contains(game) || !game.SupportsPlayerCount(Players.Count))
             return;
 
         game.IsSelected = true;
@@ -309,10 +298,9 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void RemoveGame(GroupGameSelection? game) {
-        if (!CanEdit)
+        if (!CanEdit || game == null || !game.IsSelected || !Games.Contains(game) || !game.CanChange)
             return;
-        if (game == null || !game.IsSelected || !Games.Contains(game) || !game.CanChange)
-            return;
+
         game.IsSelected = false;
         RefreshGameSelectionsAndValidation();
     }

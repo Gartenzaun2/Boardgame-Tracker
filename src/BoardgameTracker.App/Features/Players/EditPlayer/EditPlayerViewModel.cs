@@ -91,9 +91,7 @@ public partial class EditPlayerViewModel : ObservableObject {
     }
 
     public async Task LoadAsync(Guid playerId, CancellationToken cancellationToken = default) {
-        if (!IsNotBusy)
-            return;
-        if (PlayerId == playerId)
+        if (!IsNotBusy || PlayerId == playerId)
             return;
 
         try {

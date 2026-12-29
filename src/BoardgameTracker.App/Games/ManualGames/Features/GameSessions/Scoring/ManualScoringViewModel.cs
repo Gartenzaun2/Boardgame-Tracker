@@ -322,9 +322,7 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
     /// <summary>Accept further choices while the existing draft queue serializes their writes.</summary>
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task SelectPlacementAsync(PlacementOptionViewModel? option) {
-        if (option == null)
-            return;
-        if (!CanEdit)
+        if (option == null || !CanEdit)
             return;
 
         bool isCurrentOption = PlacementGroups
@@ -359,10 +357,9 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
     }
 
     public async Task SelectWinnerAsync(ManualScoringPlayerViewModel player, bool selected) {
-        if (!CanEdit)
+        if (!CanEdit || Rules.ResultMode != ManualResultMode.Winner || !DecisionPlayers.Contains(player) || player.IsWinner == selected)
             return;
-        if (Rules.ResultMode != ManualResultMode.Winner || !DecisionPlayers.Contains(player) || player.IsWinner == selected)
-            return;
+
         if (selected && !Rules.AllowTies)
             foreach (ManualScoringPlayerViewModel other in Players.Where(other => other != player))
                 other.Placement = null;
@@ -372,10 +369,9 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
     }
 
     public async Task SelectRankAsync(ManualScoringPlayerViewModel player, int rank) {
-        if (!CanEdit)
+        if (!CanEdit || Rules.ResultMode != ManualResultMode.Placements || !DecisionPlayers.Contains(player) || !player.Ranks.Contains(rank))
             return;
-        if (Rules.ResultMode != ManualResultMode.Placements || !DecisionPlayers.Contains(player) || !player.Ranks.Contains(rank))
-            return;
+
         player.Placement = player.Placement == rank ? null : rank;
         RefreshDecision();
         await SaveDraftAsync();

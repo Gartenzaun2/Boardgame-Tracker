@@ -105,7 +105,10 @@ public partial class ManualGameEditorPage : ContentPage, IQueryAttributable {
             _viewModel.IsModalDialogOpen = false;
         }
 
-        if (!confirmed || !await _viewModel.DeleteAsync())
+        if (!confirmed)
+            return;
+
+        if (!await _viewModel.DeleteAsync())
             return;
 
         if (_viewModel.DeletionWarning is string warning) {

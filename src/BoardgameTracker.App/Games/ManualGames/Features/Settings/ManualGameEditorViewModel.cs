@@ -264,10 +264,9 @@ public partial class ManualGameEditorViewModel : ObservableObject {
     }
 
     public async Task SetEnabledAsync(bool isEnabled, CancellationToken cancellationToken = default) {
-        if (!CanEdit)
+        if (!CanEdit || _gameKey == null || IsEnabled == isEnabled)
             return;
-        if (_gameKey == null || IsEnabled == isEnabled)
-            return;
+
         IsBusy = true;
         ErrorMessage = null;
 
@@ -290,9 +289,7 @@ public partial class ManualGameEditorViewModel : ObservableObject {
 
     /// <returns>True when refreshed data allows deletion; false when unavailable, busy, blocked by sessions, or the check fails.</returns>
     public async Task<bool> RefreshDeleteEligibilityAsync(CancellationToken cancellationToken = default) {
-        if (!CanEdit)
-            return false;
-        if (_gameKey == null)
+        if (!CanEdit || _gameKey == null)
             return false;
 
         IsBusy = true;
@@ -315,10 +312,9 @@ public partial class ManualGameEditorViewModel : ObservableObject {
 
     /// <returns>True after deletion, including a preference-cleanup warning; false when blocked, invalid or deletion fails.</returns>
     public async Task<bool> DeleteAsync(CancellationToken cancellationToken = default) {
-        if (!CanEdit)
+        if (!CanEdit || !CanDelete || _gameId is not Guid id)
             return false;
-        if (!CanDelete || _gameId is not Guid id)
-            return false;
+
         IsBusy = true;
         ErrorMessage = null;
         DeletionWarning = null;

@@ -12,9 +12,13 @@ public sealed record ThirdPartyLicenseCatalog(IReadOnlyList<ThirdPartyLicense> C
             ?? throw new InvalidDataException("License catalog is empty.");
         HashSet<string> ids = new(StringComparer.OrdinalIgnoreCase);
         foreach (ThirdPartyLicense component in catalog.Components) {
-            if (string.IsNullOrWhiteSpace(component.Id) || !ids.Add(component.Id)
-                || string.IsNullOrWhiteSpace(component.DisplayName) || string.IsNullOrWhiteSpace(component.LicenseDisplayName))
+            if (string.IsNullOrWhiteSpace(component.Id))
                 throw new InvalidDataException("License catalog contains an invalid or duplicate component.");
+
+            bool isNewId = ids.Add(component.Id);
+            if (!isNewId || string.IsNullOrWhiteSpace(component.DisplayName) || string.IsNullOrWhiteSpace(component.LicenseDisplayName))
+                throw new InvalidDataException("License catalog contains an invalid or duplicate component.");
+
             foreach (string path in component.AllAssetPaths)
                 if (string.IsNullOrWhiteSpace(path) || path.Contains("..", StringComparison.Ordinal)
                     || !(path.StartsWith("ThirdPartyLicenses/texts/", StringComparison.Ordinal)

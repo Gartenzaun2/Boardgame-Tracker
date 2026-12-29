@@ -141,10 +141,9 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
     /// or failed submission.</returns>
     /// <returns>True when the result is saved and navigation can proceed, including a navigation retry.</returns>
     public async Task<bool> SubmitAsync() {
-        if (!CanSubmit)
+        if (!CanSubmit || _gameSession == null)
             return false;
-        if (_gameSession == null)
-            return false;
+
         if (_isSaveCompleted)
             return true;
 
@@ -179,10 +178,9 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
     }
 
     public bool ReturnToPoints() {
-        if (!CanInteract)
+        if (!CanInteract || !CanEdit || !Resolving)
             return false;
-        if (!CanEdit || !Resolving)
-            return false;
+
         Resolving = false;
         _plan = null;
         return true;
@@ -195,9 +193,7 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
     }
 
     public void SelectPlacement(Guid playerId, int placement) {
-        if (!CanInteract)
-            return;
-        if (!CanEdit || !Resolving || _plan == null)
+        if (!CanInteract || !CanEdit || !Resolving || _plan == null)
             return;
 
         if (TieBlock.TrySelectPlacement(_plan.Ties, _plan.PlacementsByPlayerId, playerId, placement))

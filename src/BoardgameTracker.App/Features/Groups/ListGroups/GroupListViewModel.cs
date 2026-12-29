@@ -330,9 +330,7 @@ public partial class GroupListViewModel : ObservableObject {
 
     [RelayCommand]
     private async Task OpenSettingsAsync() {
-        if (!CanInteract)
-            return;
-        if (string.IsNullOrWhiteSpace(SelectedGameKey))
+        if (!CanInteract || string.IsNullOrWhiteSpace(SelectedGameKey))
             return;
 
         if (!TryBeginNavigation())

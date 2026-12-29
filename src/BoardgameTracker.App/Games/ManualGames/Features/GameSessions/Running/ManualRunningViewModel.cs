@@ -148,9 +148,7 @@ public partial class ManualRunningViewModel : ObservableObject {
 
     [RelayCommand]
     private async Task TogglePauseAsync() {
-        if (!CanInteract)
-            return;
-        if (Timing is not { EndedAt: null } current)
+        if (!CanInteract || Timing is not { EndedAt: null } current)
             return;
 
         _timingOnly = true;
@@ -175,10 +173,9 @@ public partial class ManualRunningViewModel : ObservableObject {
 
     /// <returns>True when scoring is already active or has started; false when blocked or the transition fails.</returns>
     public async Task<bool> BeginScoringAsync(CancellationToken cancellationToken = default) {
-        if (!CanEnd)
+        if (!CanEnd || _data is not { } data)
             return false;
-        if (_data is not { } data)
-            return false;
+
         if (IsScoring)
             return true;
         IsBusy = true;

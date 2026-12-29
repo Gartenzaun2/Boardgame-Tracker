@@ -54,8 +54,12 @@ internal static class PresentationBoundary {
                 }
 
                 void CheckType(ITypeSymbol? type) {
-                    if (type == null || !visited.Add(type))
+                    if (type == null)
                         return;
+
+                    if (!visited.Add(type))
+                        return;
+
                     string assembly = type.ContainingAssembly?.Name ?? string.Empty;
                     if (assembly == "Microsoft.EntityFrameworkCore" || assembly.StartsWith("Microsoft.EntityFrameworkCore.", StringComparison.Ordinal)
                         || assembly == "Microsoft.Data.Sqlite" || assembly.StartsWith("Microsoft.Data.Sqlite.", StringComparison.Ordinal)

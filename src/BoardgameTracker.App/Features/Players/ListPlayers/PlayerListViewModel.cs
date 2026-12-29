@@ -92,9 +92,7 @@ public partial class PlayerListViewModel : ObservableObject {
 
     [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private async Task EditPlayerAsync(PlayerListRow? row) {
-        if (!IsNotBusy)
-            return;
-        if (row == null || !Players.Any(player => ReferenceEquals(player, row)))
+        if (!IsNotBusy || row == null || !Players.Any(player => ReferenceEquals(player, row)))
             return;
 
         Guid playerId = row.Player.Id;
@@ -104,9 +102,7 @@ public partial class PlayerListViewModel : ObservableObject {
 
     [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private async Task EditGroupAsync(GroupManagementRow? row) {
-        if (!IsNotBusy)
-            return;
-        if (row == null || row.Id == Guid.Empty || !Groups.Any(group => ReferenceEquals(group, row)))
+        if (!IsNotBusy || row == null || row.Id == Guid.Empty || !Groups.Any(group => ReferenceEquals(group, row)))
             return;
 
         await OpenEditorAsync(() => _navigationService.OpenGroupEditorAsync(row.Id));

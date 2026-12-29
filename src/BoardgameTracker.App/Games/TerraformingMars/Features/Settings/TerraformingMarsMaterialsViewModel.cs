@@ -81,10 +81,9 @@ public partial class TerraformingMarsMaterialsViewModel : ObservableObject {
 
     [RelayCommand]
     private void Edit(TerraformingMarsMaterialRow? row) {
-        if (!CanInteract)
+        if (!CanInteract || (row != null && (!row.Editable || !_materials.Contains(row))))
             return;
-        if (row != null && (!row.Editable || !_materials.Contains(row)))
-            return;
+
         _editedMaterialId = row?.Id;
         Name = row?.Name ?? string.Empty;
         Archived = row?.Archived == true;

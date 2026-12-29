@@ -134,10 +134,9 @@ public partial class ManualPreparationViewModel : ObservableObject {
     }
 
     public void Move(ManualParticipantViewModel player, int direction) {
-        if (!CanInteract)
+        if (!CanInteract || !CapturePlayerOrder || !Players.Contains(player))
             return;
-        if (!CapturePlayerOrder || !Players.Contains(player))
-            return;
+
         int source = Players.IndexOf(player);
         int target = source + direction;
         if (target >= 0 && target < Players.Count)
@@ -152,9 +151,7 @@ public partial class ManualPreparationViewModel : ObservableObject {
 
     [RelayCommand]
     public void RotateRandom(Random? random = null) {
-        if (!CanInteract)
-            return;
-        if (!CapturePlayerOrder || Players.Count < 2)
+        if (!CanInteract || !CapturePlayerOrder || Players.Count < 2)
             return;
 
         int startIndex = (random ?? Random.Shared).Next(Players.Count);
@@ -181,10 +178,9 @@ public partial class ManualPreparationViewModel : ObservableObject {
 
     [RelayCommand]
     public void OpenColorPicker(ManualParticipantViewModel player) {
-        if (!CanInteract)
+        if (!CanInteract || !Players.Contains(player) || !player.CanChooseColor)
             return;
-        if (!Players.Contains(player) || !player.CanChooseColor)
-            return;
+
         bool wasOpen = _colorTarget == player;
         CloseColorPicker();
         if (wasOpen)
@@ -213,10 +209,9 @@ public partial class ManualPreparationViewModel : ObservableObject {
     }
 
     public async Task<Guid?> StartAsync(CancellationToken cancellationToken = default) {
-        if (!CanStart)
+        if (!CanStart || _data == null)
             return null;
-        if (_data == null)
-            return null;
+
         if (_startedSessionId != null)
             return _startedSessionId;
         IsBusy = true;

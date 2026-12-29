@@ -66,9 +66,7 @@ public partial class HistoryPage : ContentPage {
     }
 
     private async Task ReloadAsync() {
-        if (_isTransferring || _isNavigating || _isFilterSelectionOpen || AppDialogPage.IsOpen(this))
-            return;
-        if (_isLoading)
+        if (_isTransferring || _isNavigating || _isFilterSelectionOpen || AppDialogPage.IsOpen(this) || _isLoading)
             return;
 
         _isLoading = true;
