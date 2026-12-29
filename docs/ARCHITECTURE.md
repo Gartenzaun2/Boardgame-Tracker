@@ -82,9 +82,11 @@ Architekturthema festhalten. Verweise auf konkreten Code dienen der Orientierung
 
 ### Partial-Type-Ausnahme
 
-Spielabhängige Partial-Erweiterungen gemeinsamer Typen dürfen deren allgemeinen
-Namespace verwenden; Ownership bleibt beim Dateipfad im Spielmodul. Keine Ausnahme
-für sonstige konkrete Spielabhängigkeiten im allgemeinen Code.
+Moduldateien des gemeinsamen `partial BoardgameTrackerDbContext` verwenden
+dessen Namespace. Die Verantwortung für das Mapping bleibt im Spielmodul.
+Ein `partial`-Typ ist zur Laufzeit ein einziger Typ. Eine im Spielordner
+ergänzte Navigation wäre daher für alle Nutzer der gemeinsamen Entity sichtbar.
+Gemeinsame Domänentypen erhalten keine spielspezifischen Partial-Erweiterungen.
 
 ## 4. Domänenvokabular
 
@@ -152,7 +154,7 @@ die Entity, über die Änderungen am Aggregat erfolgen und die dessen Invariante
 schützt (etwa `GameSession` mit ihren `GameSessionPlayer`-Einträgen).
 Navigation Properties dürfen Aggregatgrenzen überschreiten. Fremdschlüssel bleiben
 direkt zugänglich. Die Navigation verschiebt keine Änderungsverantwortung.
-Spielabhängige Navigationen liegen als Partial-Erweiterungen im jeweiligen Modul.
+Spielabhängige Navigationen führen vom Modul zur gemeinsamen Entity.
 
 Eine Domainmethode bündelt Änderungen, die fachlich zusammengehören und
 gemeinsam gültig bleiben müssen. Für einen einfachen Sessionzusatz genügt
@@ -174,8 +176,33 @@ GameSession       1 -> 0..1 <GameName>GameSession
 GameSessionPlayer 1 -> 0..1 <GameName>GameSessionPlayer
 ```
 
-Der gemeinsame Schlüssel darf als PK/FK wiederholt werden. Allgemeiner fachlicher
-Zustand wie Reihenfolge oder Placement wird nicht kopiert.
+Die Pfeile zeigen die Kardinalität. Die Navigation im Code verläuft vom
+Zusatz zum gemeinsamen Objekt. Der Zusatz hat eine eigene Tabelle und nutzt
+dessen Schlüssel zugleich als PK und FK. Gemeinsame Entities kennen ihre
+Spielzusätze nicht. Spielmodule verwenden dafür weder Vererbung noch
+Rücknavigationen.
+
+- Ein Partiezusatz verweist über `Session` auf die gemeinsame Partie, ein
+  Teilnehmerzusatz über `SessionPlayer` auf den gemeinsamen Teilnehmer.
+- Wer nur Name und Platzierung benötigt, arbeitet mit `GameSessionPlayer`.
+  Wer auch die Corporation benötigt, verwendet `TerraformingMarsGameSessionPlayer`
+  und erreicht den Namen über `player.SessionPlayer.Player.Name`. Die Prüfung der
+  Corporation bleibt im Modul.
+
+Partie und Teilnehmer unabhängig beurteilen. Ohne eigenen Zustand entfällt
+der jeweilige Zusatz samt Tabelle. Für ein neues Spiel helfen diese Beispiele.
+
+| Modul | Eigene Daten der Partie | Eigene Daten je Teilnehmer |
+|---|---|---|
+| Manuelle Spiele | Wertungsregeln, kooperativer Ausgang, gemeinsame Punkte | Keine |
+| Arche Nova | Keine | Zooplan und Rohwerte der Wertung |
+| Terraforming Mars | Unter anderem Spielplan und Generationen | Gewählte Corporation |
+
+Gemeinsame Werte mit gleicher Bedeutung wie Reihenfolge, Farbe, direkt erfasste
+Einzelpunkte und Platzierung liegen einmal am gemeinsamen Teilnehmer. Ein
+optionaler Wert allein erfordert keine eigene Entity. Eine eigene Beziehung
+ist sinnvoll, wenn der Wert von weiteren Identitäten abhängt, etwa die
+Farbvorgabe für einen Spieler in einer bestimmten Gruppe und einem bestimmten Spiel.
 
 Gemeinsame `Game`-Stammdaten und die Invarianten von `GroupGame` sind in
 [DATA_MODEL.md](DATA_MODEL.md) definiert. Integrierte Module seeden ihre festen Metadaten; manuelle Spiele
@@ -227,6 +254,12 @@ Application verwendet EF Core direkt.
   laden. Transitive Joins, Zyklen und Umfang von Collections berücksichtigen.
   Für Übersichten gezielt projizieren oder aggregieren. Bei Bedarf Split Queries
   nach Prüfung der konkreten Abfrage einsetzen.
+- Beim Öffnen einer vollständigen Partie lädt der zuständige Slice die
+  benötigten Modulzusätze zusammen mit dem gemeinsamen Partiegraphen.
+  Dafür regelmäßig benötigte Referenzen wie `SessionPlayer` am Zusatz
+  konfigurieren. Collections gezielt einbeziehen. Mehrere Ladepfade zu
+  denselben Teilnehmern und das Kreuzprodukt paralleler Collections vermeiden.
+  Eine Status- oder Zeitabfrage braucht dafür keinen vollständigen Partiegraphen.
 - `IgnoreAutoIncludes()` schaltet alle benutzerdefinierten AutoIncludes der
   Abfrage ab. Owned-Navigationen bleiben davon ausgenommen. Benötigte Pfade per
   `Include`/`ThenInclude` ergänzen. Der Aufrufer verantwortet den Ladeumfang
@@ -399,10 +432,9 @@ und strukturelle Änderungen dürfen ihre tatsächlich benötigten Daten neu lad
 `Core/Players/PlayerColor` ist der gemeinsame semantische Farbtyp für Spiele, die
 Spielerfarben verwenden. Er enthält keine UI- oder Kamerawerte.
 
-Spielmodule definieren nur erlaubte Teilmengen und Validierung. Optionale
-Gruppen-/Spieldefaults und historische Sessionfarben nutzen allgemeine
-Farbzuordnungen, keine redundanten Modul-Farbtabellen. Andere Marker-Konzepte
-erhalten eigene Fachbegriffe.
+Spielmodule definieren erlaubte Teilmengen und Validierung. Die gemeinsame
+[Farbspeicherung](DATA_MODEL.md#8-playercolor) trennt Vorgaben von historischen
+Werten. Andere Marker-Konzepte erhalten eigene Fachbegriffe.
 
 Datenwerte: [DATA_MODEL.md](DATA_MODEL.md). Darstellung:
 [UI_DESIGN_GUIDE.md](UI_DESIGN_GUIDE.md).

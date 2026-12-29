@@ -54,12 +54,10 @@ ManualGameSession
 - ScoringRulesSnapshot     zum Partiestart gültige Wertungseinstellungen
 - CooperativeWon?           bool; nur bei Cooperative abgeschlossen gesetzt
 - SharedPoints?             int; nur bei PointsMode = Shared abgeschlossen gesetzt
-
-ManualGameSessionPlayer
-- GameSessionId
-- PlayerId                  PK/FK -> GameSessionPlayer
-- Points?                  int; nur für PointsMode = PerPlayer
 ```
+
+Individuell erfasste Punkte stehen in `GameSessionPlayer.Points`. Für manuelle
+Spiele genügt der allgemeine Teilnehmer.
 
 `ScoringRulesSnapshot` hält den für diese laufende Partie relevanten **unveränderlichen** Erfassungsvertrag (`ResultMode`, `PointsMode`, negative Punkte, Gleichstände, `PointsResultMode`). Er verhindert, dass spätere Änderungen von `ManualGame` einen bereits begonnenen `Running`-/`Scoring`-Ablauf umstellen. Der Snapshot legt bei abgeschlossenen Partien außerdem die **historische Ergebnis- und Punkteart** eindeutig fest. Für abgeschlossene historische Korrekturen entscheidet die tatsächlich gespeicherte Ergebnisform, nicht die aktuelle `ManualGame`-Konfiguration.
 
@@ -67,7 +65,7 @@ ManualGameSessionPlayer
 
 ### Gültige abgeschlossene historische Ergebnisformen
 
-- **Punkteart `None`:** `SharedPoints = null` und alle `ManualGameSessionPlayer.Points = null`.
+- **Punkteart `None`:** `SharedPoints = null` und alle `GameSessionPlayer.Points = null`.
 - **Punkteart `PerPlayer`:** alle Sessionteilnehmer haben gesetzte `Points`; `SharedPoints = null`. Auch `0` ist ein erfasster Punktwert; negative ganze Zahlen sind historisch zulässig.
 - **Punkteart `Shared`:** genau ein gesetzter `SharedPoints`-Wert, alle Spielerpunkte `null`; nur für `ResultMode = Cooperative`. Auch ein gemeinsamer Wert `0` ist erfasst; negative Werte können historisch vorkommen.
 - **Ergebnisart `None`:** keine Platzierungen (`Placement = null` für alle), kein kooperativer Ausgang (`CooperativeWon = null`). Individuelle Punkte oder keine Punkte sind möglich.
@@ -77,10 +75,10 @@ ManualGameSessionPlayer
 - Haben alle Teilnehmer Platz 1, unterscheidet ausschließlich der historische `ScoringRulesSnapshot.ResultMode` zwischen vollständigen Platzierungen (`Placements`) und reiner Siegerwertung (`Winner`). Diese historische Ergebnisart bleibt bei Korrekturen erhalten.
 - Jede kompetitive Ergebnisart darf mit vollständigen individuellen Punkten oder ohne Punkte vorkommen; gemeinsame Punkte bleiben kooperativen Partien vorbehalten.
 - Eine erfasste Startreihenfolge ist vollständig `1..n`; eine nicht erfasste besteht ausschließlich aus `Order = null`. Es gibt keine Mischformen.
-- Farben sind optionale allgemeine Session-Daten; bei einer farblich erfassten manuellen Partie besitzt jeder Spieler eine eindeutige Farbe. Ohne Farberfassung existieren keine Farbzuordnungen.
+- Farben sind optionale allgemeine Session-Daten; bei einer farblich erfassten manuellen Partie besitzt jeder Spieler eine eindeutige Farbe. Ohne Farberfassung bleibt `GameSessionPlayer.Color` für alle Teilnehmer `null`.
 
 Für einen **neuen Abschluss** gelten zusätzlich die `ScoringRulesSnapshot`-Pflichtfelder und die damalige Gleichstands-/Negativpunkteinstellung. Während `Scoring` dürfen `CooperativeWon`, `SharedPoints`, individuelle Punkte und Platzierungen als unvollständige Zwischenstände `null` sein. Importierte `Completed`-Partien werden anhand ihrer **eigenen vollständigen Ergebnisform** und nicht gegen die heutige lokale Konfiguration validiert.
 
 ## 4. Persistenz und Historie
 
-`ManualGame` referenziert `Game` eins-zu-eins. `ManualGameSession` referenziert `GameSession` eins-zu-eins. `ManualGameSessionPlayer` referenziert `GameSessionPlayer` über `(GameSessionId, PlayerId)`; kein duplizierter allgemeiner Fachzustand. Das Löschen eines manuellen Spiels ist nur ohne irgendeine Session zulässig und entfernt seine Konfiguration sowie aktuelle Gruppenzuordnungen/Farbdefaults. Spiel- und Spieler-Referenzen historischer Sessions bleiben durch die allgemeinen Restrict-Regeln geschützt.
+`ManualGame` referenziert `Game` eins-zu-eins. `ManualGameSession.Session` verweist auf die gemeinsame Partie mit demselben Schlüssel. Das Löschen eines manuellen Spiels ist nur ohne irgendeine Session zulässig und entfernt seine Konfiguration sowie aktuelle Gruppenzuordnungen und deren Spielvorgaben. Spiel- und Spieler-Referenzen historischer Sessions bleiben durch die allgemeinen Restrict-Regeln geschützt.

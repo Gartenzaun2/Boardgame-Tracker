@@ -70,7 +70,7 @@ Invarianten:
 
 - mindestens ein Spieler;
 - jeder Spieler höchstens einmal;
-- `DefaultOrder` positiv, eindeutig und lückenlos `1..n`;
+- `DefaultOrder` ist die bearbeitbare Ausgangsreihenfolge der Gruppe, positiv, eindeutig und lückenlos `1..n`;
 - Mitgliedermenge einer bestehenden Group bleibt fest;
 - je Gruppe null bis beliebig viele explizite Spielzuordnungen;
 - jede Gruppe-Spiel-Kombination höchstens einmal;
@@ -120,6 +120,8 @@ GameSessionPlayer
 - GameSessionId
 - PlayerId
 - Order?
+- Color?                    PlayerColor
+- Points?                   int
 - Placement?
 ```
 
@@ -127,6 +129,8 @@ Invarianten:
 
 - mindestens ein Spieler, jeder höchstens einmal;
 - `Order` ist für **alle** Partieteilnehmer `null` (nicht erfasst) oder vollständig positiv, eindeutig und lückenlos `1..n`; nur im zweiten Fall bezeichnet `Order = 1` den Startspieler;
+- `Color` hält die tatsächlich verwendete Farbe gemäß Abschnitt 8 fest;
+- `Points` enthält direkt erfasste individuelle Punkte. `0` ist ein Ergebnis, `null` bedeutet kein erfasster Wert. Pflicht, zulässige Vorzeichen und Wertungsrichtung bestimmt das Spiel. Aus dem Feld allein folgt keine Platzierung;
 - `Placement` ist nullable, gesetzt aber positiv;
 - gleiche Placements sind erlaubt;
 - `Placement = 1` bedeutet Gewinner.
@@ -174,7 +178,7 @@ werden nicht zusätzlich gespeichert.
 Die Vorbereitung einschließlich ihres Zeitentwurfs ist keine persistierte `GameSession`; es gibt keine Vorbereitungstabelle oder zusätzlichen Sessionstatus. Spielabhängige Ergebnisfelder
 dürfen während `Scoring` nullable sein; das Spielmodul definiert Abschlussinvarianten.
 
-Die gegebenenfalls erfasste Startreihenfolge bleibt über `GameSessionPlayer.Order?` historisch erhalten. Bei `Order = null` enthält die Session keine Startreihenfolge; die Anzeige kann alphabetisch erfolgen. Der globale `GroupPlayer.DefaultOrder` ändert sich nur bei tatsächlich erfasster Reihenfolge und verändert niemals ältere Sessions.
+Die erfasste Startreihenfolge bleibt als `GameSessionPlayer.Order` historisch erhalten. Bei `null` kann die Anzeige alphabetisch erfolgen. Spätere Änderungen der Vorgaben ändern keine Partie.
 
 `GameSession` referenziert `Game` und `Group` mit Restrict. `GameSessionPlayer`
 referenziert `Player` mit Restrict. Session-Kinder werden beim Löschen kaskadierend
@@ -227,8 +231,8 @@ Umfang geeignete Operationen ausführen. Maßgeblich ist das EF-Mapping.
 AutoIncludes gelten weder für neue Objekte noch uneingeschränkt für abweichende
 Abfragen. Die Abfragestrategie steht in [ARCHITECTURE.md](ARCHITECTURE.md#7-application-und-persistenz).
 
-Eine Session lädt Spiel, Gruppe und Teilnehmer mit Spieler und optionalem
-Farb-Snapshot. Die Gruppenmitgliedschaft wird separat angefordert und lädt
+Eine vollständig geladene Session enthält Spiel, Gruppe und Teilnehmer mit
+Spieler. Die Gruppenmitgliedschaft wird separat angefordert und lädt
 pro Mitglied den Spieler. Historien werden nie automatisch geladen. Die
 manuelle Konfiguration lädt das Spiel. Spielbezogene Session-Ergänzungen und
 deren Teilnehmerdaten werden gezielt geladen. Sortierung und historische
@@ -248,6 +252,14 @@ GameSession        1 -> 0..1 <GameName>GameSession
 GameSessionPlayer  1 -> 0..1 <GameName>GameSessionPlayer
 ```
 
+`GameSession.Players` bestimmt die Teilnehmermenge. Verwendet das Spiel
+einen Teilnehmerzusatz, gehört zu **jedem** Teilnehmer genau eine Zusatzzeile,
+auch wenn einzelne Werte wie die Corporation unbekannt sind. Eine
+modulspezifische `Players`-Collection bildet dieselbe Menge über die Schlüssel
+ab. Der FK verhindert verwaiste Zusätze, erzwingt aber keine Zusatzzeile
+für jeden Teilnehmer. Beim Start und Import die Mengen innerhalb der
+Schreibtransaktion abgleichen.
+
 Architekturdetails: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 8. PlayerColor
@@ -263,22 +275,35 @@ Purple=9 Pink=10 Turquoise=11 Gray=12
 Die Integerwerte sind persistierte Identitäten und bleiben stabil.
 `PlayerColor` enthält keine UI-/Kamerawerte und ist kein Feld auf `Player`.
 
-Ein Spiel definiert nur seine erlaubte Teilmenge. Farben sind **optional** und werden nicht als `null`-Platzhalter erzwungen:
+Ein Spiel definiert seine erlaubte Teilmenge. `GameSessionPlayer.Color` ist
+der historische Wert. Gesetzte Farben müssen in der Partie eindeutig und
+für das Spiel zulässig sein. Ohne Farberfassung bleibt der Wert `null`.
+Für historische Anzeigen niemals eine aktuelle Vorgabe einsetzen.
+
+### Spielbezogene Vorgaben je Gruppenmitglied
 
 ```text
-GroupGamePlayerColor
+GroupGamePlayerDefaults
 - GroupId
 - GameId
 - PlayerId
-- DefaultColor
-
-GameSessionPlayerColor
-- GameSessionId
-- PlayerId
-- Color
+- Order?                    int
+- Color?                    PlayerColor
 ```
 
-Beide Zuordnungen sind optionale Datensätze mit gültigem `PlayerColor`-Wert. Ihre Schlüssel sind `(GroupId, GameId, PlayerId)` bzw. `(GameSessionId, PlayerId)`; nur Gruppenmitglieder bzw. Sessionteilnehmer dürfen referenziert werden. Farben sind je Gruppe/Spiel und je Session eindeutig, sofern verwendet. Fehlt die Farbunterstützung, gibt es keine Einträge. Änderungen an Gruppendefaults verändern keine historischen Sessionfarben; Gruppen-/Spieldefaults werden erst beim erfolgreichen Partiestart aktualisiert.
+Der PK `(GroupId, GameId, PlayerId)` beschreibt Vorgaben eines Mitglieds für
+genau eine Spielzuordnung. Die FKs auf `GroupPlayer(GroupId, PlayerId)` und
+`GroupGame(GroupId, GameId)` sichern beide Beziehungen. Beim Löschen einer
+dieser Zuordnungen entfallen die abhängigen Vorgaben per Cascade. Die
+Teilnehmer ergeben sich weiterhin aus der Gruppe, auch ohne Vorgabezeilen.
+
+- Eine Zeile enthält mindestens einen gesetzten Wert. Farbe und Reihenfolge
+  können unabhängig voneinander erfasst werden.
+- Pro Gruppe und Spiel sind gesetzte Farben eindeutig und für das Spiel gültig.
+  Eine gespeicherte Reihenfolge umfasst alle Mitglieder genau einmal mit
+  Positionen `1..n`. Fehlende Positionen niemals aus der Gruppenreihenfolge ergänzen.
+- Die Schreibtransaktion prüft die vollständige Reihenfolge und die Farbpalette
+  des Spiels. Die [Produktregeln](PRODUCT_SPEC.md) bestimmen, wann Vorgaben gelten.
 
 ## 9. Historische Identitäten und abgeleitete Werte
 
@@ -308,7 +333,7 @@ Allgemein stabil bleiben dabei:
 - Teilnehmermenge;
 - `StartedAt`;
 - `EndedAt`;
-- `GameSessionPlayer.Order`.
+- `GameSessionPlayer.Order` und `GameSessionPlayer.Color`.
 
 Nur ausdrücklich korrekturfähige Ergebnisdaten werden atomar ersetzt. Welche das
 sind und welche Validierung gilt, definiert das Spielmodul. Aktuelle Player-,
@@ -324,7 +349,8 @@ Allgemeine relationale Schutzregeln:
 - PK `(GroupId, GameId)` für `GroupGame`;
 - PK `(GameSessionId, PlayerId)` und Unique `(GameSessionId, Order)` für gesetzte `Order`-Werte; mehrere `null` sind erlaubt;
 - positive Checks für `DefaultOrder`, gesetztes `Order` und gesetztes `Placement`;
-- optionale Farb-Zuordnungs-PKs und Eindeutigkeit pro Gruppe/Spiel bzw. Session;
+- gültige Farbwerte `1..12` und Unique `(GameSessionId, Color)` für gesetzte Farben;
+- PK und beide FKs für `GroupGamePlayerDefaults` gemäß Abschnitt 8, Check auf mindestens einen gesetzten Wert, Unique je `(GroupId, GameId)` getrennt für gesetzte Positionen und gesetzte Farben;
 - Restrict auf langlebige Stammdaten;
 - Cascade nur für echte Aggregate-/Composition-Kinder.
 

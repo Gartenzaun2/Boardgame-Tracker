@@ -21,7 +21,7 @@ Bei appweit **null Spielern** startet die App ohne Onboarding-Wizard in **Mitspi
 
 ## 3. Gruppen
 
-Eine Gruppe ist eine appweit wiederverwendbare Identität mit festem Mitgliedersatz, globaler Default-Reihenfolge, Namen und Archivstatus. Sie kann mit **null bis beliebig vielen** Spielen verknüpft sein. Ein temporärer Gruppenstatus entfällt.
+Eine Gruppe ist eine appweit wiederverwendbare Identität mit festem Mitgliedersatz, einer Ausgangsreihenfolge, Namen und Archivstatus. Sie kann mit **null bis beliebig vielen** Spielen verknüpft sein. Ein temporärer Gruppenstatus entfällt.
 
 Eine Gruppe darf einem Spiel nur zugeordnet werden, wenn ihre Mitgliederzahl zwischen dessen `MinPlayers` und `MaxPlayers` liegt. Die Prüfung gilt zentral für jede neue Zuordnung, einschließlich Übernahme, Reaktivierung und Import. Historische Partien dürfen trotz abweichendem heutigem Limit bestehen; beim Import wird in solchen Fällen keine ungültige aktuelle Zuordnung angelegt. Integrierte Spiele haben feste registrierte Grenzen, manuelle Spiele konfigurierbare Grenzen (Details unter `Games/ManualGames/`).
 
@@ -29,7 +29,7 @@ Eine andere Spielerzusammensetzung benötigt eine neue Gruppe. Spielmodule dürf
 
 **Eine Gruppe mit mindestens einer offenen Partie oder Wertung (Running/Scoring) in irgendeinem Spiel darf nicht archiviert werden.** Abgeschlossene Partien verhindern eine Archivierung nicht. Spielzuordnungen dürfen entfernt werden, solange für die konkrete Gruppe-Spiel-Kombination keine offene Partie/Wertung besteht; die Historie bleibt erhalten.
 
-Beim Anlegen prüft die App, ob bereits eine Gruppe mit exakt der gleichen Menge an Spieler-IDs existiert; deren Reihenfolge und Name zählen dabei nicht. Die bestehende Gruppe darf übernommen, im archivierten Fall reaktiviert oder bewusst eine zweite Gruppe mit gleicher Mitgliedermenge angelegt werden. Bei Übernehmen/Reaktivieren bleiben Identität, Name, Mitglieder, Default-Reihenfolge und Spieldefaults erhalten. Die im Entwurf gewählten Spielzuordnungen werden vereinigt, bereits bestehende Zuordnungen nicht entfernt.
+Beim Anlegen prüft die App, ob bereits eine Gruppe mit exakt der gleichen Menge an Spieler-IDs existiert; deren Reihenfolge und Name zählen dabei nicht. Die bestehende Gruppe darf übernommen, im archivierten Fall reaktiviert oder bewusst eine zweite Gruppe mit gleicher Mitgliedermenge angelegt werden. Bei Übernehmen/Reaktivieren bleiben Identität, Name, Mitglieder, Ausgangsreihenfolge und Spieldefaults erhalten. Die im Entwurf gewählten Spielzuordnungen werden vereinigt, bereits bestehende Zuordnungen nicht entfernt.
 
 ## 4. Spielkontext und Navigation
 
@@ -87,11 +87,13 @@ Aus **Spielen → Spiel → Neue Gruppe** bleibt das aufrufende Spiel bis zum Ab
 
 Im Spielkontext gilt für Auswahl, Neuanlage, zusätzliche Gruppe, Übernahme und Reaktivierung dasselbe Ziel. Für genau dieses Spiel und diese Gruppe wird eine laufende Partie (Running) fortgesetzt oder die offene Wertung (Scoring) geöffnet. Nur ohne offene Partie folgt die Vorbereitung. Bei einem Fehler nach dem Speichern wird nur der Übergang mit aktuellem Ziel wiederholt.
 
-Bei Dublette gibt es eine eigene, abbrechbare Auswahl: **Gruppe übernehmen**, bei archivierter Gruppe **Gruppe reaktivieren**, jeweils als gleichwertige Secondary-Aktion, oder **Neue Gruppe anlegen** als Secondary. Die Übernahme verwirft den neuen Entwurfsnamen und behält die bereits gespeicherte globale Reihenfolge.
+Bei Dublette gibt es eine eigene, abbrechbare Auswahl: **Gruppe übernehmen**, bei archivierter Gruppe **Gruppe reaktivieren**, jeweils als gleichwertige Secondary-Aktion, oder **Neue Gruppe anlegen** als Secondary. Die Übernahme verwirft den neuen Entwurfsnamen und behält die bereits gespeicherte Ausgangsreihenfolge.
 
-Bei bestehenden Gruppen sind **Name, Archivstatus, globale Default-Reihenfolge und Spielzuordnungen** bearbeitbar; die Mitgliedermenge bleibt unveränderlich. Spielabhängige Farben werden hier nicht editiert.
+Bei bestehenden Gruppen sind **Name, Archivstatus, Ausgangsreihenfolge und Spielzuordnungen** bearbeitbar. Die Mitgliedermenge bleibt fest. Eine geänderte Ausgangsreihenfolge gilt überall dort, wo noch keine eigene Spielreihenfolge vorliegt. Die gespeicherten Reihenfolgen und Farben einzelner Spiele werden hier nicht bearbeitet.
 
 Bei Archivierung und beim Entfernen einer Spielzuordnung werden die jeweiligen offenen Sessions **beim tatsächlichen Speichern erneut geprüft**; zwischenzeitlich gestartete Partien dürfen nicht durch einen veralteten Editorzustand umgangen werden.
+
+Wird eine Spielzuordnung entfernt, entfallen nur die Vorgaben dieser Gruppe für dieses Spiel. Nach erneutem Zuordnen beginnt die Vorbereitung mit der Ausgangsreihenfolge und ohne gespeicherte Farben. Archivieren der Gruppe oder Ausblenden des Spiels erhält die Vorgaben.
 
 Neue Spieler, Gruppe und Spielzuordnungen werden beim Speichern atomar angelegt. Abbruch hinterlässt keine neuen Spieler.
 
@@ -99,7 +101,7 @@ Neue Spieler, Gruppe und Spielzuordnungen werden beim Speichern atomar angelegt.
 
 Verwendet ein Spiel die gemeinsame `PlayerColor`-Semantik, definiert es seine erlaubte Teilmenge. Gruppen können optionale spielabhängige Defaultfarben halten; ohne Farbunterstützung gibt es keine Farbauswahl.
 
-Die Partievorbereitung übernimmt bestehende gruppen-/spielabhängige Farbdefaults und darf sie im Entwurf verändern. Fehlende eindeutige Farben können vom Spiel vorbelegt werden. **Erst beim erfolgreichen Partiestart** werden die tatsächlichen Farben in der Session und als neue Defaultfarben für Gruppe und Spiel gemeinsam gespeichert. Der Abbruch der Vorbereitung ändert keine Defaults.
+Die Vorbereitung übernimmt die für dieses Spiel zulässigen Farbvorgaben der Gruppe. Das Spiel darf fehlende Farben eindeutig vorbelegen. Die Auswahl bleibt bis zum Start im Entwurf.
 
 Farben gehören nicht zum allgemeinen Spielerprofil und werden nicht in **Mitspieler** bearbeitet.
 
@@ -111,13 +113,23 @@ Eine neue Partie setzt bei der Vorbereitung und erneut beim Start eine aktive, d
 
 Eine neue Partie beginnt als nicht persistierter spielabhängiger Entwurf. Erst beim Start entsteht die `GameSession`. Der Entwurf enthält optional eine gemeinsame Zeitmessung; er ist keine offene Session.
 
-Die zuletzt abgeschlossene Partie derselben Spiel-Gruppe-Kombination wird mit lokalem Datum und Uhrzeit ihres gespeicherten Zeitbeginns und, sofern vorhanden, vollständigen Platzierungen in Ergebnisreihenfolge samt vorhandenen Punkten angezeigt. Ohne vollständige Plätze gelten die tatsächlich erfassten Ergebnisarten (Sieger, kooperativer Ausgang oder individuelle/gemeinsame Punkte); ohne Ergebnisdaten bleiben Datum und Uhrzeit. Gleichstände bleiben sichtbar. Die historische Startreihenfolge ist für diese Vorschau nicht maßgeblich; die aktuelle Gruppenreihenfolge wird durch die Vorschau nicht verändert. Die gesamte Vorschau öffnet bei vorhandener letzter Partie deren historische Ergebnisansicht. Über **Spielen** kehrt der Nutzer zur unveränderten Vorbereitung einschließlich Zeitmessung zurück. Keine Historie ergibt einen kompakten, nicht navigierbaren Leerzustand.
+Die zuletzt abgeschlossene Partie derselben Spiel-Gruppe-Kombination wird mit lokalem Datum und Uhrzeit ihres gespeicherten Zeitbeginns und, sofern vorhanden, vollständigen Platzierungen in Ergebnisreihenfolge samt vorhandenen Punkten angezeigt. Ohne vollständige Plätze gelten die tatsächlich erfassten Ergebnisarten (Sieger, kooperativer Ausgang oder individuelle/gemeinsame Punkte); ohne Ergebnisdaten bleiben Datum und Uhrzeit. Gleichstände bleiben sichtbar. Die historische Startreihenfolge ist für diese Vorschau nicht maßgeblich; die Vorschau verändert weder den Entwurf noch die Vorgaben. Die gesamte Vorschau öffnet bei vorhandener letzter Partie deren historische Ergebnisansicht. Über **Spielen** kehrt der Nutzer zur unveränderten Vorbereitung einschließlich Zeitmessung zurück. Keine Historie ergibt einen kompakten, nicht navigierbaren Leerzustand.
 
 ```text
 Vorbereitung → Running → Scoring → Completed
 ```
 
-Die Partievorbereitung beginnt mit der globalen Default-Reihenfolge der Gruppe. **Nur bei tatsächlich erfasster Startreihenfolge** werden deren Positionen beim erfolgreichen Partiestart in `GameSessionPlayer.Order` und als neuer globaler `GroupPlayer.DefaultOrder` gespeichert. Sonst bleibt die historische `Order` für alle Teilnehmer `null`, und der Gruppen-Default unverändert. Abgebrochene Entwürfe verändern keine Defaults.
+Bei aktiver Reihenfolgeerfassung beginnt die Vorbereitung mit der zuletzt beim Start **für diese Gruppe und dieses Spiel** erfassten Reihenfolge. Fehlt sie, gilt die vollständige Ausgangsreihenfolge der Gruppe. Die Vorschau der letzten abgeschlossenen Partie ist davon unabhängig.
+
+Beim erfolgreichen Start speichert die App die tatsächlich erfasste Reihenfolge und die Farben mit der Partie und aktualisiert im selben Schreibvorgang die entsprechenden Vorgaben für die nächste Vorbereitung. Für jede deaktivierte Erfassung bleiben die Partiewerte leer und die bisherigen Vorgaben erhalten. Ein Partiestart ändert niemals die Ausgangsreihenfolge der Gruppe.
+
+Abbruch der Vorbereitung oder fehlgeschlagene Speicherung ändern keine Vorgaben. Nach erfolgreichem Start bleiben sie auch beim späteren Verwerfen, Löschen oder Korrigieren einer Partie erhalten. Ein Historienimport leitet keine Vorgaben aus Partien ab.
+
+Beispiel für dieselbe Gruppe mit der Ausgangsreihenfolge Anna, Ben, Chris:
+
+1. In Arche Nova startet Ben vor Chris und Anna.
+2. Die erste Partie Terraforming Mars beginnt im Entwurf weiterhin mit Anna, Ben, Chris.
+3. Die nächste Vorbereitung von Arche Nova schlägt wieder Ben, Chris, Anna vor.
 
 Bei erfasster Startreihenfolge stehen zyklische Rotation um eine Position, zufällige Startspielerwahl durch zyklische Rotation (kein Durchmischen der Sitzreihenfolge) und manuelles Verschieben um eine Position zur Verfügung. Die Aktionen verändern den Entwurf, nicht die letzte Partie.
 

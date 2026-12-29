@@ -3,8 +3,8 @@
 ## 1. Ownership und Spielmetadaten
 
 Ergänzung zu [DATA_MODEL.md](../../DATA_MODEL.md). Das Modul verwendet gemeinsame
-Game-, GameSession- und GameSessionPlayer-Entitäten, Zeitdaten, Farbzuordnungen,
-Order und Placement. Es dupliziert sie nicht. Composition mit demselben PK/FK;
+Game-, GameSession- und GameSessionPlayer-Entitäten, Zeitdaten, Farbe,
+Reihenfolge, Einzelpunkte und Platzierung. Composition mit demselben PK/FK;
 Entity-Identität, Navigationen, Ladeumfang und Constraints folgen den allgemeinen Regeln.
 
 Feste Metadaten des integrierten Spiels:
@@ -166,7 +166,6 @@ TerraformingMarsGameSessionPlayer
 - GameSessionId
 - PlayerId                  PK/FK -> GameSessionPlayer
 - CorporationId?            genau eine optionale Start-Corporation
-- Points?                   ganze Zahl
 
 TerraformingMarsGeneration
 - GameSessionId             FK -> TerraformingMarsGameSession
@@ -174,8 +173,10 @@ TerraformingMarsGeneration
 - Duration                  nichtnegative Netto-Tick-Dauer
 ```
 
-Kein zusätzlicher Corporate-Zuordnungstyp oder Liste je Spieler. Kein allgemeines
-Generationenmodell; das Konzept ist TFM-spezifisch. Der Sessionzusatz und seine
+Jeder Teilnehmerzusatz verweist über `SessionPlayer` auf den allgemeinen
+Teilnehmer, auch wenn keine Corporation erfasst wurde. Der Partiezusatz
+verweist über `Session` auf die gemeinsame Partie. Generationen gehören
+ausschließlich zu Terraforming Mars. Der Sessionzusatz und seine
 Teilnehmerdaten werden nach Bedarf gemeinsam mit den benötigten Referenzen
 gezielt geladen, nicht als globale AutoInclude-Erweiterung aller Sessionabfragen.
 
@@ -195,7 +196,7 @@ Farben. Der Snapshot ist vom aktuellen Settingszustand unabhängig.
   Unbekannte Generationserfassung hat keine Dauersegmente und `Drafting = null`.
   Behauptete bekannte Erfassung muss ihren vollständigen entsprechenden Vertrag
   erfüllen; unbekannt ist weder bewusst deaktiviert noch ein bekannter Nullwert.
-- Punkte sind während Running/Scoring gegebenenfalls `null`, beim Completed für
+- `SessionPlayer.Points` ist während Running/Scoring gegebenenfalls `null`, beim Completed für
   jeden Spieler gesetzt. `0` ist gültig. Keine zusätzliche Money- oder Sieger-Spalte.
 
 ## 4. Generationsdauer und Ableitungen

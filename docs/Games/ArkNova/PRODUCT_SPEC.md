@@ -32,14 +32,14 @@ Diese Einstellungen sind keine historischen Partiedaten.
 ## 3. Partievorbereitung
 
 Aus einer Gruppe wird ein unpersistierter Arche-Nova-Entwurf erzeugt:
-1. globale Gruppen-Default-Reihenfolge und gemeinsame Farbdefaults für diese Gruppe und Arche Nova übernehmen;
+1. Reihenfolge und Farben gemäß der allgemeinen Vorbereitung für diese Gruppe und Arche Nova vorbelegen;
 2. fehlende eindeutige Farben ergänzen; Zoopläne sind zunächst nicht zugewiesen;
 3. je Spieler vor der ersten Auslosung einen Zooplan manuell auswählen **oder** über die gemeinsame Auslosung zwei Optionen je Spieler erzeugen;
 4. je Spieler genau einen Zooplan festlegen;
 5. Farbe und Reihenfolge bei Bedarf im unpersistierten Entwurf ändern;
 6. Partie starten.
 
-Bis zum Start bleibt der gesamte Entwurf einschließlich manueller Zuordnungen, Auslosungsoptionen und Auswahl unpersistiert. Beim tatsächlichen Verwerfen der Vorbereitung entfällt er (nicht beim vorübergehenden Hauptbereichswechsel gemäß allgemeiner Regel); erneutes Öffnen beginnt mit nicht zugewiesenen Zooplänen. Der erfolgreiche Start speichert die tatsächlich gewählten gemeinsamen Sessionfarben, den tatsächlich gespielten Zooplan je Spieler und neue gemeinsame Gruppen-/Spiel-Farbdefaults zusammen mit der Session; ein Abbruch verändert keine Defaults. Die allgemeine Reihenfolgeübernahme beim Start folgt `docs/PRODUCT_SPEC.md`.
+Bis zum Start bleibt der gesamte Entwurf einschließlich manueller Zuordnungen, Auslosungsoptionen und Auswahl unpersistiert. Beim tatsächlichen Verwerfen der Vorbereitung entfällt er (nicht beim vorübergehenden Hauptbereichswechsel gemäß allgemeiner Regel); erneutes Öffnen beginnt mit nicht zugewiesenen Zooplänen. Beim Start wird der tatsächlich gespielte Zooplan je Spieler zusammen mit den [allgemeinen Partiedaten und Vorgaben](../../PRODUCT_SPEC.md) gespeichert.
 
 ### Farben
 
@@ -49,7 +49,7 @@ Arche Nova erlaubt genau:
 Blue · Yellow · Red · Black
 ```
 
-Gruppendefaults werden übernommen. Fehlende eindeutige Farben werden im Entwurf automatisch ergänzt; nach erfolgreichem Start werden die tatsächlich gewählten Farben als neue Gruppendefaults übernommen.
+Fehlende Farben ergänzt die Vorbereitung automatisch und eindeutig.
 Vor dem Start muss jeder Partieteilnehmer eine unterschiedliche erlaubte Farbe besitzen.
 Doppelte Farben dürfen im unpersistierten Entwurf vorübergehend vorkommen; solange
 sie bestehen, kann die Partie nicht gestartet werden.
@@ -66,7 +66,7 @@ Nach der ersten Auslosung derselben Vorbereitung ist keine manuelle Einzelwahl m
 
 ### Startreihenfolge
 
-Ausgangspunkt ist immer die aktuelle globale Gruppen-Default-Reihenfolge. **Es gibt keine automatische Startspielerrotation nach dem Letztplatzierten der vorigen Partie mehr.**
+**Es gibt keine automatische Startspielerrotation nach dem Letztplatzierten der vorigen Partie mehr.**
 
 Die Vorbereitung nutzt die allgemeinen Reihenfolgeaktionen und die gemeinsame Speicherung der Startreihenfolge.
 

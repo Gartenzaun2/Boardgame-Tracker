@@ -328,7 +328,7 @@ der Überschrift **Gruppe bereits vorhanden**. Sie erscheint bei einem oder
 mehreren Treffern mit exakt identischer Menge an Spieler-IDs.
 
 Alle Treffer werden als scrollende, gleichwertige Einträge angezeigt, mit
-**Gruppenname**, **Mitgliedern in gespeicherter Default-Reihenfolge** und bei
+**Gruppenname**, **Mitgliedern in gespeicherter Ausgangsreihenfolge** und bei
 Bedarf dem sichtbaren Status **Archiviert**. Jeder Eintrag besitzt genau einen
 direkten Aktionsbutton:
 

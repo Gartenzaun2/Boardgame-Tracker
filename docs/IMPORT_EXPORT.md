@@ -136,8 +136,15 @@ Ein gemeinsamer lesender Snapshot enthält nur die für diese Sessions benötigt
 - vom Spielmodul für diese Sessions benötigten Referenzdaten.
 
 Nicht exportiert werden Preferences, nicht benötigte Stammdaten oder
-spielabhängige Gruppendefaults. Das Envelope besitzt dafür kein spielabhängiges
-Group-Payload.
+`GroupGamePlayerDefaults`. `groupPlayers[].defaultOrder` bezeichnet ausschließlich
+die Ausgangsreihenfolge der Gruppe. Beim Match bleiben lokale Spielvorgaben
+erhalten. Für eine neue Gruppe entstehen keine Spielvorgaben aus dem Import.
+
+Im Envelope v3 bleiben `order` und `placement` am allgemeinen Teilnehmer.
+Historische Farben und direkt erfasste Einzelpunkte bleiben in den jeweiligen
+Modul-Payloads gemäß deren bestehender Schemaversion. Die Module ordnen sie
+beim Lesen und Schreiben `GameSessionPlayer.Color` und `GameSessionPlayer.Points`
+zu. Die gemeinsame Speicherung fügt dem Envelope keine Felder hinzu.
 
 Aktuelle `GroupGame`-Zuordnungen werden im History-Transfer nicht separat exportiert. Der Export ist kein Backup der aktuellen Spieleauswahl oder Gruppenverwaltung.
 

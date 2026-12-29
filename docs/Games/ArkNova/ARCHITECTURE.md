@@ -10,10 +10,9 @@ Persistenz-, Content-, UI- und Transferregeln werden nicht wiederholt.
 
 Arche Nova liegt vollständig unter `Games/ArkNova/` in Core, Application und App.
 
-Die Arche-Nova-spezifische Composition verwendet
-`ArkNovaGameSessionPlayer` mit dem gemeinsamen Teilnehmer-PK/FK. Historische
-Farben und Gruppen-/Spiel-Farbdefaults liegen in den allgemeinen
-`PlayerColor`-Zuordnungen statt in eigenen Arche-Nova-Tabellen.
+Arche Nova ergänzt nur den Teilnehmer. `ArkNovaGameSessionPlayer.SessionPlayer`
+verweist auf den allgemeinen Teilnehmer mit demselben Schlüssel. Für die
+gesamte Partie genügt `GameSession`.
 
 `Application/Games/ArkNova/Persistence/BoardgameTrackerDbContext.ArkNova.cs`
 erweitert den gemeinsamen partial DbContext. Wegen des Partial-Typs verwendet die

@@ -12,7 +12,7 @@ Gemeinsame Identitäten, Gruppen, Sessions, Farben, Historie, Navigation und Sic
 - Bearbeiten erfolgt über **Einstellungen → Spiele verwalten → [Spiel]**, wie bei integrierten Spielen. Dort steht **Spiel anzeigen** zuerst. Liste: Name, Kennzeichnung „Manuelles Spiel“ und bei ausgeblendeten Spielen „Deaktiviert“.
 - Spielname und kurzer Capsule-Tag sind beim Anlegen verpflichtend und später änderbar; der Name ist unter manuellen Spielen nach `Trim` und `OrdinalIgnoreCase` eindeutig. Ein gleichnamiges integriertes Spiel ist zulässig. Für den Capsule-Tag gilt nach `Trim` die bestehende Transfer-Stringgrenze von höchstens 1.000 Zeichen. Bereits gespeicherte längere Inhalte werden nicht gekürzt; ihr Export wird mit einem Fehler abgelehnt.
 - `MinPlayers` ist zunächst 1, `MaxPlayers` frei wählbar bis 12. Das Maximum bleibt nach Anlage unveränderlich. Eine Änderung des Minimums darf bestehende Gruppenzuordnungen nicht ungültig machen.
-- Ein manuelles Spiel darf ausschließlich gelöscht werden, wenn keine Session irgendeines Status existiert. Zugehörige `GroupGame`-Zuordnungen, Konfigurationen, Farbdefaults und Sichtbarkeits-Preferences werden entfernt, nie aber die referenzierten Gruppen oder Spieler. Andernfalls ist die Löschaktion gesperrt; **Spiel anzeigen** kann stattdessen deaktiviert werden. Löschen benötigt eine Sicherheitsabfrage.
+- Ein manuelles Spiel darf ausschließlich gelöscht werden, wenn keine Session irgendeines Status existiert. Zugehörige `GroupGame`-Zuordnungen, Konfigurationen, spielbezogene Gruppenvorgaben und Sichtbarkeits-Preferences werden entfernt, nie aber die referenzierten Gruppen oder Spieler. Andernfalls ist die Löschaktion gesperrt; **Spiel anzeigen** kann stattdessen deaktiviert werden. Löschen benötigt eine Sicherheitsabfrage.
 
 ## 3. Konfigurierbare Erfassung
 
@@ -38,7 +38,7 @@ Beim Anlegen eines manuellen Spiels gelten diese **Standardwerte**: Ergebnisart 
 
 Die Vorbereitung startet mit den Teilnehmern der gewählten Gruppe und nutzt die gemeinsame Vorschau der letzten Partie sowie die gemeinsame vorbereitende Zeitmessung.
 
-Bei aktivierter Reihenfolge gelten die allgemeinen Reihenfolgeaktionen. Ohne Erfassung: alphabetische Anzeige ohne Positionsnummer und Reihenfolgeaktionen; es wird keine Startreihenfolge gespeichert und der globale Gruppen-Default nicht geändert.
+Bei aktivierter Reihenfolge gelten die allgemeinen Reihenfolgeaktionen. Ohne Erfassung erscheinen die Spieler alphabetisch ohne Positionsnummern und Reihenfolgeaktionen. Die Partie erhält keine Startreihenfolge. Eine bestehende Vorgabe für dieses Spiel bleibt erhalten.
 
 Bei aktiven Farben: vollflächig eingefärbte Spielerkacheln, Palette und eindeutige Farbvergabe. Bestehende Gruppen-/Spieldefaults übernehmen, fehlende Farben in der Enum-Reihenfolge (`Blue`, `Yellow`, `Red`, …) ergänzen; Farbwechsel bei bereits belegter Farbe tauscht die Zuordnung. Defaults ändern sich erst beim erfolgreichen Partiestart. Ohne Farbunterstützung bleiben Kacheln neutral.
 

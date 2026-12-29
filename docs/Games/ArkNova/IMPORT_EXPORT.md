@@ -69,11 +69,8 @@ Nullable Werte werden explizit als `null` geschrieben.
 
 Berechnete Punkte werden nicht transportiert.
 
-Gemeinsame Gruppen-/Spiel-Farbdefaults sind **nicht** Teil des Transfers. Beim
-Match bleibt der lokale Default erhalten; bei einer neu importierten Gruppe
-entsteht dadurch kein importierter Farbdefault. Das vorhandene
-`players[].color` bleibt in Arche Nova `schemaVersion = 3` unverändert und wird
-in die gemeinsame historische Sessionfarb-Persistenz übernommen.
+`players[].color` bleibt in Arche Nova `schemaVersion = 3` unverändert
+und entspricht `GameSessionPlayer.Color`.
 
 ## 4. Validierung
 
@@ -206,7 +203,7 @@ Nicht Bestandteil des aktuellen Transfers:
 
 - Materialsprache;
 - Built-in-Contentnamen/-übersetzungen;
-- Gruppendefaultfarben;
+- spielbezogene Reihenfolge- und Farbvorgaben der Gruppe;
 - ausgeloste, nicht gewählte Zooplanoptionen;
 - berechnete Punkte;
 - Foto-/CV-Daten oder Confidence;

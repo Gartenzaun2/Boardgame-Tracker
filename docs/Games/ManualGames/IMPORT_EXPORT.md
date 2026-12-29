@@ -44,11 +44,11 @@ Für abgeschlossene historische Ergebnisse gilt:
 - `pointsMode = perPlayer`: jeder Teilnehmer hat einen gesetzten ganzzahligen `points`-Wert; `sharedPoints = null`.
 - `pointsMode = shared`: `sharedPoints` ist eine gesetzte ganze Zahl; alle Spieler-`points = null`; nur mit `resultMode = cooperative` gültig.
 
-`cooperativeWon`, `sharedPoints`, `points` und `color` sind **erforderliche JSON-Felder mit nullable Werten**. `0` ist ein erfasster Punktwert, `null` bedeutet nicht erfasst. Historisch negative Punkte sind gültig. Die Farben werden als numerische `PlayerColor`-Enumwerte übertragen, ohne gespeicherte Gruppen-Farbdefaults. Die gemeinsamen `gameSessions[].players[].placement` und `order` transportieren tatsächliche Platzierungen und die optionale historische Reihenfolge; `order` ist `null` bei nicht erfasster Reihenfolge.
+`cooperativeWon`, `sharedPoints`, `points` und `color` sind **erforderliche JSON-Felder mit nullable Werten**. `0` ist ein erfasster Punktwert, `null` bedeutet nicht erfasst. Historisch negative Punkte sind gültig. Die Farben werden als numerische `PlayerColor`-Enumwerte übertragen, ohne gespeicherte Spielvorgaben der Gruppe. Die gemeinsamen `gameSessions[].players[].placement` und `order` transportieren tatsächliche Platzierungen und die optionale historische Reihenfolge; `order` ist `null` bei nicht erfasster Reihenfolge.
 
 Die ursprünglich aus Punkten abgeleiteten Sieger/Plätze stehen bereits in den allgemeinen `placement`-Werten und werden beim Import **nicht neu berechnet**. Die `resultMode`-/`pointsMode`-Felder duplizieren keine Punkt- oder Platzwerte, sondern erhalten deren **historische Art**. Insbesondere unterscheidet `resultMode` bei allen Teilnehmern auf Platz 1 zwischen „Sieger“ und „vollständige Platzierungen“. Ein kooperativer Sieg erhält niemals künstlich `placement = 1`.
 
-Nicht exportiert werden aktuelle Sichtbarkeits-Preferences, `GroupGame`-Zuordnungen, Farbdefaults, laufende Sessions oder der vollständige historische Regel-Snapshot abgeschlossener Sessions.
+Nicht exportiert werden aktuelle Sichtbarkeits-Preferences, `GroupGame`-Zuordnungen, spielbezogene Gruppenvorgaben, laufende Sessions oder der vollständige historische Regel-Snapshot abgeschlossener Sessions.
 
 ## 3. Validierung
 

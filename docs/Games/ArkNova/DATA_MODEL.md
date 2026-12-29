@@ -18,8 +18,8 @@ ArkNovaGameSessionPlayer
 ```
 
 `ArkNovaGameSessionPlayer` verwendet `(GameSessionId, PlayerId)` als PK/FK auf
-den allgemeinen Sessionteilnehmer. Gruppendefaultfarben und historische Farben
-liegen in den allgemeinen Farbzuordnungen. Arche Nova erlaubt dort genau
+den allgemeinen Sessionteilnehmer. Für `SessionPlayer.Color` und
+`GroupGamePlayerDefaults.Color` erlaubt Arche Nova genau
 `Blue=1`, `Yellow=2`, `Red=3`, `Black=4`; vor dem Start benötigt jeder
 Teilnehmer eine eindeutige Farbe.
 
@@ -154,7 +154,9 @@ Reputation?     null oder 1..15
 Für `Completed` müssen Attraktivität und Artenschutz gesetzt sein; Ruf und
 Spezialkarten bleiben optional.
 
-Berechnete Punkte werden nicht persistiert:
+Die Wertung berechnet die Punkte aus den Rohwerten nach der jeweiligen
+Wertungsregel. `GameSessionPlayer.Points` bleibt auch beim Abschluss, beim
+Import und nach einer Korrektur `null`.
 
 ```text
 NewScore = Attractiveness + ConservationAddend[Conservation]

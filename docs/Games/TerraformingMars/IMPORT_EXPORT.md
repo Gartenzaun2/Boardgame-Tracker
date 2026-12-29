@@ -65,8 +65,8 @@ Bei deaktivierter oder unbekannter Generationserfassung ist der Wert `null`
 mindestens eine Dauer, auch `0` Ticks ist ein legitimer bekannter Wert.
 
 Allgemeine Order, Placement, Zeiten und Stammdaten bleiben im Envelope.
-Historische Sessionfarben werden in die gemeinsame historische Farbzuordnung
-übernommen, nicht als lokaler Gruppen-/Spieldefault. Materialsprach-Preference,
+Historische Farben und Punkte entsprechen `GameSessionPlayer.Color` und
+`GameSessionPlayer.Points`. Materialsprach-Preference,
 auswählbarer Planpool, aktuelle Tracking-Settings, Vorbereitungsentwurf,
 Live-Anzeige und laufender Fortschrittsschutz werden nicht exportiert.
 
@@ -108,7 +108,7 @@ Ungültige Eingaben verändern keine produktiven Daten.
 
 Export nur der eigenen Inhalte, die auf die tatsächlich ausgewählten Sessions
 referenziert werden. Die eingegebenen eigenen Namen und Archivzustände werden
-transportiert. Keine Gruppen-Farbdefaults, nicht benötigten Katalogzeilen
+transportiert. Keine spielbezogenen Gruppenvorgaben, nicht benötigten Katalogzeilen
 oder Katalogaktivierungsfelder. Historische Built-in-IDs bleiben auch dann gültig,
 wenn der betreffende Plan lokal nicht mehr für neue Partien aktiviert ist.
 
