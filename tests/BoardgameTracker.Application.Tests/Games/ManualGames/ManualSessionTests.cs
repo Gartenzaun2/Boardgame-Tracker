@@ -544,8 +544,12 @@ public sealed class ManualSessionTests {
         Assert.True(running.Timing!.Value.IsPaused);
         adapter.BlockNextInspection();
         Task resume = running.TogglePauseCommand.ExecuteAsync(null);
-        await running.RefreshTimingAsync(id);
-        adapter.Release();
+        try {
+            await adapter.WaitForInspectionAsync(resume);
+            await running.RefreshTimingAsync(id);
+        } finally {
+            adapter.Release();
+        }
         await resume;
         Assert.False(await host.HandleAsync(first, LiveGameAction.Pause));
         Assert.False(running.Timing!.Value.IsPaused);
@@ -568,7 +572,10 @@ public sealed class ManualSessionTests {
         GameSessionTiming paused = running.Timing!.Value;
         Assert.False(running.ShowBusyOverlay);
         Assert.True(paused.IsPaused);
-        Assert.Equal(paused.GetNetDuration(DateTimeOffset.UtcNow), paused.GetNetDuration(DateTimeOffset.UtcNow.AddHours(1)));
+        Assert.NotNull(paused.PausedAt);
+        TimeSpan firstPlayInterval = paused.PausedAt.Value - original.Session.StartedAt;
+        Assert.Equal(firstPlayInterval, paused.GetNetDuration(paused.PausedAt.Value));
+        Assert.Equal(firstPlayInterval, paused.GetNetDuration(paused.PausedAt.Value.AddHours(1)));
         await running.TogglePauseCommand.ExecuteAsync(null);
         Assert.False(running.Timing!.Value.IsPaused);
         Assert.Same(player, running.Players[0]);
@@ -588,7 +595,10 @@ public sealed class ManualSessionTests {
         await running.LoadAsync(id, Token);
         Assert.Equal(scoring.Session.GetTiming(), running.Timing);
         Assert.False(running.Timing!.Value.IsPaused);
-        Assert.Equal(scoring.Session.GetTiming().GetNetDuration(DateTimeOffset.UtcNow), running.Timing.Value.GetNetDuration(DateTimeOffset.UtcNow.AddHours(1)));
+        DateTimeOffset end = scoring.Session.EndedAt!.Value;
+        TimeSpan expectedDuration = end - original.Session.StartedAt - scoring.Session.PausedDuration;
+        Assert.Equal(expectedDuration, scoring.Session.GetTiming().GetNetDuration(end));
+        Assert.Equal(expectedDuration, running.Timing.Value.GetNetDuration(end.AddHours(1)));
         Assert.Equal(original.ScoringRulesSnapshot, scoring.ScoringRulesSnapshot);
         Assert.Equal(original.OrderedParticipants(), scoring.OrderedParticipants());
         await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext()) {

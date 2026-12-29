@@ -9,7 +9,7 @@ namespace BoardgameTracker.Application.Tests.Presentation;
 public sealed class ManualEditorConfigurationTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Theory(DisplayName = "Context updates visible options and shared choice")]
+    [Theory(DisplayName = "Scoring modes control visible options without resetting preferences")]
     [InlineData(ManualResultMode.None, ManualPointsMode.None, false, false, false)]
     [InlineData(ManualResultMode.None, ManualPointsMode.PerPlayer, true, false, false)]
     [InlineData(ManualResultMode.Cooperative, ManualPointsMode.Shared, true, false, false)]
@@ -17,29 +17,42 @@ public sealed class ManualEditorConfigurationTests {
     [InlineData(ManualResultMode.Winner, ManualPointsMode.None, false, true, false)]
     [InlineData(ManualResultMode.Winner, ManualPointsMode.PerPlayer, true, true, true)]
     [InlineData(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, true, true)]
-    public async Task ContextUpdatesVisibleOptionsAndSharedChoiceAsync(ManualResultMode result, ManualPointsMode points, bool negative, bool ties, bool derivation) {
+    public async Task UpdateVisibleScoringOptionsAsync(ManualResultMode result, ManualPointsMode points, bool negative, bool ties, bool derivation) {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         GameEnabledStoreFake store = new();
         ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
         await editor.LoadAsync(null, Token);
         Assert.Equal(ManualResultMode.Placements, editor.ResultMode);
         Assert.Equal(ManualPointsMode.PerPlayer, editor.PointsMode);
-        Assert.True(editor.AllowNegativePoints && editor.AllowTies);
+        Assert.True(editor.AllowNegativePoints);
+        Assert.True(editor.AllowTies);
         Assert.Equal(ManualPointsResultMode.Highest, editor.PointsResultMode);
-        List<string?> changes = [];
-        editor.PropertyChanged += (_, args) => changes.Add(args.PropertyName);
+
         editor.ResultMode = result;
         editor.PointsMode = points;
         Assert.Equal(negative, editor.ShowNegativePoints);
         Assert.Equal(ties, editor.ShowTies);
         Assert.Equal(derivation, editor.ShowPointsResult);
         Assert.Equal(result == ManualResultMode.Cooperative ? 3 : 2, editor.PointsChoices.Count);
-        Assert.True(editor.AllowNegativePoints && editor.AllowTies);
+        Assert.True(editor.AllowNegativePoints);
+        Assert.True(editor.AllowTies);
         Assert.Equal(ManualPointsResultMode.Highest, editor.PointsResultMode);
+    }
+
+    [Fact(DisplayName = "Leaving cooperative scoring resets shared points and notifies the affected bindings")]
+    public async Task ResetSharedPointsAsync() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        GameEnabledStoreFake store = new();
+        ManualGameEditorViewModel editor = new(new(db, store), new(db, store), new(db, store), new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
+        await editor.LoadAsync(null, Token);
         editor.ResultMode = ManualResultMode.Cooperative;
         editor.PointsMode = ManualPointsMode.Shared;
-        changes.Clear();
+        Assert.Equal(ManualPointsMode.Shared, editor.PointsMode);
+        List<string?> changes = [];
+        editor.PropertyChanged += (_, args) => changes.Add(args.PropertyName);
+
         editor.ResultMode = ManualResultMode.Winner;
+
         Assert.Equal(ManualPointsMode.PerPlayer, editor.PointsMode);
         Assert.Contains(nameof(editor.PointsChoices), changes);
         Assert.Contains(nameof(editor.PointsModeText), changes);

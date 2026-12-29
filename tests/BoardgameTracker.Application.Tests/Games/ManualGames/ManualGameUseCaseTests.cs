@@ -58,8 +58,12 @@ public sealed class ManualGameUseCaseTests {
             Assert.Equal("Tag", game.BadgeText);
             ManualGame manual = await verify.ManualGames.SingleAsync(Token);
             Assert.Equal(id, manual.GameId);
-            Assert.True(manual.PointsMode == ManualPointsMode.PerPlayer && manual.AllowNegativePoints && manual.ResultMode == ManualResultMode.Placements);
-            Assert.True(manual.AllowTies && manual.PointsResultMode != ManualPointsResultMode.Manual && manual.CapturePlayerOrder && manual.CapturePlayerColors);
+            Assert.Equal(ManualPointsMode.PerPlayer, manual.PointsMode);
+            Assert.True(manual.AllowNegativePoints);
+            Assert.Equal(ManualResultMode.Placements, manual.ResultMode);
+            Assert.True(manual.AllowTies);
+            Assert.True(manual.CapturePlayerOrder);
+            Assert.True(manual.CapturePlayerColors);
             Assert.Equal(ManualPointsResultMode.Lowest, manual.PointsResultMode);
         }
         Assert.True(store.IsEnabled(key));
@@ -211,7 +215,8 @@ public sealed class ManualGameUseCaseTests {
         Assert.True(await editor.SaveAsync(Token));
         await using BoardgameTrackerDbContext saved = db.CreateDbContext();
         ManualGame config = await saved.ManualGames.SingleAsync(Token);
-        Assert.False(config.AllowNegativePoints || config.AllowTies);
+        Assert.False(config.AllowNegativePoints);
+        Assert.False(config.AllowTies);
         Assert.Equal(ManualResultMode.Cooperative, config.ResultMode);
         Assert.Equal(ManualPointsResultMode.Manual, config.PointsResultMode);
     }

@@ -282,13 +282,37 @@ public sealed class TerraformingMarsSessionTests {
         Assert.Equal(0, restored.Session.Players.Single(player => player.Placement == 2).TerraformingMars!.Points);
     }
 
+    [Fact(DisplayName = "Repeated initialization keeps the game identity, built-in materials and archived user plans")]
+    public async Task ReinitializeMaterialCatalogAsync() {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        DatabaseInitializer initializer = new(database, [new TerraformingMarsReferenceDataSeeder(_catalog)]);
+        await initializer.InitializeAsync(Token);
+        Guid gameId;
+        Guid planId = Guid.NewGuid();
+        await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
+            gameId = await db.Games.Where(game => game.Key == TerraformingMarsGame.Key).Select(game => game.Id).SingleAsync(Token);
+            db.Add(new TerraformingMarsMaterial(TerraformingMarsMaterialKind.Plan, planId, "Custom plan", archived: true));
+            await db.SaveChangesAsync(Token);
+        }
+
+        await initializer.InitializeAsync(Token);
+
+        await using BoardgameTrackerDbContext verify = database.CreateDbContext();
+        Assert.Equal(gameId, (await verify.Games.SingleAsync(game => game.Key == TerraformingMarsGame.Key, Token)).Id);
+        TerraformingMarsMaterial[] materials = await verify.Set<TerraformingMarsMaterial>().ToArrayAsync(Token);
+        TerraformingMarsMaterial plan = Assert.Single(materials, item => item.Id == planId.ToString());
+        Assert.Equal("Custom plan", plan.UserName);
+        Assert.True(plan.IsArchived);
+        Assert.Equal(TerraformingMarsMaterialKind.Plan, plan.Kind);
+        Assert.Equal(_catalog.Keys.Order(), materials.Where(item => item.UserName == null)
+            .Select(item => (item.Kind, item.Id)).Order());
+    }
+
     [Fact(DisplayName = "Preparation filters assigned corporations and retains selections and paused time across settings")]
     public async Task RefreshesDraftWithoutRestartingAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
-        await new TerraformingMarsReferenceDataSeeder(_catalog).ExecuteAsync(db, Token);
-        Guid gameId = await db.Games.Where(game => game.Key == TerraformingMarsGame.Key).Select(game => game.Id).SingleAsync(Token);
-        await new AddGroupGameUseCase(database).AddGroupGameAsync(database.Group.Id, gameId, Token);
+        await ConfigureGameAsync(database);
         TerraformingMarsContent content = new(database, _catalog, new(new GameContentLanguageStoreFake()), _settings);
         TerraformingMarsPreparationViewModel draft = new(content, _catalog, _settings, new(database),
             new(database, _settings, content, _catalog), NullLogger<TerraformingMarsPreparationViewModel>.Instance);
@@ -308,8 +332,6 @@ public sealed class TerraformingMarsSessionTests {
         Assert.Equal("Konzern auswählen", first.CorporationText);
         TerraformingMarsMaterialChoice[] choices = draft.GetAvailableCorporations(first);
         string[] names = choices.Select(choice => choice.Name).ToArray();
-        Assert.Empty(SelectionSearch.FindMatches(names, "  "));
-        Assert.Equal([1, 2, 0], SelectionSearch.FindMatches(["NeoEco", "Ecoline", "EcoTec"], "  eCo  "));
         int index = SelectionSearch.FindMatches(names, "  eCo  ").First();
         Assert.Equal("ecoline", choices[index].Id);
 

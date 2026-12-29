@@ -39,6 +39,13 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.28.9.3 – 2026-12-29
+
+- Nach Aktualisierung aller Entwicklungsgeräte entfallen die temporären
+  SQLite-Upgrades für Verwaltungszeit und Terraforming Mars. Bestehende
+  Datenbanken benötigen bereits die Verwaltungszeitspalte und die TFM-Tabellen.
+  Das aktuelle Schema und das Historientransferformat bleiben unverändert.
+
 ## 0.28.9.2 – 2026-12-29
 
 - Zusammengehörige Vorbedingungen stehen wieder in gemeinsamen Guards.

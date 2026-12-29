@@ -41,9 +41,10 @@ oder zusätzliche ID-Auflösung bereits verfügbarer Entities.
   im TFM-Modul.
 
 Fach- und Persistenzverträge: [PRODUCT_SPEC.md](PRODUCT_SPEC.md) und
-[DATA_MODEL.md](DATA_MODEL.md). Das Modul ergänzt die bestehende Datenbank additiv.
-Der SQLite-Schritt `TerraformingMarsSchemaUpgrade` ergänzt die Modultabellen
-vor dem idempotenten Referenzdaten-Seeding gemäß [SETUP.md](../../../SETUP.md#upgrade-für-terraforming-mars).
+[DATA_MODEL.md](DATA_MODEL.md).
+Das Modul ergänzt das gemeinsame EF-Modell um seine Tabellen. Der
+`TerraformingMarsReferenceDataSeeder` gleicht die Spielmetadaten ab und
+ergänzt fehlende Materialschlüssel bei der Initialisierung.
 
 ## 3. Game Content
 

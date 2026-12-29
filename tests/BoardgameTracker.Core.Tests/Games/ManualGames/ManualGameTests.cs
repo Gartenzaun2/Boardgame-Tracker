@@ -41,7 +41,8 @@ public sealed class ManualGameTests {
         Assert.Equal(points != ManualPointsMode.None, manual.AllowNegativePoints);
         Assert.Equal(competitive, manual.AllowTies);
         Assert.Equal(competitive && points == ManualPointsMode.PerPlayer ? derivation : ManualPointsResultMode.Manual, manual.PointsResultMode);
-        Assert.True(manual.CapturePlayerOrder && manual.CapturePlayerColors);
+        Assert.True(manual.CapturePlayerOrder);
+        Assert.True(manual.CapturePlayerColors);
     }
 
     [Fact(DisplayName = "Invalid configuration does not change previous values")]

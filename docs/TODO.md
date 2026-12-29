@@ -29,13 +29,6 @@ Erledigte Einträge entfernen; relevante Historie gehört in Git/CHANGELOG.
   Info-Dialog prüfen. VoiceOver und TalkBack sollen die vollständige Bedeutung
   von Symbol und Generationskürzel ansagen.
 
-## Temporäre SQLite-Upgrades
-
-- Der Stand aller Entwicklungsinstallationen nach Einführung der Verwaltungszeit
-  und der TFM-Tabellen ist noch unbestätigt. Beide Upgradepfade bis zum Nachweis
-  gemäß [SETUP.md](../SETUP.md#lebenszyklus-temporärer-entwicklungsmigrationen)
-  beibehalten. Vor dem Geräteupdate eine geprüfte externe Sicherung sicherstellen.
-
 ## Live-Spielanzeige – ausstehende Plattformnachweise
 
 Der separate iOS-Spike hat Sperrbildschirmanzeige, Minutenwechsel und Fortsetzen
@@ -50,8 +43,7 @@ Die folgenden Prüfungen betreffen die reguläre App-Integration.
 - Die drei Dynamic-Island-Varianten auf geeigneter Hardware oder im Simulator
   prüfen. Das iPhone 12 Pro besitzt keine Dynamic Island.
 - TFM-Widget mit Xcode bauen und auf dem [Abnahmegerät](../SETUP.md#plattformkompatibilität)
-  mit neuen Testpartien prüfen. Vor einem Update den [Migrationsschutz](../SETUP.md#upgrade-für-terraforming-mars)
-  beachten. Geräteläufe jeweils erst nach ausdrücklicher Freigabe.
+  mit neuen Testpartien prüfen. Geräteläufe jeweils erst nach ausdrücklicher Freigabe.
   - Start und Wiederaufnahme prüfen. Auf dem Sperrbildschirm müssen Nettozeit,
     farbiges G1 und Draftkette mit fünf langen Namen (Vollbreitenzeile unter
     dem Kopfbereich, maximal zwei Zeilen, keine Wiederholung des Startspielers,

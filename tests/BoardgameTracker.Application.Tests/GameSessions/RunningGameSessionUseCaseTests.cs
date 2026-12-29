@@ -47,7 +47,6 @@ public sealed class RunningGameSessionUseCaseTests {
 
     [Fact(DisplayName = "Starting scoring persists the new state")]
     public async Task StartingScoringPersistsNewStateAsync() {
-        DateTimeOffset startedAt = new(2026, 10, 27, 10, 0, 0, TimeSpan.Zero);
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         GameSession gameSession = await database.AddSessionAsync();
 
@@ -81,14 +80,19 @@ public sealed class RunningGameSessionUseCaseTests {
 
     [Fact(DisplayName = "Only running games can enter scoring")]
     public async Task OnlyRunningGamesCanEnterScoringAsync() {
-        DateTimeOffset startedAt = DateTimeOffset.UtcNow;
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         GameSession gameSession = await database.AddSessionAsync();
-        await new RunningGameSessionUseCase(database).BeginScoringAsync(gameSession.Id, startedAt.AddMinutes(1), Token);
-
         RunningGameSessionUseCase useCase = new(database);
+        DateTimeOffset endedAt = gameSession.StartedAt.AddMinutes(1);
+        await useCase.BeginScoringAsync(gameSession.Id, endedAt, Token);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            useCase.BeginScoringAsync(gameSession.Id, startedAt.AddMinutes(2), Token));
+            useCase.BeginScoringAsync(gameSession.Id, endedAt.AddMinutes(1), Token));
+
+        await using BoardgameTrackerDbContext verify = database.CreateDbContext();
+        GameSession stored = await verify.GameSessions.SingleAsync(Token);
+        Assert.Equal(GameSessionStatus.Scoring, stored.Status);
+        Assert.Equal(endedAt, stored.EndedAt);
+        Assert.Equal(endedAt, stored.ModifiedAt);
     }
 }

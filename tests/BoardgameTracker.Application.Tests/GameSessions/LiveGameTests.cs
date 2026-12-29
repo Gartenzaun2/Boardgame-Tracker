@@ -156,15 +156,23 @@ public sealed class LiveGameTests {
         host.TimingChanged += _ => changes++;
         _adapter.BlockNextInspection();
         Task<bool> pause = host.HandleAsync(first.Reference, first.Action);
-        Task<bool> duplicate = host.HandleAsync(first.Reference, first.Action);
-        _adapter.Release();
+        Task<bool> duplicate;
+        try {
+            await _adapter.WaitForInspectionAsync(pause);
+            duplicate = host.HandleAsync(first.Reference, first.Action);
+        } finally {
+            _adapter.Release();
+        }
         Assert.True(await pause);
         Assert.False(await duplicate);
         LiveGameDisplay paused = _adapter.Current!;
         Assert.Null(paused.NetStart);
         Assert.Equal(LiveGameAction.Resume, paused.Action);
-        Assert.Equal(paused.Reference.Timing.GetNetDuration(DateTimeOffset.MaxValue), paused.FrozenDuration);
-        Assert.Equal(GameSessionDurationText.Format(paused.FrozenDuration!.Value), paused.DurationText);
+        GameSessionTiming timing = paused.Reference.Timing;
+        Assert.NotNull(timing.PausedAt);
+        TimeSpan expectedDuration = timing.PausedAt.Value - session.StartedAt;
+        Assert.Equal(expectedDuration, paused.FrozenDuration);
+        Assert.Equal($"{(long)expectedDuration.TotalHours}:{expectedDuration.Minutes:00} h", paused.DurationText);
         Assert.True(await host.HandleAsync(paused.Reference, paused.Action));
         Assert.False(await host.HandleAsync(first.Reference, first.Action));
         Assert.Equal(2, changes);
@@ -182,12 +190,16 @@ public sealed class LiveGameTests {
         LiveGameDisplay display = _adapter.Current!;
         _adapter.BlockNextInspection();
         Task<bool> action = host.HandleAsync(display.Reference, display.Action);
-        RunningGameSessionUseCase running = new(db);
-        if (scoring)
-            await running.BeginScoringAsync(session.Id, DateTimeOffset.UtcNow, Token);
-        else
-            await running.DiscardAsync(session.Id, Token);
-        _adapter.Release();
+        try {
+            await _adapter.WaitForInspectionAsync(action);
+            RunningGameSessionUseCase running = new(db);
+            if (scoring)
+                await running.BeginScoringAsync(session.Id, DateTimeOffset.UtcNow, Token);
+            else
+                await running.DiscardAsync(session.Id, Token);
+        } finally {
+            _adapter.Release();
+        }
         Assert.False(await action);
         Assert.Null(_adapter.Current);
         Assert.Null(new LiveGamePreferences(_store).Selection);
@@ -327,9 +339,14 @@ public sealed class LiveGameTests {
         Assert.False(await failing.HandleAsync(first.Reference, first.Action));
         _adapter.BlockNextInspection();
         Task<bool> pending = host.HandleAsync(first.Reference, first.Action);
-        PauseResult app = await new RunningGameSessionUseCase(db).TrySetPausedAsync(
-            session.Id, true, session.GetTiming(), cancellationToken: Token);
-        _adapter.Release();
+        PauseResult app;
+        try {
+            await _adapter.WaitForInspectionAsync(pending);
+            app = await new RunningGameSessionUseCase(db).TrySetPausedAsync(
+                session.Id, true, session.GetTiming(), cancellationToken: Token);
+        } finally {
+            _adapter.Release();
+        }
         Assert.True(app.Changed);
         Assert.False(await pending);
         Assert.Equal(app.Timing, _adapter.Current!.Reference.Timing);
@@ -353,6 +370,7 @@ public sealed class LiveGameTests {
     }
 
     internal sealed class Adapter : ILiveGameAdapter {
+        private TaskCompletionSource? _inspectionStarted;
         private TaskCompletionSource? _block;
         public LiveGameDisplay? Current { get; private set; }
 
@@ -368,15 +386,29 @@ public sealed class LiveGameTests {
 
         public bool FailUpdates { get; set; }
 
-        public void BlockNextInspection()
-            => _block = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public void BlockNextInspection() {
+            _inspectionStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            _block = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
 
-        public void Release()
-            => _block!.SetResult();
+        /// <summary>Waits for the first operation to reach the adapter before starting the competing action.</summary>
+        /// <remarks>If the operation exits early, fail instead of waiting for an inspection that will never occur.</remarks>
+        public async Task WaitForInspectionAsync(Task operation) {
+            Task entered = _inspectionStarted!.Task;
+            Task first = await Task.WhenAny(entered, operation).WaitAsync(Token);
+            Assert.Same(entered, first);
+        }
+
+        public void Release() {
+            _block!.SetResult();
+            _block = null;
+        }
 
         public async Task<LiveGameStatus> InspectAsync() {
-            if (_block != null)
-                await _block.Task;
+            if (_block is TaskCompletionSource block) {
+                _inspectionStarted!.TrySetResult();
+                await block.Task.WaitAsync(Token);
+            }
             if (FailInspection)
                 throw new IOException();
             return new(Available, Current?.Reference.DisplayId, Current?.Reference.SessionId);

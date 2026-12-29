@@ -23,6 +23,22 @@ namespace BoardgameTracker.Application.Tests.Games.ArkNova.GameSessions;
 public sealed class ArkNovaPersistenceTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
+    [Fact(DisplayName = "Repeated initialization preserves completed games, timing and player results")]
+    public async Task ReinitializeCompletedGameAsync() {
+        await using Fixture fixture = await Fixture.CreateAsync(completed: true, pauseBeforeScoring: true);
+        string before = await fixture.SnapshotAsync();
+
+        await new DatabaseInitializer(fixture, [new ArkNovaReferenceDataSeeder()]).InitializeAsync(Token);
+
+        Assert.Equal(before, await fixture.SnapshotAsync());
+        await using BoardgameTrackerDbContext verify = fixture.CreateDbContext();
+        GameSession stored = await verify.GameSessions.SingleAsync(Token);
+        Assert.Equal(TimeSpan.FromMinutes(10), stored.PausedDuration);
+        Assert.Equal(fixture.Session.GetTiming(), stored.GetTiming());
+        Assert.Equal(fixture.Session.GroupId, (await verify.Groups.SingleAsync(Token)).Id);
+        Assert.Equal(2, await verify.Players.CountAsync(Token));
+    }
+
     [Fact(DisplayName = "History correction updates the export while preserving setup")]
     public async Task HistoryCorrectionUpdatesExportWhilePreservingSetupAsync() {
         await using Fixture fixture = await Fixture.CreateAsync(completed: true);
@@ -309,7 +325,7 @@ public sealed class ArkNovaPersistenceTests {
         public ArkNovaHistoryCorrectionUseCase Correction(IDbContextFactory<BoardgameTrackerDbContext> factory)
             => new(factory);
 
-        public static async Task<Fixture> CreateAsync(bool running = false, bool completed = false) {
+        public static async Task<Fixture> CreateAsync(bool running = false, bool completed = false, bool pauseBeforeScoring = false) {
             Fixture fixture = new(new SqliteConnectionStringBuilder { DataSource = Guid.NewGuid().ToString(), Mode = SqliteOpenMode.Memory,
                 Cache = SqliteCacheMode.Shared, DefaultTimeout = 1 }.ConnectionString);
             await fixture._anchor.OpenAsync(Token);
@@ -318,6 +334,8 @@ public sealed class ArkNovaPersistenceTests {
             Guid gameId = await db.Games.Select(game => game.Id).SingleAsync(Token);
             Group group = new("Group", [fixture.A.Id, fixture.B.Id]);
             fixture.Session = new(gameId, group.Id, new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero), [fixture.A.Id, fixture.B.Id]);
+            if (pauseBeforeScoring)
+                fixture.Session.SetPaused(true, fixture.Session.StartedAt.AddMinutes(50));
             if (!running)
                 fixture.Session.BeginScoring(fixture.Session.StartedAt.AddHours(1));
             if (completed) {

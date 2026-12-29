@@ -505,58 +505,12 @@ Ab der ersten öffentlichen Veröffentlichung darf ein benötigter Updatepfad
 nicht allein wegen abgeschlossener eigener Gerätetests entfallen; die dafür
 festgelegte Release-Migrationsstrategie hat Vorrang.
 
-### Upgrade für Verwaltungszeit
+### Unterstützter Entwicklungsstand
 
-Die unterstützte Ausgangsstruktur der relevanten Entwicklungsinstallationen ist
-das Schema **mit** Partienpausen (ab 0.25.0.0). Der Entwickler hat die
-Aktualisierung aller aktuellen Anwenderinstallationen auf diesen Stand bestätigt.
-Ein direkter Upgradepfad aus dem Schema ohne Pausenfelder wird nicht mehr
-unterstützt. Der vorherige temporäre Pausen-Upgradepfad einschließlich
-Registrierung und ausschließlich dafür benötigter Tests entfällt mit diesem
-Schemawechsel; vorhandene Sicherungen bleiben erhalten.
-
-- Neuinstallationen erhalten die aktuelle Struktur über `EnsureCreated`.
-- Bestehende unterstützte Datenbanken erhalten ausschließlich die zusätzliche
-  nullable Verwaltungsdauer-Spalte in `GameSessions`; vorhandene Zeilen
-  behalten unbekannte Verwaltungsdauer (NULL), alle übrigen Daten bleiben
-  unverändert, insbesondere vorhandene Pausenfelder.
-- Vor der Tabellenänderung unter Schreibsperre eine vollständige SQLite-Online-
-  Sicherung neben der Originaldatei erstellen und über eine frische Verbindung
-  prüfen (Integrität, Fremdschlüssel, vollständiger Schema-/Datenabgleich).
-  Vor Commit die neue Struktur und den Erhalt aller bisherigen Daten und
-  übrigen Schemaobjekte prüfen; bei Fehler Rollback. Das aktuelle Schema
-  benötigt weder DDL noch weitere Sicherung. Unbekannte Schemata kontrolliert
-  ablehnen.
-- Vor einem iPhone-Update, das diese Migration ausführt, die vollständige
-  bestehende App-Datenablage über den lokalen Mac-/Xcode-Deploymentweg extern
-  sichern und an separater Kopie mit SQLite-Integritäts-/Fremdschlüsselprüfung
-  und Datensatz-/Beziehungsabgleich verifizieren. Bei einer Rohkopie muss die
-  App beendet sein; WAL und SHM gehören gegebenenfalls zur konsistenten
-  Sicherung. Ein `.bgt`-Export allein reicht nicht. Ohne verifizierte externe
-  Sicherung keine Ausführung der Migration auf dem Gerät. Keine automatische
-  Rücksicherung, Deinstallation oder Datenlöschung; Wiederherstellung nur mit
-  erneuter ausdrücklicher Freigabe.
-
-Nach Freigabe über den bestehenden lokalen Deploymentweg mit identischer Bundle-ID
-aktualisieren. Für diese Migration genügt zur Geräteabnahme der Start der bedienbaren
-App; kein erneuter Containerexport. Freigaberegeln aus Abschnitt 4 beachten.
-
-### Upgrade für Terraforming Mars
-
-Nach dem Verwaltungszeit-Schritt und vor den Seedern prüft das Modul die
-vier Tabellen für Material, Partien, Teilnehmer und Generationen einschließlich
-ihrer Indizes. Bei vollständigem aktuellem Schema entfällt das Upgrade.
-Bei fehlendem Modul prüft es unter SQLite-Schreibsperre die vorhandenen
-EF-Tabellen und legt eine geprüfte Online-Sicherung neben der Datenbank an
-(`.before-terraforming-mars-0.28.0.0-<GUID>.db`). Es ergänzt ausschließlich
-die Modulstruktur und prüft Integrität, Fremdschlüssel sowie den unveränderten
-Altbestand vor Commit. Unbekannte oder teilweise vorhandene Modulstrukturen
-führen zum Abbruch. Die anschließende Initialisierung ergänzt Spielmetadaten
-und fehlende Materialschlüssel, ohne Nutzernamen zu überschreiben.
-
-Für bestehende Geräte gelten dieselben Anforderungen an externe Sicherung,
-Wiederherstellbarkeit und Freigabe wie beim Verwaltungszeit-Upgrade. Die
-Übernahme manueller Partien ist kein Bestandteil des Schemawechsels.
+Bestehende Entwicklungsdatenbanken müssen die Spalte
+`GameSessions.AdministrationDuration` und die Tabellen für Terraforming Mars
+bereits enthalten. Für ältere Stände vor einem Update den Übernahmeweg gemäß
+[Schemaänderungen](#verbindliche-entscheidung-bei-jeder-schemaänderung) klären.
 
 Historische einzelne Schemaumbrüche gehören in `CHANGELOG.md`.
 

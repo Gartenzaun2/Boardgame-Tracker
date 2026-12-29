@@ -196,7 +196,10 @@ public sealed partial class EventBoundaryTests {
             await editor.GoBackCommand.ExecutionTask!;
         }
         Assert.Equal(savedId, editor.PlayerId);
-        Assert.True(create || savedId == db.First.Id);
+        if (create)
+            Assert.NotEqual(db.First.Id, savedId);
+        else
+            Assert.Equal(db.First.Id, savedId);
         Assert.Equal(2, navigation.Calls.Count);
         Assert.All(navigation.Calls, call => {
             Assert.Equal(create ? "main" : "..", call.Route);

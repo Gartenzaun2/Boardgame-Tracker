@@ -8,6 +8,7 @@ public sealed class SelectionSearchTests {
         string[] names = ["PhobLog", "Phob Log", "Phoblog", "Logistics Company", "Lakefront Resorts", "Arklight", "loft", "Phob-log"];
 
         Assert.Equal([3, 6, 0, 1, 7], SelectionSearch.FindMatches(names, "  lO  "));
+        Assert.Equal([1, 2, 0], SelectionSearch.FindMatches(["NeoEco", "Ecoline", "EcoTec"], "  eCo  "));
     }
 
     [Fact(DisplayName = "Search recognizes punctuation and uppercase boundaries but ignores arbitrary substrings and empty input")]
