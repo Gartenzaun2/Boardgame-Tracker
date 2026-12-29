@@ -21,10 +21,14 @@ unterschiedliche Anforderungen nicht künstlich vereinheitlichen.
 - Die Guidelines sind verbindliche Projektvorgaben. Gebote und Verbote (auch
   ohne ausdrückliches „muss“) einhalten; notwendige Abweichungen mit dem
   Entwickler klären.
-- **Bevorzugt/grundsätzlich**: einzuhaltender Standard mit konkret begründbaren
-  technischen, semantischen oder Lesbarkeitsausnahmen. Bestehende Formatierung,
-  verbreitete abweichende Muster oder erfolgreiche Builds und Tests allein
-  rechtfertigen keine Ausnahme. **Darf**: erlaubt ohne Rechtfertigungspflicht.
+- **Bevorzugt/grundsätzlich** bezeichnet den Standard für neuen oder ohnehin
+  überarbeiteten Code. Technische, semantische oder Lesbarkeitsgründe können
+  Abweichungen rechtfertigen. **Darf** kennzeichnet eine zulässige Alternative.
+- Auch bei Konsolidierungen gut lesbaren, zulässigen Bestand nicht allein
+  zugunsten einer bevorzugten Schreibweise ändern. Änderungen sollen eine
+  verbindliche Vorgabe erfüllen oder Lesbarkeit, Wartbarkeit oder fachliche
+  Konsistenz nachvollziehbar verbessern. Eine verbreitete Abweichung oder
+  grüne Tests allein rechtfertigen keine Ausnahme von verbindlichen Regeln.
 - Codebeispiele erläutern das jeweilige Muster, nicht den verbindlichen
   Fach-/Architekturvertrag. Sie sind keine Implementierungsaufträge oder
   Kopiervorlagen, keine Vorgabe für Typen/Membernamen und kein Beleg vorhandener APIs.
@@ -543,8 +547,13 @@ Property-Accessors. Beispiele verdeutlichen auch nicht maschinell prüfbare Rege
   eingerückt auf einer eigenen Zeile. Bei **mehreren Anweisungen** einen
   mehrzeiligen Klammerblock verwenden. Bei verschachtelten Kontrollstrukturen
   dürfen Klammern die Zuordnung von `else` und den Ablauf verdeutlichen.
-- **Eine Anweisung je Zeile.** Guards nach unterschiedlichen Gründen trennen;
-  zusammengehörige triviale Bedingungen dürfen verbunden bleiben.
+- **Eine Anweisung je Zeile.**
+- Einfache, seiteneffektfreie Voraussetzungen derselben Aktion mit gleicher
+  Abbruchreaktion bevorzugt in einem Guard zusammenfassen, auch wenn sie
+  unterschiedliche Gründe für den Abbruch ausdrücken. Guards trennen, wenn
+  die Reaktionen verschieden sind, eigenständige Verarbeitungsschritte sichtbar
+  werden oder die Kombination schwer lesbar wird. Die Zahl der Bedingungen
+  allein entscheidet nicht.
   Zustandsändernde Aufrufe wie `TryBeginNavigation()` als eigenen Schritt nach
   den unabhängigen Vorprüfungen darstellen. So bleibt sichtbar, wann die Sperre
   gesetzt wird und ab wann sie wieder freigegeben werden muss. Beim Aufteilen
@@ -580,9 +589,12 @@ Property-Accessors. Beispiele verdeutlichen auch nicht maschinell prüfbare Rege
 - Switch Expressions bei mehreren gleichrangigen Wertzuordnungen bevorzugen,
   wenn übersichtlicher. Für umfangreiche Zweige eignen sich Switch Statements.
   Einfache Entscheidungen nicht künstlich umformen.
-- Pattern Matching für echte Typ-, Struktur- und Wertemuster einsetzen. Bei
-  reiner Nullprüfung direkte Vergleiche bevorzugen, auch vor `.Value`.
-  `HasValue` ist zulässig. Null-Forgiving nur bei gesicherter Voraussetzung
+- Pattern Matching für Typ-, Struktur- und Wertemuster einsetzen. Für reine
+  Nullprüfungen sind `== null`, `!= null`, `is null` und `is not null` zulässig,
+  bei nullable Werttypen auch `HasValue`. Innerhalb eines Ablaufs möglichst
+  konsistent bleiben. Vor einem Wechsel die Semantik prüfen. Anders als
+  `==` und `!=` rufen die Nullmuster keine überladenen Gleichheitsoperatoren auf.
+- Null-Forgiving nur bei gesicherter Voraussetzung
   verwenden und eine nicht offensichtliche Garantie erklären. Die besondere
   EF-Initialisierung ist unten beschrieben.
 
@@ -923,14 +935,19 @@ z. B. `CanEdit => IsNotBusy && !IsSaveCompleted` oder
 `CanSaveAndAddAnother => IsNotBusy && IsCreateMode`.
 
 Die in `CanExecute` angegebene Ausführungsbedingung im **internen Guard desselben
-Commands** direkt wiederverwenden. Bei `nameof(IsNotBusy)` also `if (!IsNotBusy)`
-mit `return` in der Folgezeile verwenden, bei `nameof(CanEdit)` entsprechend
-`if (!CanEdit)`. So gilt dieselbe Freigabe auch bei direktem Methodenaufruf.
+Commands** direkt wiederverwenden, damit die Freigabe auch bei direktem Aufruf
+gilt. Sie darf gemäß Abschnitt 5 mit weiteren Voraussetzungen kombiniert werden.
+Bei `nameof(CanEdit)` genügt beispielsweise ein gemeinsamer Guard für die
+Bearbeitungsfreigabe und den Parameter. Die Änderung der Collection folgt
+als eigener Schritt.
 
-Zusätzliche Voraussetzungen des konkreten Aufrufs separat prüfen, wenn sie
-einen eigenen Ablehnungsgrund bilden. Beispielsweise kann `CanEdit` das Bearbeiten
-erlauben, obwohl die übergebene Position ungültig ist oder die ausgewählte Zeile
-nach einem Neuladen nicht mehr zur aktuellen Liste gehört.
+```csharp
+if (!CanEdit || player == null)
+    return;
+
+if (!Players.Remove(player))
+    return;
+```
 
 `CanExecute` ist **nicht für jeden** `[RelayCommand]` verpflichtend. Ist eine
 Aktion ausschließlich in einem bereits durch `CanEdit` gesperrten XAML-Bereich
