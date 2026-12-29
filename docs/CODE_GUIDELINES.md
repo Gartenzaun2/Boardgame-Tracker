@@ -112,12 +112,19 @@ ausgeführt wird – möglichst ohne die Implementierung öffnen zu müssen.
   `Validate` prüft Eingaben, `Ensure` sichert konkrete Voraussetzungen.
   Beide werfen bei Verletzung eine Exception. Gemeinsame Prüflogik nur einmal
   implementieren und keine parallelen APIs auf Vorrat anbieten.
-- Fachlich verschiedene Aktionen eigenständig benennen, etwa `Pause` und
-  `Resume`. Eine gemeinsame private Implementierung darf die Logik teilen.
-  `ToggleX` kehrt einen binären Zustand um und ist nicht idempotent.
-  `SetX` stellt einen Zielzustand her, wenn eine Property dafür nicht genügt.
+- Fachlich verschiedene Aktionen eigenständig benennen, etwa `Pause`
+  und `Resume`. Beide dürfen dieselbe Methode mit unterschiedlichem Ziel
+  aufrufen. `SetPaused(bool paused, …)` stellt bei einer laufenden Partie
+  den gewünschten Zustand her. Ist er bereits erreicht, ändert sich nichts.
+  `ToggleX` kehrt dagegen den Zustand bei jedem Aufruf um.
   Bool-Parameter passen für Zielzustände und Optionen wie `SetEnabled`.
   Bei mehreren fachlichen Modi ein Enum prüfen.
+- Bei einem Zustandsübergang den fachlichen Wechsel ausdrücken. Beispielsweise
+  kann `BeginScoringAsync` am Use Case die Wertung einleiten und speichern,
+  während `EnterScoring` an der Partie den Wechsel aus `Running` nach
+  `Scoring` vollzieht. Ein zweiter Übergang ist hier unzulässig. `Set` ist
+  kein allgemeines Präfix für Methoden, die Felder ändern. Die Beispiele
+  begründen keine pauschale Umbenennung verständlicher Methoden.
 
 **Beispiele zur Benennung** (jeweils unter der genannten Voraussetzung):
 

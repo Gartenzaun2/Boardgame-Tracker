@@ -32,9 +32,9 @@ App -> EF Core SQLite
 App darf Core-Domain-Typen direkt verwenden; keine künstliche DTO-/Wrapper-Schicht.
 Pages/ViewModels erhalten Use Cases oder Queries, niemals einen DbContext.
 
-```text
-ViewModel -> UseCase/Query -> DbContext -> Domain -> SaveChangesAsync
-```
+Eine Query liefert den benötigten Lesestand. Bei einer Änderung führt der
+Use Case die fachliche Operation aus und verantwortet die Persistenz.
+Die Aufgabenverteilung im Feature beschreibt [Abschnitt 5](#5-vertical-slices-und-ordner).
 
 ## 3. Spielmodule als harte Grenze
 
@@ -111,7 +111,27 @@ Konkrete Felder und Invarianten: [DATA_MODEL.md](DATA_MODEL.md).
 
 ## 5. Vertical Slices und Ordner
 
-Application und UI werden primär nach Fachfeature/Use Case organisiert.
+Application und UI primär nach Fachfeature und Anwendungsfall organisieren.
+Die Projektgrenzen aus Abschnitt 2 bestimmen, wo diese Teile liegen und
+wovon sie abhängen dürfen. Ein einfacher Ablauf darf direkt und sequenziell
+im Use Case stehen.
+
+| Frage beim Implementieren | Verantwortung | Beispiel |
+|---|---|---|
+| Was muss bei jeder Änderung dieses Objekts gelten? | Das Domainobjekt schützt seinen gültigen Zustand. | Beim Wechsel in die Wertung eine laufende Pause abschließen und die Endzeit festhalten. |
+| Was muss für diesen Auftrag aktuell zutreffen? | Der Use Case lädt und prüft die benötigten Daten, koordiniert Änderungen und speichert sie. | Beim Start prüfen, ob für Gruppe und Spiel bereits eine offene Partie besteht. |
+| Was braucht die Ansicht zum Lesen? | Die Query bestimmt Ladeumfang und Ergebnisform. | Für die Historienübersicht nur die benötigten Ergebnisdaten laden. |
+| Was kann der Benutzer gerade tun? | Das ViewModel verbindet fachliche Ergebnisse mit Eingaben und UI-Zustand. | Während des Speicherns eine weitere Ausführung sperren. |
+
+Anwendungsfallspezifische Fachlogik darf im Use Case liegen. Vorhandene
+Fachregeln auch im ViewModel wiederverwenden. Beispielsweise prüft
+`Game.SupportsPlayerCount(count)` die Spielerzahl. Das ViewModel kann das
+Ergebnis mit der aktuellen Auswahl und `IsBusy` kombinieren. Die Freigabe
+einer UI-Aktion ersetzt keine verbindliche Prüfung beim Schreiben.
+
+Direkte Parameter genügen etwa zum Archivieren per ID. Ein eigenes Command
+lohnt sich, wenn mehrere Eingaben gemeinsam einen verständlichen Auftrag
+bilden, etwa Gruppe, Teilnehmer, Reihenfolge und Farben beim Partiestart.
 
 Eng verbundene Operationen eines Features bündeln. Eigenständige Leseangebote
 gehören in Queries. Schreibende Use Cases laden die für ihre Entscheidungen
@@ -133,6 +153,18 @@ schützt (etwa `GameSession` mit ihren `GameSessionPlayer`-Einträgen).
 Navigation Properties dürfen Aggregatgrenzen überschreiten. Fremdschlüssel bleiben
 direkt zugänglich. Die Navigation verschiebt keine Änderungsverantwortung.
 Spielabhängige Navigationen liegen als Partial-Erweiterungen im jeweiligen Modul.
+
+Eine Domainmethode bündelt Änderungen, die fachlich zusammengehören und
+gemeinsam gültig bleiben müssen. Für einen einfachen Sessionzusatz genügt
+ein Konstruktor im Spielmodul. Der Use Case kann ihn mit der neuen Partie
+und der geprüften Konfiguration aufrufen, wie in
+`StartManualGameSessionUseCase`.
+Eine Methode an der allgemeinen Partie allein zum Weiterreichen dieser
+Argumente würde deren API für jedes Spiel erweitern.
+
+Ob zwei Dinge denselben Entity-Typ benötigen, hängt von ihrer Identität,
+ihren Beziehungen und Regeln ab. Übereinstimmende Felder oder ein gemeinsamer
+Auswahldialog allein rechtfertigen keine gemeinsame Tabelle.
 
 Spielabhängige Ergänzungen verwenden Composition statt Duplikation:
 
@@ -203,7 +235,10 @@ Application verwendet EF Core direkt.
   `SaveChangesAsync` bestehende Entities im Schreibkontext mit `AsTracking()`
   laden. Keine UI- oder Lesegraphen ungeprüft anbinden. Bei `FindAsync`/`Find`
   sowie Add, Attach, Update und Remove die jeweilige Tracking- und Graphwirkung
-  auch in Import, Initialisierung und Upgrades beachten.
+  auch in Import, Initialisierung und Upgrades beachten. Beim Hinzufügen
+  eines neuen Objektgraphen sicherstellen, dass bereits gespeicherte
+  Referenzen wie Spieler im Schreibkontext als bestehend bekannt sind,
+  damit EF sie nicht ebenfalls zum Einfügen vormerkt.
 - Lesen, Prüfen und Schreiben konsistent zusammenhalten. Ein einzelnes
   `SaveChangesAsync` genügt üblicherweise für seine atomaren Änderungen.
   Zusammengehörige Mehrfachschreibvorgänge und atomar erforderliche
@@ -213,12 +248,6 @@ Application verwendet EF Core direkt.
 
 - Allgemeine EF-Konfiguration: `Application/Persistence`.
 - Spielkonfiguration: `Application/Games/<GameName>/Persistence`.
-
-Die Vorbereitung prüft die Startvoraussetzungen aus dem [Datenmodell](DATA_MODEL.md).
-Der Start-Use-Case prüft sie einschließlich der Sperre durch offene Partien
-erneut im eigenen Schreibkontext innerhalb der Transaktion, bevor er Defaults
-oder Partiedaten schreibt. Die gemeinsame Prüfung verwendet den übergebenen
-Kontext. Modulspezifische Regeln bleiben beim jeweiligen Spiel.
 
 ### Entity-basierte Datenverträge
 
@@ -236,12 +265,44 @@ Auch Wrapper um einen einzelnen bereits vollständigen Entity-Graphen sind unnö
 Bei einer Umstellung werden Aufrufer entsprechend angepasst; alte interne
 Verträge werden nicht allein zur Kompatibilität parallel erhalten.
 
-IDs bleiben an Persistenz-, Navigations- und Transfergrenzen sowie für nicht
-bereits verfügbare Referenzen sinnvoll. Bereits geladene Objekte nicht allein
-über ihre IDs erneut auflösen. Fachlich eigenständige Bearbeitungsentwürfe,
-UI-Zustände, Benachrichtigungen, Statistik- und Transferverträge bleiben zulässig.
-Die direkte Nutzung von Entities in Application und ViewModels hebt die
-Präsentationsgrenze zu XAML nicht auf.
+### Entity, ID oder Einzelwert übergeben?
+
+Entscheidend ist, welchen Zustand der Empfänger braucht und wer ihn ermittelt.
+
+| Bedarf | Übergabe | Beispiel |
+|---|---|---|
+| Mit dem vorhandenen fachlichen Zustand arbeiten | Passende, ausreichend geladene Entity | `Player` für die Spielerauswahl, `GameSessionPlayer` für eine Ergebniszeile mit Platzierung und Spielername |
+| Identität, Zuordnung oder Reihenfolge ausdrücken | ID oder geordnete IDs | Partie öffnen, Farben zuordnen oder Startreihenfolge festlegen |
+| Den aktuellen Zustand für eine Entscheidung selbst ermitteln | ID und fachliche Eingaben | Startauftrag nach einer längeren Vorbereitung |
+| Einen einzelnen Wert verarbeiten | Einzelwert | Eine `TimeSpan` formatieren |
+| Änderungen verwerfen oder frühere Werte bewahren können | Eigenständiger Entwurf oder Snapshot | Bearbeitbaren Namen bis zum Speichern getrennt halten |
+
+Eine vorhandene Entity nicht allein für den nächsten Methodenaufruf in ID
+und Stammdaten zerlegen oder über ihren Schlüssel erneut laden. Umgekehrt
+keine Entity laden, wenn der Schlüssel ausreicht. Für neue Beziehungen gilt
+[Abschnitt 7 des Datenmodells](DATA_MODEL.md#7-referenzen-und-composition).
+
+Eine Teilnehmerzeile kann den `Player` intern halten und `Name` aus
+`Player.Name` ableiten. Die vorläufige Startposition gehört zum Entwurf.
+XAML bindet an die ViewModel-Eigenschaften. Eine weiterleitende Property
+meldet Änderungen am Model nicht automatisch an die Ansicht. Bei veränderlichen
+Werten die benötigte Benachrichtigung oder Aktualisierung sicherstellen.
+Eigenständige Benachrichtigungs-, Statistik- und Transferverträge bleiben zulässig.
+
+**Beispiel für die erneute Prüfung beim Partiestart**
+
+1. Die Vorbereitung prüft die [Startvoraussetzungen](DATA_MODEL.md). Die
+   Teilnehmerzeilen verwenden die bereits geladenen Spieler.
+2. Während der Auswahl kann sich die Mitgliedschaft ändern oder eine andere
+   Partie beginnen. Der Startauftrag enthält die Gruppen-ID und die Eingaben.
+3. Der Start-Use-Case prüft die Voraussetzungen einschließlich der Sperre durch
+   offene Partien erneut im eigenen Schreibkontext innerhalb der Transaktion,
+   bevor er Defaults oder Partiedaten schreibt. Die gemeinsame Prüfung nutzt
+   den übergebenen Kontext. Modulspezifische Regeln bleiben beim jeweiligen Spiel.
+
+Die neue Abfrage liefert den für den Start maßgeblichen Stand. Tracking
+erfasst Änderungen im jeweiligen Kontext. Es aktualisiert die zuvor in
+der Vorbereitung geladenen Objekte nicht.
 
 ### Konfiguration und Initialisierung
 

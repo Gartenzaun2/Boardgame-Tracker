@@ -204,12 +204,19 @@ Navigationen bevorzugt gerichtet modellieren. Gegenrichtungen nur bei Bedarf.
 
 Erforderliche Referenznavigationen sind nicht nullable, optionale Referenzen
 nullable. Collection-Navigationen sind nicht nullable und starten mit einer
-leeren Collection. Reguläre Erstellungspfade initialisieren
-erforderliche Navigationen konsistent mit ihren Fremdschlüsseln, wenn die
-referenzierten Entities bereits verfügbar sind. Die Erstellung bevorzugt dann
-Entity-Parameter statt bloßer IDs. ID-basierte Pfade bleiben nur bei konkretem
-Bedarf, etwa Materialisierung oder bewusst ID-basierter Importverarbeitung;
-sie dürfen keine unvollständigen Graphen als vollständig verwendbar ausgeben.
+leeren Collection.
+
+Ist das Ziel einer Beziehung im maßgeblichen Arbeitsvorgang bereits verfügbar,
+bei der regulären Erstellung bevorzugt die Entity übergeben. Navigation und
+Fremdschlüssel aus derselben Referenz initialisieren. Das gilt auch für eine
+optionale Beziehung mit ausgewähltem und geladenem Ziel. Beispielsweise
+übernimmt eine neue `GameSession` die geprüfte `Group` und leitet `GroupId`
+aus deren Schlüssel ab. So kann der Aufrufer keine abweichende ID mitgeben.
+
+ID-basierte Erstellungspfade brauchen einen konkreten Grund, etwa
+Materialisierung oder den Import historischer Daten. Unvollständige Graphen
+nicht als vollständig verwendbar ausgeben. Zur Wahl des maßgeblichen Zustands
+siehe [Entity-basierte Datenverträge](ARCHITECTURE.md#entity-basierte-datenverträge).
 Keine parallelen öffentlichen Konstruktoren allein zur Kompatibilität.
 `null!` ist keine Initialisierung und keine Zusicherung eines geladenen Werts.
 
