@@ -137,15 +137,20 @@ Groß-/Kleinschreibung und Feldpräfixe stehen in `.editorconfig`.
 
 ## 3. Lernorientierter Code und Kommentare
 
-Verständlichkeit hat Vorrang vor Kürze. Passende C#- und .NET-Standardmittel
-gegenüber eigenen Sonderlösungen bevorzugen. Bezeichner, Code und Kommentare
-müssen zusammen die Aufgabe, fachliche Bedeutung und relevanten Zusammenhänge
-auch für Entwickler verständlich machen, die den Feature-Bereich noch nicht kennen.
+Das Projekt soll modernen, idiomatischen und praxistauglichen C#- und .NET-Code
+vermitteln. Passende Standardmittel gegenüber eigenen Sonderlösungen bevorzugen.
+Bei gleichwertigen Lösungen diejenige wählen, deren Absicht, Ablauf und
+Auswirkungen leichter nachvollziehbar sind. Verständlichkeit hat Vorrang vor Kürze.
 
 Grundlegende Programmier- und C#-Kenntnisse dürfen vorausgesetzt werden.
-Fortgeschrittene Sprachmittel, Framework-Mechanismen und Entwurfsmuster bei Bedarf
-so weit erklären, dass ihr konkreter Einsatz auch ohne Vorerfahrung mit dem
-jeweiligen Mechanismus nachvollziehbar ist.
+Geeignete fortgeschrittene Sprachmittel, Framework-Mechanismen und Entwurfsmuster
+auch in lernorientiertem Code einsetzen. Ihren konkreten Einsatz bei Bedarf so
+erklären, dass er auch ohne Vorerfahrung mit dem Mechanismus verständlich ist.
+
+Wenn sich ein Ablauf für Entwickler ohne Kenntnis des Features schwer erschließt,
+zuerst Bezeichner, fachliche Zwischenschritte, Kontrollfluss und Aufgabenteilung
+prüfen. Vermeidbare Komplexität im beauftragten Umfang abbauen. Verbleibende
+Zusammenhänge gemäß Abschnitt 3.1 bis 3.4 erklären.
 
 XML-Dokumentation erklärt Deklarationen aus Sicht ihrer Benutzer.
 Implementierungskommentare erklären nicht offensichtliche Zusammenhänge und
@@ -448,6 +453,12 @@ halten. Keine starre Gruppierung nach Sichtbarkeit, Typ oder Alphabet.
 Abschnitte bevorzugt durch Leerzeilen, längere Blöcke hilfreich gliedern; keine
 zusätzlichen Klassen, Regionen oder Wrapper ohne eigenen Nutzen.
 
+**Lebensdauer von Zuständen:** Werte im kleinsten fachlich sinnvollen Bereich
+halten. Wird ein Wert nur innerhalb eines Aufrufs benötigt, eine lokale
+Variable verwenden. Ein `await` allein erfordert kein Feld. Bei Änderungen am
+Ablauf prüfen, welche Felder, Zwischenspeicher und Flags noch über Aufrufe hinweg
+benötigt werden und wer ihren Wert später liest.
+
 **Methoden:** Auch **innerhalb** einer Methode die Schritte in logischer,
 fachlicher und zeitlicher Reihenfolge anordnen: Vorbedingungen → Daten laden →
 Ergebnis prüfen → zusammengehörige Eigenschaften übernehmen → Collections
@@ -534,6 +545,11 @@ Property-Accessors. Beispiele verdeutlichen auch nicht maschinell prüfbare Rege
   dürfen Klammern die Zuordnung von `else` und den Ablauf verdeutlichen.
 - **Eine Anweisung je Zeile.** Guards nach unterschiedlichen Gründen trennen;
   zusammengehörige triviale Bedingungen dürfen verbunden bleiben.
+  Zustandsändernde Aufrufe wie `TryBeginNavigation()` als eigenen Schritt nach
+  den unabhängigen Vorprüfungen darstellen. So bleibt sichtbar, wann die Sperre
+  gesetzt wird und ab wann sie wieder freigegeben werden muss. Beim Aufteilen
+  Auswertungsreihenfolge und Kurzschlussverhalten erhalten. Ein übersichtliches
+  `TryParse` mit lokalem Ergebnis darf direkt in der Bedingung stehen.
 - **Early Returns** für erwartete Abbruchbedingungen bevorzugen, wenn sie den
   Ablauf abflachen. Unabhängige Validierungs-Guards mit Rückgabe nicht künstlich
   zu `else if`-Ketten verbinden; `if`/`else` ist für echte gegenseitig
@@ -553,7 +569,12 @@ Property-Accessors. Beispiele verdeutlichen auch nicht maschinell prüfbare Rege
   denselben Navigationsaufruf verwenden.
 - Ternäre Ausdrücke nur für offensichtliche **Wertauswahl**; keine komplexen
   `if`-Bedingungen, verschachtelten ternären Ausdrücke oder Auswahl unterschiedlicher (insbesondere asynchroner)
-  Methodenaufrufe per `?:`. Benannte boolesche Bedingungen nur bei echtem Gewinn.
+  Methodenaufrufe per `?:`.
+- Fachliche Zwischenergebnisse benennen, wenn sie eine eigenständige Teilfrage
+  oder einen schwer erkennbaren Verarbeitungsschritt sichtbar machen. Bei einer
+  Gruppenzuordnung kann etwa `remainingPlayerIds` die Mengendifferenz von der
+  Prüfung trennen, ob diese Spieler noch verfügbar sind. Einfache Teilbedingungen
+  dürfen zusammenbleiben. Nicht jeden Vergleich einzeln benennen.
 - Boolesche Parameter, die wesentlich unterschiedliche Abläufe steuern,
   kritisch prüfen; keine zusätzlichen Methoden/Delegates ohne Lesbarkeitsgewinn.
 - Switch Expressions bei mehreren gleichrangigen Wertzuordnungen bevorzugen,
@@ -901,13 +922,15 @@ zusätzliche Voraussetzungen erhalten eine eigenständige berechnete Bedingung,
 z. B. `CanEdit => IsNotBusy && !IsSaveCompleted` oder
 `CanSaveAndAddAnother => IsNotBusy && IsCreateMode`.
 
-Das `CanExecute`-Attribut und der **interne Guard desselben Commands** müssen
-die **identische Bedingung** verwenden: bei `nameof(IsNotBusy)` den Guard
-`if (!IsNotBusy)` (mit `return` in der Folgezeile), nicht `if (IsBusy)`;
-bei `nameof(CanSaveAndAddAnother)` entsprechend `if (!CanSaveAndAddAnother)`.
-Ein interner Guard bleibt sinnvoll, weil Methoden auch außerhalb der UI
-aufgerufen werden können. Bei unterschiedlichem Schutzbedarf müssen die
-Bedingungen bewusst begründet werden, nicht unbemerkt auseinanderlaufen.
+Die in `CanExecute` angegebene Ausführungsbedingung im **internen Guard desselben
+Commands** direkt wiederverwenden. Bei `nameof(IsNotBusy)` also `if (!IsNotBusy)`
+mit `return` in der Folgezeile verwenden, bei `nameof(CanEdit)` entsprechend
+`if (!CanEdit)`. So gilt dieselbe Freigabe auch bei direktem Methodenaufruf.
+
+Zusätzliche Voraussetzungen des konkreten Aufrufs separat prüfen, wenn sie
+einen eigenen Ablehnungsgrund bilden. Beispielsweise kann `CanEdit` das Bearbeiten
+erlauben, obwohl die übergebene Position ungültig ist oder die ausgewählte Zeile
+nach einem Neuladen nicht mehr zur aktuellen Liste gehört.
 
 `CanExecute` ist **nicht für jeden** `[RelayCommand]` verpflichtend. Ist eine
 Aktion ausschließlich in einem bereits durch `CanEdit` gesperrten XAML-Bereich

@@ -61,8 +61,24 @@ Regeln:
   Composition Root kennt nur die öffentliche Modulregistrierung, keine einzelnen
   Featuretypen.
 - Leere Spiegelordner werden nicht nur für Symmetrie angelegt.
-- Gemeinsamer Code entsteht erst aus real nachgewiesener Gemeinsamkeit, nicht als
-  Vorbereitung auf hypothetische Spiele.
+
+### Vergleichbare Abläufe in Spielmodulen
+
+Vor einer neuen Implementierung gezielt nach vergleichbaren Abläufen in anderen
+Modulen suchen. Beim Ändern eines solchen Ablaufs prüfen, ob der Änderungsgrund
+auch dort zutrifft. Betroffene Stellen außerhalb des Auftrags kurz benennen.
+Der Vergleich erweitert den Änderungsumfang nicht.
+
+Gemeinsamen Code erst aus nachgewiesener Gemeinsamkeit ableiten. Dafür
+Verantwortung, Zustandsübergänge, Lebensdauer und Fehlerfälle vergleichen.
+Gemeinsame Schritte auslagern, wenn das die Umsetzung vereinfacht und die
+Modulgrenzen wahrt. Hypothetische Spiele rechtfertigen keine Abstraktion.
+
+Bleiben gleichartige Abläufe lokal, für gleiche Aufgaben möglichst denselben
+Aufbau, dieselben Begriffe und denselben Kontrollfluss verwenden. Unterschiede
+im Zustandsmodell oder Ablauf sollen sich aus den Anforderungen ergeben.
+Projektweit relevante Entscheidungen mit ihrer Begründung beim zuständigen
+Architekturthema festhalten. Verweise auf konkreten Code dienen der Orientierung.
 
 ### Partial-Type-Ausnahme
 
@@ -485,6 +501,16 @@ Voraussetzungen erneut am persistenten Zustand, auch nach Prozessende.
 - Erweiterungspunkte und Darstellungsbausteine nur für vereinbarten Umfang oder
   tatsächlichen Spielbedarf implementieren. Keine allgemeine Layout-Engine oder
   separate fachliche Widget-Logik pro Spiel und Plattform.
+
+**Beispiel für vergleichbare Abläufe:** Bei einer Live-Meldung während eines
+laufenden Zugriffs merken beide folgenden ViewModels eine Aktualisierung vor.
+Trifft während des Nachladens eine weitere Meldung ein, überspringen sie das
+überholte Ergebnis. Der benötigte Datenumfang unterscheidet sich.
+[ArkNovaRunningViewModel](../src/BoardgameTracker.App/Games/ArkNova/Features/GameSessions/Running/ArkNovaRunningViewModel.cs)
+liest die Zeitdaten nach.
+[TerraformingMarsRunningViewModel](../src/BoardgameTracker.App/Games/TerraformingMars/Features/GameSessions/Running/TerraformingMarsRunningViewModel.cs)
+lädt die Partie einschließlich des Generationsstands. Die Beispiele legen
+keinen bestimmten Lademechanismus für andere Module fest.
 
 Darstellung und Interaktion:
 [UI_DESIGN_GUIDE.md](UI_DESIGN_GUIDE.md) und [UI_WIREFRAME.md](UI_WIREFRAME.md).
