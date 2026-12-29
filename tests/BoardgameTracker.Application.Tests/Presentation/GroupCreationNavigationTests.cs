@@ -82,6 +82,7 @@ public sealed class GroupCreationNavigationTests {
         await draft.LoadAsync(token);
         draft.GroupName = "New group";
         draft.AddExistingPlayerCommand.Execute(draft.AvailablePlayers.Single(player => player.Id == db.First.Id));
+        shell.CurrentItem.CurrentItem.Navigation.NavigationStackPages.Add(new CreateGroupPage { ViewModel = draft });
         shell.FailNextNavigation = NavigationFailurePoint.Before;
         await draft.SaveCommand.ExecuteAsync(null);
         Assert.True(draft.IsSaveCompleted);

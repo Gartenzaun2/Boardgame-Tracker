@@ -1,3 +1,4 @@
+using BoardgameTracker.App.Features.Groups.EditGroup;
 using BoardgameTracker.App.Features.Groups.CreateGroup;
 using BoardgameTracker.App.Navigation;
 using BoardgameTracker.Application.Settings.Navigation;
@@ -40,6 +41,12 @@ internal sealed class EditorNavigationFake : INavigationService {
 
     public Task OpenPlayerEditorAsync(Guid playerId)
         => NavigateAsync("edit-player:" + playerId, null);
+
+    public Task CloseGroupEditorAsync(EditGroupViewModel editor)
+        => GoBackAsync();
+
+    public Task RefreshVisibleGroupsAsync()
+        => Task.CompletedTask;
 
     public Task OpenGroupEditorAsync(Guid groupId)
         => NavigateAsync("edit-group:" + groupId, null);

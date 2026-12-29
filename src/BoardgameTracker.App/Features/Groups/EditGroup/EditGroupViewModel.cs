@@ -214,6 +214,7 @@ public partial class EditGroupViewModel : ObservableObject {
                 EditGroupCommand command = new(GroupId, GroupName, IsGroupArchived, orderedPlayerIds, selectedGameIds);
                 await _editGroupUseCase.UpdateGroupAsync(command);
                 IsSaveCompleted = true;
+                await _navigationService.RefreshVisibleGroupsAsync();
                 if (_liveGames != null)
                     await _liveGames.RefreshAsync();
             }
@@ -249,7 +250,7 @@ public partial class EditGroupViewModel : ObservableObject {
 
     private async Task NavigateFromEditorAsync() {
         try {
-            await _navigationService.GoBackAsync();
+            await _navigationService.CloseGroupEditorAsync(this);
         } catch (Exception exception) when (IsSaveCompleted) {
             _logger.LogError(exception, "Could not leave group editor after saving group {GroupId}.", GroupId);
             ErrorMessage = AppResources.GroupEditorNavigationFailed;

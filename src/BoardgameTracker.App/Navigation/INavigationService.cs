@@ -1,3 +1,4 @@
+using BoardgameTracker.App.Features.Groups.EditGroup;
 using BoardgameTracker.App.Features.Groups.CreateGroup;
 using BoardgameTracker.Application.Settings.Navigation;
 
@@ -27,6 +28,11 @@ public interface INavigationService {
 
     Task OpenPlayerCreationAsync();
     Task OpenPlayerEditorAsync(Guid playerId);
+    Task CloseGroupEditorAsync(EditGroupViewModel editor);
+
+    /// <summary>Reload a game list reached while a group write was pending.</summary>
+    Task RefreshVisibleGroupsAsync();
+
     Task OpenGroupEditorAsync(Guid groupId);
 
     /// <summary>Starts a group draft in management without preselecting a game.</summary>

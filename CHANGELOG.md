@@ -39,6 +39,12 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.28.9.0 – 2026-12-29
+
+- Die Gruppenübersicht berücksichtigt gespeicherte Zuordnungen und Änderungen
+  auch bei schnellen Tab- und Spielwechseln. Zugeordnete und noch auswählbare
+  Gruppen werden gemeinsam aktualisiert.
+
 ## 0.28.8.0 – 2026-12-29
 
 - Zooplanbilder füllen in der laufenden Arche-Nova-Partie die rechteckige

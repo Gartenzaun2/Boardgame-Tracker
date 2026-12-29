@@ -1,5 +1,4 @@
 using BoardgameTracker.Core.Groups;
-using System.Collections.ObjectModel;
 using System.Globalization;
 using BoardgameTracker.App.Diagnostics;
 using BoardgameTracker.App.Navigation;
@@ -27,6 +26,10 @@ public partial class GroupListViewModel : ObservableObject {
     private readonly GamesQuery _gamesQuery;
     private readonly ILogger<GroupListViewModel> _logger;
 
+    private TaskCompletionSource? _loading;
+    private CancellationToken? _pendingLoad;
+    private int _contextVersion;
+
     public GroupListViewModel(GroupsQuery groupsQuery, AddGroupGameUseCase addGroupGameUseCase, GamesQuery gamesQuery, ILogger<GroupListViewModel> logger, INavigationService navigationService, IEnumerable<IGameSettingsNavigation> settings) {
         _settings = settings;
         _groupsQuery = groupsQuery;
@@ -34,14 +37,6 @@ public partial class GroupListViewModel : ObservableObject {
         _gamesQuery = gamesQuery;
         _logger = logger;
         _navigationService = navigationService;
-        AvailableGroups.CollectionChanged += (_, args) => {
-            if (args.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Move)
-                OnPropertyChanged(nameof(CanChoose));
-        };
-        Groups.CollectionChanged += (_, args) => {
-            if (args.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Move)
-                OnPropertyChanged(nameof(IsEmpty));
-        };
     }
 
     [ObservableProperty]
@@ -72,14 +67,14 @@ public partial class GroupListViewModel : ObservableObject {
     [ObservableProperty]
     public partial string BadgeText { get; private set; } = string.Empty;
 
-    public ObservableCollection<GroupListItemViewModel> Groups { get; } = [];
+    public IReadOnlyList<GroupListItemViewModel> Groups { get; private set; } = [];
     public bool IsEmpty => Groups.Count == 0;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanChoose))]
     public partial bool CanCreate { get; private set; }
 
-    public ObservableCollection<AvailableGroupRow> AvailableGroups { get; } = [];
+    public IReadOnlyList<AvailableGroupRow> AvailableGroups { get; private set; } = [];
     public bool CanChoose => CanCreate && AvailableGroups.Count > 0;
 
     [ObservableProperty]
@@ -93,31 +88,85 @@ public partial class GroupListViewModel : ObservableObject {
 
     #endregion
 
-    public void SetGameContext(string key)
-        => SelectedGameKey = key;
+    public bool SetGameContext(string key) {
+        if (SelectedGameKey == key)
+            return false;
 
+        LeaveGameContext();
+        SelectedGameKey = key;
+        SelectedGameName = string.Empty;
+        BadgeText = string.Empty;
+        EmptyMessage = string.Empty;
+        ErrorMessage = null;
+        CanCreate = false;
+        SetGroups([], []);
+        return true;
+    }
+
+    /// <summary>Prevent late queries and assignments from navigating away from a newer page.</summary>
+    public void LeaveGameContext() {
+        _contextVersion++;
+        _pendingLoad = null;
+        ActiveSubdialog = GroupListSubdialog.None;
+    }
+
+    /// <summary>UI callers share one load and wait for the latest requested refresh before continuing.</summary>
     public async Task LoadAsync(CancellationToken cancellationToken = default) {
-        if (IsBusy || string.IsNullOrWhiteSpace(SelectedGameKey))
+        if (string.IsNullOrWhiteSpace(SelectedGameKey))
             return;
 
-        IsBusy = true;
-        ErrorMessage = null;
+        _pendingLoad = cancellationToken;
+        if (_loading != null) {
+            await _loading.Task;
+            return;
+        }
 
+        TaskCompletionSource completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _loading = completion;
+        try {
+            IsBusy = true;
+            while (_pendingLoad is CancellationToken token) {
+                _pendingLoad = null;
+                await LoadGroupsAsync(_contextVersion, token);
+            }
+        } finally {
+            _loading = null;
+            IsBusy = false;
+            completion.SetResult();
+        }
+    }
+
+    private async Task LoadGroupsAsync(int version, CancellationToken cancellationToken) {
+        bool IsObsolete() => version != _contextVersion || _pendingLoad.HasValue;
+
+        ErrorMessage = null;
         try {
             GameEnablement? game = await _gamesQuery.FindByKeyAsync(SelectedGameKey, cancellationToken);
+            if (IsObsolete())
+                return;
+
             // The editor can hide a game or delete a manual game that has no sessions.
             if (game == null || !game.IsEnabled) {
-                Groups.Clear();
-                AvailableGroups.Clear();
+                SetGroups([], []);
                 CanCreate = false;
                 await _navigationService.GoBackAsync();
                 return;
             }
 
+            PlayerAndGroupAvailability availability = await _groupsQuery.GetPlayerAndGroupAvailabilityAsync(cancellationToken);
+            if (IsObsolete())
+                return;
+
+            IReadOnlyList<GroupGameSessionOverview> rows = await _groupsQuery.ListAssignedByGameAsync(game.Game.Id, cancellationToken);
+            if (IsObsolete())
+                return;
+
+            IReadOnlyList<Group> available = await _groupsQuery.ListAvailableForGameAsync(game.Game, cancellationToken);
+            if (IsObsolete())
+                return;
+
             SelectedGameName = game.Game.Name;
             BadgeText = game.Game.BadgeText;
-
-            PlayerAndGroupAvailability availability = await _groupsQuery.GetPlayerAndGroupAvailabilityAsync(cancellationToken);
             CanCreate = availability.HasPlayers;
             if (!availability.HasPlayers)
                 EmptyMessage = AppResources.FirstPlayerHint;
@@ -126,29 +175,34 @@ public partial class GroupListViewModel : ObservableObject {
             else
                 EmptyMessage = AppResources.NoGroupsForGame;
 
-            IReadOnlyList<GroupGameSessionOverview> rows = await _groupsQuery.ListAssignedByGameAsync(game.Game.Id, cancellationToken);
-            Groups.Clear();
-            foreach (GroupGameSessionOverview row in rows) {
-                string lastStartedText = string.Empty;
-                if (row.LastStartedAt is DateTimeOffset lastStartedAt) {
-                    string localStart = lastStartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
-                    lastStartedText = string.Format(CultureInfo.CurrentCulture, AppResources.LastPlayedFormat, localStart);
-                }
-
-                string playerNames = string.Join(" · ", row.Group.Players.Select(groupPlayer => groupPlayer.Player.Name));
-                Groups.Add(new(row.Group.Id, row.Group.Name, playerNames, lastStartedText,
-                    row.OpenGameSessionId, row.OpenGameSessionStatus, row.IsOpenGameSessionPaused));
-            }
-
-            AvailableGroups.Clear();
-            foreach (Group group in await _groupsQuery.ListAvailableForGameAsync(game.Game, cancellationToken))
-                AvailableGroups.Add(new(group.Id, group.Name, string.Join(" · ", group.Players.Select(groupPlayer => groupPlayer.Player.Name))));
+            SetGroups(rows.Select(CreateRow).ToArray(), available.Select(group =>
+                new AvailableGroupRow(group.Id, group.Name, string.Join(" · ", group.Players.Select(groupPlayer => groupPlayer.Player.Name)))).ToArray());
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load groups for game.");
-            ErrorMessage = AppResources.LoadGroupsFailed;
-        } finally {
-            IsBusy = false;
+            if (!IsObsolete())
+                ErrorMessage = AppResources.LoadGroupsFailed;
         }
+    }
+
+    private static GroupListItemViewModel CreateRow(GroupGameSessionOverview row) {
+        string lastStartedText = string.Empty;
+        if (row.LastStartedAt is DateTimeOffset lastStartedAt) {
+            string localStart = lastStartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
+            lastStartedText = string.Format(CultureInfo.CurrentCulture, AppResources.LastPlayedFormat, localStart);
+        }
+
+        string playerNames = string.Join(" · ", row.Group.Players.Select(groupPlayer => groupPlayer.Player.Name));
+        return new(row.Group.Id, row.Group.Name, playerNames, lastStartedText,
+            row.OpenGameSessionId, row.OpenGameSessionStatus, row.IsOpenGameSessionPaused);
+    }
+
+    private void SetGroups(IReadOnlyList<GroupListItemViewModel> assigned, IReadOnlyList<AvailableGroupRow> available) {
+        Groups = assigned;
+        AvailableGroups = available;
+        OnPropertyChanged(nameof(Groups));
+        OnPropertyChanged(nameof(AvailableGroups));
+        OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(CanChoose));
     }
 
     [RelayCommand]
@@ -181,20 +235,33 @@ public partial class GroupListViewModel : ObservableObject {
 
         ErrorMessage = null;
 
+        int version = _contextVersion;
+        string gameKey = SelectedGameKey;
         try {
-            GameEnablement current = await _gamesQuery.GetByKeyAsync(SelectedGameKey);
+            GameEnablement current = await _gamesQuery.GetByKeyAsync(gameKey);
+            if (version != _contextVersion)
+                return;
             if (!current.IsEnabled)
                 throw new InvalidOperationException("The selected game is disabled.");
             await _addGroupGameUseCase.AddGroupGameAsync(group.Id, current.Game.Id);
+            if (version != _contextVersion) {
+                await _navigationService.RefreshVisibleGroupsAsync();
+                return;
+            }
+
             // The assignment is complete even if navigation fails. Retry from the
             // assigned list rather than offering an already assigned group for another write.
-            AvailableGroups.Remove(group);
+            SetGroups(Groups, AvailableGroups.Where(candidate => candidate.Id != group.Id).ToArray());
             await LoadAsync();
+            if (version != _contextVersion)
+                return;
+
             ActiveSubdialog = GroupListSubdialog.None;
             await _navigationService.OpenGroupAsync(SelectedGameKey, group.Id);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not assign and open game group.");
-            ErrorMessage = UserErrorMessage.Create(AppResources.OpenGroupFailed, exception);
+            if (version == _contextVersion)
+                ErrorMessage = UserErrorMessage.Create(AppResources.OpenGroupFailed, exception);
         } finally {
             EndNavigation();
         }

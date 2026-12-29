@@ -1,6 +1,7 @@
+using BoardgameTracker.App.Features.Groups.EditGroup;
+using BoardgameTracker.App.Features.Groups.ListGroups;
 using BoardgameTracker.Application.Groups;
 using BoardgameTracker.Application.GameSessions;
-using BoardgameTracker.App.Features.Groups.EditGroup;
 using BoardgameTracker.App.Features.Players.EditPlayer;
 using BoardgameTracker.App.Features.Groups.CreateGroup;
 using BoardgameTracker.Application.Settings.Navigation;
@@ -44,6 +45,16 @@ public sealed class ShellNavigationService : INavigationService {
         => AppShell.CurrentInstance.GoToAsync(nameof(EditPlayerPage), false,
             new ShellNavigationQueryParameters { [NavigationParameters.PlayerId] = playerId });
 
+    private static Page? CurrentPage => AppShell.CurrentInstance.CurrentItem.CurrentItem.Navigation.NavigationStack.LastOrDefault();
+
+    public Task CloseGroupEditorAsync(EditGroupViewModel editor)
+        => CurrentPage is EditGroupPage page && ReferenceEquals(page.ViewModel, editor)
+            ? GoBackAsync()
+            : Task.CompletedTask;
+
+    public Task RefreshVisibleGroupsAsync()
+        => CurrentPage is GroupListPage page ? page.ViewModel.LoadAsync() : Task.CompletedTask;
+
     public Task OpenGroupEditorAsync(Guid groupId)
         => AppShell.CurrentInstance.GoToAsync(nameof(EditGroupPage), false,
             new ShellNavigationQueryParameters { [NavigationParameters.GroupId] = groupId });
@@ -61,6 +72,16 @@ public sealed class ShellNavigationService : INavigationService {
             new ShellNavigationQueryParameters { [NavigationParameters.GroupDraft] = draft });
 
     public async Task CompleteGroupCreationAsync(CreateGroupViewModel draft, GroupSaveOutcome outcome) {
+        // A tab switch may have replaced the draft with a different navigation stack.
+        bool IsDraft(Page page) =>
+            page is CreateGroupPage creation && ReferenceEquals(creation.ViewModel, draft)
+            || page is DuplicateGroupPage duplicate && ReferenceEquals(duplicate.ViewModel, draft);
+
+        if (CurrentPage is not Page current || !IsDraft(current)) {
+            await RefreshVisibleGroupsAsync();
+            return;
+        }
+
         if (outcome.GameKey is null) {
             await AppShell.CurrentInstance.GoToAsync(outcome.FromDuplicates ? "../.." : "..", false);
             return;
@@ -70,9 +91,7 @@ public sealed class ShellNavigationService : INavigationService {
 
         // Remove only this draft after the module has opened its destination.
         var navigation = AppShell.CurrentInstance.CurrentItem.CurrentItem.Navigation;
-        foreach (Page page in navigation.NavigationStack.Where(page =>
-            page is CreateGroupPage creation && ReferenceEquals(creation.ViewModel, draft)
-            || page is DuplicateGroupPage duplicate && ReferenceEquals(duplicate.ViewModel, draft)).ToArray())
+        foreach (Page page in navigation.NavigationStack.Where(IsDraft).ToArray())
             navigation.RemovePage(page);
     }
 }
