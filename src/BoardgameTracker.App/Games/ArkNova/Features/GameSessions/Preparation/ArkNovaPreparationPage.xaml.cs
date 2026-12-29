@@ -17,7 +17,9 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable, I
     private readonly INavigationService _navigation;
     private Guid _groupId;
     private readonly ILogger<ArkNovaPreparationPage> _logger;
+    /// <summary>Retains a successful start so retrying navigation opens the persisted session without creating another one.</summary>
     private Guid? _startedGameSessionId;
+    /// <summary>Guards the page across validation dialogs and Shell navigation, including time after the start write has finished.</summary>
     private bool _isStartingOrNavigating;
 
     private readonly BoardgameTracker.App.LiveGames.LiveGameCoordinator _liveGames;
@@ -117,7 +119,6 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable, I
                 return;
             }
 
-            // Retain a successful start so a navigation retry never starts another session.
             _startedGameSessionId ??= await _viewModel.StartAsync();
             Guid? gameSessionId = _startedGameSessionId;
 

@@ -110,7 +110,10 @@ public partial class TerraformingMarsScoringPage : ContentPage, IQueryAttributab
     private async void OnBackClicked(object? sender, EventArgs e)
         => await BackAsync();
 
-    /// <summary>Routes system back through draft saving or correction cancellation before sessionNavigation.</summary>
+    /// <summary>
+    /// Handles system back through the same flow as the header. Live tie resolution returns to points
+    /// first. Leaving live points requires a successful draft save, while a correction exits without autosaving.
+    /// </summary>
     protected override bool OnBackButtonPressed() {
         // MAUI needs an immediate handled result; the guarded asynchronous flow runs via the dispatcher.
         if (_viewModel.CanInteract && !_isNavigating)

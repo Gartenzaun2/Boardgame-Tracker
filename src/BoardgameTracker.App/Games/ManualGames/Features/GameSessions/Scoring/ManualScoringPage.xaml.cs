@@ -7,7 +7,12 @@ using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Scoring;
 
-// The same concrete layout serves the points step or the single conditional decision step.
+/// <summary>Hosts points and any required result decision on separate live pages or in one history correction.</summary>
+/// <remarks>
+/// Going back from a live decision saves the draft first. A resumed session may have opened
+/// directly at the decision, so the points page may be missing from the stack. In that case
+/// open it and remove the decision page to avoid returning to it on the next back action.
+/// </remarks>
 public partial class ManualScoringPage : ContentPage, IQueryAttributable {
     private readonly ManualScoringViewModel _viewModel;
     private readonly ManualGameSessionNavigationHandler _navigation;

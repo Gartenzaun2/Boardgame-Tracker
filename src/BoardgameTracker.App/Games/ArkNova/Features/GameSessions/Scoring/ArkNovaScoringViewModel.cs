@@ -18,6 +18,7 @@ using BoardgameTracker.Core.Players;
 
 namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring;
 
+/// <summary>Coordinates live score edits and in-memory history corrections, including the decision to resolve ties before committing a result.</summary>
 public partial class ArkNovaScoringViewModel : ObservableObject {
     private readonly ArkNovaScoringQuery _scoringQuery;
     private readonly ArkNovaGameSessionResultQuery _resultQuery;
@@ -255,6 +256,12 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
     public void EndNavigation()
         => IsBusy = false;
 
+    /// <summary>Opens tie resolution before saving, or commits an unambiguous result and then leaves scoring.</summary>
+    /// <remarks>
+    /// The tie screen still needs a decision, so failure to open it leaves the plan free to change.
+    /// Once a result has been written, <c>IsSaveCompleted</c> makes a retry call the departure
+    /// callback directly, even for an in-memory correction that has now been persisted.
+    /// </remarks>
     /// <param name="navigateAsync">Opens tie resolution when passed true, or leaves completed scoring when passed false.</param>
     /// <param name="cancellationToken">Cancels preparation or persistence.</param>
     public async Task CompleteAsync(Func<bool, Task> navigateAsync, CancellationToken cancellationToken = default) {

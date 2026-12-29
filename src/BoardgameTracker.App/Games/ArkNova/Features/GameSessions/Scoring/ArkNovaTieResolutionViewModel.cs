@@ -33,8 +33,11 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject, IPlacemen
     private readonly Dictionary<Guid, int> _placementsByPlayerId = [];
     private readonly Dictionary<Guid, string> _namesByPlayerId = [];
     private readonly Dictionary<Guid, PlayerColor?> _colorsByPlayerId = [];
+    /// <summary>Preserves the original score groups while individual choices move players between displayed ranks.</summary>
     private IReadOnlyList<TieBlock> _tieBlocks = [];
+    /// <summary>Prevents reappearance from resetting the current session's choices to their default ranks.</summary>
     private bool _isLoaded;
+    /// <summary>Freezes rank choices and blocks another completion after the result has been stored.</summary>
     private bool _isCompleted;
 
     [ObservableProperty]

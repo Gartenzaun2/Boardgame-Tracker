@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Games.ArkNova.History.Transfer;
 
+/// <summary>Transfers player scores, zoo plans and colors with the special cards referenced by the selected sessions. Imports reuse existing cards by ID.</summary>
 public sealed class ArkNovaTransferPersistence : IGameTransferPersistence {
     public string GameKey => ArkNovaGame.Key;
     public int SchemaVersion => 3;

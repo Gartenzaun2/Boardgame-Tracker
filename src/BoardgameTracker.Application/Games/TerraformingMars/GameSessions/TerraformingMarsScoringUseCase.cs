@@ -25,6 +25,12 @@ public sealed class TerraformingMarsScoringUseCase {
     public Task<DateTimeOffset> CorrectAsync(Guid gameSessionId, DateTimeOffset expectedModifiedAt, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, IReadOnlyDictionary<Guid, int> placementsByPlayerId, CancellationToken cancellationToken = default)
         => WriteAsync(gameSessionId, expectedModifiedAt, GameSessionStatus.Completed, pointsByPlayerId, placementsByPlayerId, cancellationToken);
 
+    /// <summary>Checks the loaded session and roster inside the transaction and returns the timestamp stored with the scores.</summary>
+    /// <remarks>
+    /// Missing placements identify a live draft. Final submissions require a complete ranking.
+    /// For historical edits, rebuild the tie plan from the stored result before replacing any points
+    /// so choices carried over from unchanged groups can be checked against the submitted ranks.
+    /// </remarks>
     private async Task<DateTimeOffset> WriteAsync(Guid gameSessionId, DateTimeOffset expectedModifiedAt, GameSessionStatus status, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, IReadOnlyDictionary<Guid, int>? placementsByPlayerId, CancellationToken cancellationToken) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);

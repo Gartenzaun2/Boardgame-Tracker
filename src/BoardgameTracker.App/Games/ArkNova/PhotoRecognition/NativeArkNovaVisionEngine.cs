@@ -15,11 +15,18 @@ public sealed partial class NativeArkNovaVisionEngine(Func<string, Task<byte[]>>
 #endif
     private static readonly string[] Tracks = ["attractiveness", "conservation", "reputation"];
     private static readonly string[] Colors = ["red", "blue", "yellow", "black"];
+    /// <summary>Protects lazy handle creation and analysis from concurrent use or destruction by Dispose.</summary>
     private readonly SemaphoreSlim _gate = new(1, 1);
     private EngineHandle? _handle;
     private int _fieldCount;
     private bool _disposed;
 
+    /// <summary>Loads the reference assets on first use and extracts field measurements on a worker thread.</summary>
+    /// <remarks>
+    /// Cancellation can stop the wait or prevent queued work from starting. Once the native call
+    /// starts it runs to completion with its buffers pinned. Check the token again before returning
+    /// so a canceled caller does not receive a late prediction.
+    /// </remarks>
     public async Task<ArkNovaVisionEvidence> AnalyzeAsync(ReadOnlyMemory<byte> image, CancellationToken cancellationToken = default) {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try {

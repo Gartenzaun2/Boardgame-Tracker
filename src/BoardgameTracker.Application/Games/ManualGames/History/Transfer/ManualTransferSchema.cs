@@ -19,6 +19,7 @@ public sealed record ManualTransferGame(string Name, string BadgeText, int MinPl
 public sealed record ManualTransferSession(string ResultMode, string PointsMode, bool? CooperativeWon, int? SharedPoints, ManualTransferPlayer[] Players);
 public sealed record ManualTransferPlayer(Guid PlayerId, int? Points, PlayerColor? Color);
 
+/// <summary>Validates the game configuration separately from historical sessions that may have used different scoring rules.</summary>
 public sealed class ManualTransferSchema : IGameTransferSchema {
     public const string ModuleKey = "manual";
     public string GameKey => ModuleKey;
@@ -37,6 +38,12 @@ public sealed class ManualTransferSchema : IGameTransferSchema {
         throw new InvalidDataException("InvalidManualMode");
     }
 
+    /// <summary>Reconstructs historical rules from the modes and results carried by one exported session.</summary>
+    /// <remarks>
+    /// The session payload omits some original options. Allow negative points or shared ranks
+    /// when the recorded values require them and keep placement decisions manual so today's
+    /// game configuration cannot recalculate historical ranks.
+    /// </remarks>
     public static ScoringRulesSnapshot ImportedSnapshot(ManualTransferSession data, IReadOnlyList<BgtGameSessionPlayer> players) {
         ManualResultMode result = Parse<ManualResultMode>(data.ResultMode);
         ManualPointsMode points = Parse<ManualPointsMode>(data.PointsMode);

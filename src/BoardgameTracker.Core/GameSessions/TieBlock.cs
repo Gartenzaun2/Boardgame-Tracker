@@ -18,6 +18,7 @@ public sealed class TieBlock {
 
     public IReadOnlyList<Guid> PlayerIds { get; }
     public IReadOnlyList<int> AvailablePlacements { get; }
+    /// <summary>Exposes a read-only view of this block's current choices. Later selections are visible through the same view.</summary>
     public IReadOnlyDictionary<Guid, int> PlacementsByPlayerId { get; }
 
     public static TieBlock[] Create(IReadOnlyDictionary<Guid, int> scoresByPlayerId, IReadOnlyDictionary<Guid, int> currentPlacementsByPlayerId)
@@ -37,6 +38,7 @@ public sealed class TieBlock {
         return true;
     }
 
+    /// <summary>Updates this block alone. Use <c>TrySelectPlacement</c> to keep the full session result in sync.</summary>
     public void SelectPlacement(Guid playerId, int placement) {
         if (!_placementsByPlayerId.ContainsKey(playerId))
             throw new ArgumentException("The player does not belong to this tie block.", nameof(playerId));

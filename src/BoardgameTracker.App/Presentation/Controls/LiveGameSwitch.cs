@@ -3,12 +3,19 @@ using BoardgameTracker.App.Resources.Localization;
 
 namespace BoardgameTracker.App.Presentation.Controls;
 
+/// <summary>Edits the global, game or session preference for the live display.</summary>
+/// <remarks>
+/// Subscribe to the shared coordinator only while loaded so it cannot retain discarded views.
+/// Display changes can arrive off the UI thread. Dispatch the refresh and check the host again
+/// in case the switch was unloaded while the update was queued.
+/// </remarks>
 public sealed class LiveGameSwitch : ContentView {
     private readonly SettingsSwitchRow _row = new() { Title = AppResources.LiveGameTitle, Toggle = new() };
     private LiveGameCoordinator? _host;
     private LiveGamePreferences? _preferences;
     private string? _game;
     private Guid? _session;
+    /// <summary>Prevents a programmatic toggle update from writing the displayed value back as a user choice.</summary>
     private bool _refreshing;
 
     public bool Global { get; set; }

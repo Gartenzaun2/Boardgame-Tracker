@@ -15,10 +15,10 @@ public sealed class DatabaseInitializer {
         _initializationSteps = initializationSteps;
     }
 
+    /// <summary>Serializes initialization by window activation and native actions. Each caller still runs all steps.</summary>
     private readonly SemaphoreSlim _initializationGate = new(1);
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default) {
-        // A window can activate while a native action is initializing the same database.
         await _initializationGate.WaitAsync(cancellationToken);
         try {
             await using BoardgameTrackerDbContext dbContext =

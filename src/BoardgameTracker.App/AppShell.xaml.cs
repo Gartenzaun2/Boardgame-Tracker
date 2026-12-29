@@ -35,11 +35,17 @@ public partial class AppShell : Shell {
     private readonly Tab _historyTab;
     private readonly Tab _settingsTab;
     private readonly Tab _participantsTab;
+    /// <summary>Suppresses automatic navigation bookkeeping while a route change manages its own destination and recovery.</summary>
     private bool _isProgrammaticMainNavigation;
+    /// <summary>Allows normal navigation events to update preferences once startup has selected its destination.</summary>
     private bool _isNavigationMemoryEnabled;
+    /// <summary>Blocks competing tab taps and result previews while a native tab selection is navigating.</summary>
     private bool _isMainTabTapInProgress;
+    /// <summary>Identifies the tab whose navigation stack owns the return page.</summary>
     private ShellSection? _gameSessionCallerSection;
+    /// <summary>Retains the page instance to return to, including any unsaved state that routing by name would lose.</summary>
     private Page? _gameSessionCaller;
+    /// <summary>Prevents a second return from popping another page while the first transition is pending.</summary>
     private bool _isReturningToCaller;
 
     public AppShell(
@@ -189,8 +195,13 @@ public partial class AppShell : Shell {
         }
     }
 
-    // Capture the actual entry page before a relative push, but publish the caller
-    // and resume target only after Shell has reached the session destination.
+    /// <summary>Opens a session destination and records where to return once Shell reaches it.</summary>
+    /// <remarks>
+    /// Normally the source page remains on the stack. Opening a result from preparation switches
+    /// to History so the Play draft survives. The History root then serves as the return page.
+    /// If Shell throws after changing pages, compare the actual stack with the captured source
+    /// and destination before deciding whether to remember the new target.
+    /// </remarks>
     public async Task OpenGameSessionPageAsync(string route, ShellNavigationQueryParameters parameters,
         string gameKey, Guid? resumeGameSessionId, bool fromPreparation = false) {
         ShellSection section = CurrentItem.CurrentItem;
@@ -269,6 +280,11 @@ public partial class AppShell : Shell {
         _gameSessionCaller = useRoot ? stack.OfType<GroupListPage>().LastOrDefault() ?? stack[0] : stack[^1];
     }
 
+    /// <summary>Returns to the retained page if it still belongs to the active stack, otherwise to that tab's root.</summary>
+    /// <remarks>
+    /// A pop can reach the caller and still throw. In that case clear the resume target as on success.
+    /// If the caller is still further down the same stack, retain it for another attempt.
+    /// </remarks>
     public async Task ReturnToGameSessionCallerAsync() {
         if (_isReturningToCaller)
             return;

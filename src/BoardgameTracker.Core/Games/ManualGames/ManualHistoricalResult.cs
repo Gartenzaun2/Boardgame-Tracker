@@ -14,7 +14,11 @@ public sealed record ManualHistoricalResult(ManualResultMode ResultMode, ManualP
     };
     public bool CanCorrect => PointsMode != ManualPointsMode.None || ResultMode != ManualResultMode.None;
 
-    // Corrections retain recorded modes and never derive new placements from changed points.
+    /// <summary>
+    /// Keeps the recorded result and points modes while allowing corrections to enter negative scores
+    /// and shared ranks where applicable. Placements remain manual so changing points cannot silently
+    /// reorder the historical result.
+    /// </summary>
     public ScoringRulesSnapshot EditingRules => new(ResultMode, PointsMode, PointsMode != ManualPointsMode.None,
         ResultMode is ManualResultMode.Winner or ManualResultMode.Placements, ManualPointsResultMode.Manual);
 

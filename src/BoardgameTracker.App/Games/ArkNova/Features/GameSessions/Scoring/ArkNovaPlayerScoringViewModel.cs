@@ -32,6 +32,7 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
 
     public ArkNovaHistoryCorrectionDraft? Draft { get; set; }
 
+    /// <summary>Identifies the newest scheduled autosave. Only that operation may clear the field during cleanup.</summary>
     private CancellationTokenSource? _autosaveCancellation;
 
     /// <summary>Lets the final flush wait for an active write while cancelling only queued or debounced work.</summary>
@@ -162,6 +163,17 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
         ScheduleAutosave();
     }
 
+    /// <summary>Stops pending autosaves and validates the latest input for a live write or an in-memory history correction.</summary>
+    /// <remarks>
+    /// An edit can cancel the delay or the wait for the save gate. Once an autosave enters the gate,
+    /// it writes with <c>CancellationToken.None</c>. The flush waits its turn and reads the fields
+    /// inside the gate, using the caller's token for both waiting and persistence.
+    /// Invalid input sets the validation message and leaves the stored values unchanged.
+    /// </remarks>
+    /// <example>
+    /// A is writing when edit B starts its delay. Leaving the form cancels B's delay, lets A finish
+    /// and flushes the current fields. A cannot finish later and overwrite the final edit.
+    /// </example>
     public async Task FlushAsync(CancellationToken cancellationToken = default) {
         _autosaveCancellation?.Cancel();
         IsBusy = true;
@@ -207,7 +219,6 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
     private async Task AutosaveAfterDelayAsync(CancellationTokenSource autosaveCancellation) {
         try {
             await Task.Delay(450, autosaveCancellation.Token);
-            // Cancel queued/debounced work, but let an active write finish before the final flush.
             await SaveValuesAsync(autosaveCancellation.Token, CancellationToken.None);
         } catch (OperationCanceledException) when (autosaveCancellation.IsCancellationRequested) {
             // A newer edit or final flush replaces this queued/debounced autosave.

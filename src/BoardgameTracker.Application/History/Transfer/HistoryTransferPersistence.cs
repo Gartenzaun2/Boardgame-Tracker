@@ -118,6 +118,13 @@ public sealed class HistoryTransferPersistence {
         return new(games, references);
     }
 
+    /// <summary>Rechecks the previewed import against local state and commits all participating modules together.</summary>
+    /// <remarks>
+    /// The preview holds no database lock while the user resolves conflicts. Inside the transaction,
+    /// compare the serialized snapshots and replay the decisions before creating entities.
+    /// Stable ordering matters because a different array order also fails the comparison.
+    /// If a module fails before commit, disposing the transaction rolls back earlier database writes.
+    /// </remarks>
     public async Task CommitAsync(ImportPlan plan, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);

@@ -13,11 +13,14 @@ using Microsoft.Extensions.Logging;
 namespace BoardgameTracker.App.Features.Groups.ListGroups;
 
 /// <summary>
-/// 1. Load groups assigned to the selected game and eligible groups available for assignment.
-/// 2. Select an existing group or create a draft, preserving the selected game's context.
-/// 3. Keep successful assignments across navigation failures so retrying only
-///    resolves and opens the current target; returning later reloads the filtered lists from persisted data.
+/// Shows assigned groups and eligible alternatives for the selected game. Users can open a group,
+/// start a new draft or assign an existing group before opening it.
 /// </summary>
+/// <remarks>
+/// After a successful assignment the group leaves the picker before the list reloads.
+/// If navigation fails, the assigned row can open the group without repeating the write.
+/// Returning to the page refreshes both lists from storage.
+/// </remarks>
 public partial class GroupListViewModel : ObservableObject {
     private readonly IEnumerable<IGameSettingsNavigation> _settings;
     private readonly INavigationService _navigationService;
@@ -26,8 +29,11 @@ public partial class GroupListViewModel : ObservableObject {
     private readonly GamesQuery _gamesQuery;
     private readonly ILogger<GroupListViewModel> _logger;
 
+    /// <summary>Signals the end of the current sequence of loads. Null means the next caller must run the loop.</summary>
     private TaskCompletionSource? _loading;
+    /// <summary>Holds the latest unprocessed request. Even a non-cancelable default token counts as a request.</summary>
     private CancellationToken? _pendingLoad;
+    /// <summary>Identifies a visit to a game, so leaving and returning to the same key invalidates earlier work.</summary>
     private int _contextVersion;
 
     public GroupListViewModel(GroupsQuery groupsQuery, AddGroupGameUseCase addGroupGameUseCase, GamesQuery gamesQuery, ILogger<GroupListViewModel> logger, INavigationService navigationService, IEnumerable<IGameSettingsNavigation> settings) {
@@ -110,7 +116,29 @@ public partial class GroupListViewModel : ObservableObject {
         ActiveSubdialog = GroupListSubdialog.None;
     }
 
-    /// <summary>UI callers share one load and wait for the latest requested refresh before continuing.</summary>
+    /// <summary>
+    /// Refreshes the selected game's groups. Overlapping UI callers wait until the last requested refresh finishes.
+    /// </summary>
+    /// <remarks>
+    /// <para>The first caller owns the loop. Each pass takes the token from <c>_pendingLoad</c> and clears
+    /// the slot before querying. The pattern match unwraps the nullable token only when a request exists.
+    /// A later call fills the slot again and awaits <c>_loading.Task</c> instead of starting another query.</para>
+    /// <para>After each query, a filled slot makes the current result obsolete. Leaving the game clears
+    /// the slot and advances <c>_contextVersion</c>, so even a result with no replacement is discarded.</para>
+    /// <para>The owner completes the shared <c>TaskCompletionSource</c> after clearing the busy state.
+    /// Continuations run asynchronously so waiting callers cannot resume inline inside <c>SetResult</c>.
+    /// Completion signals that processing ended, even when a query failed.</para>
+    /// </remarks>
+    /// <param name="cancellationToken">Passed to queries if this request is processed. Canceling it does
+    /// not interrupt the shared wait. A cancellation exception from a current query follows the load error path.</param>
+    /// <example>
+    /// <list type="number">
+    /// <item><description>A starts a query and leaves the pending slot empty.</description></item>
+    /// <item><description>B requests a refresh, then C replaces B's token before A resumes.</description></item>
+    /// <item><description>A discards the query result and runs one more pass with C's token.</description></item>
+    /// <item><description>If no further request arrives, the loop exits and releases B and C.</description></item>
+    /// </list>
+    /// </example>
     public async Task LoadAsync(CancellationToken cancellationToken = default) {
         if (string.IsNullOrWhiteSpace(SelectedGameKey))
             return;
@@ -230,6 +258,7 @@ public partial class GroupListViewModel : ObservableObject {
 
     [RelayCommand]
     public async Task SelectExistingAsync(AvailableGroupRow? group) {
+        // A delayed tap can refer to an earlier list even when the new list contains the same ID.
         if (group == null || group.Id == Guid.Empty || !AvailableGroups.Any(candidate => ReferenceEquals(candidate, group)) || !TryBeginNavigation())
             return;
 
@@ -245,12 +274,12 @@ public partial class GroupListViewModel : ObservableObject {
                 throw new InvalidOperationException("The selected game is disabled.");
             await _addGroupGameUseCase.AddGroupGameAsync(group.Id, current.Game.Id);
             if (version != _contextVersion) {
+                // The assignment was committed for the old context. Refresh the visible list without
+                // opening the old group over the page the user has since selected.
                 await _navigationService.RefreshVisibleGroupsAsync();
                 return;
             }
 
-            // The assignment is complete even if navigation fails. Retry from the
-            // assigned list rather than offering an already assigned group for another write.
             SetGroups(Groups, AvailableGroups.Where(candidate => candidate.Id != group.Id).ToArray());
             await LoadAsync();
             if (version != _contextVersion)

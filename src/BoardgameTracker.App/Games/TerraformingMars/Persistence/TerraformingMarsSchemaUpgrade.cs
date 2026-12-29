@@ -17,6 +17,13 @@ public sealed class TerraformingMarsSchemaUpgrade : IDatabaseInitializationStep 
         _logger = logger;
     }
 
+    /// <summary>Verifies existing module objects or adds the complete module to a recognized database.</summary>
+    /// <remarks>
+    /// Any existing module table triggers validation instead of a partial repair. For a new installation
+    /// of the module, hold the SQLite writer lock through the backup and schema changes. Exclude only
+    /// the new tables from the final comparison with the original database. Failure before commit
+    /// rolls back the additions when the transaction is disposed.
+    /// </remarks>
     public async Task ExecuteAsync(BoardgameTrackerDbContext dbContext, CancellationToken cancellationToken = default) {
         bool openedHere = dbContext.Database.GetDbConnection().State != ConnectionState.Open;
         if (openedHere)

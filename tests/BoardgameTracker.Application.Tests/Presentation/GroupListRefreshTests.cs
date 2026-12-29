@@ -174,6 +174,12 @@ public sealed class GroupListRefreshTests {
         return list;
     }
 
+    /// <summary>Pauses a selected asynchronous context creation so the test can change the page or request a refresh mid-query.</summary>
+    /// <remarks>
+    /// Race the entry signal against the operation itself. If the operation finishes without reaching
+    /// the selected call, the assertion fails immediately instead of waiting for a signal that cannot arrive.
+    /// Release lets the blocked call create its context against the state established by the test.
+    /// </remarks>
     private sealed class PausedContextFactory(SliceDatabase db, int pauseAt = 1) : IDbContextFactory<BoardgameTrackerDbContext> {
         public int Calls { get; private set; }
         private readonly TaskCompletionSource _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);

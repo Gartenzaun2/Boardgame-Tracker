@@ -33,6 +33,7 @@ public partial class HistoryPage {
         }
     }
 
+    /// <summary>Applies confirmed decisions and tracks the commit separately so a failed success dialog still triggers a history reload.</summary>
     private async void OnImportClicked(object? sender, EventArgs e) {
         if (!StartTransfer())
             return;

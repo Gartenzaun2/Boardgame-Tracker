@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Preparation;
 
+/// <summary>Builds a manual game's starting roster and optional preparation clock in memory, then hands them to the start operation together.</summary>
 public partial class ManualPreparationViewModel : ObservableObject {
     public PreparationClock Clock { get; }
 

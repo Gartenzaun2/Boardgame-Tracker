@@ -11,6 +11,10 @@ public sealed record PlacementBlock(int FirstRank, IReadOnlyList<Guid> PlayerIds
 /// <summary>Builds competition ranks and checks the choices allowed within each original score block.</summary>
 public static class PlacementRules {
     /// <summary>Each player consumes one position even when several share the first rank of a block.</summary>
+    /// <example>
+    /// Scores of 12, 12 and 8 give the tied players positions 1 and 2 to choose from.
+    /// Even if both keep rank 1, the player with 8 points starts at rank 3.
+    /// </example>
     public static PlacementBlock[] CreateScoreBlocks(IReadOnlyDictionary<Guid, int> scoresByPlayerId, bool lowestWins = false) {
         ArgumentNullException.ThrowIfNull(scoresByPlayerId);
         IEnumerable<IGrouping<int, Guid>> groups = scoresByPlayerId.GroupBy(score => score.Value, score => score.Key);

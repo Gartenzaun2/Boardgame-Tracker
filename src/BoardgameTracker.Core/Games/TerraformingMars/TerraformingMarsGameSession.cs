@@ -52,6 +52,12 @@ public sealed class TerraformingMarsGameSession : Entity<Guid> {
     /// <summary>Explicitly loaded for timing, result and export. Use the segment number for chronological order.</summary>
     public IReadOnlyCollection<TerraformingMarsGeneration> Generations => _generations;
 
+    /// <summary>Computes the open generation from net time left after administration and all closed generations.</summary>
+    /// <example>
+    /// With 40 net minutes, 5 minutes of administration and a closed 12-minute generation,
+    /// the current generation has run for 23 minutes. Undoing that boundary restores 35 minutes
+    /// without moving the session clock.
+    /// </example>
     public TimeSpan CurrentDuration(GameSessionTiming timing, DateTimeOffset now) {
         TimeSpan administration = timing.AdministrationDuration ?? throw new InvalidOperationException("Tracked play requires known administration time.");
         TimeSpan play = timing.GetNetDuration(now) - administration;
@@ -70,6 +76,9 @@ public sealed class TerraformingMarsGameSession : Entity<Guid> {
             .Select(index => names[(start + index * direction + names.Count) % names.Count]).ToArray();
     }
 
+    /// <summary>Closes the current generation and blocks another advance for five seconds.</summary>
+    /// <returns>False for an inactive or untracked session, a stale revision, a timestamp before
+    /// the last change or an active lock. Correction can undo the boundary during the lock.</returns>
     public bool TryAdvance(long expectedRevision, DateTimeOffset now) {
         if (!CanChange(expectedRevision, now) || LockedUntil > now)
             return false;

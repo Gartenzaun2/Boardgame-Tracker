@@ -6,7 +6,9 @@ namespace BoardgameTracker.App.Presentation.Controls;
 
 /// <summary>App-styled modal messages, confirmations and single-choice lists.</summary>
 public sealed class AppDialogPage : ContentPage {
+    /// <summary>Tracks pages presenting a dialog, including the interval when the owner reappears during dismissal.</summary>
     private static readonly HashSet<Page> Owners = [];
+    /// <summary>Delivers the accepted index or confirmation code zero, or minus one for cancellation, after a successful pop.</summary>
     private readonly TaskCompletionSource<int> _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Entry? _search;
     private readonly Label _navigationError = new() { IsVisible = false };
@@ -132,9 +134,17 @@ public sealed class AppDialogPage : ContentPage {
         return await PresentAsync(owner, dialog) == 0;
     }
 
+    /// <returns>The original option index even after filtering, or -1 on cancellation or when the owner already has a dialog.</returns>
     public static Task<int> ChooseAsync(Page owner, string title, IReadOnlyList<string> options, int selectedIndex, string? cancelText = null, string? searchPlaceholder = null)
         => PresentAsync(owner, new AppDialogPage(title, null, cancelText ?? AppResources.Close, null, false, options, selectedIndex, searchPlaceholder));
 
+    /// <summary>Keeps the owner registered until the modal page has actually closed.</summary>
+    /// <remarks>
+    /// Pushing the page only shows it. The caller then waits for <c>CloseAsync</c> to report a result.
+    /// If the pop fails, the same dialog stays open for another attempt and the caller keeps waiting.
+    /// On success the owner's appearance handler can still see <c>IsOpen</c> during the pop,
+    /// before the finally block removes the owner.
+    /// </remarks>
     private static async Task<int> PresentAsync(Page owner, AppDialogPage dialog) {
         if (!Owners.Add(owner))
             return -1;

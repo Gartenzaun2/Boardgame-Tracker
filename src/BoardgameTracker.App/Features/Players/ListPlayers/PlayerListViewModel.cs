@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Features.Players.ListPlayers;
 
+/// <summary>Manages the player and group lists together so filtering out all players does not itself disable group management.</summary>
 public partial class PlayerListViewModel : ObservableObject {
     private readonly PlayersQuery _playersQuery;
     private readonly GroupsQuery _groupsQuery;
@@ -132,6 +133,13 @@ public partial class PlayerListViewModel : ObservableObject {
     partial void OnIncludeArchivedGroupsChanged(bool value)
         => _ = LoadAsync();
 
+    /// <summary>Reloads both lists using the current filters. Calls made while busy request a later refresh and return immediately.</summary>
+    /// <remarks>
+    /// Each pass clears the flag before reading. Filter changes during the queries can therefore
+    /// request another pass after the current rows are displayed. The loop uses the original caller's
+    /// token and stops on failure or cancellation. If editor navigation owns the busy flag, its
+    /// finally block starts the deferred load instead.
+    /// </remarks>
     public async Task LoadAsync(CancellationToken cancellationToken = default) {
         if (IsBusy) {
             _isReloadRequested = true;

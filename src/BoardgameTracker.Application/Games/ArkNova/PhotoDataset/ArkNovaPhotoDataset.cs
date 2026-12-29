@@ -9,6 +9,7 @@ namespace BoardgameTracker.Application.Games.ArkNova.PhotoDataset;
 /// <summary>Local Ark Nova diagnostics. Collection failures never escape into scoring or recognition.</summary>
 public sealed class ArkNovaPhotoDataset(string directory, IArkNovaDatasetImageNormalizer normalizer,
     string appVersion, ILogger<ArkNovaPhotoDataset> logger, Action? prepareDirectory = null) {
+    /// <summary>Serializes changes and exports within this instance so an export cannot interleave with a sample update.</summary>
     private readonly SemaphoreSlim _gate = new(1, 1);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) {
         WriteIndented = true,
@@ -36,6 +37,9 @@ public sealed class ArkNovaPhotoDataset(string directory, IArkNovaDatasetImageNo
         => !File.Exists(Path.Combine(directory, "settings.json"))
         || JsonSerializer.Deserialize<bool>(await File.ReadAllTextAsync(Path.Combine(directory, "settings.json")), Json);
 
+    /// <summary>Stores an eligible prediction for later review, reusing an existing sample for the same session and normalized image.</summary>
+    /// <returns>The sample ID, or null when collection is disabled, no value was recognized,
+    /// registration failed or capture raised an exception, including cancellation.</returns>
     public async Task<Guid?> CaptureAsync(Guid gameSessionId, string source, byte[] image,
         ArkNovaPhotoRecognitionResult prediction, CancellationToken cancellationToken = default) {
         try {
@@ -78,6 +82,7 @@ public sealed class ArkNovaPhotoDataset(string directory, IArkNovaDatasetImageNo
         });
     }
 
+    /// <summary>Copies the session scores only to samples still missing labels, preserving the first recorded labels on later calls.</summary>
     public Task FreezeGroundTruthAsync(Guid gameSessionId, IReadOnlyList<ArkNovaDatasetScore> scores)
         =>
         TryUpdateAsync(async samples => {

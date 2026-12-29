@@ -19,6 +19,7 @@ public partial class ManualRunningViewModel : ObservableObject {
     private readonly ILogger<ManualRunningViewModel> _logger;
 
     internal LiveGameCoordinator? LiveGames { get; }
+    /// <summary>Identifies the latest timing notification awaiting a read. Null means no further refresh is pending.</summary>
     private Guid? _pendingRefresh;
 
     public ManualRunningViewModel(ManualSessionQuery runningGameSessionQuery, ManualRunningGameSessionUseCase manualRunningGameSessionUseCase,
@@ -65,7 +66,7 @@ public partial class ManualRunningViewModel : ObservableObject {
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    // Timing operations share the action lock but never cover the page.
+    /// <summary>Blocks competing actions without covering the running clock during a timing update.</summary>
     private bool _timingOnly;
     public bool ShowBusyOverlay => IsBusy && !_timingOnly;
 
@@ -85,9 +86,14 @@ public partial class ManualRunningViewModel : ObservableObject {
         await FinishAsync();
     }
 
+    /// <summary>Updates the separate timing snapshot before releasing the action lock.</summary>
+    /// <remarks>
+    /// A pause notification during a write sets the pending ID. Each read consumes that ID first,
+    /// so a new notification during the read prevents publication of the older time and requests
+    /// another pass. A session that has moved to scoring no longer needs a running clock.
+    /// </remarks>
     private async Task FinishAsync() {
         try {
-            // Coalesce notifications arriving during a write or an older read.
             while (_pendingRefresh is Guid id) {
                 _pendingRefresh = null;
                 if (id != SessionId || Timing is not { EndedAt: null } || LiveGames is null)

@@ -27,6 +27,7 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
     /// <summary>Serializes draft writes with completion and discard so the revision belongs to the last successful write.</summary>
     private readonly SemaphoreSlim _writes = new(1);
     private TerraformingMarsGameSession? _gameSession;
+    /// <summary>Holds the session timestamp read on load or returned by the last draft write for detecting conflicting edits.</summary>
     private DateTimeOffset _expectedModifiedAt;
 
     /// <summary>Retains the current choices only until the user returns to the points step.</summary>
@@ -110,6 +111,11 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
     private Dictionary<Guid, int?> GetPointsByPlayerId()
         => Players.ToDictionary(player => player.PlayerId, player => player.Points);
 
+    /// <summary>Writes current live points using the session timestamp available after acquiring the write gate.</summary>
+    /// <remarks>
+    /// If B arrives while A is saving, B reads both the points and the updated timestamp after A releases
+    /// the gate. If submission completed first, the second completion check skips the draft entirely.
+    /// </remarks>
     /// <returns>False only when writing a live draft failed. Historical edits remain local until submission.</returns>
     public async Task<bool> SaveDraftAsync() {
         OnPropertyChanged(nameof(CanSubmit));
@@ -129,6 +135,10 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
         }
     }
 
+    /// <summary>Builds placements from points or submits the choices made on the tie screen.</summary>
+    /// <returns>True after saving, including a departure retry. False also covers the normal transition
+    /// to tie resolution, where <c>Resolving</c> becomes true without a final write, as well as a blocked
+    /// or failed submission.</returns>
     /// <returns>True when the result is saved and navigation can proceed, including a navigation retry.</returns>
     public async Task<bool> SubmitAsync() {
         if (!CanSubmit || _gameSession == null)

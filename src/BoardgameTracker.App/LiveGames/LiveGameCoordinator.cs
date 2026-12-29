@@ -32,9 +32,12 @@ public sealed class LiveGameCoordinator {
         _logger = logger;
     }
 
+    /// <summary>Keeps a change and the resulting native publication together across awaits within this host.</summary>
     private readonly SemaphoreSlim _gate = new(1);
 
+    /// <summary>Reports a successful pause or resume from a live action while the coordinator still holds its gate.</summary>
     public event Action<Guid>? TimingChanged;
+    /// <summary>Requests a preference refresh after releasing the gate, even if synchronization failed.</summary>
     public event Action? DisplayChanged;
     public bool Supported => _adapter is not UnavailableLiveGameAdapter;
     public bool Available { get; private set; }
@@ -163,6 +166,15 @@ public sealed class LiveGameCoordinator {
         }
     }
 
+    /// <summary>Reconciles the selected session with the display reported by the platform.</summary>
+    /// <remarks>
+    /// <para>The session ID identifies the game in progress. The display ID identifies one attempt
+    /// to show it. Disabling the display or losing platform availability rotates that ID so a delayed
+    /// removal callback cannot dismiss a replacement for the same session.</para>
+    /// <para>While the session is enabled and the platform is available, a missing match has two meanings.
+    /// Before confirmation we can start the display. After confirmation we treat its disappearance
+    /// as dismissal and disable it for this session, so a refresh will not recreate it.</para>
+    /// </remarks>
     private async Task PublishAsync() {
         LiveSelection? selection = _preferences.Selection;
         RunningSession? session = null;

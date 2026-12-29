@@ -45,7 +45,9 @@ public sealed class ArkNovaScoringUseCase {
         await transaction.CommitAsync(cancellationToken);
     }
 
-    /// <summary>Applies only an explicitly confirmed photo draft; one SaveChanges commits all players atomically.</summary>
+    /// <summary>Applies confirmed photo scores as a single transaction after checking the session and every supplied player.</summary>
+    /// <remarks>Saving changes writes the tracked scores inside the transaction. Only the subsequent
+    /// commit makes them permanent. A missing participant rejects the entire selection.</remarks>
     public async Task SaveConfirmedPhotoScoresAsync(Guid gameSessionId, IReadOnlyList<ArkNovaConfirmedPhotoScore> scores,
         CancellationToken cancellationToken = default) {
         if (scores.Count == 0 || scores.Select(score => score.PlayerId).Distinct().Count() != scores.Count)

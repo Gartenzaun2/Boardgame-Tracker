@@ -158,6 +158,12 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
             Plan = Plans[Random.Shared.Next(Plans.Count)];
     }
 
+    /// <summary>Rebuilds localized choices after settings changes without replacing the roster.</summary>
+    /// <remarks>
+    /// Only initial loading selects a sole plan automatically. Later refreshes match plans and
+    /// corporations by ID so a renamed choice survives and a disabled choice drops out instead
+    /// of silently switching to another item.
+    /// </remarks>
     private async Task RefreshMaterialAsync(bool initial, CancellationToken cancellationToken) {
         TerraformingMarsMaterial[] materials = await _content.LoadAsync(cancellationToken);
         TerraformingMarsMaterialChoice[] CreateChoices(TerraformingMarsMaterialKind kind)

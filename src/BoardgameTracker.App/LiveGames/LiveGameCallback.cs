@@ -9,6 +9,7 @@ internal sealed class LiveGameCallback(TimeSpan timeout) {
     }
 
     private long _nextId;
+    /// <summary>Owns the reply for the currently attached native request. Null allows another send.</summary>
     private Request? _pending;
 
     internal bool IsPending(long id)
@@ -21,6 +22,13 @@ internal sealed class LiveGameCallback(TimeSpan timeout) {
             request.Reply.TrySetResult((result, session, display));
     }
 
+    /// <summary>Sends one ActivityKit request and waits for its matching reply within the timeout.</summary>
+    /// <remarks>
+    /// The atomic exchange reserves the empty slot before native code can call back, even synchronously.
+    /// A timeout ends the wait and detaches the request in the finally block. If A times out and B starts,
+    /// a late callback for A either fails the ID check or already holds A's private completion source.
+    /// Neither path can complete B.
+    /// </remarks>
     internal async Task<LiveGameStatus> SendAsync(Action<long> send) {
         Request request = new(Interlocked.Increment(ref _nextId));
         if (Interlocked.CompareExchange(ref _pending, request, null) is not null)

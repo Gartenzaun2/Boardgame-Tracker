@@ -48,6 +48,12 @@ public static class ArkNovaRankingRules {
         return new(abstention is null ? best.Observation.Value : null, abstention, candidates, gap);
     }
 
+    /// <summary>Produces a tentative value and confidence for each color and track with at least two candidates.</summary>
+    /// <remarks>
+    /// The original confidence compares the leading fields. Neighbor evidence on the conservation track
+    /// or incomplete track visibility can lower confidence without removing the proposed value.
+    /// An abstention keeps the diagnostic fields but leaves the value unset for manual review.
+    /// </remarks>
     public static Dictionary<string, ColorScores> Predict(IEnumerable<RankingObservation> observations, RankingVariant variant) {
         Dictionary<string, ColorScores> colors = [];
         foreach (IGrouping<string, RankingObservation> color in observations.GroupBy(field => field.Color)) {

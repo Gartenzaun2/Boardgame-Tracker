@@ -5,7 +5,14 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace BoardgameTracker.Application.Tests.Architecture;
 
-// Source ownership also covers App without building MAUI or any native assets.
+/// <summary>
+/// Checks module ownership across project sources, including App code, without building MAUI or native assets.
+/// </summary>
+/// <remarks>
+/// A Roslyn compilation maps references to declarations under the selected preprocessor symbols.
+/// Collect game keys and registered routes first so their constant values can also reveal dependencies
+/// when a caller uses a string instead of referencing a module type.
+/// </remarks>
 internal static class GameModuleBoundary {
     internal sealed record Source(string Path, string Text);
 

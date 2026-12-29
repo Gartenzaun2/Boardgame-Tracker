@@ -8,6 +8,12 @@ public sealed record ManualDecision(ManualDecisionKind Kind, IReadOnlyList<Place
 
 /// <summary>Applies the session snapshot to drafts and new results, including cooperative and points-only games.</summary>
 public static class ManualScoringRules {
+    /// <summary>Identifies which players still need a result choice under the recorded scoring rules.</summary>
+    /// <remarks>
+    /// Manual decisions include every player. With automatic ranking, a winner-only result needs
+    /// only a tie at the top resolved, while full placements include every tied block.
+    /// Incomplete points also return <c>None</c>, so this result alone cannot authorize completion.
+    /// </remarks>
     public static ManualDecision GetDecision(ScoringRulesSnapshot rules, IReadOnlyList<ManualScoreInput> players) {
         if (rules.ResultMode is not (ManualResultMode.Winner or ManualResultMode.Placements))
             return new(ManualDecisionKind.None, []);
@@ -71,7 +77,8 @@ public static class ManualScoringRules {
             return placementsByPlayerId;
         bool manual = rules.PointsResultMode == ManualPointsResultMode.Manual;
         if (!manual) {
-            // Only unique scores are automatic. A tied player without a decision remains unranked.
+            // Fill unique ranks before final validation. Full results still require a choice for every tied
+            // player, whereas a winner-only result leaves non-winners unranked.
             foreach (PlacementBlock block in CreateScoreBlocks(rules, players)) {
                 if (block.PlayerIds.Count == 1 && (rules.ResultMode == ManualResultMode.Placements || block.FirstRank == 1))
                     placementsByPlayerId[block.PlayerIds[0]] = block.FirstRank;

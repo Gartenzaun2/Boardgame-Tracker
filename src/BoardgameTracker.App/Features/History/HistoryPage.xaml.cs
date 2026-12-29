@@ -42,6 +42,7 @@ public partial class HistoryPage : ContentPage {
 
     private bool _isLoading;
     private bool _isNavigating;
+    /// <summary>Keeps the transfer active across file selection, conflict dialogs and the final result message.</summary>
     private bool _isTransferring;
     private bool _isFilterSelectionOpen;
 

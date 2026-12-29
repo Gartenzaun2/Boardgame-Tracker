@@ -60,13 +60,17 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
 
     /// <summary>Identifies input snapshots so a queued request cannot overwrite a newer saved snapshot.</summary>
     private long _version;
+    /// <summary>Marks the last accepted snapshot. A queued draft at or below this version can be skipped.</summary>
     private long _savedVersion;
 
     /// <summary>Keeps saving active until both the current write and all queued requests have finished.</summary>
     private int _saveRequests;
+    /// <summary>Keeps submission successful on a navigation retry and prevents further draft writes.</summary>
     private bool _isCompleted;
     private bool _isLoaded;
+    /// <summary>Makes drafts still waiting for the write gate harmless after discard succeeds.</summary>
     private bool _isDiscarded;
+    /// <summary>Tracks the last parsed points so editing a score can invalidate placements even before a save finishes.</summary>
     private Dictionary<Guid, int?> _seenPointsByPlayerId = [];
     public Guid SessionId => _data?.GameSessionId ?? Guid.Empty;
     public bool HasPointsStep => _data is not null && (Rules.PointsMode != ManualPointsMode.None || IsCooperative);
@@ -367,6 +371,17 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
         await SaveDraftAsync();
     }
 
+    /// <summary>Captures the current live scores before waiting for exclusive access to storage.</summary>
+    /// <remarks>
+    /// The semaphore prevents concurrent writes but does not guarantee arrival order. Each request
+    /// takes a version with its inputs and checks it after entering the gate. Only a successful
+    /// save or submission advances <c>_savedVersion</c>. A newer request that merely started
+    /// cannot suppress an older one. Completion and discard also block queued drafts.
+    /// </remarks>
+    /// <example>
+    /// If draft 3 acquires the gate before draft 2 and saves successfully, draft 2 skips its write.
+    /// Both requests still count toward <c>IsSaving</c> until each leaves its outer finally block.
+    /// </example>
     /// <returns>True when the draft was saved or no write is needed, including corrections and superseded requests; false for invalid input or a failed write.</returns>
     public async Task<bool> SaveDraftAsync(CancellationToken token = default) {
         if (IsCorrection || _data is null || _isCompleted || _isDiscarded)
@@ -382,7 +397,6 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
         try {
             await _writes.WaitAsync(token);
             try {
-                // An older queued snapshot is already obsolete after a newer write or terminal transition.
                 if (_isCompleted || _isDiscarded || version <= _savedVersion)
                     return true;
                 await _scoringUseCase.SaveDraftAsync(SessionId, values, token, outcome, sharedPoints);

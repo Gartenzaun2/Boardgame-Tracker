@@ -26,6 +26,7 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
     private readonly ILogger<ArkNovaRunningViewModel> _logger;
 
     internal LiveGameCoordinator? LiveGames { get; }
+    /// <summary>Stores the latest session ID reported while a load, write or timing refresh owns the busy flag.</summary>
     private Guid? _pendingRefresh;
 
     public ArkNovaRunningViewModel(ArkNovaRunningGameSessionQuery runningGameSessionQuery, RunningGameSessionUseCase runningGameSessionUseCase, ILogger<ArkNovaRunningViewModel> logger,
@@ -57,7 +58,7 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    // Timing operations share the action lock but never cover the page.
+    /// <summary>Keeps the board visible while a timing change blocks other actions.</summary>
     private bool _timingOnly;
     public bool ShowBusyOverlay => IsBusy && !_timingOnly;
 
@@ -77,9 +78,13 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
         await FinishAsync();
     }
 
+    /// <summary>Drains live timing changes for the still-running game before enabling actions again.</summary>
+    /// <example>
+    /// If a resume notification arrives while the page is reading a pause, it refills the pending
+    /// slot. The page skips the stale pause result and reads again without rebuilding player rows.
+    /// </example>
     private async Task FinishAsync() {
         try {
-            // Coalesce notifications arriving during a write or an older read.
             while (_pendingRefresh is Guid id) {
                 _pendingRefresh = null;
                 if (id != GameSessionId || Timing is not { EndedAt: null } || LiveGames is null)

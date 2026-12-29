@@ -20,6 +20,8 @@ public sealed partial class HistoryExportFileSaver {
             picker.Delegate = pickerDelegate;
             picker.ModalPresentationStyle = UIModalPresentationStyle.FullScreen;
             picker.ShouldShowFileExtensions = true;
+            // Presentation only opens the picker. Keep its delegate and the source file alive until
+            // the picker reports a copy or cancellation, then clean up the temporary directory.
             await owner.PresentViewControllerAsync(picker, true);
             await completion.Task;
         } finally {

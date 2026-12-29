@@ -16,6 +16,7 @@ public sealed record ArkNovaTransferGameSession(ArkNovaTransferPlayer[] Players)
 public sealed record ArkNovaTransferPlayer(Guid PlayerId, PlayerColor Color,
     int SelectedZooPlanNumber, int Attractiveness, int Conservation, int? Reputation, Guid[] SpecialCardIds);
 
+/// <summary>Checks Ark Nova history and converts older zoo plan selections to the current session format.</summary>
 public sealed class ArkNovaTransferSchema : IGameTransferSchema {
     public string GameKey => ArkNovaGame.Key;
     public int SchemaVersion => 3;
@@ -26,6 +27,7 @@ public sealed class ArkNovaTransferSchema : IGameTransferSchema {
         =>
         JsonSerializer.SerializeToElement(ReadGameSession(version, data), BgtFormat.JsonOptions);
 
+    /// <summary>Reads the selected plans. Version 2 also records the offers, so check their uniqueness and each choice before discarding the unused options.</summary>
     public static ArkNovaTransferGameSession ReadGameSession(int version, JsonElement data) {
         if (version == 3) {
             ArkNovaTransferGameSession session = Read<ArkNovaTransferGameSession>(data);

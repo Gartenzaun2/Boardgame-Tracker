@@ -94,9 +94,14 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
         await ApplyPendingRefreshAndUnlockAsync();
     }
 
+    /// <summary>Processes the latest live notification before unlocking the running page.</summary>
+    /// <remarks>
+    /// Clear the pending ID before awaiting the read. A notification during that read fills the slot
+    /// again, so the loop skips the older result and queries again. A notification for a different
+    /// session is dropped when its ID no longer matches the page.
+    /// </remarks>
     private async Task ApplyPendingRefreshAndUnlockAsync() {
         try {
-            // Coalesce notifications arriving during a write or an older read.
             while (_pendingRefresh is Guid gameSessionId) {
                 _pendingRefresh = null;
                 if (gameSessionId != SessionId)

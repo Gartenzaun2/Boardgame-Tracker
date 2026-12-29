@@ -23,8 +23,10 @@ namespace BoardgameTracker.App;
         ConfigChanges.Density)]
 public class MainActivity : MauiAppCompatActivity {
     private ActivityResultLauncher? _exportLauncher;
+    /// <summary>Connects the document picker callback to the awaiting export. A null result means no destination was selected.</summary>
     private TaskCompletionSource<Android.Net.Uri?>? _pendingExport;
     private ActivityResultLauncher? _photoLauncher;
+    /// <summary>Receives the camera result while the calling method owns the temporary file.</summary>
     private TaskCompletionSource<bool>? _pendingPhoto;
 
     protected override void OnCreate(Bundle? savedInstanceState) {
@@ -33,6 +35,11 @@ public class MainActivity : MauiAppCompatActivity {
         _photoLauncher = RegisterForActivityResult(new ActivityResultContracts.TakePicture(), new CapturePhotoCallback(this));
     }
 
+    /// <summary>Returns the captured file contents or null when the camera reports no capture.</summary>
+    /// <remarks>
+    /// The caller's token is checked after the camera replies so cancellation alone cannot remove
+    /// the file while the camera is using it. Activity destruction cancels outstanding callback waits.
+    /// </remarks>
     public async Task<byte[]?> CaptureArkNovaPhotoAsync(CancellationToken cancellationToken) {
         if (_pendingPhoto is not null)
             throw new InvalidOperationException("A camera capture is already open.");

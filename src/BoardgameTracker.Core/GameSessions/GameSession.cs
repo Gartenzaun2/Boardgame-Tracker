@@ -17,6 +17,11 @@ public sealed class GameSession : Entity<Guid> {
     private GameSession() { }
 
     /// <summary>Start from the current group, including its loaded members.</summary>
+    /// <remarks>
+    /// With a preparation clock, <c>startedAt</c> marks the transition to play. The session inherits
+    /// the earlier start and closes any open preparation pause at that transition. Net time up to
+    /// that point becomes administration time. Without a clock, administration starts at zero.
+    /// </remarks>
     public GameSession(Game game, Group group, DateTimeOffset startedAt, IReadOnlyList<Guid> playerIds,
         bool recordStartingOrder = true, PreparationTiming? preparation = null)
         : this(game.Id, group.Id, startedAt, playerIds, recordStartingOrder: recordStartingOrder, preparation: preparation, members: group.Players.ToDictionary(m => m.PlayerId)) {
@@ -88,14 +93,17 @@ public sealed class GameSession : Entity<Guid> {
 
     public DateTimeOffset StartedAt { get; private set; }
 
+    /// <summary>Marks the end of play when scoring begins. Later score edits do not extend the session clock.</summary>
     public DateTimeOffset? EndedAt { get; private set; }
 
     public DateTimeOffset ModifiedAt { get; private set; }
 
     public DateTimeOffset? PausedAt { get; private set; }
 
+    /// <summary>Records administration time included in net duration. Null means the breakdown is unknown, while zero is a known duration.</summary>
     public TimeSpan? AdministrationDuration { get; private set; }
 
+    /// <summary>Accumulates closed pauses only. An open pause is represented separately by <c>PausedAt</c>.</summary>
     public TimeSpan PausedDuration { get; private set; }
 
     /// <summary>Loaded by default. Order by the recorded position for display.</summary>
@@ -153,13 +161,20 @@ public sealed class GameSession : Entity<Guid> {
             throw new ArgumentException("Starting order must be absent for every participant or complete and contiguous from one.", nameof(orders));
     }
 
-    /// <summary>Invalidates earlier live action references without changing the running clock.</summary>
+    /// <summary>Records progress without changing the clock. A later timestamp invalidates callbacks that still carry the previous modification time.</summary>
     internal void RecordProgress(DateTimeOffset now) {
         if (Status != GameSessionStatus.Running || now < ModifiedAt)
             throw new InvalidOperationException("Invalid progress timestamp.");
         ModifiedAt = now;
     }
 
+    /// <summary>Stops play and enters scoring while the result is still editable.</summary>
+    /// <remarks>
+    /// Close any open pause before fixing the end time. The clock then uses the end time instead of
+    /// the start of the pause, so the final pause must already be included in the accumulated duration.
+    /// </remarks>
+    /// <example>After 20 minutes of play and 5 minutes paused, entering scoring records 25 minutes
+    /// of elapsed time and 5 minutes of pauses. Completing the result later leaves 20 net minutes.</example>
     public void BeginScoring(DateTimeOffset modifiedAt) {
         if (Status != GameSessionStatus.Running) {
             throw new InvalidOperationException(

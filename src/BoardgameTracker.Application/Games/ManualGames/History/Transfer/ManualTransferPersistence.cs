@@ -9,6 +9,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Games.ManualGames.History.Transfer;
 
+/// <summary>
+/// Transfers user-defined games that share a module but have separate local identities.
+/// A matching name prompts a decision. Reusing a local game keeps its configuration,
+/// while creating a separate game assigns a fresh key and imports the source options.
+/// </summary>
 public sealed class ManualTransferPersistence : IGameTransferPersistence {
     public string GameKey => ManualTransferSchema.ModuleKey;
     public bool CanHandle(string key)
@@ -29,6 +34,12 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
         =>
         JsonSerializer.SerializeToElement(await ReadGamesAsync(db, cancellationToken), BgtFormat.JsonOptions);
 
+    /// <summary>Plans which user-defined games to create and which local identities to reuse.</summary>
+    /// <remarks>
+    /// Reserve all explicit targets before listing candidates so two imported games cannot claim
+    /// the same local game. A decision without a local ID requests a separate game. Without a decision,
+    /// a name match remains unresolved even if there is only one candidate.
+    /// </remarks>
     public (PlannedGame[] Games, GameConflict[] Conflicts) PlanGames(BgtGame[] games, TransferSnapshot snapshot, GameResolution[] resolutions) {
         LocalManualGame[] local = snapshot.ModuleState?.TryGetValue(GameKey, out JsonElement state) == true
             ? ManualTransferSchema.Read<LocalManualGame[]>(state) : [];

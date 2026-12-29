@@ -106,7 +106,8 @@ public partial class ArkNovaScoringViewModel {
             PhotoPlayers.Clear();
             await ReloadScoringAsync(GameSessionId, cancellationToken);
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
-            // Leave the review available when the caller cancels saving so the input can be retried.
+            // Cancellation during the write leaves the review open. By the time the reload starts,
+            // the scores are committed and the review has already been cleared.
         } catch (Exception exception) {
             _logger.LogError(exception, "Ark Nova confirmed photo scores could not be saved.");
             PhotoReviewErrorMessage = AppResources.CorrectionFailed;

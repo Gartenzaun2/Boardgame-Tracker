@@ -1,6 +1,10 @@
 namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.Scoring.PhotoRecognition;
 
-/// <summary>Platform CV boundary. Input is encoded JPEG/PNG; EXIF orientation is normalized on decode.</summary>
+/// <summary>
+/// Extracts board alignment and field measurements from an encoded JPEG or PNG.
+/// The native engine normalizes EXIF orientation during decoding. Returning measurements
+/// lets the managed recognition code rank fields and assess confidence independently of the platform.
+/// </summary>
 public interface IArkNovaVisionEngine {
     Task<ArkNovaVisionEvidence> AnalyzeAsync(ReadOnlyMemory<byte> image, CancellationToken cancellationToken = default);
 }

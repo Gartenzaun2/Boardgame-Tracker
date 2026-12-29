@@ -138,9 +138,14 @@ Groß-/Kleinschreibung und Feldpräfixe stehen in `.editorconfig`.
 ## 3. Lernorientierter Code und Kommentare
 
 Verständlichkeit hat Vorrang vor Kürze. Passende C#- und .NET-Standardmittel
-gegenüber eigenen Sonderlösungen bevorzugen. Bezeichner, Code und Kommentare müssen zusammen die Aufgabe,
-fachliche Bedeutung und relevanten Zusammenhänge auch für Entwickler verständlich
-machen, die den Feature-Bereich noch nicht kennen.
+gegenüber eigenen Sonderlösungen bevorzugen. Bezeichner, Code und Kommentare
+müssen zusammen die Aufgabe, fachliche Bedeutung und relevanten Zusammenhänge
+auch für Entwickler verständlich machen, die den Feature-Bereich noch nicht kennen.
+
+Grundlegende Programmier- und C#-Kenntnisse dürfen vorausgesetzt werden.
+Fortgeschrittene Sprachmittel, Framework-Mechanismen und Entwurfsmuster bei Bedarf
+so weit erklären, dass ihr konkreter Einsatz auch ohne Vorerfahrung mit dem
+jeweiligen Mechanismus nachvollziehbar ist.
 
 XML-Dokumentation erklärt Deklarationen aus Sicht ihrer Benutzer.
 Implementierungskommentare erklären nicht offensichtliche Zusammenhänge und
@@ -162,7 +167,21 @@ Reihenfolgen, Transaktionsgrenzen, Seiteneffekte und Framework-/Provider-
 Einschränkungen müssen an der zuständigen Stelle erläutert werden, soweit sie
 nicht bereits durch verständlichen Code oder den dokumentierten Vertrag erklärt sind.
 
-Keine Kommentare allein aufgrund der Sichtbarkeit einer Deklaration verlangen.
+Besonderen Erklärungsbedarf prüfen, wenn
+
+- mehrere Zustände gemeinsam einen Ablauf steuern oder die Reihenfolge
+  überlappender Aufrufe das Ergebnis beeinflusst,
+- Anforderungen vorgemerkt, zusammengefasst, verworfen, abgebrochen oder
+  wiederholt werden,
+- Entwürfe, bereits gespeicherte Änderungen und noch ausstehende Schritte
+  auseinandergehalten werden müssen, insbesondere bei Fehlern nach Teilerfolgen,
+- die Korrektheit von einer bestimmten Reihenfolge oder Bedingung abhängt, deren
+  Zweck im Code schwer erkennbar ist, oder
+- ein technischer Mechanismus oder fachlicher Algorithmus erst mit zusätzlichem
+  Hintergrundwissen verständlich wird.
+
+Diese Merkmale sind Prüfanlässe. Weder ein bestimmtes Sprachkonstrukt noch die
+Sichtbarkeit einer Deklaration begründet allein eine Kommentarpflicht.
 Triviale Getter und selbsterklärender Code benötigen keine Kommentare.
 
 ### 3.2 Inhalt und Informationsgehalt
@@ -190,20 +209,19 @@ Je nach Deklaration die nicht offensichtlichen Informationen dokumentieren:
   Gründe für Entscheidungen; insbesondere welches Problem verhindert oder
   welche Invariante geschützt wird.
 
-Bei nicht offensichtlichen technischen Konzepten, deren Funktionsweise sich
-erst aus dem Zusammenspiel mehrerer Zustände, Variablen, Anweisungen oder
-Methoden ergibt, das Gesamtkonzept zusammenhängend erläutern. Insbesondere
-das zu lösende Problem, den eingesetzten Mechanismus, die Verantwortlichkeiten
-der beteiligten Zustände und ihr Zusammenspiel erklären.
+Wenn sich ein Konzept erst aus dem Zusammenspiel mehrerer Zustände, Variablen, Anweisungen
+oder Methoden ergibt, den Ablauf zusammenhängend an der verantwortlichen Methode
+oder Klasse erklären. Vom konkreten Problem ausgehen und zeigen, wie der
+Mechanismus es löst. Dabei erläutern, welche Aufgabe die einzelnen Zustände haben,
+wie sie zusammenwirken und welche Bedingung auch in relevanten Sonderfällen
+erhalten bleiben muss.
+Wenn der Grund für eine Maßnahme schwer erkennbar ist, beschreiben, was ohne
+sie passieren könnte und wie sie das verhindert.
 
 Bei zeitabhängigen Abläufen, Nebenläufigkeit, Zustandsübergängen oder
 vergleichbar schwer nachvollziehbaren Mechanismen ein konkretes Ablaufbeispiel
-verwenden, wenn dieses das Verständnis wesentlich verbessert.
-
-Die Erklärung an der verantwortlichen Methode oder Klasse konzentrieren,
-statt das Konzept ausschließlich durch verstreute Einzelkommentare zu
-beschreiben. Der Umfang richtet sich nach dem Erklärungsbedarf, nicht nach
-der Anzahl der Codezeilen.
+verwenden, wenn dieses das Verständnis wesentlich verbessert. Der Umfang richtet
+sich nach dem Erklärungsbedarf, nicht nach der Anzahl der Codezeilen.
 
 Bei komplexen ViewModels darf die Typ-Summary den tatsächlichen fachlichen Ablauf
 mit Schritten und wichtigen Zustands- oder Persistenzgrenzen erläutern.
@@ -257,16 +275,29 @@ Implementierungen ergänzen nur relevante Besonderheiten. Begründungen nicht an
 jeder Aufrufstelle wiederholen. Eine Notiz an der DI-Registrierung darf eine
 nicht offensichtliche Adapterwahl erklären.
 
-Implementierungskommentare (`//`) unmittelbar am erklärungsbedürftigen Abschnitt
-platzieren. Private Ablaufzustände direkt am Feld mit XML-Summary dokumentieren,
-nicht zusätzlich mit einem inhaltsgleichen Implementierungskommentar.
+Die Bedeutung einzelner privater Ablaufzustände direkt am Feld mit XML-Summary
+dokumentieren. Diese Angaben ergänzen die zusammenhängende Prozessbeschreibung
+und ersetzen sie nicht. Lokale Implementierungskommentare (`//`) unmittelbar am
+betreffenden Abschnitt platzieren, wenn dort eine zusätzliche Erklärung nötig ist.
+
 Ausführliche Architekturentscheidungen, Alternativen und Kosten gehören in
 `ARCHITECTURE.md`; fachliche Detailregeln in die zuständigen kanonischen Dokumente.
 
 ### 3.4 Pflege und Beispiele
 
-Hilfreiche Kommentare bei Änderungen erhalten und an das tatsächliche Verhalten
-anpassen. Betroffene Dokumentation auf Korrektheit und Informationsgehalt prüfen.
+Betroffene Dokumentation auf Korrektheit und Informationsgehalt prüfen.
+Hilfreiche Kommentare erhalten und bei Bedarf an das tatsächliche Verhalten
+anpassen. Redundante Kommentare zusammenführen oder entfernen, ohne relevante
+Informationen zu verlieren.
+
+Bei der Abschlussprüfung erklärungsbedürftiger Änderungen die Perspektive eines
+Entwicklers einnehmen, der den Bereich noch nicht kennt. Kann er anhand von Code
+und Kommentaren das Problem und den Lösungsweg erklären, das Verhalten in
+relevanten Sonderfällen vorhersagen und einschätzen, welche Zustände bei einer
+Änderung geschützt bleiben müssen? Muss er dafür wesentliche Zusammenhänge
+erst aus verstreuten Einzelstellen rekonstruieren, die Erklärung an der
+verantwortlichen Stelle verbessern.
+
 Keine nicht beauftragte flächendeckende Kommentarüberarbeitung durchführen.
 
 **Beispiel: Architekturvertrag.** Die Summary erklärt Aufgabe, Zuständigkeit

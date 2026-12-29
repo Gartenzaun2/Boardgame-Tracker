@@ -18,6 +18,10 @@ public sealed class RunningGameSessionUseCase {
         CancellationToken cancellationToken = default)
         => (await ChangePauseAsync(gameSessionId, paused, modifiedAt, null, null, cancellationToken)).Timing;
 
+    /// <summary>Applies a pause or resume requested from a previously displayed snapshot of a running session.</summary>
+    /// <returns>The latest timing with <c>Changed</c> set to false if the snapshot or supplied modification
+    /// time is stale, the desired state already holds or the clock has not advanced.</returns>
+    /// <exception cref="InvalidOperationException">The session is missing or no longer running.</exception>
     public Task<PauseResult> TrySetPausedAsync(Guid gameSessionId, bool paused, GameSessionTiming expectedTiming,
         DateTimeOffset? expectedModifiedAt = null, CancellationToken cancellationToken = default)
         => ChangePauseAsync(gameSessionId, paused, DateTimeOffset.UtcNow, expectedTiming, expectedModifiedAt, cancellationToken);

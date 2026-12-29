@@ -54,10 +54,19 @@ public partial class App : Microsoft.Maui.Controls.Application {
         return window;
     }
 
+    /// <summary>Stores the latest live display request that has not yet started navigation.</summary>
     private Guid? _pendingLiveGame;
+    /// <summary>Becomes available to incoming requests after the initial navigation has finished.</summary>
     private AppShell? _readyShell;
+    /// <summary>Gives one loop responsibility for opening requests that arrive across navigation awaits.</summary>
     private bool _openingLiveGame;
 
+    /// <summary>Accepts a live game link even while the application is starting.</summary>
+    /// <remarks>
+    /// A request pending at startup route selection takes precedence over session restoration.
+    /// If a link arrives during restoration, <c>NavigationReady</c> picks it up afterwards.
+    /// While one link opens, later links replace the pending ID and the active loop opens the latest one.
+    /// </remarks>
     internal void OpenLiveGame(Guid id) {
         _pendingLiveGame = id;
         if (_readyShell is not null)

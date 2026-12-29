@@ -2,6 +2,19 @@ using BoardgameTracker.Core.Names;
 
 namespace BoardgameTracker.Application.History.Transfer;
 
+/// <summary>
+/// Plans player and group identities only for sessions missing locally. The plan can contain
+/// unresolved groups for the caller to present before repeating the analysis with more decisions.
+/// </summary>
+/// <remarks>
+/// Player IDs take precedence over names. Each imported player maps to at most one local player
+/// and vice versa across the whole file. Apply all supplied mappings before evaluating groups.
+/// A group with the same ID must remain compatible, whereas a name match can be split off.
+/// </remarks>
+/// <example>
+/// If two imported groups share a player, matching that player in the second group also
+/// constrains the first. Its candidate must contain the same local player.
+/// </example>
 public static class ImportPlanner {
     public static ImportPlan Analyze(BgtFile file, TransferSnapshot local, IReadOnlyList<GroupResolution>? resolutions = null) {
         GroupResolution[] decisions = resolutions?.ToArray() ?? [];
@@ -10,8 +23,6 @@ public static class ImportPlanner {
         BgtGroup[] groups = file.Groups.Where(group => neededGroups.Contains(group.Id)).OrderBy(group => group.Id).ToArray();
         HashSet<Guid> neededPlayers = groups.SelectMany(group => group.GroupPlayers.Select(player => player.PlayerId)).ToHashSet();
         BgtPlayer[] players = file.Players.Where(player => neededPlayers.Contains(player.Id)).OrderBy(player => player.Id).ToArray();
-        // Resolve stable player identities first, apply decisions globally, then evaluate all
-        // groups again. A mapping chosen for one group constrains every other group in the file.
         Dictionary<Guid, Guid> mappings = [];
         HashSet<Guid> manual = [];
         foreach (BgtPlayer player in players) {

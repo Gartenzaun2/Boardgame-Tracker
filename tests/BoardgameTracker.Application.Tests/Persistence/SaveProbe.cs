@@ -5,6 +5,11 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 namespace BoardgameTracker.Application.Tests.Persistence;
 
 /// <summary>Controls a real EF save to exercise UI serialization and failure recovery.</summary>
+/// <remarks>
+/// When blocking is enabled, await <c>FirstSaveStarted.Task</c> before issuing a competing edit.
+/// The interceptor waits for <c>ReleaseFirstSave</c> using the test's token so cancellation of the
+/// application write remains observable after release. A configured failure is injected after this wait.
+/// </remarks>
 internal sealed class SaveProbe : SaveChangesInterceptor {
     public int SaveCount { get; private set; }
 

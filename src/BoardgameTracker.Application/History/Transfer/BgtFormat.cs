@@ -19,6 +19,11 @@ public sealed record BgtGameSession(Guid Id, Guid GameId, Guid GroupId, DateTime
     long PausedDurationTicks = 0, long? AdministrationDurationTicks = null);
 public sealed record BgtGameSessionPlayer(Guid PlayerId, int? Order, int? Placement);
 
+/// <summary>
+/// Validates a module's game and session payloads before import planning. The shared reader
+/// checks the file envelope and delegates version support and conversion of game-specific JSON
+/// to the matching schema without opening a database.
+/// </summary>
 public interface IGameTransferSchema {
     string GameKey { get; }
     bool CanHandle(string gameKey)
@@ -31,6 +36,7 @@ public interface IGameTransferSchema {
     void Validate(BgtGame game, IReadOnlyList<BgtGameSession> gameSessions);
 }
 
+/// <summary>Reads bounded history files and checks shared identities, references and module payloads for both import and export.</summary>
 public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas) {
     public const int CurrentVersion = 3;
     public const int MaximumBytes = 16 * 1024 * 1024;
@@ -45,6 +51,13 @@ public sealed class BgtFormat(IEnumerable<IGameTransferSchema> schemas) {
         WriteIndented = true
     };
 
+    /// <summary>Validates the original file versions before returning data in the current format.</summary>
+    /// <remarks>
+    /// Inspect raw JSON first because binding to records can hide duplicate properties and the
+    /// difference between a missing field and an explicit null. Version 3 requires the administration
+    /// duration field even when unknown. Older envelopes always yield an unknown duration.
+    /// Module payloads are normalized using their original schema versions before those versions are replaced.
+    /// </remarks>
     public async Task<BgtFile> ReadAsync(Stream stream, CancellationToken cancellationToken = default) {
         using MemoryStream buffer = new();
         byte[] chunk = new byte[8192];

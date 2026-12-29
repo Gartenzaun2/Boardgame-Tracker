@@ -5,7 +5,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.History.Transfer;
 
+/// <summary>
+/// Connects the shared history transfer to one module's reference data and session details.
+/// The coordinator handles players, groups and session headers. Modules use the supplied context
+/// so their writes participate in the same import transaction.
+/// </summary>
 public interface IGameTransferPersistence {
+    /// <summary>Identifies the module in the snapshot. A module can handle multiple game keys via <c>CanHandle</c>.</summary>
     string GameKey { get; }
     bool CanHandle(string gameKey)
         => gameKey == GameKey;
@@ -15,6 +21,7 @@ public interface IGameTransferPersistence {
     Task<Game> ResolveGameAsync(BoardgameTrackerDbContext db, BgtGame game, PlannedGame? planned, CancellationToken cancellationToken)
         =>
         db.Games.SingleAsync(candidate => candidate.Key == game.Key, cancellationToken);
+    /// <summary>Captures module state relevant to import decisions in a stable order for comparison at commit time.</summary>
     Task<JsonElement> ReadSnapshotAsync(BoardgameTrackerDbContext db, CancellationToken cancellationToken);
     Task<JsonElement> ExportReferencesAsync(BoardgameTrackerDbContext db, Guid[] gameSessionIds, CancellationToken cancellationToken);
     Task<IReadOnlyDictionary<Guid, JsonElement>> ExportGameSessionsAsync(BoardgameTrackerDbContext db, Guid[] gameSessionIds, CancellationToken cancellationToken);

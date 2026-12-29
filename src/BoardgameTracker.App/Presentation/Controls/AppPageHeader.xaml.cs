@@ -10,9 +10,13 @@ public enum AppPageHeaderVariant { MainSection, Subpage }
 
 /// <summary>Shared header geometry and presentation slots; pages retain navigation ownership.</summary>
 public partial class AppPageHeader : ContentView {
+    /// <summary>Requests a redraw of the elapsed time. The session timestamps remain the source of elapsed time.</summary>
     private IDispatcherTimer? _timingTimer;
+    /// <summary>Identifies the window whose stop and resume events currently control the timer.</summary>
     private Window? _timingWindow;
+    /// <summary>Remembers page visibility even when the header has not yet been attached to a window.</summary>
     private bool _timingPageVisible;
+    /// <summary>Suspends redraws while the window is stopped without pausing the game itself.</summary>
     private bool _timingWindowStopped;
 
     public AppPageHeader() {
@@ -74,6 +78,12 @@ public partial class AppPageHeader : ContentView {
         SetTimingWindow(visible ? Window : null);
     }
 
+    /// <summary>Moves the clock subscriptions when the header attaches, detaches or changes visibility.</summary>
+    /// <remarks>
+    /// A page on the navigation stack can remain loaded while hidden. Both disappearance and unloading
+    /// detach the window handlers. On resume, refresh immediately from the timing snapshot and restart
+    /// periodic updates only if the clock is running. Missed timer ticks need no replay.
+    /// </remarks>
     private void SetTimingWindow(Window? window) {
         if (_timingWindow != window) {
             if (_timingWindow is not null) {
