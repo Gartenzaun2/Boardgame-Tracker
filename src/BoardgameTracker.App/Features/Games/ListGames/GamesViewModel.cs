@@ -42,7 +42,7 @@ public partial class GamesViewModel : ObservableObject {
             Games.Clear();
             foreach (GameSelectionOverview game in games) {
                 IGameSessionNavigationHandler? handler = _gameSessionNavigationHandlers.SingleOrDefault(handler => handler.CanHandle(game.Game.Key));
-                Games.Add(new(game.Game.Key, game.Game.Name, game.HasOpenGameSessions, handler is not null));
+                Games.Add(new(game.Game.Key, game.Game.Name, game.HasOpenGameSessions, handler != null));
             }
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load games.");

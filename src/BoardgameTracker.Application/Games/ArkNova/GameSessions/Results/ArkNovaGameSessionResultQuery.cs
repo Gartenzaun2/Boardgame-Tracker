@@ -22,26 +22,27 @@ public sealed class ArkNovaGameSessionResultQuery {
 
     public async Task<GameSessionStatus?> GetStatusAsync(Guid gameSessionId, CancellationToken token = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(token);
-        return await db.GameSessions.Where(s => s.Id == gameSessionId && s.Game.Key == ArkNovaGame.Key)
-            .Select(s => (GameSessionStatus?)s.Status).SingleOrDefaultAsync(token);
+        return await db.GameSessions.Where(gameSession => gameSession.Id == gameSessionId && gameSession.Game.Key == ArkNovaGame.Key)
+            .Select(gameSession => (GameSessionStatus?)gameSession.Status).SingleOrDefaultAsync(token);
     }
 
-    public async Task<ArkNovaGameSessionResultData?> LoadGameSessionResultAsync(
-        Guid gameSessionId,
-        CancellationToken cancellationToken = default) {
+    public async Task<ArkNovaGameSessionResultData?> GetAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
-        await using BoardgameTrackerDbContext dbContext =
-            await _contextFactory.CreateDbContextAsync(cancellationToken);
+        await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
         GameSession? session = await dbContext.GameSessions
-            .Include(s => s.Players.OrderBy(p => p.Order).ThenBy(p => p.Player.Name)).ThenInclude(p => p.ArkNova)
-            .SingleOrDefaultAsync(s => s.Id == gameSessionId && s.Game.Key == ArkNovaGame.Key, cancellationToken);
-        if (session is null)
+            .Include(gameSession => gameSession.Players
+                .OrderBy(player => player.Order)
+                .ThenBy(player => player.Player.Name))
+            .ThenInclude(player => player.ArkNova)
+            .SingleOrDefaultAsync(gameSession => gameSession.Id == gameSessionId && gameSession.Game.Key == ArkNovaGame.Key, cancellationToken);
+        if (session == null)
             return null;
 
         ArkNovaGameSessionSpecialCardAssignment[] assignments = await dbContext.ArkNovaGameSessionSpecialCardAssignments
             .Where(card => card.GameSessionId == gameSessionId).ToArrayAsync(cancellationToken);
-        return new(session, assignments, await _content.ReadZooPlanNamesAsync(dbContext, cancellationToken),
-            await _content.ReadCardCatalogAsync(dbContext, true, cancellationToken));
+        IReadOnlyDictionary<int, string> zooPlanNamesByNumber = await _content.ReadZooPlanNamesAsync(dbContext, cancellationToken);
+        IReadOnlyList<ArkNovaSpecialCardData> cardCatalog = await _content.ReadCardCatalogAsync(dbContext, true, cancellationToken);
+        return new(session, assignments, zooPlanNamesByNumber, cardCatalog);
     }
 }

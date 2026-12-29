@@ -43,20 +43,23 @@ public sealed class LiveGameTests {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         GameSession session = await db.AddSessionAsync();
         LiveGameCoordinator host = Create(db);
-        Task Toggle(bool enabled) => level switch {
-            0 => host.SetGlobalAsync(enabled),
-            1 => host.SetGameAsync(ArkNovaGame.Key, enabled),
-            _ => host.SetSessionAsync(session.Id, enabled)
-        };
+
+        Task SetEnabledAsync(bool enabled)
+            => level switch {
+                0 => host.SetGlobalAsync(enabled),
+                1 => host.SetGameAsync(ArkNovaGame.Key, enabled),
+                _ => host.SetSessionAsync(session.Id, enabled)
+            };
+
         await host.SelectAsync(session.Id);
         LiveGameReference old = _adapter.Current!.Reference;
         _adapter.FailInspection = inspection;
         _adapter.FailEnd = !inspection;
-        await Toggle(false);
+        await SetEnabledAsync(false);
         Assert.Equal(old, _adapter.Current!.Reference);
         host = Create(db);
         _adapter.FailInspection = _adapter.FailEnd = false;
-        await Toggle(true);
+        await SetEnabledAsync(true);
         Assert.NotEqual(old.DisplayId, _adapter.Current!.Reference.DisplayId);
         Assert.False(await host.HandleAsync(old, LiveGameAction.Pause));
     }
@@ -372,7 +375,7 @@ public sealed class LiveGameTests {
             => _block!.SetResult();
 
         public async Task<LiveGameStatus> InspectAsync() {
-            if (_block is not null)
+            if (_block != null)
                 await _block.Task;
             if (FailInspection)
                 throw new IOException();
@@ -387,7 +390,7 @@ public sealed class LiveGameTests {
         public async Task UpdateAsync(LiveGameDisplay display) {
             if (FailUpdates)
                 throw new IOException();
-            if (UpdateReply is not null)
+            if (UpdateReply != null)
                 await UpdateReply();
             Current = display;
         }

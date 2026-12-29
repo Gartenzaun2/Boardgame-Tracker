@@ -2,6 +2,7 @@ using BoardgameTracker.Core.Games;
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BoardgameTracker.Application.Games;
 
@@ -20,9 +21,9 @@ public sealed class SetGameEnabledUseCase {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         // Keep the current session check protected through the preference write.
         // This transaction only reads SQLite; disposing it makes no database changes.
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         Game? game = await db.Games.SingleOrDefaultAsync(game => game.Key == gameKey, cancellationToken);
-        if (game is null)
+        if (game == null)
             throw new InvalidOperationException("The game does not exist.");
         bool hasOpenGameSessions = await db.GameSessions.AnyAsync(gameSession => gameSession.GameId == game.Id
             && GameSessionStatusSets.Open.Contains(gameSession.Status), cancellationToken);

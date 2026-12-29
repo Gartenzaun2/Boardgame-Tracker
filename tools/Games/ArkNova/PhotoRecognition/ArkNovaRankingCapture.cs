@@ -56,7 +56,7 @@ internal sealed class ArkNovaRankingCapture(string? diagnosticDirectory = null, 
                     index == 3 ? Fraction(relative, field, frame.Origin) : grownFraction));
             }
         }
-        if (diagnosticDirectory is not null)
+        if (diagnosticDirectory != null)
             WriteImages(frame, fields, relative);
     }
 

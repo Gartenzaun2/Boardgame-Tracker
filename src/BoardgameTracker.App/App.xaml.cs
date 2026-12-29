@@ -20,14 +20,7 @@ public partial class App : Microsoft.Maui.Controls.Application {
     private readonly ILogger<App> _logger;
     private readonly IEnumerable<IGameSessionResumeHandler> _resumeHandlers;
 
-    public App(
-        IServiceProvider services,
-        DatabaseInitializer databaseInitializer,
-        ILogger<App> logger,
-        BoardgameTracker.App.Theming.ThemeManager themes,
-        IAppNavigationSettingsStore settings,
-        IEnumerable<IGameSessionResumeHandler> resumeHandlers,
-        StartupNavigationQuery startupNavigation) {
+    public App(IServiceProvider services, DatabaseInitializer databaseInitializer, ILogger<App> logger, BoardgameTracker.App.Theming.ThemeManager themes, IAppNavigationSettingsStore settings, IEnumerable<IGameSessionResumeHandler> resumeHandlers, StartupNavigationQuery startupNavigation) {
         InitializeComponent();
         themes.Apply(settings.Get().Theme, persist: false);
         // AppShell is constructed after InitializeComponent and theme application.
@@ -69,7 +62,7 @@ public partial class App : Microsoft.Maui.Controls.Application {
     /// </remarks>
     internal void OpenLiveGame(Guid id) {
         _pendingLiveGame = id;
-        if (_readyShell is not null)
+        if (_readyShell != null)
             _ = OpenPendingAsync(_readyShell);
     }
 
@@ -121,7 +114,7 @@ public partial class App : Microsoft.Maui.Controls.Application {
             }
             if (startup.Resume is OpenGameSession rememberedGameSession) {
                 IGameSessionResumeHandler? handler = _resumeHandlers.FirstOrDefault(candidate => candidate.CanHandle(rememberedGameSession.GameKey));
-                if (handler is not null) {
+                if (handler != null) {
                     stage = "session restoration";
                     await handler.ResumeAsync(shell, rememberedGameSession);
                     NavigationReady(shell);

@@ -202,7 +202,7 @@ internal sealed class ArkNovaPhotoAnalyzer : IDisposable {
         string[] names = ["red", "blue", "yellow", "black"];
         for (int color = 0; color < names.Length; color++) {
             using Mat grown = GrowMask(masks[color], relaxed[color]);
-            if (color == 3 && diagnostics is not null)
+            if (color == 3 && diagnostics != null)
                 diagnostics.Capture(new(warped, _reference, hsv, lab, referenceLab, currentSmooth, referenceSmooth,
                     difference, masks[color], relaxed[color], grown, validity, _scoringBounds.Location),
                     _fields.Where(field => field.Track == "conservation").Select(field =>

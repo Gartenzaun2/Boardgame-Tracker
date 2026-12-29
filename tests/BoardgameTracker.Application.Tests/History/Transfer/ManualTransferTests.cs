@@ -32,7 +32,9 @@ public sealed class ManualTransferTests {
         BgtGameSession session = file.GameSessions[0];
         Guid otherId = Guid.NewGuid();
         file = file with { GameSessions = [session, session with { Id = otherId }] };
-        await Store(database).CommitAsync(await AnalyzeAsync(database, file), Token);
+        HistoryTransferPersistence initialStore = Store(database);
+        ImportPlan initialPlan = await AnalyzeAsync(database, file);
+        await initialStore.CommitAsync(initialPlan, Token);
         HistoryTransferQuery transfer = new(Store(database), Format);
         BgtFile export = await transfer.ExportAsync([session.Id], "test", Token);
         string key = export.Games.Single().Key;
@@ -79,7 +81,9 @@ public sealed class ManualTransferTests {
         Assert.Equal(3, output.FormatVersion);
         Assert.Equal(1, output.Games[0].SchemaVersion);
         await using SliceDatabase target = await SliceDatabase.CreateAsync();
-        await Store(target).CommitAsync(await AnalyzeAsync(target, output), Token);
+        HistoryTransferPersistence targetStore = Store(target);
+        ImportPlan targetPlan = await AnalyzeAsync(target, output);
+        await targetStore.CommitAsync(targetPlan, Token);
         ManualGameSession restored = (await new ManualSessionQuery(target).GetAsync(session.Id, Token))!;
         Assert.Equal(won, restored.CooperativeWon);
         Assert.Equal(mode == "shared" ? points : (int?)null, restored.SharedPoints);
@@ -285,56 +289,160 @@ public sealed class ManualTransferTests {
         JsonObject player = session["players"]![0]!.AsObject();
         JsonObject general = file["gameSessions"]![0]!["players"]![0]!.AsObject();
         switch (invalid) {
-            case "pointsMode-missing": session.Remove("pointsMode"); break;
-            case "pointsMode-null": session["pointsMode"] = null; break;
-            case "pointsMode-unknown": session["pointsMode"] = "PerPlayer"; break;
-            case "shared-noncooperative": session["pointsMode"] = "shared"; break;
-            case "outcome-missing": session.Remove("cooperativeWon"); break;
-            case "outcome-unexpected": session["cooperativeWon"] = true; break;
-            case "shared-missing": session.Remove("sharedPoints"); break;
-            case "shared-unexpected": session["sharedPoints"] = 0; break;
-            case "legacy": session.Remove("resultMode"); session.Remove("pointsMode"); session.Remove("cooperativeWon"); session.Remove("sharedPoints"); session["placementKind"] = "placements"; break;
-            case "resultMode-missing": session.Remove("resultMode"); break;
-            case "resultMode-null": session["resultMode"] = null; break;
-            case "resultMode-unknown": session["resultMode"] = "Placements"; break;
-            case "resultMode-mismatch": session["resultMode"] = "none"; break;
-            case "points-missing": player.Remove("points"); break;
-            case "points-partial": player["points"] = null; break;
-            case "points-overflow": player["points"] = 2147483648L; break;
-            case "points-fraction": player["points"] = 1.5; break;
-            case "color-missing": player.Remove("color"); break;
-            case "color-partial": player["color"] = null; break;
-            case "color-duplicate": player["color"] = 2; break;
-            case "color-invalid": player["color"] = 99; break;
-            case "extra-session": session["unknown"] = 1; break;
-            case "extra-game": game["unknown"] = 1; break;
-            case "missing-game-field": game.Remove("resultMode"); break;
-            case "wrong-version": file["games"]![0]!["schemaVersion"] = 2; break;
-            case "zero-schema-version": file["games"]![0]!["schemaVersion"] = 0; break;
-            case "string-schema-version": file["games"]![0]!["schemaVersion"] = "1"; break;
-            case "null-schema-version": file["games"]![0]!["schemaVersion"] = null; break;
-            case "missing-schema-version": file["games"]![0]!.AsObject().Remove("schemaVersion"); break;
-            case "wrong-format": file["formatVersion"] = 4; break;
-            case "null-game-item": file["games"]!.AsArray()[0] = null; break;
-            case "null-player-item": file["players"]!.AsArray()[0] = null; break;
-            case "null-group-item": file["groups"]!.AsArray()[0] = null; break;
-            case "null-session-item": file["gameSessions"]!.AsArray()[0] = null; break;
-            case "null-group-member": file["groups"]![0]!["groupPlayers"]!.AsArray()[0] = null; break;
-            case "null-session-participant": file["gameSessions"]![0]!["players"]!.AsArray()[0] = null; break;
-            case "null-manual-participant": session["players"]!.AsArray()[0] = null; break;
-            case "missing-group-members": file["groups"]![0]!.AsObject().Remove("groupPlayers"); break;
-            case "null-group-members": file["groups"]![0]!["groupPlayers"] = null; break;
-            case "wrong-session-participants-type": file["gameSessions"]![0]!["players"] = new JsonObject(); break;
-            case "null-sessions": file["gameSessions"] = null; break;
-            case "wrong-required-field-type": file["players"]![0]!["isGuest"] = "false"; break;
-            case "unknown-key": file["games"]![0]!["key"] = "manual:invalid"; break;
-            case "mixed-order": general["order"] = null; break;
-            case "missing-placement": general.Remove("placement"); break;
-            case "invalid-placement": general["placement"] = 3; break;
-            case "partial-placements": general["placement"] = null; break;
-            case "foreign-player": player["playerId"] = Guid.NewGuid(); break;
-            case "duplicate-player": player["playerId"] = session["players"]![1]!["playerId"]!.DeepClone(); break;
-            case "inconsistent-options": game["allowNegativePoints"] = true; break;
+            case "pointsMode-missing":
+                session.Remove("pointsMode");
+                break;
+            case "pointsMode-null":
+                session["pointsMode"] = null;
+                break;
+            case "pointsMode-unknown":
+                session["pointsMode"] = "PerPlayer";
+                break;
+            case "shared-noncooperative":
+                session["pointsMode"] = "shared";
+                break;
+            case "outcome-missing":
+                session.Remove("cooperativeWon");
+                break;
+            case "outcome-unexpected":
+                session["cooperativeWon"] = true;
+                break;
+            case "shared-missing":
+                session.Remove("sharedPoints");
+                break;
+            case "shared-unexpected":
+                session["sharedPoints"] = 0;
+                break;
+            case "legacy":
+                session.Remove("resultMode");
+                session.Remove("pointsMode");
+                session.Remove("cooperativeWon");
+                session.Remove("sharedPoints");
+                session["placementKind"] = "placements";
+                break;
+            case "resultMode-missing":
+                session.Remove("resultMode");
+                break;
+            case "resultMode-null":
+                session["resultMode"] = null;
+                break;
+            case "resultMode-unknown":
+                session["resultMode"] = "Placements";
+                break;
+            case "resultMode-mismatch":
+                session["resultMode"] = "none";
+                break;
+            case "points-missing":
+                player.Remove("points");
+                break;
+            case "points-partial":
+                player["points"] = null;
+                break;
+            case "points-overflow":
+                player["points"] = 2147483648L;
+                break;
+            case "points-fraction":
+                player["points"] = 1.5;
+                break;
+            case "color-missing":
+                player.Remove("color");
+                break;
+            case "color-partial":
+                player["color"] = null;
+                break;
+            case "color-duplicate":
+                player["color"] = 2;
+                break;
+            case "color-invalid":
+                player["color"] = 99;
+                break;
+            case "extra-session":
+                session["unknown"] = 1;
+                break;
+            case "extra-game":
+                game["unknown"] = 1;
+                break;
+            case "missing-game-field":
+                game.Remove("resultMode");
+                break;
+            case "wrong-version":
+                file["games"]![0]!["schemaVersion"] = 2;
+                break;
+            case "zero-schema-version":
+                file["games"]![0]!["schemaVersion"] = 0;
+                break;
+            case "string-schema-version":
+                file["games"]![0]!["schemaVersion"] = "1";
+                break;
+            case "null-schema-version":
+                file["games"]![0]!["schemaVersion"] = null;
+                break;
+            case "missing-schema-version":
+                file["games"]![0]!.AsObject().Remove("schemaVersion");
+                break;
+            case "wrong-format":
+                file["formatVersion"] = 4;
+                break;
+            case "null-game-item":
+                file["games"]!.AsArray()[0] = null;
+                break;
+            case "null-player-item":
+                file["players"]!.AsArray()[0] = null;
+                break;
+            case "null-group-item":
+                file["groups"]!.AsArray()[0] = null;
+                break;
+            case "null-session-item":
+                file["gameSessions"]!.AsArray()[0] = null;
+                break;
+            case "null-group-member":
+                file["groups"]![0]!["groupPlayers"]!.AsArray()[0] = null;
+                break;
+            case "null-session-participant":
+                file["gameSessions"]![0]!["players"]!.AsArray()[0] = null;
+                break;
+            case "null-manual-participant":
+                session["players"]!.AsArray()[0] = null;
+                break;
+            case "missing-group-members":
+                file["groups"]![0]!.AsObject().Remove("groupPlayers");
+                break;
+            case "null-group-members":
+                file["groups"]![0]!["groupPlayers"] = null;
+                break;
+            case "wrong-session-participants-type":
+                file["gameSessions"]![0]!["players"] = new JsonObject();
+                break;
+            case "null-sessions":
+                file["gameSessions"] = null;
+                break;
+            case "wrong-required-field-type":
+                file["players"]![0]!["isGuest"] = "false";
+                break;
+            case "unknown-key":
+                file["games"]![0]!["key"] = "manual:invalid";
+                break;
+            case "mixed-order":
+                general["order"] = null;
+                break;
+            case "missing-placement":
+                general.Remove("placement");
+                break;
+            case "invalid-placement":
+                general["placement"] = 3;
+                break;
+            case "partial-placements":
+                general["placement"] = null;
+                break;
+            case "foreign-player":
+                player["playerId"] = Guid.NewGuid();
+                break;
+            case "duplicate-player":
+                player["playerId"] = session["players"]![1]!["playerId"]!.DeepClone();
+                break;
+            case "inconsistent-options":
+                game["allowNegativePoints"] = true;
+                break;
         }
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         using MemoryStream stream = new(System.Text.Encoding.UTF8.GetBytes(file.ToJsonString()));
@@ -415,7 +523,9 @@ public sealed class ManualTransferTests {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
         BgtFile file = File();
         file = file with { GameSessions = [file.GameSessions[0], file.GameSessions[0] with { Id = Guid.NewGuid() }] };
-        await Store(db).CommitAsync(await AnalyzeAsync(db, file), Token);
+        HistoryTransferPersistence initialStore = Store(db);
+        ImportPlan initialPlan = await AnalyzeAsync(db, file);
+        await initialStore.CommitAsync(initialPlan, Token);
         BgtFile output = await new HistoryTransferQuery(Store(db), Format).ExportAsync(file.GameSessions.Select(session => session.Id).ToArray(), "test", Token);
         Assert.Single(output.Games);
         Assert.Equal(2, output.GameSessions.Length);
@@ -441,12 +551,16 @@ public sealed class ManualTransferTests {
                 (PlayerColor)(index + 1), index + 1, 20 - index, 5, null, [])).ToArray()))
         };
         BgtFile file = manual with { Games = [manual.Games[0], other, ark], GameSessions = [manual.GameSessions[0], manual.GameSessions[0] with { Id = Guid.NewGuid(), GameId = other.Id }, arkSession] };
-        await Store(db).CommitAsync(await AnalyzeAsync(db, file), Token);
+        HistoryTransferPersistence initialStore = Store(db);
+        ImportPlan initialPlan = await AnalyzeAsync(db, file);
+        await initialStore.CommitAsync(initialPlan, Token);
         BgtFile export = await new HistoryTransferQuery(Store(db), Format).ExportAsync(file.GameSessions.Select(session => session.Id).ToArray(), "test", Token);
         Assert.Equal(3, export.Games.Length);
         Assert.Equal(3, export.GameSessions.Length);
         await using SliceDatabase target = await SliceDatabase.CreateAsync();
-        await Store(target).CommitAsync(await AnalyzeAsync(target, export), Token);
+        HistoryTransferPersistence targetStore = Store(target);
+        ImportPlan targetPlan = await AnalyzeAsync(target, export);
+        await targetStore.CommitAsync(targetPlan, Token);
         await using BoardgameTrackerDbContext context = target.CreateDbContext();
         Assert.Equal(2, await context.ManualGameSessions.CountAsync(Token));
         Assert.Equal(2, await context.ArkNovaGameSessionPlayers.CountAsync(Token));

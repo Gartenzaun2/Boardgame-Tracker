@@ -114,25 +114,29 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
     public string SpecialCardPickerTitle {
         get {
             ArkNovaScoringPlayerViewModel? player = SpecialCardTargetPlayerId is Guid playerId
-                ? Players.FirstOrDefault(x => x.PlayerId == playerId)
+                ? Players.FirstOrDefault(candidate => candidate.PlayerId == playerId)
                 : null;
 
-            return player is null
+            return player == null
                 ? AppResources.SpecialCards
                 : string.Format(AppResources.SpecialCardPickerTitleFormat, player.Name);
         }
     }
 
-    public Task LoadAsync(Guid gameSessionId, CancellationToken cancellationToken = default)
-        => !IsDeleted && IsIdle && !IsSaveCompleted ? ReloadScoringAsync(gameSessionId, cancellationToken) : Task.CompletedTask;
+    public Task LoadAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
+        if (IsDeleted || !IsIdle || IsSaveCompleted)
+            return Task.CompletedTask;
+
+        return ReloadScoringAsync(gameSessionId, cancellationToken);
+    }
 
     private async Task ReloadScoringAsync(Guid gameSessionId, CancellationToken cancellationToken) {
         try {
             IsBusy = true;
             ErrorMessage = null;
 
-            ArkNovaGameSessionResultData? data = await _resultQuery.LoadGameSessionResultAsync(gameSessionId, cancellationToken);
-            if (data is null) {
+            ArkNovaGameSessionResultData? data = await _resultQuery.GetAsync(gameSessionId, cancellationToken);
+            if (data == null) {
                 ErrorMessage = AppResources.ScoringNotFound;
                 return;
             }
@@ -144,7 +148,7 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
                 Draft ??= new(data);
                 Draft.RefreshCardCatalog(data.CardCatalog);
                 data = Draft.Data with {
-                    ZooPlanNames = data.ZooPlanNames
+                    ZooPlanNamesByNumber = data.ZooPlanNamesByNumber
                 };
             }
 
@@ -157,15 +161,12 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
 
             Players.Clear();
             foreach (GameSessionPlayer player in Draft?.PlayersByPlacement().AsEnumerable() ?? data.Session.Players) {
-                ArkNovaSpecialCardData[] cards = data.SpecialCards
-                    .Where(x => x.PlayerId == player.PlayerId)
-                    .Select(x => data.CardCatalog.Single(card => card.Card.Id == x.SpecialCardId))
-                    .ToArray();
+                ArkNovaSpecialCardData[] cards = data.GetSpecialCardsForPlayer(player.PlayerId);
                 Players.Add(new ArkNovaScoringPlayerViewModel(
                     player,
                     cards,
                     settings.ScoringDisplayMode,
-                    settings.CaptureReputation, data.ZooPlanNames[player.ArkNova!.SelectedZooPlanNumber]));
+                    settings.CaptureReputation, data.ZooPlanNamesByNumber[player.ArkNova!.SelectedZooPlanNumber]));
             }
 
             OnPropertyChanged(nameof(CanComplete));
@@ -180,7 +181,9 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
 
     [RelayCommand]
     private void OpenSpecialCardPicker(ArkNovaScoringPlayerViewModel player) {
-        if (!CanEditScoring || player is null || !Players.Contains(player))
+        if (!CanEditScoring)
+            return;
+        if (player == null || !Players.Contains(player))
             return;
 
         SpecialCardTargetPlayerId = player.PlayerId;
@@ -205,9 +208,9 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
             return;
         CloseSpecialCardPicker();
         if (IsHistorical)
-            Draft!.SetCard(playerId, specialCardId, true); else {
+            Draft!.SetCard(playerId, specialCardId, true);
+        else
             await _scoringUseCase.AssignSpecialCardAsync(GameSessionId, playerId, specialCardId, cancellationToken);
-        }
 
         await ReloadScoringAsync(GameSessionId, cancellationToken);
     }
@@ -217,15 +220,15 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
             return;
         CloseSpecialCardPicker();
         if (IsHistorical)
-            Draft!.SetCard(playerId, specialCardId, false); else {
+            Draft!.SetCard(playerId, specialCardId, false);
+        else
             await _scoringUseCase.RemoveSpecialCardAsync(GameSessionId, playerId, specialCardId, cancellationToken);
-        }
 
         await ReloadScoringAsync(GameSessionId, cancellationToken);
     }
 
     public bool IsSpecialCardAssignedToOtherPlayer(Guid playerId, Guid specialCardId)
-        => Players.Any(x => x.PlayerId != playerId && x.HasSpecialCard(specialCardId));
+        => Players.Any(candidate => candidate.PlayerId != playerId && candidate.HasSpecialCard(specialCardId));
 
     private void RefreshSpecialCardOptions() {
         if (ActiveSubdialog != ArkNovaScoringSubdialog.SelectSpecialCard || SpecialCardTargetPlayerId is not Guid targetPlayerId) {
@@ -235,7 +238,7 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
 
         SpecialCardOptions.Clear();
         foreach (ArkNovaSpecialCardData card in _cardCatalog) {
-            bool assignedToTarget = Players.Single(x => x.PlayerId == targetPlayerId).HasSpecialCard(card.Card.Id);
+            bool assignedToTarget = Players.Single(candidate => candidate.PlayerId == targetPlayerId).HasSpecialCard(card.Card.Id);
             bool assignedToOtherPlayer = IsSpecialCardAssignedToOtherPlayer(targetPlayerId, card.Card.Id);
             if (card.Card.IsArchived && !assignedToTarget)
                 continue;
@@ -283,9 +286,9 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
 
                 if (!hasTies) {
                     if (IsHistorical)
-                        await _historyCorrectionUseCase.SaveCorrectionAsync(Draft!, plan.DefaultPlacements, cancellationToken);
+                        await _historyCorrectionUseCase.SaveCorrectionAsync(Draft!, plan.DefaultPlacementsByPlayerId, cancellationToken);
                     else
-                        await _scoringUseCase.CompleteAsync(GameSessionId, plan.DefaultPlacements, DateTimeOffset.UtcNow, cancellationToken);
+                        await _scoringUseCase.CompleteAsync(GameSessionId, plan.DefaultPlacementsByPlayerId, DateTimeOffset.UtcNow, cancellationToken);
 
                     IsSaveCompleted = true;
                 }
@@ -356,7 +359,7 @@ public sealed class ArkNovaScoringPlayerViewModel {
     public int? Reputation { get; }
     public IReadOnlyList<ArkNovaSpecialCardData> SpecialCards { get; }
     public bool ShowReputation { get; }
-    public bool HasRequiredValues => Attractiveness is not null && Conservation is not null;
+    public bool HasRequiredValues => Attractiveness != null && Conservation != null;
     public bool HasSpecialCards => SpecialCards.Count > 0;
     public Microsoft.Maui.Graphics.Color PlayerTextColor => PlayerColorPresentation.GetText(Color);
     public string ColorText => PlayerColorPresentation.GetName(Color);

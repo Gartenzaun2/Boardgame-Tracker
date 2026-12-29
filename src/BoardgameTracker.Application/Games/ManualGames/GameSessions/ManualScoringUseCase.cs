@@ -2,6 +2,7 @@ using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ManualGames;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BoardgameTracker.Application.Games.ManualGames.GameSessions;
 
@@ -15,7 +16,7 @@ public sealed class ManualScoringUseCase {
 
     public async Task SaveDraftAsync(Guid gameSessionId, IReadOnlyList<ManualScoreInput> values, CancellationToken cancellationToken = default, bool? cooperativeWon = null, int? sharedPoints = null) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         ManualGameSession context = await LoadAsync(db, gameSessionId, cancellationToken);
         if (context.Session.Status != GameSessionStatus.Scoring)
             throw new InvalidOperationException("Only scoring sessions accept draft changes.");
@@ -37,9 +38,13 @@ public sealed class ManualScoringUseCase {
         if (input.Count != context.Session.Players.Count
             || !input.Select(player => player.PlayerId).ToHashSet().SetEquals(context.Session.Players.Select(player => player.PlayerId)))
             throw new ArgumentException("The draft must contain exactly the persisted participants.", nameof(input));
-        bool changedPoints = input.Any(value => value.Points != context.Session.Players.Single(p => p.PlayerId == value.PlayerId).Manual?.Points);
-        ManualScoreInput[] values = context.ScoringRulesSnapshot.PointsResultMode != ManualPointsResultMode.Manual && changedPoints
-            ? input.Select(player => player with { Placement = null }).ToArray() : input.ToArray();
+        bool changedPoints = input.Any(value => value.Points != context.Session.Players.Single(participant => participant.PlayerId == value.PlayerId).Manual?.Points);
+        ManualScoreInput[] values;
+        if (context.ScoringRulesSnapshot.PointsResultMode != ManualPointsResultMode.Manual && changedPoints)
+            values = input.Select(player => player with { Placement = null }).ToArray();
+        else
+            values = input.ToArray();
+
         ManualScoringRules.ValidateDraft(context.ScoringRulesSnapshot, values, cooperativeWon, sharedPoints);
         context.SetResult(cooperativeWon, sharedPoints);
         foreach (ManualScoreInput value in values) {

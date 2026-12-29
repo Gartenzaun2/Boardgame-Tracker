@@ -29,7 +29,7 @@ public partial class ArkNovaSettingsPage : ContentPage {
         EnablementPanel.IsEnabled = false;
         await _gamesSettingsViewModel.LoadAsync();
         EnablementPanel.BindingContext = _gamesSettingsViewModel.Games.SingleOrDefault(game => game.GameKey == ArkNovaGame.Key);
-        EnablementPanel.IsEnabled = !_gamesSettingsViewModel.HasError && EnablementPanel.BindingContext is not null;
+        EnablementPanel.IsEnabled = !_gamesSettingsViewModel.HasError && EnablementPanel.BindingContext != null;
         EnablementError.Text = _gamesSettingsViewModel.ErrorMessage;
         EnablementError.IsVisible = _gamesSettingsViewModel.HasError;
         LiveSwitch.Configure(ArkNovaGame.Key);

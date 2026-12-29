@@ -24,7 +24,7 @@ internal sealed class EditorNavigationFake : INavigationService {
 
     public async Task CompleteGroupCreationAsync(CreateGroupViewModel draft, GroupSaveOutcome outcome) {
         GroupOutcomes.Add(outcome);
-        if (OnGroupCreationCompleted is not null)
+        if (OnGroupCreationCompleted != null)
             await OnGroupCreationCompleted(outcome);
         else
             await NavigateAsync("group-completed", null);

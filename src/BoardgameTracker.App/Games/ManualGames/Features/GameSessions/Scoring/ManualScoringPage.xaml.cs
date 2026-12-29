@@ -93,7 +93,7 @@ public partial class ManualScoringPage : ContentPage, IQueryAttributable {
         if (_isNavigating || !_viewModel.CanSubmit)
             return;
         ManualSubmitResult? result = await _viewModel.SubmitAsync();
-        if (result is null || _isCorrection && result == ManualSubmitResult.Decision)
+        if (result == null || _isCorrection && result == ManualSubmitResult.Decision)
             return;
         _isNavigating = true;
         try {

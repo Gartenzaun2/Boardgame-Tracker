@@ -10,5 +10,11 @@ namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 public sealed record ArkNovaGameSessionResultData(
     GameSession Session,
     IReadOnlyList<ArkNovaGameSessionSpecialCardAssignment> SpecialCards,
-    IReadOnlyDictionary<int, string> ZooPlanNames,
-    IReadOnlyList<ArkNovaSpecialCardData> CardCatalog);
+    IReadOnlyDictionary<int, string> ZooPlanNamesByNumber,
+    IReadOnlyList<ArkNovaSpecialCardData> CardCatalog) {
+    public ArkNovaSpecialCardData[] GetSpecialCardsForPlayer(Guid playerId)
+        => SpecialCards
+            .Where(assignment => assignment.PlayerId == playerId)
+            .Select(assignment => CardCatalog.Single(card => card.Card.Id == assignment.SpecialCardId))
+            .ToArray();
+}

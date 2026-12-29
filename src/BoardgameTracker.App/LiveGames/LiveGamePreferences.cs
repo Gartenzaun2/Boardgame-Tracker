@@ -40,7 +40,13 @@ public sealed class LiveGamePreferences(IPreferences preferences) {
 
     internal void SetSession(Guid id, bool enabled) {
         HashSet<Guid> disabled = Disabled.ToHashSet();
-        if (enabled ? disabled.Remove(id) : disabled.Add(id))
+        bool changed;
+        if (enabled)
+            changed = disabled.Remove(id);
+        else
+            changed = disabled.Add(id);
+
+        if (changed)
             preferences.Set(DisabledKey, string.Join(",", disabled));
     }
 

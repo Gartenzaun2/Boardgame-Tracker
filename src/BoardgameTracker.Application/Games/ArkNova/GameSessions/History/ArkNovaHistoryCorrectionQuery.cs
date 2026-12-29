@@ -12,7 +12,7 @@ public sealed class ArkNovaHistoryCorrectionQuery {
     }
 
     public async Task<ArkNovaHistoryCorrectionDraft> LoadCorrectionDraftAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
-        ArkNovaGameSessionResultData? gameSessionResult = await _resultQuery.LoadGameSessionResultAsync(gameSessionId, cancellationToken);
+        ArkNovaGameSessionResultData? gameSessionResult = await _resultQuery.GetAsync(gameSessionId, cancellationToken);
         if (gameSessionResult?.Session.Status != GameSessionStatus.Completed)
             throw new InvalidOperationException("Only completed sessions can be corrected.");
         return new(gameSessionResult);

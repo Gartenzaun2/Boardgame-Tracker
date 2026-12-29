@@ -48,13 +48,7 @@ public partial class AppShell : Shell {
     /// <summary>Prevents a second return from popping another page while the first transition is pending.</summary>
     private bool _isReturningToCaller;
 
-    public AppShell(
-        GamesPage gamesPage,
-        HistoryPage historyPage,
-        AppSettingsPage settingsPage,
-        PlayerListPage playerListPage,
-        IAppNavigationSettingsStore navigationSettingsStore,
-        GamesQuery gamesQuery) {
+    public AppShell(GamesPage gamesPage, HistoryPage historyPage, AppSettingsPage settingsPage, PlayerListPage playerListPage, IAppNavigationSettingsStore navigationSettingsStore, GamesQuery gamesQuery) {
         InitializeComponent();
         _navigationSettingsStore = navigationSettingsStore;
         _gamesQuery = gamesQuery;

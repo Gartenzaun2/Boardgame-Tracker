@@ -4,6 +4,7 @@ using BoardgameTracker.Core.Games.ManualGames;
 using BoardgameTracker.Core.Groups;
 using BoardgameTracker.Core.Players;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BoardgameTracker.Application.Games.ManualGames.GameSessions;
 
@@ -20,7 +21,7 @@ public sealed class StartManualGameSessionUseCase {
         ArgumentNullException.ThrowIfNull(command.Players);
 
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         (ManualGame configuration, Group group) = await ManualPreparationQuery.LoadEligibleGameAndGroupAsync(db, command.GameKey, command.GroupId, trackChanges: true, cancellationToken);
 
         Guid[] playerIds = [.. command.Players.Select(player => player.PlayerId)];
@@ -52,9 +53,9 @@ public sealed class StartManualGameSessionUseCase {
         }
 
         if (configuration.CapturePlayerColors) {
-            Dictionary<Guid, PlayerColor> colors = command.Players.ToDictionary(player => player.PlayerId, player => player.Color!.Value);
-            db.GameSessionPlayerColors.AddRange(GameSessionPlayerColor.Create(gameSession, colors));
-            IReadOnlyList<GroupGamePlayerColor> defaults = GroupGamePlayerColor.Create(group, configuration.GameId, colors);
+            Dictionary<Guid, PlayerColor> colorsByPlayerId = command.Players.ToDictionary(player => player.PlayerId, player => player.Color!.Value);
+            db.GameSessionPlayerColors.AddRange(GameSessionPlayerColor.Create(gameSession, colorsByPlayerId));
+            IReadOnlyList<GroupGamePlayerColor> defaults = GroupGamePlayerColor.Create(group, configuration.GameId, colorsByPlayerId);
             await db.GroupGamePlayerColors.Where(color => color.GroupId == group.Id && color.GameId == configuration.GameId)
                 .ExecuteDeleteAsync(cancellationToken);
             db.GroupGamePlayerColors.AddRange(defaults);

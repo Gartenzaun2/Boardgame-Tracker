@@ -22,7 +22,7 @@ public partial class LicenseDetailViewModel : ObservableObject {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; private set; }
-    public bool HasError => ErrorMessage is not null;
+    public bool HasError => ErrorMessage != null;
 
     [ObservableProperty]
     public partial string DisplayName { get; private set; } = AppResources.OpenSourceLicenses;

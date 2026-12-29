@@ -65,7 +65,7 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject, IPlacemen
 
         IsBusy = true;
         try {
-            ArkNovaGameSessionResultData gameSession = Draft?.Data ?? await _resultQuery.LoadGameSessionResultAsync(gameSessionId, cancellationToken)
+            ArkNovaGameSessionResultData gameSession = Draft?.Data ?? await _resultQuery.GetAsync(gameSessionId, cancellationToken)
                 ?? throw new InvalidOperationException("The scoring GameSession does not exist.");
             if (Draft == null && gameSession.Session.Status == GameSessionStatus.Completed)
                 Draft = new(gameSession);
@@ -82,8 +82,8 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject, IPlacemen
             _namesByPlayerId.Clear();
             _colorsByPlayerId.Clear();
             foreach (GameSessionPlayer player in gameSession.Session.Players) {
-                _scoresByPlayerId[player.PlayerId] = plan.Scores[player.PlayerId];
-                _placementsByPlayerId[player.PlayerId] = plan.DefaultPlacements[player.PlayerId];
+                _scoresByPlayerId[player.PlayerId] = plan.ScoresByPlayerId[player.PlayerId];
+                _placementsByPlayerId[player.PlayerId] = plan.DefaultPlacementsByPlayerId[player.PlayerId];
                 _namesByPlayerId[player.PlayerId] = player.Player.Name;
                 _colorsByPlayerId[player.PlayerId] = player.ColorSnapshot!.Color;
             }

@@ -2,6 +2,7 @@ using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ManualGames;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BoardgameTracker.Application.Games.ManualGames.GameSessions;
 
@@ -15,7 +16,7 @@ public sealed class ManualRunningGameSessionUseCase {
 
     public async Task<GameSessionTiming> BeginScoringAsync(Guid gameSessionId, DateTimeOffset endedAt, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         GameSession session = await GetOpenAsync(db, gameSessionId, cancellationToken);
         if (session.Status == GameSessionStatus.Running) {
             session.BeginScoring(endedAt);
@@ -27,7 +28,7 @@ public sealed class ManualRunningGameSessionUseCase {
 
     public async Task DiscardAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         GameSession session = await GetOpenAsync(db, gameSessionId, cancellationToken);
         db.GameSessions.Remove(session);
         await db.SaveChangesAsync(cancellationToken);

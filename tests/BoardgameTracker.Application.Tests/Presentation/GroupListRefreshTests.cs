@@ -190,7 +190,8 @@ public sealed class GroupListRefreshTests {
             Assert.Same(_entered.Task, completed);
         }
 
-        public BoardgameTrackerDbContext CreateDbContext() => db.CreateDbContext();
+        public BoardgameTrackerDbContext CreateDbContext()
+            => db.CreateDbContext();
 
         public async Task<BoardgameTrackerDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default) {
             Calls++;

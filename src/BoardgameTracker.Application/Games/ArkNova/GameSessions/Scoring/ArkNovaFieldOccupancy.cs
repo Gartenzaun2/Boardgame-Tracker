@@ -30,9 +30,7 @@ public static class ArkNovaFieldOccupancy {
     /// Reports ambiguity only. A caller must retain the original value and may
     /// only downgrade High to Uncertain; perspective never rewrites a score.
     /// </summary>
-    public static bool HasConservationNeighborConflict(
-        ArkNovaRecognitionConfidence confidence, double margin,
-        double predictedFraction, double neighborFraction, double parallaxAlignment) {
+    public static bool HasConservationNeighborConflict(ArkNovaRecognitionConfidence confidence, double margin, double predictedFraction, double neighborFraction, double parallaxAlignment) {
         ValidateFraction(margin);
         ValidateFraction(predictedFraction);
         ValidateFraction(neighborFraction);

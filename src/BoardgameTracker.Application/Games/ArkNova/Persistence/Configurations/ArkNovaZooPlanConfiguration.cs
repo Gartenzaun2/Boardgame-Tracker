@@ -11,7 +11,7 @@ internal sealed class ArkNovaZooPlanConfiguration
     : IEntityTypeConfiguration<ArkNovaZooPlan> {
     public void Configure(EntityTypeBuilder<ArkNovaZooPlan> builder) {
         builder.ToTable("ArkNovaZooPlans");
-        builder.HasKey(x => x.Number);
-        builder.Property(x => x.Number).ValueGeneratedNever();
+        builder.HasKey(zooPlan => zooPlan.Number);
+        builder.Property(zooPlan => zooPlan.Number).ValueGeneratedNever();
     }
 }

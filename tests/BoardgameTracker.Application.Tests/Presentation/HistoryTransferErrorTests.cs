@@ -145,19 +145,48 @@ public class HistoryTransferHost {
     }
 }
 
-public sealed class HistoryTestLabel { public bool IsVisible { get; set; } public string Text { get; set; } = string.Empty; }
+public sealed class HistoryTestLabel {
+    public bool IsVisible { get; set; }
+
+    public string Text { get; set; } = string.Empty;
+}
+
 public sealed class HistoryTestPlan;
-public sealed class HistoryTestFile { public Task<Stream> OpenReadAsync() => Task.FromResult<Stream>(new MemoryStream()); }
-public sealed class PickOptions { public string? PickerTitle { get; set; } public FilePickerFileType? FileTypes { get; set; } }
-public sealed class FilePickerFileType(Dictionary<DevicePlatform, IEnumerable<string>> types) { public Dictionary<DevicePlatform, IEnumerable<string>> Types { get; } = types; }
-public enum DevicePlatform { Android, iOS, WinUI }
+
+public sealed class HistoryTestFile {
+    public Task<Stream> OpenReadAsync()
+        => Task.FromResult<Stream>(new MemoryStream());
+}
+
+public sealed class PickOptions {
+    public string? PickerTitle { get; set; }
+
+    public FilePickerFileType? FileTypes { get; set; }
+}
+
+public sealed class FilePickerFileType(Dictionary<DevicePlatform, IEnumerable<string>> types) {
+    public Dictionary<DevicePlatform, IEnumerable<string>> Types { get; } = types;
+}
+
+public enum DevicePlatform {
+    Android,
+    iOS,
+    WinUI
+}
+
 public sealed class HistoryTestPicker {
     public HistoryTestPicker Default => this;
+
     public Task<HistoryTestFile?> PickAsync(PickOptions options)
         => Task.FromResult<HistoryTestFile?>(new());
 }
 
-public sealed class HistoryTestAppInfo { public HistoryTestAppInfo Current => this; public string VersionString => "test"; }
+public sealed class HistoryTestAppInfo {
+    public HistoryTestAppInfo Current => this;
+
+    public string VersionString => "test";
+}
+
 public sealed class HistoryQuerySpy {
     public bool FailAnalyze { get; set; }
 
@@ -233,7 +262,7 @@ public sealed class HistoryTransferLogger : ILogger {
         => true;
 
     public void Log<TState>(LogLevel level, EventId id, TState state, Exception? exception, Func<TState, Exception?, string> formatter) {
-        if (exception is not null)
+        if (exception != null)
             Errors.Add(exception);
     }
 }

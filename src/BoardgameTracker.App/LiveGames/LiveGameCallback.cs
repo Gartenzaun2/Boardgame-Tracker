@@ -31,14 +31,14 @@ internal sealed class LiveGameCallback(TimeSpan timeout) {
     /// </remarks>
     internal async Task<LiveGameStatus> SendAsync(Action<long> send) {
         Request request = new(Interlocked.Increment(ref _nextId));
-        if (Interlocked.CompareExchange(ref _pending, request, null) is not null)
+        if (Interlocked.CompareExchange(ref _pending, request, null) != null)
             throw new InvalidOperationException("Another ActivityKit request is pending.");
         try {
             send(request.Id);
             var (result, session, display) = await request.Reply.Task.WaitAsync(timeout).ConfigureAwait(false);
             if (result < 0)
                 throw new InvalidOperationException("ActivityKit did not confirm the requested operation.");
-            if (session is null && display is null)
+            if (session == null && display == null)
                 return new(result == 1, null, null);
             if (Guid.TryParse(session, out Guid id) && Guid.TryParse(display, out Guid displayId))
                 return new(result == 1, displayId, id);

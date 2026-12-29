@@ -42,10 +42,10 @@ public static class ArkNovaRankingRules {
             else if (original[0].Observation.Value == 0 && best.CoreColor < 0.10)
                 abstention = "weak_zero_replacement";
             RankedField? zero = original.FirstOrDefault(field => field.Observation.Value == 0);
-            if (zero is not null && zero.FullColor >= 0.30 && zero.CoreColor >= 0.30 && zero.Score >= best.Score)
+            if (zero != null && zero.FullColor >= 0.30 && zero.CoreColor >= 0.30 && zero.Score >= best.Score)
                 abstention = "unsupported_zero_occupancy";
         }
-        return new(abstention is null ? best.Observation.Value : null, abstention, candidates, gap);
+        return new(abstention == null ? best.Observation.Value : null, abstention, candidates, gap);
     }
 
     /// <summary>Produces a tentative value and confidence for each color and track with at least two candidates.</summary>
@@ -84,7 +84,7 @@ public static class ArkNovaRankingRules {
                     confidence = "Uncertain";
                     warning ??= "incomplete_track";
                 }
-                if (ranking.Value is null)
+                if (ranking.Value == null)
                     confidence = "Uncertain";
                 tracks[track.Key] = new(ranking.Value, confidence, original, alternative, warning, best.Score, margin,
                     best.FullColor, best.CoreColor, best.Observation.TrackVisibility, best.Observation.Visibility, best.Grown,

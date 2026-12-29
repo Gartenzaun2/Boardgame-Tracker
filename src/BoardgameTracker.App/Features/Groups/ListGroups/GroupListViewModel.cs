@@ -235,7 +235,10 @@ public partial class GroupListViewModel : ObservableObject {
 
     [RelayCommand]
     private async Task CreateGroupAsync() {
-        if (!CanCreate || !CanInteract || !TryBeginNavigation())
+        if (!CanCreate || !CanInteract)
+            return;
+
+        if (!TryBeginNavigation())
             return;
 
         ErrorMessage = null;
@@ -259,7 +262,10 @@ public partial class GroupListViewModel : ObservableObject {
     [RelayCommand]
     public async Task SelectExistingAsync(AvailableGroupRow? group) {
         // A delayed tap can refer to an earlier list even when the new list contains the same ID.
-        if (group == null || group.Id == Guid.Empty || !AvailableGroups.Any(candidate => ReferenceEquals(candidate, group)) || !TryBeginNavigation())
+        if (group == null || group.Id == Guid.Empty || !AvailableGroups.Any(candidate => ReferenceEquals(candidate, group)))
+            return;
+
+        if (!TryBeginNavigation())
             return;
 
         ErrorMessage = null;
@@ -304,7 +310,10 @@ public partial class GroupListViewModel : ObservableObject {
 
     [RelayCommand]
     public async Task OpenGroupAsync(GroupListItemViewModel? group) {
-        if (group == null || group.Id == Guid.Empty || !Groups.Any(item => ReferenceEquals(item, group)) || !TryBeginNavigation())
+        if (group == null || group.Id == Guid.Empty || !Groups.Any(item => ReferenceEquals(item, group)))
+            return;
+
+        if (!TryBeginNavigation())
             return;
 
         ErrorMessage = null;
@@ -321,7 +330,12 @@ public partial class GroupListViewModel : ObservableObject {
 
     [RelayCommand]
     private async Task OpenSettingsAsync() {
-        if (!CanInteract || string.IsNullOrWhiteSpace(SelectedGameKey) || !TryBeginNavigation())
+        if (!CanInteract)
+            return;
+        if (string.IsNullOrWhiteSpace(SelectedGameKey))
+            return;
+
+        if (!TryBeginNavigation())
             return;
 
         ErrorMessage = null;

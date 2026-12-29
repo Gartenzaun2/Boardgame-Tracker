@@ -67,7 +67,7 @@ public sealed class ManualTransferSchema : IGameTransferSchema {
             if (result.Players.Length is < 1 or > 12 || !result.Players.Select(player => player.PlayerId).ToHashSet().SetEquals(session.Players.Select(player => player.PlayerId)))
                 throw new InvalidDataException("InvalidManualParticipants");
             PlayerColor?[] colors = result.Players.Select(player => player.Color).ToArray();
-            if (colors.Any(color => color.HasValue) && (colors.Any(color => color is null)
+            if (colors.Any(color => color.HasValue) && (colors.Any(color => color == null)
                 || colors.Distinct().Count() != colors.Length || colors.Any(color => !Enum.IsDefined(color!.Value))))
                 throw new InvalidDataException("InvalidManualColors");
             ScoringRulesSnapshot snapshot = ImportedSnapshot(result, session.Players);

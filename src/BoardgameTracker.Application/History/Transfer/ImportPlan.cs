@@ -21,5 +21,5 @@ public sealed record GameResolution(Guid SourceId, Guid? LocalId);
 public sealed record GameCandidate(Guid Id, string Name);
 public sealed record GameConflict(Guid SourceId, string Name, GameCandidate[] Candidates);
 public sealed record PlannedGame(Guid SourceId, Guid? LocalId, string Name, string SourceName) {
-    public bool IsNew => LocalId is null;
+    public bool IsNew => LocalId == null;
 }

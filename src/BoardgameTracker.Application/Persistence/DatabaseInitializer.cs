@@ -21,8 +21,7 @@ public sealed class DatabaseInitializer {
     public async Task InitializeAsync(CancellationToken cancellationToken = default) {
         await _initializationGate.WaitAsync(cancellationToken);
         try {
-            await using BoardgameTrackerDbContext dbContext =
-                await _contextFactory.CreateDbContextAsync(cancellationToken);
+            await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
             await dbContext.Database.EnsureCreatedAsync(cancellationToken);
             foreach (IDatabaseInitializationStep step in _initializationSteps)

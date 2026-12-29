@@ -70,7 +70,7 @@ internal static class ArkNovaNativeParity {
 
     public static int Compare(string directory, string nativePath, string reportPath) {
         using JsonDocument golden = Read(Path.Combine(directory, "golden.json"));
-        Dictionary<string, JsonElement> expected = golden.RootElement.EnumerateArray().ToDictionary(photo => photo.GetProperty("id").GetString()!, photo => photo);
+        Dictionary<string, JsonElement> referencePhotosById = golden.RootElement.EnumerateArray().ToDictionary(photo => photo.GetProperty("id").GetString()!, photo => photo);
         List<object> photos = [];
         HashSet<string> seen = [];
         int decisions = 0, differentRaw = 0, differentE = 0, differentRegistration = 0;
@@ -80,7 +80,7 @@ internal static class ArkNovaNativeParity {
             string id = result.GetProperty("id").GetString()!;
             if (!seen.Add(id))
                 throw new InvalidDataException("Duplicate native parity input: " + id);
-            JsonElement old = expected[id];
+            JsonElement referencePhoto = referencePhotosById[id];
             RankingObservation[] fields = result.GetProperty("fields").EnumerateArray().Select(field => new RankingObservation(
                 Colors[field[0].GetInt32()], Tracks[field[1].GetInt32()], field[2].GetInt32(),
                 field[3].GetDouble(), field[4].GetDouble(), field[5].GetDouble(), field[6].GetDouble(), field[7].GetDouble(),
@@ -88,43 +88,52 @@ internal static class ArkNovaNativeParity {
             Dictionary<string, ColorScores> raw = ArkNovaRankingRules.Predict(fields, ArkNovaRankingRules.Selected);
             Dictionary<string, ColorScores> evaluated = raw.ToDictionary(pair => pair.Key,
                 pair => new ColorScores(ArkNovaConfidencePolicy.Evaluate(pair.Value.Tracks, ArkNovaConfidencePolicy.Selected)));
-            Dictionary<string, ColorScores> oldRaw = old.GetProperty("raw").Deserialize<Dictionary<string, ColorScores>>(Json)!;
-            Dictionary<string, ColorScores> oldE = old.GetProperty("evaluated").Deserialize<Dictionary<string, ColorScores>>(Json)!;
+            Dictionary<string, ColorScores> referenceRawByColor = referencePhoto.GetProperty("raw").Deserialize<Dictionary<string, ColorScores>>(Json)!;
+            Dictionary<string, ColorScores> referenceEvaluatedByColor = referencePhoto.GetProperty("evaluated").Deserialize<Dictionary<string, ColorScores>>(Json)!;
             List<object> differences = [];
-            foreach (string color in Colors)
+            foreach (string color in Colors) {
                 foreach (string track in Tracks) {
-                decisions++;
-                FieldPrediction? a = oldRaw.GetValueOrDefault(color)?.Tracks.GetValueOrDefault(track);
-                FieldPrediction? b = raw.GetValueOrDefault(color)?.Tracks.GetValueOrDefault(track);
-                FieldPrediction? ae = oldE.GetValueOrDefault(color)?.Tracks.GetValueOrDefault(track);
-                FieldPrediction? be = evaluated.GetValueOrDefault(color)?.Tracks.GetValueOrDefault(track);
-                bool rawDiffers = a?.Value != b?.Value;
-                bool eDiffers = ae?.Value != be?.Value || ae?.Confidence != be?.Confidence;
-                if (rawDiffers)
-                    differentRaw++;
-                if (eDiffers)
-                    differentE++;
-                if (rawDiffers || eDiffers)
-                    differences.Add(new { color, track, rawBefore = a?.Value, rawAfter = b?.Value, eBefore = ae, eAfter = be });
+                    decisions++;
+                    FieldPrediction? referenceRaw = referenceRawByColor.GetValueOrDefault(color)?.Tracks.GetValueOrDefault(track);
+                    FieldPrediction? nativeRaw = raw.GetValueOrDefault(color)?.Tracks.GetValueOrDefault(track);
+                    FieldPrediction? referenceEvaluated = referenceEvaluatedByColor.GetValueOrDefault(color)?.Tracks.GetValueOrDefault(track);
+                    FieldPrediction? nativeEvaluated = evaluated.GetValueOrDefault(color)?.Tracks.GetValueOrDefault(track);
+                    bool rawDiffers = referenceRaw?.Value != nativeRaw?.Value;
+                    bool confidenceDiffers = referenceEvaluated?.Value != nativeEvaluated?.Value || referenceEvaluated?.Confidence != nativeEvaluated?.Confidence;
+                    if (rawDiffers)
+                        differentRaw++;
+                    if (confidenceDiffers)
+                        differentE++;
+                    if (rawDiffers || confidenceDiffers)
+                        differences.Add(new { color, track, rawBefore = referenceRaw?.Value, rawAfter = nativeRaw?.Value, eBefore = referenceEvaluated, eAfter = nativeEvaluated });
+                }
             }
+
             bool registered = result.GetProperty("status").GetInt32() == 0;
-            if (registered != old.GetProperty("registration").GetProperty("success").GetBoolean())
+            if (registered != referencePhoto.GetProperty("registration").GetProperty("success").GetBoolean())
                 differentRegistration++;
             double maxFractionDelta = 0;
-            RankingObservation[] before = old.GetProperty("fields").Deserialize<RankingObservation[]>(Json)!;
+            RankingObservation[] referenceFields = referencePhoto.GetProperty("fields").Deserialize<RankingObservation[]>(Json)!;
             foreach (RankingObservation field in fields) {
-                RankingObservation? original = before.FirstOrDefault(item => item.Color == field.Color && item.Track == field.Track && item.Value == field.Value);
-                if (original is not null)
-                    maxFractionDelta = Math.Max(maxFractionDelta, new[]
-                { Math.Abs(field.FullColor-original.FullColor), Math.Abs(field.CoreColor-original.CoreColor), Math.Abs(field.Grown-original.Grown), Math.Abs(field.FullDifference-original.FullDifference) }.Max());
+                RankingObservation? original = referenceFields.FirstOrDefault(item => item.Color == field.Color && item.Track == field.Track && item.Value == field.Value);
+                if (original == null)
+                    continue;
+
+                double[] fractionDeltas = [
+                    Math.Abs(field.FullColor - original.FullColor),
+                    Math.Abs(field.CoreColor - original.CoreColor),
+                    Math.Abs(field.Grown - original.Grown),
+                    Math.Abs(field.FullDifference - original.FullDifference)
+                ];
+                maxFractionDelta = Math.Max(maxFractionDelta, fractionDeltas.Max());
             }
-            double[] windowsHomography = old.GetProperty("homography").Deserialize<double[]>(Json)!;
-            photos.Add(new { id, name = old.GetProperty("name").GetString(), windowsHomography, native = result.Clone(), maxFractionDelta, differences });
+            double[] windowsHomography = referencePhoto.GetProperty("homography").Deserialize<double[]>(Json)!;
+            photos.Add(new { id, name = referencePhoto.GetProperty("name").GetString(), windowsHomography, native = result.Clone(), maxFractionDelta, differences });
         }
-        bool passed = photos.Count == expected.Count && differentRaw == 0 && differentE == 0 && differentRegistration == 0;
-        File.WriteAllText(reportPath, JsonSerializer.Serialize(new { passed, images = photos.Count, expectedImages = expected.Count,
+        bool passed = photos.Count == referencePhotosById.Count && differentRaw == 0 && differentE == 0 && differentRegistration == 0;
+        File.WriteAllText(reportPath, JsonSerializer.Serialize(new { passed, images = photos.Count, expectedImages = referencePhotosById.Count,
             decisions, differentRaw, differentE, differentRegistration, photos }, Json));
-        Console.WriteLine($"Functional parity={passed}, photos={photos.Count}/{expected.Count}, decisions={decisions}, raw differences={differentRaw}, E differences={differentE}, registration differences={differentRegistration}");
+        Console.WriteLine($"Functional parity={passed}, photos={photos.Count}/{referencePhotosById.Count}, decisions={decisions}, raw differences={differentRaw}, E differences={differentE}, registration differences={differentRegistration}");
         return passed ? 0 : 1;
     }
 

@@ -28,7 +28,7 @@ public sealed class GameMetadataTests {
             Assert.Equal(ArkNovaGame.MaxPlayers, game.MaxPlayers);
             game.SetMetadata("Outdated", "Old", 2, 8);
             ArkNovaSpecialCard card = await db.ArkNovaSpecialCards.AsTracking()
-                .SingleAsync(c => c.Id == ArkNovaSpecialCardDefaults.SunBear, Token);
+                .SingleAsync(card => card.Id == ArkNovaSpecialCardDefaults.SunBear, Token);
             card.UpdateSymbols(ArkNovaCardSymbol.Bird, null, null);
             card.IsArchived = true;
             await db.ArkNovaZooPlans.Where(plan => plan.Number == 1).ExecuteDeleteAsync(Token);
@@ -40,7 +40,7 @@ public sealed class GameMetadataTests {
         await initializer.InitializeAsync(Token);
 
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
-        ArkNovaSpecialCard edited = await verify.ArkNovaSpecialCards.SingleAsync(c => c.Id == ArkNovaSpecialCardDefaults.SunBear, Token);
+        ArkNovaSpecialCard edited = await verify.ArkNovaSpecialCards.SingleAsync(card => card.Id == ArkNovaSpecialCardDefaults.SunBear, Token);
         Assert.True(edited.IsArchived);
         Assert.Equal(ArkNovaCardSymbol.Bird, edited.Symbol1);
         Assert.Null(edited.Symbol2);

@@ -2,6 +2,7 @@ using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ManualGames;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BoardgameTracker.Application.Games.ManualGames.GameSessions;
 
@@ -15,7 +16,7 @@ public sealed class ManualHistoryCorrectionUseCase {
 
     public async Task SaveCorrectionAsync(Guid gameSessionId, IReadOnlyList<ManualScoreInput> values, CancellationToken cancellationToken = default, bool? cooperativeWon = null, int? sharedPoints = null) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         ManualGameSession context = await ManualScoringUseCase.LoadAsync(db, gameSessionId, cancellationToken);
         string key = await db.Games.Where(game => game.Id == context.Session.GameId).Select(game => game.Key).SingleAsync(cancellationToken);
         if (context.Session.Status != GameSessionStatus.Completed || !ManualGame.MatchesKey(key))
@@ -27,7 +28,7 @@ public sealed class ManualHistoryCorrectionUseCase {
         form.ValidateCorrection(values, context.ScoringRulesSnapshot, cooperativeWon, sharedPoints);
         context.SetResult(cooperativeWon, sharedPoints);
         foreach (ManualScoreInput value in values) {
-            GameSessionPlayer participant = context.Session.Players.Single(p => p.PlayerId == value.PlayerId);
+            GameSessionPlayer participant = context.Session.Players.Single(player => player.PlayerId == value.PlayerId);
             if (form.HasPoints)
                 participant.Manual!.Points = value.Points;
             if (form.Placements != ManualHistoricalPlacements.None)

@@ -5,6 +5,7 @@ using BoardgameTracker.Core.Games;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ManualGames;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BoardgameTracker.Application.Games.ManualGames;
 
@@ -25,7 +26,7 @@ public sealed class ManualGameUseCase {
         if (command.BadgeText.Trim().Length > BgtFormat.MaximumStringLength)
             throw new ManualGameValidationException(ManualGameError.BadgeTooLong);
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         string name = command.Name.Trim();
         if (await db.Games.AnyAsync(game => game.Id != command.GameId && game.Name == name
             && db.ManualGames.Any(manual => manual.GameId == game.Id), cancellationToken))
@@ -56,7 +57,7 @@ public sealed class ManualGameUseCase {
     public async Task DeleteAsync(Guid gameId, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         string gameKey;
-        await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken)) {
+        await using (IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken)) {
             if (!await db.ManualGames.AnyAsync(game => game.GameId == gameId, cancellationToken))
                 throw new ManualGameValidationException(ManualGameError.NotFound);
             Game game = await db.Games.AsTracking().SingleAsync(game => game.Id == gameId, cancellationToken);

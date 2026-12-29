@@ -26,7 +26,7 @@ public sealed class EditGroupUseCaseTests {
             group.Id, "Neu", true, [second, first], []), TestContext.Current.CancellationToken);
 
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
-        group = await db.Groups.Include(g => g.Players).SingleAsync(g => g.Id == group.Id, TestContext.Current.CancellationToken);
+        group = await db.Groups.Include(candidate => candidate.Players).SingleAsync(candidate => candidate.Id == group.Id, TestContext.Current.CancellationToken);
         Assert.Equal("Neu", group.Name);
         Assert.True(group.IsArchived);
         Assert.Equal(2, group.Players.Count);
@@ -50,7 +50,7 @@ public sealed class EditGroupUseCaseTests {
             group.Id, "Renamed", false, [group.Players.Single().PlayerId], []), TestContext.Current.CancellationToken);
 
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
-        Group saved = await verify.Groups.SingleAsync(g => g.Id == group.Id, TestContext.Current.CancellationToken);
+        Group saved = await verify.Groups.SingleAsync(candidate => candidate.Id == group.Id, TestContext.Current.CancellationToken);
         Assert.Equal("Renamed", saved.Name);
         Assert.False(saved.IsArchived);
     }
@@ -71,7 +71,7 @@ public sealed class EditGroupUseCaseTests {
             group.Id, group.Name, false, [group.Players.Single().PlayerId], []), TestContext.Current.CancellationToken);
 
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
-        Assert.False((await verify.Groups.SingleAsync(g => g.Id == group.Id, TestContext.Current.CancellationToken)).IsArchived);
+        Assert.False((await verify.Groups.SingleAsync(candidate => candidate.Id == group.Id, TestContext.Current.CancellationToken)).IsArchived);
     }
 
     [Fact(DisplayName = "Reordering cannot replace group members")]

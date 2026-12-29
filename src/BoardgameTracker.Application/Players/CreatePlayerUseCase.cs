@@ -1,6 +1,7 @@
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.Players;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BoardgameTracker.Application.Players;
 
@@ -15,7 +16,7 @@ public sealed class CreatePlayerUseCase {
     public async Task<CreatePlayerResult> CreatePlayerAsync(string name, bool isGuest, CancellationToken cancellationToken = default) {
         Player player = new(name, isGuest);
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         bool isFirst = !await db.Players.AnyAsync(cancellationToken);
         db.Players.Add(player);
         await db.SaveChangesAsync(cancellationToken);

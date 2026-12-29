@@ -21,7 +21,7 @@ internal static class ArkNovaNativeReference {
         };
         using ArkNovaPhotoAnalyzer analyzer = new(assets);
         RecognitionResult result = analyzer.Analyze(photoPath, rankingCapture: capture);
-        if (!result.Registration.Success || warpBytes is null)
+        if (!result.Registration.Success || warpBytes == null)
             throw new InvalidOperationException("Known fixture failed registration.");
         File.WriteAllBytes(Path.Combine(output, "reference-warp.bgr"), warpBytes);
         File.WriteAllText(Path.Combine(output, "reference.json"), JsonSerializer.Serialize(new {

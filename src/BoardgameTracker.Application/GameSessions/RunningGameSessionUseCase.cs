@@ -1,6 +1,7 @@
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BoardgameTracker.Application.GameSessions;
 
@@ -29,7 +30,7 @@ public sealed class RunningGameSessionUseCase {
     private async Task<PauseResult> ChangePauseAsync(Guid gameSessionId, bool paused, DateTimeOffset modifiedAt,
         GameSessionTiming? expectedTiming, DateTimeOffset? expectedModifiedAt, CancellationToken cancellationToken) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         GameSession gameSession = await GetRunningGameSessionAsync(db, gameSessionId, cancellationToken);
         // SQLite takes the write lock before reading. Recheck the rendered state here so
         // another writer cannot slip between comparison and commit. Require progress even
@@ -47,7 +48,7 @@ public sealed class RunningGameSessionUseCase {
 
     public async Task<GameSessionTiming> BeginScoringAsync(Guid gameSessionId, DateTimeOffset endedAt, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         GameSession gameSession = await GetRunningGameSessionAsync(db, gameSessionId, cancellationToken);
         gameSession.BeginScoring(endedAt);
         await db.SaveChangesAsync(cancellationToken);
@@ -57,7 +58,7 @@ public sealed class RunningGameSessionUseCase {
 
     public async Task DiscardAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         GameSession gameSession = await GetRunningGameSessionAsync(db, gameSessionId, cancellationToken);
         db.GameSessions.Remove(gameSession);
         await db.SaveChangesAsync(cancellationToken);

@@ -91,7 +91,9 @@ public sealed partial class EventBoundaryTests {
             await editor.GoBackCommand.ExecuteAsync(null);
             await page.InvokeAsync("OnBackButtonPressed");
             Assert.Single(navigation.Calls);
-        } finally { release.TrySetResult(); }
+        } finally {
+            release.TrySetResult();
+        }
         await pending;
         Assert.False(editor.IsBusy);
         Assert.False(editor.CanEdit);
@@ -163,7 +165,9 @@ public sealed partial class EventBoundaryTests {
             editor.InitializeNew();
             Assert.Equal(savedId, editor.PlayerId);
             Assert.Single(navigation.Calls);
-        } finally { release.TrySetResult(); }
+        } finally {
+            release.TrySetResult();
+        }
         await pending;
         Assert.False(editor.IsBusy);
         Assert.False(editor.CanEdit);
@@ -373,7 +377,7 @@ public sealed partial class EventBoundaryTests {
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) {
             if (logLevel == LogLevel.Error)
                 ErrorMessages.Add(formatter(state, exception));
-            if (exception is not null)
+            if (exception != null)
                 Errors.Add(exception);
         }
     }

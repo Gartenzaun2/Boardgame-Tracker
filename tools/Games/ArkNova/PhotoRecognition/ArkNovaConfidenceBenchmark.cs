@@ -58,7 +58,7 @@ internal static class ArkNovaConfidenceBenchmark {
         foreach (ConfidenceVariant variant in variants.Distinct()) {
             List<Decision> evaluated = [];
             foreach (IGrouping<string, Decision> group in decisions.GroupBy(item => item.Image + "/" + item.Color)) {
-                Dictionary<string, FieldPrediction> raw = group.Where(item => item.RawPrediction is not null)
+                Dictionary<string, FieldPrediction> raw = group.Where(item => item.RawPrediction != null)
                     .ToDictionary(item => item.Track, item => item.RawPrediction!);
                 Dictionary<string, FieldPrediction> predictions = ArkNovaConfidencePolicy.Evaluate(raw, variant);
                 evaluated.AddRange(group.Select(item => item with { Prediction = predictions.GetValueOrDefault(item.Track) }));
@@ -66,7 +66,7 @@ internal static class ArkNovaConfidenceBenchmark {
             RegistrationChecks negatives = ArkNovaRegistrationChecks.Run(analyzer, referenceDirectory,
                 Path.GetDirectoryName(Path.GetFullPath(reportPath))!, variant);
             bool noWrongHigh = !evaluated.Any(item => !item.Correct && item.Prediction?.Confidence == "High");
-            bool noPhantomHigh = !evaluated.Any(item => !item.Expected.HasValue && item.Prediction?.Value is not null && item.Prediction.Confidence == "High");
+            bool noPhantomHigh = !evaluated.Any(item => !item.Expected.HasValue && item.Prediction?.Value != null && item.Prediction.Confidence == "High");
             bool safetyGate = negatives.Passed && noWrongHigh && noPhantomHigh && evaluated.Count == expectedDecisions;
             if (variant == ArkNovaConfidencePolicy.Selected)
                 safetyPassed = safetyGate;
@@ -133,23 +133,23 @@ internal static class ArkNovaConfidenceBenchmark {
             high = Bucket(present, "High"), medium = Bucket(present, "Medium"), uncertain = Bucket(present, "Uncertain"),
             confidenceAllDecisions = new { high = Bucket(all, "High"), medium = Bucket(all, "Medium"), uncertain = Bucket(all, "Uncertain") },
             highCoverage = Ratio(highCount, present.Length), acceptedCoverage = Ratio(accepted.Length, present.Length),
-            highAccuracy = Ratio(present.Count(item => item.Correct && item.Prediction?.Confidence == "High"), all.Count(item => item.Prediction?.Value is not null && item.Prediction.Confidence == "High")),
+            highAccuracy = Ratio(present.Count(item => item.Correct && item.Prediction?.Confidence == "High"), all.Count(item => item.Prediction?.Value != null && item.Prediction.Confidence == "High")),
             acceptedAccuracy = Ratio(allAccepted.Count(item => item.Correct), allAccepted.Length),
             presentHighAccuracy = Ratio(present.Count(item => item.Correct && item.Prediction?.Confidence == "High"), highCount),
             presentAcceptedAccuracy = Ratio(accepted.Count(item => item.Correct), accepted.Length),
-            expectedDecisions = all.Length, registrationMissing = all.Count(item => item.Prediction is null),
-            absentDecisions = absent.Length, correctNull = absent.Count(item => item.Prediction?.Value is null),
-            explicitCorrectNull = absent.Count(item => item.Prediction is not null && item.Prediction.Value is null),
-            phantomValues = absent.Count(item => item.Prediction?.Value is not null),
-            phantomHigh = absent.Count(item => item.Prediction?.Value is not null && item.Prediction.Confidence == "High"),
+            expectedDecisions = all.Length, registrationMissing = all.Count(item => item.Prediction == null),
+            absentDecisions = absent.Length, correctNull = absent.Count(item => item.Prediction?.Value == null),
+            explicitCorrectNull = absent.Count(item => item.Prediction != null && item.Prediction.Value == null),
+            phantomValues = absent.Count(item => item.Prediction?.Value != null),
+            phantomHigh = absent.Count(item => item.Prediction?.Value != null && item.Prediction.Confidence == "High"),
             phantomAccepted = absent.Count(item => item.Accepted),
-            missingPresent = present.Count(item => item.Prediction?.Value is null),
-            rawMissingPresent = present.Count(item => item.RawPrediction?.Value is null),
+            missingPresent = present.Count(item => item.Prediction?.Value == null),
+            rawMissingPresent = present.Count(item => item.RawPrediction?.Value == null),
             neighborWarnings = all.Count(item => item.Prediction?.Warning?.Contains("neighbor") == true),
             incompleteTrackWarnings = all.Count(item => item.Prediction?.Warning == "incomplete_track"),
             rawNeighborWarnings = all.Count(item => item.RawPrediction?.Warning?.Contains("neighbor") == true),
             incompleteTracks = all.Count(item => item.RawPrediction?.TrackVisibility < 0.99),
-            warnings = all.Where(item => item.Prediction?.Warning is not null).GroupBy(item => item.Prediction!.Warning!)
+            warnings = all.Where(item => item.Prediction?.Warning != null).GroupBy(item => item.Prediction!.Warning!)
                 .ToDictionary(group => group.Key, group => group.Count()),
             manualChecksPerTwelvePresent = 12 * (1 - (Ratio(accepted.Length, present.Length) ?? 0))
         };
@@ -183,6 +183,6 @@ internal static class ArkNovaConfidenceBenchmark {
         FieldPrediction? RawPrediction, FieldPrediction? Prediction) {
         public bool Correct => Prediction?.Value == Expected;
         public bool RawCorrect => RawPrediction?.Value == Expected;
-        public bool Accepted => Prediction?.Value is not null && Prediction.Confidence is "High" or "Medium";
+        public bool Accepted => Prediction?.Value != null && Prediction.Confidence is "High" or "Medium";
     }
 }

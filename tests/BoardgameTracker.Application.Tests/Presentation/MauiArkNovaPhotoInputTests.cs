@@ -145,7 +145,7 @@ public sealed class MauiArkNovaPhotoInputTests {
             LibraryCalls++;
             SelectionLimit = options.SelectionLimit;
             Selected?.Invoke();
-            return Task.FromResult<List<FileResult>>(result is null ? [] : [result]);
+            return Task.FromResult<List<FileResult>>(result == null ? [] : [result]);
         }
     }
 
@@ -158,7 +158,7 @@ public sealed class MauiArkNovaPhotoInputTests {
             ReadStarted.TrySetResult();
             if (PauseRead)
                 await ContinueRead.Task.WaitAsync(cancellationToken);
-            if (ReadFailure is not null)
+            if (ReadFailure != null)
                 throw ReadFailure;
             await base.CopyToAsync(destination, bufferSize, cancellationToken);
         }

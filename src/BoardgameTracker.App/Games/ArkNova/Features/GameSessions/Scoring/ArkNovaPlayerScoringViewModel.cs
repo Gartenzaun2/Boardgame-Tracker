@@ -117,7 +117,7 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
                 player = await _scoringQuery.GetScoringPlayerAsync(gameSessionId, playerId, cancellationToken);
             else
                 player = Draft.Data.Session.Players.SingleOrDefault(gameSessionPlayer => gameSessionPlayer.PlayerId == playerId);
-            if (player is null)
+            if (player == null)
                 throw new InvalidOperationException("The scoring player does not exist.");
 
             ArkNovaSettings settings = _settingsStore.Get();
@@ -190,10 +190,10 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
             if (!TryReadValues(out int? attractiveness, out int? conservation, out int? reputation))
                 return;
 
-            if (Draft is not null)
-                Draft.SetScore(PlayerId, attractiveness, conservation, reputation); else {
+            if (Draft != null)
+                Draft.SetScore(PlayerId, attractiveness, conservation, reputation);
+            else
                 await _scoringUseCase.SavePlayerScoreAsync(GameSessionId, PlayerId, attractiveness, conservation, reputation, saveToken);
-            }
         } finally {
             _saveGate.Release();
         }
@@ -207,7 +207,7 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
             return;
 
         RefreshCalculatedScore();
-        if (Draft is not null)
+        if (Draft != null)
             return;
 
         _autosaveCancellation?.Cancel();
@@ -236,25 +236,25 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
         ValidationMessage = null;
         attractiveness = ParseOptional(AttractivenessText);
         conservation = ParseOptional(ConservationText);
-        reputation = IsReputationVisible || Draft is not null ? ParseOptional(ReputationText) : null;
+        reputation = IsReputationVisible || Draft != null ? ParseOptional(ReputationText) : null;
 
-        if ((!string.IsNullOrWhiteSpace(AttractivenessText) && attractiveness is null)
+        if ((!string.IsNullOrWhiteSpace(AttractivenessText) && attractiveness == null)
             || attractiveness is < 0 or > 113) {
             ValidationMessage = AppResources.AttractivenessValidation;
             return false;
         }
-        if ((!string.IsNullOrWhiteSpace(ConservationText) && conservation is null)
+        if ((!string.IsNullOrWhiteSpace(ConservationText) && conservation == null)
             || conservation is < 0 or > 41) {
             ValidationMessage = AppResources.ConservationValidation;
             return false;
         }
         if (IsReputationVisible
-            && ((!string.IsNullOrWhiteSpace(ReputationText) && reputation is null)
+            && ((!string.IsNullOrWhiteSpace(ReputationText) && reputation == null)
                 || reputation is < 1 or > 15)) {
             ValidationMessage = AppResources.ReputationValidation;
             return false;
         }
-        if (Draft is not null && (attractiveness is null || conservation is null)) {
+        if (Draft != null && (attractiveness == null || conservation == null)) {
             ValidationMessage = AppResources.CorrectionInvalid;
             return false;
         }

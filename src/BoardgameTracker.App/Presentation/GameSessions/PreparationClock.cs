@@ -12,8 +12,8 @@ public partial class PreparationClock(Func<bool> canEdit) : ObservableObject {
     public partial PreparationTiming? Draft { get; private set; }
 
     public GameSessionTiming? Timing => Draft?.Timing;
-    public string Icon => Draft is null ? "icon_hourglass_play.png" : "icon_hourglass_reset.png";
-    public string Description => Draft is null ? AppResources.StartTimer : AppResources.ResetTimer;
+    public string Icon => Draft == null ? "icon_hourglass_play.png" : "icon_hourglass_reset.png";
+    public string Description => Draft == null ? AppResources.StartTimer : AppResources.ResetTimer;
 
     [ObservableProperty]
     public partial bool IsAvailable { get; private set; } = true;
@@ -21,12 +21,12 @@ public partial class PreparationClock(Func<bool> canEdit) : ObservableObject {
     [RelayCommand]
     private void StartOrReset() {
         if (IsAvailable && canEdit())
-            Draft = Draft is null ? new(DateTimeOffset.UtcNow) : null;
+            Draft = Draft == null ? new(DateTimeOffset.UtcNow) : null;
     }
 
     [RelayCommand]
     private void TogglePause() {
-        if (!IsAvailable || !canEdit() || Draft is null)
+        if (!IsAvailable || !canEdit() || Draft == null)
             return;
 
         DateTimeOffset now = DateTimeOffset.UtcNow;

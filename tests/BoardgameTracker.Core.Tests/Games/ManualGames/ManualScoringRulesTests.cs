@@ -37,7 +37,7 @@ public sealed class ManualScoringRulesTests {
     public void AutomaticRankingKeepsFirstPlaceWhileAllowingGaps() {
         ScoringRulesSnapshot rules = Rules(new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, false, true, ManualPointsResultMode.Highest, false, false));
         ManualScoreInput[] values = Values([100, 100, 100, 60], [1, 3, 3, null]);
-        var result = ManualScoringRules.ResolveFinal(rules, values);
+        IReadOnlyDictionary<Guid, int?> result = ManualScoringRules.ResolveFinal(rules, values);
         Assert.Equal(new int?[] { 1, 3, 3, 4 }, values.Select(player => result[player.PlayerId]));
         ManualScoreInput[] withoutWinner = [values[0] with { Placement = 3 }, .. values.Skip(1)];
         Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(rules, withoutWinner));
@@ -50,7 +50,7 @@ public sealed class ManualScoringRulesTests {
     public void AutomaticPlacementsAllowSharedRanksAndGapsInsidePointBlock(int second, int third) {
         ScoringRulesSnapshot rules = Rules(new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, false, true, ManualPointsResultMode.Highest, false, false));
         ManualScoreInput[] values = Values([100, 80, 80, 60], [null, second, third, null]);
-        var result = ManualScoringRules.ResolveFinal(rules, values);
+        IReadOnlyDictionary<Guid, int?> result = ManualScoringRules.ResolveFinal(rules, values);
         Assert.Equal(new int?[] { 1, second, third, 4 }, values.Select(player => result[player.PlayerId]));
     }
 
@@ -58,7 +58,7 @@ public sealed class ManualScoringRulesTests {
     public void AutomaticRankingsProtectIndependentBlocksFromInvalidDecisions() {
         ScoringRulesSnapshot rules = Rules(new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, false, true, ManualPointsResultMode.Highest, false, false));
         ManualScoreInput[] values = Values([100, 80, 80, 60, 60, 20], [null, 3, 3, 5, 5, null]);
-        var result = ManualScoringRules.ResolveFinal(rules, values);
+        IReadOnlyDictionary<Guid, int?> result = ManualScoringRules.ResolveFinal(rules, values);
         Assert.Equal(new int?[] { 1, 3, 3, 5, 5, 6 }, values.Select(player => result[player.PlayerId]));
         Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(rules with { AllowTies = false }, values));
         Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(rules, [values[0], values[1] with { Placement = 4 }, .. values.Skip(2)]));
@@ -90,7 +90,7 @@ public sealed class ManualScoringRulesTests {
     [MemberData(nameof(Combinations))]
     public void EveryResultKindUsesOnlyItsSnapshot(ManualGameOptions options, int?[] points, int?[] ranks, int?[] expected) {
         ManualScoreInput[] values = Values(points, ranks);
-        var result = ManualScoringRules.ResolveFinal(Rules(options), values);
+        IReadOnlyDictionary<Guid, int?> result = ManualScoringRules.ResolveFinal(Rules(options), values);
         Assert.Equal(expected, values.Select(player => result[player.PlayerId]));
     }
 
@@ -117,7 +117,7 @@ public sealed class ManualScoringRulesTests {
         ManualScoreInput[] values = Values([100, 80, 80, 60, 60, 20], [null, 2, 3, 4, ties ? 4 : 5, null]);
         ManualDecision decision = ManualScoringRules.GetDecision(rules, values);
         Assert.Equal(new[] { 2, 4 }, decision.Blocks.Select(block => block.FirstRank));
-        var resolved = ManualScoringRules.ResolveFinal(rules, values);
+        IReadOnlyDictionary<Guid, int?> resolved = ManualScoringRules.ResolveFinal(rules, values);
         Assert.Equal(new int?[] { 1, 2, 3, 4, ties ? 4 : 5, 6 }, values.Select(player => resolved[player.PlayerId]));
         values[1] = values[1] with { Placement = 1 };
         Assert.Throws<ArgumentException>(() => ManualScoringRules.ResolveFinal(rules, values));

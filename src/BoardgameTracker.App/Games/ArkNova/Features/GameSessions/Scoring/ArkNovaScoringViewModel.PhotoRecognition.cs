@@ -56,7 +56,7 @@ public partial class ArkNovaScoringViewModel {
 
         try {
             ArkNovaPhotoRecognitionResult? result = await _photoReviewFlow.AnalyzeAsync(source, cancellationToken, GameSessionId);
-            if (result is null)
+            if (result == null)
                 return;
 
             if (!result.Registration.Success) {

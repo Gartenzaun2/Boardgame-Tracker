@@ -8,9 +8,7 @@ namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.Preparation;
 /// Creates a random, game session-wide unique assignment of two Ark Nova zoo plans per player for a non-persisted preparation.
 /// </summary>
 public static class ArkNovaPreparationDraw {
-    public static IReadOnlyList<ArkNovaZooPlanDraw> Draw(
-        IReadOnlyList<Guid> playerIds,
-        Random random) {
+    public static IReadOnlyList<ArkNovaZooPlanDraw> Draw(IReadOnlyList<Guid> playerIds, Random random) {
         ArgumentNullException.ThrowIfNull(playerIds);
         ArgumentNullException.ThrowIfNull(random);
 

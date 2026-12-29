@@ -2,6 +2,7 @@ using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.Games;
 using BoardgameTracker.Core.Groups;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BoardgameTracker.Application.Groups;
 
@@ -27,7 +28,7 @@ public sealed class ReuseGroupUseCase {
             throw new ArgumentException("Game IDs must not be empty.", nameof(command));
 
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         Group group = await db.Groups.AsTracking().Include(group => group.Players).SingleOrDefaultAsync(group => group.Id == command.GroupId, cancellationToken)
             ?? throw new InvalidOperationException("The selected group does not exist.");
         if (!group.Players.Select(player => player.PlayerId).ToHashSet().SetEquals(expectedPlayers))

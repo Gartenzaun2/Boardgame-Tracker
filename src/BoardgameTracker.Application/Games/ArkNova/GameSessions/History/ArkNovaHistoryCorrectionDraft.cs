@@ -12,16 +12,19 @@ public sealed class ArkNovaHistoryCorrectionDraft {
     public ArkNovaHistoryCorrectionDraft(ArkNovaGameSessionResultData gameSessionResult) {
         if (gameSessionResult.Session.Status != GameSessionStatus.Completed)
             throw new InvalidOperationException("Only completed sessions can be corrected.");
-        OriginalScores = gameSessionResult.Session.Players.ToDictionary(p => p.PlayerId, p =>
-            p.ArkNova?.Attractiveness is int a && p.ArkNova.Conservation is int c
-                ? (int?)ArkNovaScoringRules.CalculateNewScore(a, c) : null);
+        OriginalScoresByPlayerId = gameSessionResult.Session.Players.ToDictionary(participant => participant.PlayerId, participant =>
+            participant.ArkNova?.Attractiveness is int attractiveness && participant.ArkNova.Conservation is int conservation
+                ? (int?)ArkNovaScoringRules.CalculateNewScore(attractiveness, conservation) : null);
         Data = gameSessionResult;
     }
 
-    internal IReadOnlyDictionary<Guid, int?> OriginalScores { get; }
+    internal IReadOnlyDictionary<Guid, int?> OriginalScoresByPlayerId { get; }
 
     public IOrderedEnumerable<GameSessionPlayer> PlayersByPlacement()
-        => Data.Session.Players.OrderBy(p => p.Placement).ThenBy(p => p.Order).ThenBy(p => p.Player.Name, StringComparer.CurrentCulture);
+        => Data.Session.Players
+            .OrderBy(participant => participant.Placement)
+            .ThenBy(participant => participant.Order)
+            .ThenBy(participant => participant.Player.Name, StringComparer.CurrentCulture);
 
     public bool Saved { get; internal set; }
 
@@ -31,19 +34,19 @@ public sealed class ArkNovaHistoryCorrectionDraft {
         => Data = Data with { CardCatalog = catalog };
 
     public void SetScore(Guid playerId, int? attractiveness, int? conservation, int? reputation) {
-        GameSessionPlayer player = Data.Session.Players.SingleOrDefault(p => p.PlayerId == playerId)
+        GameSessionPlayer player = Data.Session.Players.SingleOrDefault(participant => participant.PlayerId == playerId)
             ?? throw new ArgumentException("Unknown player.");
         player.ArkNova!.SetScoreValues(attractiveness, conservation, reputation);
     }
 
     public void SetCard(Guid playerId, Guid cardId, bool assigned) {
-        if (cardId == Guid.Empty || !Data.Session.Players.Any(p => p.PlayerId == playerId))
+        if (cardId == Guid.Empty || !Data.Session.Players.Any(participant => participant.PlayerId == playerId))
             throw new ArgumentException("Invalid card assignment.");
-        bool exists = Data.SpecialCards.Any(c => c.PlayerId == playerId && c.SpecialCardId == cardId);
-        if (assigned && !exists && !Data.CardCatalog.Any(c => c.Card.Id == cardId && !c.Card.IsArchived))
+        bool exists = Data.SpecialCards.Any(assignment => assignment.PlayerId == playerId && assignment.SpecialCardId == cardId);
+        if (assigned && !exists && !Data.CardCatalog.Any(card => card.Card.Id == cardId && !card.Card.IsArchived))
             throw new InvalidOperationException("Archived or unknown cards cannot be newly assigned.");
         List<ArkNovaGameSessionSpecialCardAssignment> cards = Data.SpecialCards
-            .Where(c => c.PlayerId != playerId || c.SpecialCardId != cardId).ToList();
+            .Where(assignment => assignment.PlayerId != playerId || assignment.SpecialCardId != cardId).ToList();
         if (assigned)
             cards.Add(new(Data.Session.Id, playerId, cardId));
         Data = Data with { SpecialCards = cards };

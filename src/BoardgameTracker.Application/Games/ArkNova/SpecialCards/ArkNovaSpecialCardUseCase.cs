@@ -46,7 +46,7 @@ public sealed class ArkNovaSpecialCardUseCase {
             value => value.ResourceType == ArkNovaUserContent.SpecialCard && value.ObjectId == objectId, cancellationToken);
         // Saving symbols alone must not freeze a built-in name into user _content.
         if (!string.Equals(name.Trim(), _content.ResolveName(ArkNovaUserContent.SpecialCard, objectId, user?.Name), StringComparison.Ordinal)) {
-            if (user is null)
+            if (user == null)
                 db.ArkNovaUserContent.Add(new(ArkNovaUserContent.SpecialCard, objectId, name));
             else
                 user.Name = name;

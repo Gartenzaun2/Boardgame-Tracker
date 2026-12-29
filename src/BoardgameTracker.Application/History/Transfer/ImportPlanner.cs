@@ -19,85 +19,118 @@ public static class ImportPlanner {
     public static ImportPlan Analyze(BgtFile file, TransferSnapshot local, IReadOnlyList<GroupResolution>? resolutions = null) {
         GroupResolution[] decisions = resolutions?.ToArray() ?? [];
         BgtGameSession[] gameSessions = file.GameSessions.Where(gameSession => !local.GameSessionIds.Contains(gameSession.Id)).ToArray();
-        HashSet<Guid> neededGroups = gameSessions.Select(gameSession => gameSession.GroupId).ToHashSet();
-        BgtGroup[] groups = file.Groups.Where(group => neededGroups.Contains(group.Id)).OrderBy(group => group.Id).ToArray();
-        HashSet<Guid> neededPlayers = groups.SelectMany(group => group.GroupPlayers.Select(player => player.PlayerId)).ToHashSet();
-        BgtPlayer[] players = file.Players.Where(player => neededPlayers.Contains(player.Id)).OrderBy(player => player.Id).ToArray();
-        Dictionary<Guid, Guid> mappings = [];
-        HashSet<Guid> manual = [];
+        HashSet<Guid> neededGroupIds = gameSessions.Select(gameSession => gameSession.GroupId).ToHashSet();
+        BgtGroup[] groups = file.Groups.Where(group => neededGroupIds.Contains(group.Id)).OrderBy(group => group.Id).ToArray();
+        HashSet<Guid> neededPlayerIds = groups.SelectMany(group => group.GroupPlayers).Select(player => player.PlayerId).ToHashSet();
+        BgtPlayer[] players = file.Players.Where(player => neededPlayerIds.Contains(player.Id)).OrderBy(player => player.Id).ToArray();
+
+        Dictionary<Guid, Guid> localPlayerIdsByImportedPlayerId = [];
+        HashSet<Guid> manuallyMappedImportedPlayerIds = [];
         foreach (BgtPlayer player in players) {
             LocalPlayer? match = local.Players.SingleOrDefault(candidate => candidate.Id == player.Id)
                 ?? local.Players.SingleOrDefault(candidate => EntityName.Equals(candidate.Name, player.Name));
-            if (match is not null)
-                AddMapping(mappings, player.Id, match.Id);
+            if (match != null)
+                AddMapping(localPlayerIdsByImportedPlayerId, player.Id, match.Id);
         }
+
         foreach (GroupResolution decision in decisions) {
-            BgtGroup imported = groups.Single(group => group.Id == decision.GroupId);
-            LocalGroup? target = Candidate(imported, local);
-            if (decision.Split) {
-                if (target?.Id == imported.Id || decision.PlayerMappings.Count != 0)
-                    throw new InvalidDataException("InvalidResolution");
-                continue;
-            }
-            if (target is null || target.PlayerIds.Length != imported.GroupPlayers.Length)
-                throw new InvalidDataException("InvalidResolution");
-            foreach (KeyValuePair<Guid, Guid> mapping in decision.PlayerMappings) {
-                if (!imported.GroupPlayers.Any(player => player.PlayerId == mapping.Key) || !target.PlayerIds.Contains(mapping.Value))
-                    throw new InvalidDataException("InvalidResolution");
-                AddMapping(mappings, mapping.Key, mapping.Value);
-                manual.Add(mapping.Key);
-            }
-            if (!imported.GroupPlayers.All(player => mappings.ContainsKey(player.PlayerId))
-                || !target.PlayerIds.ToHashSet().SetEquals(imported.GroupPlayers.Select(player => mappings[player.PlayerId])))
-                throw new InvalidDataException("InvalidResolution");
+            BgtGroup importedGroup = groups.Single(group => group.Id == decision.GroupId);
+            ApplyResolution(importedGroup, decision, local, localPlayerIdsByImportedPlayerId, manuallyMappedImportedPlayerIds);
         }
+
         List<PlannedGroup> plannedGroups = [];
         List<GroupConflict> conflicts = [];
-        HashSet<string> names = new(local.Groups.Select(group => group.Name.Trim()), EntityName.Comparer);
+        HashSet<string> reservedNames = new(local.Groups.Select(group => group.Name.Trim()), EntityName.Comparer);
         foreach (BgtGroup group in groups) {
-            LocalGroup? target = Candidate(group, local);
-            bool split = decisions.Any(decision => decision.GroupId == group.Id && decision.Split);
-            Guid[] known = group.GroupPlayers.Where(player => mappings.ContainsKey(player.PlayerId)).Select(player => mappings[player.PlayerId]).ToArray();
-            bool possible = target is not null && target.PlayerIds.Length == group.GroupPlayers.Length
-                && known.All(target.PlayerIds.Contains)
-                && target.PlayerIds.Except(known).All(id => !mappings.Values.Contains(id));
-            bool complete = possible && known.Length == group.GroupPlayers.Length;
-            if (target?.Id == group.Id && !possible)
-                throw new InvalidDataException("GroupIdentityConflict");
-            if (!split && complete)
-                plannedGroups.Add(new(group, target!.Id, target.Name, false));
-            else if (!split && possible)
-                conflicts.Add(new(group, target!, new Dictionary<Guid, Guid>(mappings)));
-            else {
-                string name = group.Name.Trim();
-                if (names.Contains(name)) {
-                    string basis = name;
-                    int suffix = 1;
-                    do {
-                        string tail = suffix == 1 ? " Import" : $" Import {suffix}";
-                        name = basis[..Math.Min(basis.Length, EntityName.MaximumLength - tail.Length)] + tail;
-                        suffix++;
-                    } while (names.Contains(name));
-                }
-                names.Add(name);
-                plannedGroups.Add(new(group, group.Id, name, true));
+            LocalGroup? candidateGroup = FindCandidateGroup(group, local);
+            bool splitRequested = decisions.Any(decision => decision.GroupId == group.Id && decision.Split);
+            Guid[] mappedLocalPlayerIds = group.GroupPlayers
+                .Where(player => localPlayerIdsByImportedPlayerId.ContainsKey(player.PlayerId))
+                .Select(player => localPlayerIdsByImportedPlayerId[player.PlayerId])
+                .ToArray();
+
+            if (candidateGroup != null && !CanMatchMembers(group, candidateGroup, mappedLocalPlayerIds, localPlayerIdsByImportedPlayerId.Values)) {
+                if (candidateGroup.Id == group.Id)
+                    throw new InvalidDataException("GroupIdentityConflict");
+
+                candidateGroup = null;
             }
+
+            if (splitRequested || candidateGroup == null) {
+                string name = ReserveGroupName(group.Name.Trim(), reservedNames);
+                plannedGroups.Add(new(group, group.Id, name, true));
+            } else if (mappedLocalPlayerIds.Length == group.GroupPlayers.Length)
+                plannedGroups.Add(new(group, candidateGroup.Id, candidateGroup.Name, false));
+            else
+                conflicts.Add(new(group, candidateGroup, new Dictionary<Guid, Guid>(localPlayerIdsByImportedPlayerId)));
         }
-        PlannedPlayer[] plannedPlayers = players.Select(player => new PlannedPlayer(player,
-            mappings.GetValueOrDefault(player.Id, player.Id), !mappings.ContainsKey(player.Id), manual.Contains(player.Id))).ToArray();
-        return new(file, local, decisions, plannedPlayers, plannedGroups.ToArray(), gameSessions,
-            file.GameSessions.Length - gameSessions.Length, conflicts.ToArray());
+
+        PlannedPlayer[] plannedPlayers = players.Select(player => {
+            bool hasMapping = localPlayerIdsByImportedPlayerId.TryGetValue(player.Id, out Guid localPlayerId);
+            return new PlannedPlayer(player, hasMapping ? localPlayerId : player.Id, !hasMapping, manuallyMappedImportedPlayerIds.Contains(player.Id));
+        }).ToArray();
+        int skippedSessionCount = file.GameSessions.Length - gameSessions.Length;
+        return new(file, local, decisions, plannedPlayers, plannedGroups.ToArray(), gameSessions, skippedSessionCount, conflicts.ToArray());
     }
 
-    private static LocalGroup? Candidate(BgtGroup group, TransferSnapshot local)
-        =>
-        local.Groups.SingleOrDefault(candidate => candidate.Id == group.Id)
-        ?? local.Groups.SingleOrDefault(candidate => EntityName.Equals(candidate.Name, group.Name) && candidate.PlayerIds.Length == group.GroupPlayers.Length);
+    private static void ApplyResolution(BgtGroup importedGroup, GroupResolution decision, TransferSnapshot local, Dictionary<Guid, Guid> localPlayerIdsByImportedPlayerId, HashSet<Guid> manuallyMappedImportedPlayerIds) {
+        LocalGroup? candidateGroup = FindCandidateGroup(importedGroup, local);
+        if (decision.Split) {
+            if (candidateGroup?.Id == importedGroup.Id || decision.PlayerMappings.Count != 0)
+                throw new InvalidDataException("InvalidResolution");
+            return;
+        }
 
-    private static void AddMapping(Dictionary<Guid, Guid> mappings, Guid importedId, Guid localId) {
-        if (mappings.TryGetValue(importedId, out Guid existing) && existing != localId
-            || mappings.Any(mapping => mapping.Key != importedId && mapping.Value == localId))
+        if (candidateGroup == null || candidateGroup.PlayerIds.Length != importedGroup.GroupPlayers.Length)
+            throw new InvalidDataException("InvalidResolution");
+
+        foreach ((Guid importedPlayerId, Guid localPlayerId) in decision.PlayerMappings) {
+            if (!importedGroup.GroupPlayers.Any(player => player.PlayerId == importedPlayerId) || !candidateGroup.PlayerIds.Contains(localPlayerId))
+                throw new InvalidDataException("InvalidResolution");
+
+            AddMapping(localPlayerIdsByImportedPlayerId, importedPlayerId, localPlayerId);
+            manuallyMappedImportedPlayerIds.Add(importedPlayerId);
+        }
+
+        if (!importedGroup.GroupPlayers.All(player => localPlayerIdsByImportedPlayerId.ContainsKey(player.PlayerId)))
+            throw new InvalidDataException("InvalidResolution");
+
+        IEnumerable<Guid> mappedLocalPlayerIds = importedGroup.GroupPlayers.Select(player => localPlayerIdsByImportedPlayerId[player.PlayerId]);
+        if (!candidateGroup.PlayerIds.ToHashSet().SetEquals(mappedLocalPlayerIds))
+            throw new InvalidDataException("InvalidResolution");
+    }
+
+    private static bool CanMatchMembers(BgtGroup group, LocalGroup candidateGroup, Guid[] mappedLocalPlayerIds, ICollection<Guid> allMappedLocalPlayerIds) {
+        if (candidateGroup.PlayerIds.Length != group.GroupPlayers.Length)
+            return false;
+        if (!mappedLocalPlayerIds.All(candidateGroup.PlayerIds.Contains))
+            return false;
+
+        // A remaining member may already be bound to a different imported player in another group.
+        IEnumerable<Guid> remainingPlayerIds = candidateGroup.PlayerIds.Except(mappedLocalPlayerIds);
+        return remainingPlayerIds.All(playerId => !allMappedLocalPlayerIds.Contains(playerId));
+    }
+
+    private static string ReserveGroupName(string requestedName, HashSet<string> reservedNames) {
+        string name = requestedName;
+        int suffix = 1;
+        while (!reservedNames.Add(name)) {
+            string tail = suffix == 1 ? " Import" : $" Import {suffix}";
+            int prefixLength = Math.Min(requestedName.Length, EntityName.MaximumLength - tail.Length);
+            name = requestedName[..prefixLength] + tail;
+            suffix++;
+        }
+        return name;
+    }
+
+    private static LocalGroup? FindCandidateGroup(BgtGroup group, TransferSnapshot local)
+        => local.Groups.SingleOrDefault(candidate => candidate.Id == group.Id)
+            ?? local.Groups.SingleOrDefault(candidate => EntityName.Equals(candidate.Name, group.Name) && candidate.PlayerIds.Length == group.GroupPlayers.Length);
+
+    private static void AddMapping(Dictionary<Guid, Guid> localPlayerIdsByImportedPlayerId, Guid importedPlayerId, Guid localPlayerId) {
+        if (localPlayerIdsByImportedPlayerId.TryGetValue(importedPlayerId, out Guid existingLocalPlayerId) && existingLocalPlayerId != localPlayerId
+            || localPlayerIdsByImportedPlayerId.Any(mapping => mapping.Key != importedPlayerId && mapping.Value == localPlayerId))
             throw new InvalidDataException("PlayerMappingConflict");
-        mappings[importedId] = localId;
+        localPlayerIdsByImportedPlayerId[importedPlayerId] = localPlayerId;
     }
 }

@@ -22,8 +22,7 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
     public int SchemaVersion => 1;
     private sealed record LocalManualGame(Guid Id, string Key, ManualTransferGame Data);
     private static Task<LocalManualGame[]> ReadGamesAsync(BoardgameTrackerDbContext db, CancellationToken token)
-        =>
-        (from manual in db.ManualGames
+        => (from manual in db.ManualGames
          let game = manual.Game
          orderby game.Id
          select new LocalManualGame(game.Id, game.Key, new(game.Name, game.BadgeText, game.MinPlayers, game.MaxPlayers,
@@ -31,8 +30,7 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
              ManualTransferSchema.Wire(manual.PointsResultMode), manual.CapturePlayerOrder, manual.CapturePlayerColors))).ToArrayAsync(token);
 
     public async Task<JsonElement> ReadSnapshotAsync(BoardgameTrackerDbContext db, CancellationToken cancellationToken)
-        =>
-        JsonSerializer.SerializeToElement(await ReadGamesAsync(db, cancellationToken), BgtFormat.JsonOptions);
+        => JsonSerializer.SerializeToElement(await ReadGamesAsync(db, cancellationToken), BgtFormat.JsonOptions);
 
     /// <summary>Plans which user-defined games to create and which local identities to reuse.</summary>
     /// <remarks>
@@ -58,7 +56,7 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
                 LocalManualGame match = candidates.SingleOrDefault(candidate => candidate.Id == localId)
                     ?? throw new InvalidDataException("InvalidGameResolution");
                 planned.Add(new(game.Id, localId, match.Data.Name, source.Name));
-            } else if (decision is null && candidates.Length > 0)
+            } else if (decision == null && candidates.Length > 0)
                 conflicts.Add(new(game.Id, source.Name, candidates.Where(candidate => !used.Contains(candidate.Id)).Select(candidate => new GameCandidate(candidate.Id, candidate.Data.Name)).ToArray()));
             else {
                 string name = source.Name.Trim();
@@ -75,7 +73,7 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
     }
 
     public async Task<Game> ResolveGameAsync(BoardgameTrackerDbContext db, BgtGame game, PlannedGame? planned, CancellationToken cancellationToken) {
-        if (planned is null)
+        if (planned == null)
             throw new InvalidDataException("UnresolvedGame");
         if (planned.LocalId is Guid id)
             return await db.Games.SingleAsync(candidate => candidate.Id == id, cancellationToken);
@@ -109,7 +107,7 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
     public Task<TransferReferenceCount[]> PreviewAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, CancellationToken cancellationToken)
         => Task.FromResult<TransferReferenceCount[]>([]);
 
-    public Task ImportAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, IReadOnlyDictionary<Guid, Guid> players, CancellationToken cancellationToken) {
+    public Task ImportAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, IReadOnlyDictionary<Guid, Guid> localPlayerIdsByImportedPlayerId, CancellationToken cancellationToken) {
         foreach (BgtGameSession session in gameSessions) {
             ManualTransferSession data = ManualTransferSchema.Read<ManualTransferSession>(session.Data);
             ManualGameSession detail = ManualGameSession.CreateFromImportedResult(session.Id, ManualTransferSchema.ImportedSnapshot(data, session.Players));
@@ -117,9 +115,9 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
             db.ManualGameSessions.Add(detail);
             foreach (ManualTransferPlayer player in data.Players) {
                 if (player.Points.HasValue)
-                    db.ManualGameSessionPlayers.Add(new(session.Id, players[player.PlayerId], player.Points));
+                    db.ManualGameSessionPlayers.Add(new(session.Id, localPlayerIdsByImportedPlayerId[player.PlayerId], player.Points));
                 if (player.Color is PlayerColor color)
-                    db.GameSessionPlayerColors.Add(new(session.Id, players[player.PlayerId], color));
+                    db.GameSessionPlayerColors.Add(new(session.Id, localPlayerIdsByImportedPlayerId[player.PlayerId], color));
             }
         }
         return Task.CompletedTask;

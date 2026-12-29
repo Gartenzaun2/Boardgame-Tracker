@@ -26,23 +26,35 @@ internal static class PresentationBoundary {
                 SymbolInfo info = model.GetSymbolInfo(expression);
                 foreach (ISymbol symbol in info.Symbol is { } resolved ? [resolved] : info.CandidateSymbols) {
                     switch (symbol) {
-                        case ITypeSymbol type: CheckType(type); break;
-                        case IAliasSymbol { Target: ITypeSymbol type }: CheckType(type); break;
+                        case ITypeSymbol type:
+                            CheckType(type);
+                            break;
+                        case IAliasSymbol { Target: ITypeSymbol type }:
+                            CheckType(type);
+                            break;
                         case IMethodSymbol method:
                             CheckType(method.ContainingType);
                             CheckType(method.ReturnType);
                             foreach (ITypeSymbol argument in method.TypeArguments)
                                 CheckType(argument);
                             break;
-                        case IPropertySymbol property: CheckType(property.Type); break;
-                        case IFieldSymbol field: CheckType(field.Type); break;
-                        case ILocalSymbol local: CheckType(local.Type); break;
-                        case IParameterSymbol parameter: CheckType(parameter.Type); break;
+                        case IPropertySymbol property:
+                            CheckType(property.Type);
+                            break;
+                        case IFieldSymbol field:
+                            CheckType(field.Type);
+                            break;
+                        case ILocalSymbol local:
+                            CheckType(local.Type);
+                            break;
+                        case IParameterSymbol parameter:
+                            CheckType(parameter.Type);
+                            break;
                     }
                 }
 
                 void CheckType(ITypeSymbol? type) {
-                    if (type is null || !visited.Add(type))
+                    if (type == null || !visited.Add(type))
                         return;
                     string assembly = type.ContainingAssembly?.Name ?? string.Empty;
                     if (assembly == "Microsoft.EntityFrameworkCore" || assembly.StartsWith("Microsoft.EntityFrameworkCore.", StringComparison.Ordinal)

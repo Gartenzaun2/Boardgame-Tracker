@@ -23,7 +23,7 @@ public sealed class ArkNovaPreparationQuery {
         _content = content;
     }
 
-    public async Task<ArkNovaPreparationData?> GetPreparationAsync(Guid groupId, CancellationToken cancellationToken = default) {
+    public async Task<ArkNovaPreparationData?> GetAsync(Guid groupId, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         Game? game = await db.Games.SingleOrDefaultAsync(game => game.Key == ArkNovaGame.Key, cancellationToken);
         if (game == null)
@@ -34,7 +34,7 @@ public sealed class ArkNovaPreparationQuery {
             return null;
 
         ArkNovaLastGameSession? lastGameSessionData = null;
-        Dictionary<Guid, PlayerColor> colors = await db.GroupGamePlayerColors
+        Dictionary<Guid, PlayerColor> colorsByPlayerId = await db.GroupGamePlayerColors
             .Where(color => color.GroupId == groupId && color.GameId == game.Id)
             .ToDictionaryAsync(color => color.PlayerId, color => color.DefaultColor, cancellationToken);
 
@@ -53,7 +53,7 @@ public sealed class ArkNovaPreparationQuery {
             .OrderByDescending(gameSession => gameSession.StartedAt)
             .FirstOrDefault();
 
-        if (lastGameSession is not null) {
+        if (lastGameSession != null) {
             ArkNovaPreviousPlacement[] placements = await (
                 from gameSessionPlayer in db.GameSessionPlayers
                 let player = gameSessionPlayer.Player
@@ -71,12 +71,12 @@ public sealed class ArkNovaPreparationQuery {
         }
 
         IReadOnlyDictionary<int, string> zooPlanNames = await _content.ReadZooPlanNamesAsync(db, cancellationToken);
-        return new(group, colors, lastGameSessionData, zooPlanNames);
+        return new(group, colorsByPlayerId, lastGameSessionData, zooPlanNames);
     }
 }
 
-public sealed record ArkNovaPreparationData(Group Group, IReadOnlyDictionary<Guid, PlayerColor> DefaultColors,
-    ArkNovaLastGameSession? LastGameSession, IReadOnlyDictionary<int, string> ZooPlanNames);
+public sealed record ArkNovaPreparationData(Group Group, IReadOnlyDictionary<Guid, PlayerColor> DefaultColorsByPlayerId,
+    ArkNovaLastGameSession? LastGameSession, IReadOnlyDictionary<int, string> ZooPlanNamesByNumber);
 
 // Only the values required by the preparation rules are read for the previous gameSession.
 public sealed record ArkNovaLastGameSession(Guid Id, DateTimeOffset StartedAt, IReadOnlyList<ArkNovaPreviousPlacement> Placements);

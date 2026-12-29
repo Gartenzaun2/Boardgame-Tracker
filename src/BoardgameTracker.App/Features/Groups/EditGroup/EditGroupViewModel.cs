@@ -104,7 +104,7 @@ public partial class EditGroupViewModel : ObservableObject {
 
             EditGroupDetails? details = await _groupsQuery.GetEditDetailsAsync(groupId, cancellationToken);
 
-            if (details is null) {
+            if (details == null) {
                 ErrorMessage = AppResources.GroupNotFound;
                 return;
             }
@@ -148,7 +148,7 @@ public partial class EditGroupViewModel : ObservableObject {
     private void AddGame(GroupGameSelection? game) {
         if (!CanEdit)
             return;
-        if (game is null || game.IsSelected || !game.IsEnabled || !GameSelections.Contains(game))
+        if (game == null || game.IsSelected || !game.IsEnabled || !GameSelections.Contains(game))
             return;
 
         game.IsSelected = true;
@@ -160,7 +160,7 @@ public partial class EditGroupViewModel : ObservableObject {
     private void RemoveGame(GroupGameSelection? game) {
         if (!CanEdit)
             return;
-        if (game is null || !game.IsSelected || !GameSelections.Contains(game) || !game.CanChange)
+        if (game == null || !game.IsSelected || !GameSelections.Contains(game) || !game.CanChange)
             return;
 
         game.IsSelected = false;
@@ -175,7 +175,9 @@ public partial class EditGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void MovePlayerUp(GroupMemberDraft? player) {
-        if (!CanEdit || player is null)
+        if (!CanEdit)
+            return;
+        if (player == null)
             return;
 
         int index = Players.IndexOf(player);
@@ -188,7 +190,9 @@ public partial class EditGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void MovePlayerDown(GroupMemberDraft? player) {
-        if (!CanEdit || player is null)
+        if (!CanEdit)
+            return;
+        if (player == null)
             return;
 
         int index = Players.IndexOf(player);

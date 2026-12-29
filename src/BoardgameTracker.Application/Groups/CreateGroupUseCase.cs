@@ -3,6 +3,7 @@ using BoardgameTracker.Core.Games;
 using BoardgameTracker.Core.Groups;
 using BoardgameTracker.Core.Players;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BoardgameTracker.Application.Groups;
 
@@ -32,17 +33,17 @@ public sealed class CreateGroupUseCase {
 
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         // Validation and all inserts share a transaction, including new players in the draft.
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        Dictionary<Guid, Player> existing = await db.Players.AsTracking().Where(player => existingPlayerIds.Contains(player.Id) && !player.IsArchived)
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        Dictionary<Guid, Player> existingPlayersById = await db.Players.AsTracking().Where(player => existingPlayerIds.Contains(player.Id) && !player.IsArchived)
             .ToDictionaryAsync(player => player.Id, cancellationToken);
-        if (existing.Count != existingPlayerIds.Length)
+        if (existingPlayersById.Count != existingPlayerIds.Length)
             throw new InvalidOperationException("At least one selected player does not exist or is inactive.");
         Game[] games = await db.Games.Where(game => gameIds.Contains(game.Id)).ToArrayAsync(cancellationToken);
         if (games.Length != gameIds.Length)
             throw new InvalidOperationException("At least one selected game does not exist.");
 
         Player[] players = command.Players.Select(input => input.ExistingPlayerId is Guid id
-            ? existing[id] : new Player(input.Name, input.IsGuest)).ToArray();
+            ? existingPlayersById[id] : new Player(input.Name, input.IsGuest)).ToArray();
         Group group = new(command.Name, players);
         db.Groups.Add(group);
         db.GroupGames.AddRange(games.Select(game => GroupGame.Create(group, game)));

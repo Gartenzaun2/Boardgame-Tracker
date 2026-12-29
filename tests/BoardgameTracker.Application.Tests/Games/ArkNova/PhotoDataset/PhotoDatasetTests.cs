@@ -92,15 +92,15 @@ public sealed class PhotoDatasetTests : IDisposable {
         Assert.All((await ManifestAsync(dataset)).Samples, sample => Assert.Null(sample.GroundTruth));
         var plan = await new ArkNovaScoringQuery(db).PrepareCompletionAsync(session.Id, Token);
         await dataset.SetEnabledAsync(false); // Retained samples must still receive labels when collection is off.
-        await scoring.CompleteAsync(session.Id, plan.DefaultPlacements, DateTimeOffset.UtcNow, Token);
+        await scoring.CompleteAsync(session.Id, plan.DefaultPlacementsByPlayerId, DateTimeOffset.UtcNow, Token);
         ArkNovaDatasetManifest completed = await ManifestAsync(dataset);
-        Assert.Equal(2, completed.Samples.Count(sample => sample.GroundTruth is not null));
-        Assert.All(completed.Samples.Where(sample => sample.GroundTruth is not null), sample =>
+        Assert.Equal(2, completed.Samples.Count(sample => sample.GroundTruth != null));
+        Assert.All(completed.Samples.Where(sample => sample.GroundTruth != null), sample =>
             Assert.Equal(70, sample.GroundTruth!.Single(score => score.Color == "red").Attractiveness));
         ArkNovaHistoryCorrectionUseCase correction = new(db);
         var draft = await new ArkNovaHistoryCorrectionQuery(new(db, TestGameContent.Create())).LoadCorrectionDraftAsync(session.Id, Token);
         draft.SetScore(db.First.Id, 90, 21, 9);
-        await correction.SaveCorrectionAsync(draft, correction.CreateCorrectionCompletionPlan(draft).DefaultPlacements, Token);
+        await correction.SaveCorrectionAsync(draft, correction.CreateCorrectionCompletionPlan(draft).DefaultPlacementsByPlayerId, Token);
         await dataset.FreezeGroundTruthAsync(session.Id, [new("red", 99, 30, 10)]);
         Assert.Equal(JsonSerializer.Serialize(completed), JsonSerializer.Serialize(await ManifestAsync(dataset)));
     }
@@ -166,9 +166,9 @@ public sealed class PhotoDatasetTests : IDisposable {
         ArkNovaGameSessionResultQuery query = new(db, TestGameContent.Create());
         ArkNovaScoringUseCase scoring = new(db, dataset);
         var plan = await new ArkNovaScoringQuery(db).PrepareCompletionAsync(session.Id, Token);
-        await scoring.CompleteAsync(session.Id, plan.DefaultPlacements, DateTimeOffset.UtcNow, Token);
+        await scoring.CompleteAsync(session.Id, plan.DefaultPlacementsByPlayerId, DateTimeOffset.UtcNow, Token);
         Assert.Equal(BoardgameTracker.Core.GameSessions.GameSessionStatus.Completed,
-            (await query.LoadGameSessionResultAsync(session.Id, Token))!.Session.Status);
+            (await query.GetAsync(session.Id, Token))!.Session.Status);
     }
 
     private static async Task<ArkNovaPhotoRecognitionResult> PredictionAsync()

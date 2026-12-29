@@ -18,9 +18,7 @@ public static class StartingPlayerRotation {
         return result;
     }
 
-    public static IReadOnlyList<T> RotateToStart<T>(
-        IReadOnlyList<T> players,
-        int startIndex) {
+    public static IReadOnlyList<T> RotateToStart<T>(IReadOnlyList<T> players, int startIndex) {
         ArgumentNullException.ThrowIfNull(players);
 
         if (players.Count == 0)

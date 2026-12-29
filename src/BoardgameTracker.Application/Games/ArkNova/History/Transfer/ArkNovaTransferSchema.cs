@@ -24,8 +24,7 @@ public sealed class ArkNovaTransferSchema : IGameTransferSchema {
         => version is 2 or 3;
 
     public JsonElement NormalizeGameSessionData(int version, JsonElement data)
-        =>
-        JsonSerializer.SerializeToElement(ReadGameSession(version, data), BgtFormat.JsonOptions);
+        => JsonSerializer.SerializeToElement(ReadGameSession(version, data), BgtFormat.JsonOptions);
 
     /// <summary>Reads the selected plans. Version 2 also records the offers, so check their uniqueness and each choice before discarding the unused options.</summary>
     public static ArkNovaTransferGameSession ReadGameSession(int version, JsonElement data) {
@@ -72,7 +71,7 @@ public sealed class ArkNovaTransferSchema : IGameTransferSchema {
         HashSet<Guid> builtInIds = ArkNovaSpecialCardDefaults.Create().Select(card => card.Id).ToHashSet();
         foreach (ArkNovaTransferCard card in references.SpecialCards) {
             _ = new ArkNovaSpecialCard(card.Id, card.Symbol1, card.Symbol2, card.Symbol3);
-            if (card.UserName is not null)
+            if (card.UserName != null)
                 _ = new ArkNovaUserContent(ArkNovaUserContent.SpecialCard, card.Id.ToString(), card.UserName);
             else if (!builtInIds.Contains(card.Id))
                 throw new InvalidDataException("MissingUserCardName");

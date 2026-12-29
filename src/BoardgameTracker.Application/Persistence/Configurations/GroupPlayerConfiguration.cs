@@ -16,22 +16,22 @@ internal sealed class GroupPlayerConfiguration : IEntityTypeConfiguration<GroupP
                 "CK_GroupPlayers_DefaultOrder_Positive",
                 "DefaultOrder > 0"));
 
-        builder.HasKey(x => new { x.GroupId, x.PlayerId });
-        builder.Navigation(x => x.Player).AutoInclude();
-        builder.Property(x => x.DefaultOrder).IsRequired();
+        builder.HasKey(groupPlayer => new { groupPlayer.GroupId, groupPlayer.PlayerId });
+        builder.Navigation(groupPlayer => groupPlayer.Player).AutoInclude();
+        builder.Property(groupPlayer => groupPlayer.DefaultOrder).IsRequired();
 
         builder.HasOne<Group>()
-            .WithMany(x => x.Players)
-            .HasForeignKey(x => x.GroupId)
+            .WithMany(group => group.Players)
+            .HasForeignKey(groupPlayer => groupPlayer.GroupId)
             .IsRequired()
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasOne(x => x.Player)
+        builder.HasOne(groupPlayer => groupPlayer.Player)
             .WithMany()
-            .HasForeignKey(x => x.PlayerId)
+            .HasForeignKey(groupPlayer => groupPlayer.PlayerId)
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(x => new { x.GroupId, x.DefaultOrder }).IsUnique();
+        builder.HasIndex(groupPlayer => new { groupPlayer.GroupId, groupPlayer.DefaultOrder }).IsUnique();
     }
 }

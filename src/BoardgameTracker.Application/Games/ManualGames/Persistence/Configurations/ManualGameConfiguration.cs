@@ -15,8 +15,8 @@ internal sealed class ManualGameConfiguration : IEntityTypeConfiguration<ManualG
             table.HasCheckConstraint("CK_ManualGames_Automatic", "PointsResultMode = 0 OR (PointsMode = 1 AND ResultMode IN (2, 3))");
         });
         builder.HasKey(game => game.GameId);
-        builder.Navigation(x => x.Game).AutoInclude();
-        builder.HasOne(x => x.Game).WithOne().HasForeignKey<ManualGame>(game => game.GameId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(manualGame => manualGame.Game).AutoInclude();
+        builder.HasOne(manualGame => manualGame.Game).WithOne().HasForeignKey<ManualGame>(game => game.GameId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

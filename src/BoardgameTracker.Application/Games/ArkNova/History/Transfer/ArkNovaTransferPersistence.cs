@@ -80,7 +80,7 @@ public sealed class ArkNovaTransferPersistence : IGameTransferPersistence {
     }
 
     public async Task ImportAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions,
-        IReadOnlyDictionary<Guid, Guid> players, CancellationToken cancellationToken) {
+        IReadOnlyDictionary<Guid, Guid> localPlayerIdsByImportedPlayerId, CancellationToken cancellationToken) {
         ArkNovaTransferReferences references = ArkNovaTransferSchema.Read<ArkNovaTransferReferences>(game.Data);
         HashSet<Guid> needed = gameSessions.SelectMany(gameSession => ArkNovaTransferSchema.ReadGameSession(game.SchemaVersion, gameSession.Data).Players)
             .SelectMany(player => player.SpecialCardIds).ToHashSet();
@@ -95,12 +95,12 @@ public sealed class ArkNovaTransferPersistence : IGameTransferPersistence {
                 db.ArkNovaSpecialCards.Add(card);
             }
             // A shipped card row does not itself provide user content. Existing user names win.
-            if (input.UserName is not null && !localNames.Contains(input.Id.ToString()))
+            if (input.UserName != null && !localNames.Contains(input.Id.ToString()))
                 db.ArkNovaUserContent.Add(new(ArkNovaUserContent.SpecialCard, input.Id.ToString(), input.UserName));
         }
         foreach (BgtGameSession gameSession in gameSessions) {
             foreach (ArkNovaTransferPlayer input in ArkNovaTransferSchema.ReadGameSession(game.SchemaVersion, gameSession.Data).Players) {
-                Guid playerId = players[input.PlayerId];
+                Guid playerId = localPlayerIdsByImportedPlayerId[input.PlayerId];
                 ArkNovaGameSessionPlayer player = new(gameSession.Id, playerId, input.SelectedZooPlanNumber);
                 player.SetScoreValues(input.Attractiveness, input.Conservation, input.Reputation);
                 if (!ArkNovaPlayerColors.Rules.Allows(input.Color))

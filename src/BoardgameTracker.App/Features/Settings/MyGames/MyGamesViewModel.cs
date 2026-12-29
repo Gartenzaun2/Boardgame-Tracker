@@ -59,7 +59,9 @@ public partial class MyGamesViewModel : ObservableObject {
 
     [RelayCommand]
     private async Task OpenSettingsAsync(GameSettingsRow? row) {
-        if (!IsNotBusy || row is null || !Games.Contains(row))
+        if (!IsNotBusy)
+            return;
+        if (row == null || !Games.Contains(row))
             return;
 
         IsBusy = true;
@@ -105,7 +107,8 @@ public partial class MyGamesViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            row.Apply(await _setGameEnabledUseCase.SetEnabledAsync(row.GameKey, enabled, cancellationToken));
+            GameEnablement state = await _setGameEnabledUseCase.SetEnabledAsync(row.GameKey, enabled, cancellationToken);
+            row.Apply(state);
         } catch (GameEnablementBlockedException) {
             row.LockEnabled();
             ErrorMessage = AppResources.GameDisableBlocked;

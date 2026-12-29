@@ -3,6 +3,7 @@ using BoardgameTracker.App.Persistence.SQLite;
 using BoardgameTracker.Application.Games.ArkNova.Persistence.Seeding;
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
+using BoardgameTracker.Core.Games;
 using BoardgameTracker.Core.Games.ArkNova;
 using BoardgameTracker.Core.Groups;
 using BoardgameTracker.Core.Players;
@@ -45,7 +46,7 @@ internal sealed class SliceDatabase : IDbContextFactory<BoardgameTrackerDbContex
         database.Group.IsArchived = archived;
         db.AddRange(database.First, database.Second, database.Group);
         if (assignGame) {
-            var game = await db.Games.SingleAsync(game => game.Id == database.GameId, Token);
+            Game game = await db.Games.SingleAsync(game => game.Id == database.GameId, Token);
             db.GroupGames.Add(GroupGame.Create(database.Group, game));
         }
         await db.SaveChangesAsync(Token);

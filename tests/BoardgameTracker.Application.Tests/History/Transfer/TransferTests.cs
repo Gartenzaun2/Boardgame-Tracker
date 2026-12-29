@@ -569,11 +569,21 @@ public sealed class TransferTests {
         var data = System.Text.Json.Nodes.JsonNode.Parse(file.GameSessions[0].Data.GetRawText())!;
         var players = data["players"]!.AsArray();
         switch (reason) {
-            case "sameOptions": players[0]!["zooPlanOption1Number"] = 2; break;
-            case "duplicateAcrossPlayers": players[1]!["zooPlanOption1Number"] = 2; break;
-            case "specialPlan": players[0]!["zooPlanOption1Number"] = 15; break;
-            case "unofferedSelection": players[0]!["selectedZooPlanNumber"] = 3; break;
-            case "missingOption": players[0]!.AsObject().Remove("zooPlanOption1Number"); break;
+            case "sameOptions":
+                players[0]!["zooPlanOption1Number"] = 2;
+                break;
+            case "duplicateAcrossPlayers":
+                players[1]!["zooPlanOption1Number"] = 2;
+                break;
+            case "specialPlan":
+                players[0]!["zooPlanOption1Number"] = 15;
+                break;
+            case "unofferedSelection":
+                players[0]!["selectedZooPlanNumber"] = 3;
+                break;
+            case "missingOption":
+                players[0]!.AsObject().Remove("zooPlanOption1Number");
+                break;
         }
         file = file with { GameSessions = [file.GameSessions[0] with { Data = JsonSerializer.SerializeToElement(data) }] };
         using MemoryStream stream = new(JsonSerializer.SerializeToUtf8Bytes(file, BgtFormat.JsonOptions));

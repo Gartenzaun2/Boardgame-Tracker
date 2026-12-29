@@ -63,7 +63,7 @@ public sealed class AppPageHeaderTests {
         Assert.Null(header.Attribute("BadgeText"));
         Assert.Null(header.Attribute("BackClicked"));
         Assert.Null(header.Attribute("Margin"));
-        Assert.DoesNotContain(header.Ancestors(), element => element.Attribute("Padding") is not null);
+        Assert.DoesNotContain(header.Ancestors(), element => element.Attribute("Padding") != null);
         if (page == "PlayerListPage") {
             var segments = document.Descendants().Where(element => (string?)element.Attribute("Command") is "{Binding SelectPlayersCommand}" or "{Binding SelectGroupsCommand}").ToArray();
             Assert.Equal(2, segments.Length);
@@ -107,7 +107,7 @@ public sealed class AppPageHeaderTests {
         Assert.Equal("{Binding GroupName}", (string?)header.Attribute("Subtitle"));
         Assert.Equal(metadata, (string?)header.Attribute("Metadata"));
         Assert.Null(header.Attribute("Margin"));
-        Assert.DoesNotContain(header.Ancestors(), element => element.Attribute("Padding") is not null);
+        Assert.DoesNotContain(header.Ancestors(), element => element.Attribute("Padding") != null);
         var body = Assert.Single(header.Ancestors().First(element => element.Name.LocalName == "Grid").Elements(),
             element => (string?)element.Attribute("Grid.Row") == "1" && element.Attribute("RowDefinitions") != null);
         if (page == "ArkNovaResultPage")
@@ -235,7 +235,7 @@ public sealed class AppPageHeaderTests {
                 Assert.Equal("{StaticResource HeaderIconButton}", (string?)action.Attribute("Style"));
         }
         if (page == "ArkNovaScoringPage") {
-            Assert.Equal(2, slot.Elements().Count(element => element.Attribute("IsVisible") is not null));
+            Assert.Equal(2, slot.Elements().Count(element => element.Attribute("IsVisible") != null));
             Assert.Equal("OnSettingsClicked", (string?)slot.Elements().Last().Attribute("Clicked"));
         }
     }
@@ -328,7 +328,7 @@ public sealed class AppPageHeaderTests {
     public void HistoricalOrderUsesCenteredWrappingPairsAndRetainsAccessibleText() {
         Assert.Single(ReadPage("ArkNovaResultPage").Descendants(), element => element.Name.LocalName == "StartingOrderView");
         var page = ReadPage("StartingOrderView");
-        var flow = Assert.Single(page.Descendants(), element => element.Name.LocalName == "FlexLayout" && element.Attribute("BindableLayout.ItemsSource") is not null);
+        var flow = Assert.Single(page.Descendants(), element => element.Name.LocalName == "FlexLayout" && element.Attribute("BindableLayout.ItemsSource") != null);
         Assert.Equal("{Binding StartingOrderPlayers}", (string?)flow.Attribute("BindableLayout.ItemsSource"));
         var leading = Assert.Single(flow.Descendants(), element => (string?)element.Attribute("Text") == "{Binding LeadingText}");
         var name = Assert.Single(flow.Descendants(), element => (string?)element.Attribute("Text") == "{Binding Name}");

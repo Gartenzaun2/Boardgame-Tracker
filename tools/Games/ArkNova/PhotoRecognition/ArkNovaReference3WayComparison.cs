@@ -12,25 +12,31 @@ internal static class ArkNovaReference3WayComparison {
     public static int Run(string root, string handoff, string output, string? existingReport = null) {
         using FileStream report = new(output, FileMode.CreateNew);
         using JsonDocument manifest = Read(Path.Combine(handoff, "MANIFEST.json"));
-        foreach (JsonElement file in manifest.RootElement.GetProperty("files").EnumerateArray())
-            if (Hash(Path.Combine(handoff, file.GetProperty(existingReport is null ? "path" : "file").GetString()!)) != file.GetProperty("sha256").GetString())
+        string pathProperty = existingReport == null ? "path" : "file";
+        foreach (JsonElement file in manifest.RootElement.GetProperty("files").EnumerateArray()) {
+            string filePath = Path.Combine(handoff, file.GetProperty(pathProperty).GetString()!);
+            if (Hash(filePath) != file.GetProperty("sha256").GetString())
                 throw new InvalidDataException("Handoff hash mismatch.");
+        }
+
         string assets = Path.Combine(root, "tools/Games/ArkNova/PhotoRecognition/Assets");
-        if (existingReport is null) {
+        if (existingReport == null) {
             VerifyBaseline("board_reference_master_clean.png");
             VerifyBaseline("scoring_regions_v2.json");
         }
-        Variant[] variants = existingReport is not null
-            ? [new("C_rectified_scoring_4000_v2_boundsfix", "scoring_regions_v3_rectified_candidate5_scoringonly_v2.json")]
-            :
-        [
-            new("A_current", "scoring_regions_v2.json"),
-            new("B_new_scaled_4000x2800", "scoring_regions_v3_candidate5_scaled_4000x2800.json"),
-            new("C_rectified_scoring_4000", "scoring_regions_v3_rectified_candidate5_scoringonly.json")
-        ];
+        Variant[] variants;
+        if (existingReport != null)
+            variants = [new("C_rectified_scoring_4000_v2_boundsfix", "scoring_regions_v3_rectified_candidate5_scoringonly_v2.json")];
+        else
+            variants = [
+                new("A_current", "scoring_regions_v2.json"),
+                new("B_new_scaled_4000x2800", "scoring_regions_v3_candidate5_scaled_4000x2800.json"),
+                new("C_rectified_scoring_4000", "scoring_regions_v3_rectified_candidate5_scoringonly.json")
+            ];
+
         List<Input> inputs = LoadInputs(root, assets);
         List<object> results = [];
-        if (existingReport is not null) {
+        if (existingReport != null) {
             using JsonDocument saved = Read(existingReport);
             foreach (string name in new[] { "A_current", "B_new_scaled_4000x2800" }) {
                 JsonElement variant = saved.RootElement.GetProperty("results").EnumerateArray()
@@ -38,20 +44,22 @@ internal static class ArkNovaReference3WayComparison {
                 JsonElement[] photos = variant.GetProperty("photos").EnumerateArray().ToArray();
                 if (photos.Length != inputs.Count)
                     throw new InvalidDataException("Cached input count differs.");
-                foreach (Input input in inputs)
-                    if (photos.Single(photo => photo.GetProperty("batch").GetString() == input.Batch
-                        && photo.GetProperty("name").GetString() == input.Name).GetProperty("sha256").GetString() != Hash(input.Path))
+                foreach (Input input in inputs) {
+                    JsonElement cachedPhoto = photos.Single(photo => photo.GetProperty("batch").GetString() == input.Batch
+                        && photo.GetProperty("name").GetString() == input.Name);
+                    if (cachedPhoto.GetProperty("sha256").GetString() != Hash(input.Path))
                         throw new InvalidDataException("Cached input hash differs: " + input.Name);
+                }
                 results.Add(variant.Clone());
             }
         }
-        Dictionary<string, string> hashes = Directory.GetFiles(Path.Combine(assets, ".."), "*.cs").ToDictionary(path => Path.GetFileName(path)!, Hash);
+        Dictionary<string, string> sourceHashesByFileName = Directory.GetFiles(Path.Combine(assets, ".."), "*.cs").ToDictionary(path => Path.GetFileName(path)!, Hash);
         foreach (Variant variant in variants) {
-            string directory = existingReport is null ? Path.Combine(handoff, variant.Name) : handoff;
+            string directory = existingReport == null ? Path.Combine(handoff, variant.Name) : handoff;
             using JsonDocument geometry = Read(Path.Combine(directory, variant.Geometry));
             JsonElement reference = geometry.RootElement.GetProperty("reference");
             string image = reference.GetProperty("image").GetString()!;
-            if (existingReport is not null) {
+            if (existingReport != null) {
                 using Mat referenceImage = Cv2.ImDecode(File.ReadAllBytes(Path.Combine(directory, image)), ImreadModes.Color);
                 if (referenceImage.Height != 1544 || referenceImage.Width != 4000
                     || reference.GetProperty("height_px").GetInt32() != 1544)
@@ -59,7 +67,7 @@ internal static class ArkNovaReference3WayComparison {
                 Console.WriteLine($"PRECHECK reference: {referenceImage.Width}x{referenceImage.Height}; path={Path.GetFullPath(Path.Combine(directory, image))}");
             }
             using ArkNovaPhotoAnalyzer analyzer = new(directory, variant.Geometry);
-            if (existingReport is not null) {
+            if (existingReport != null) {
                 if (analyzer.AnalysisSize.Height != 772 || analyzer.AnalysisSize.Width != 2000)
                     throw new InvalidDataException("STOP: actual analyzer size must be 2000x772. Check asset paths.");
                 Console.WriteLine($"PRECHECK actual analyzer: {analyzer.AnalysisSize.Width}x{analyzer.AnalysisSize.Height}; only C will run; A/B loaded from report.");
@@ -102,7 +110,7 @@ internal static class ArkNovaReference3WayComparison {
                 analysisScale = .5, registrationEdge = 1600,
                 actualAnalysisWidth = analyzer.AnalysisSize.Width, actualAnalysisHeight = analyzer.AnalysisSize.Height,
                 summaries = photos.GroupBy(photo => photo.Batch).Select(batch => new { batch = batch.Key, metrics = Summarize(batch.Select(photo => photo.Measurement)) }),
-                negatives, negativeError, technicalFailures = photos.Count(photo => photo.TechnicalFailure is not null), photos
+                negatives, negativeError, technicalFailures = photos.Count(photo => photo.TechnicalFailure != null), photos
             };
             // Preserve completed variants if a later variant encounters a different technical error.
             using (FileStream checkpoint = new(output + "." + variant.Name + ".json", FileMode.CreateNew))
@@ -111,8 +119,8 @@ internal static class ArkNovaReference3WayComparison {
         }
         JsonSerializer.Serialize(report, new {
             protocol = "Only three supplied reference/geometry pairs. Unchanged hardened A_NoZero / Confidence E / RegistrationEdge 1600 / AnalysisScale 0.5. Same historical datasets and denominators including null. No tuning, production switch or new reference transform.",
-            manifestSha256 = Hash(Path.Combine(handoff, "MANIFEST.json")), sourceHashes = hashes,
-            reusedABReport = existingReport, reusedABReportSha256 = existingReport is null ? null : Hash(existingReport),
+            manifestSha256 = Hash(Path.Combine(handoff, "MANIFEST.json")), sourceHashes = sourceHashesByFileName,
+            reusedABReport = existingReport, reusedABReportSha256 = existingReport == null ? null : Hash(existingReport),
             newlyEvaluatedVariants = variants.Select(variant => variant.Name), results
         }, Json);
         return 0;

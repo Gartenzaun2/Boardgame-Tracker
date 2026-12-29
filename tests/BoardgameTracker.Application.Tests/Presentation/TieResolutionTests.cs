@@ -201,9 +201,9 @@ public sealed class TieResolutionTests {
         Assert.Null(viewModel.ValidationMessage);
 
         await viewModel.CompleteAsync(Token);
-        ArkNovaGameSessionResultData saved = (await database.Scoring.LoadGameSessionResultAsync(database.Session.Id, Token))!;
+        ArkNovaGameSessionResultData saved = (await database.Scoring.GetAsync(database.Session.Id, Token))!;
         Assert.Equal(new int?[] { 1, 2, 2, 4 }, saved.Session.Players.OrderBy(player => player.Order).Select(player => player.Placement));
-        var history = await new CompletedGameSessionsQuery(database).ListAsync(cancellationToken: Token);
+        IReadOnlyList<HistoryGameSession> history = await new CompletedGameSessionsQuery(database).ListAsync(cancellationToken: Token);
         Assert.Equal(new int?[] { 1, 2, 2, 4 }, Assert.Single(history).Players.Select(player => player.Placement));
     }
 
@@ -226,9 +226,9 @@ public sealed class TieResolutionTests {
         Assert.Equal(database.Players[3].Id, Assert.Single(viewModel.PlacementGroups[2].Players).PlayerId);
 
         await viewModel.CompleteAsync(Token);
-        ArkNovaGameSessionResultData reopened = (await database.Scoring.LoadGameSessionResultAsync(database.Session.Id, Token))!;
+        ArkNovaGameSessionResultData reopened = (await database.Scoring.GetAsync(database.Session.Id, Token))!;
         Assert.Equal(new int?[] { 2, 1, 4, 3 }, reopened.Session.Players.OrderBy(player => player.Order).Select(player => player.Placement));
-        var history = await new CompletedGameSessionsQuery(database).ListAsync(cancellationToken: Token);
+        IReadOnlyList<HistoryGameSession> history = await new CompletedGameSessionsQuery(database).ListAsync(cancellationToken: Token);
         Assert.Equal(new[] { database.Players[1].Id, database.Players[0].Id, database.Players[3].Id, database.Players[2].Id },
             Assert.Single(history).Players.Select(player => player.PlayerId));
     }
@@ -282,11 +282,11 @@ public sealed class TieResolutionTests {
         await viewModel.CompleteAsync(Token);
         await viewModel.CompleteAsync(Token); // Repeated completion cannot write again.
         Assert.False(viewModel.CanFinish);
-        ArkNovaGameSessionResultData saved = (await database.Scoring.LoadGameSessionResultAsync(database.Session.Id, Token))!;
+        ArkNovaGameSessionResultData saved = (await database.Scoring.GetAsync(database.Session.Id, Token))!;
         Assert.Equal(GameSessionStatus.Completed, saved.Session.Status);
         Assert.Equal(expected, saved.Session.Players.OrderBy(player => player.Order).Select(player => player.Placement));
-        Assert.Equal(new int?[] { 100, 90, 90, 80 }, saved.Session.Players.OrderBy(p => p.Order).Select(p => p.ArkNova!.Attractiveness));
-        var history = await new CompletedGameSessionsQuery(database).ListAsync(cancellationToken: Token);
+        Assert.Equal(new int?[] { 100, 90, 90, 80 }, saved.Session.Players.OrderBy(player => player.Order).Select(player => player.ArkNova!.Attractiveness));
+        IReadOnlyList<HistoryGameSession> history = await new CompletedGameSessionsQuery(database).ListAsync(cancellationToken: Token);
         Assert.Equal(database.Players[3 - playerIndex].Id, Assert.Single(history).Players[1].PlayerId);
     }
 
@@ -310,7 +310,7 @@ public sealed class TieResolutionTests {
         ArkNovaHistoryCorrectionDraft reopened = await new ArkNovaHistoryCorrectionQuery(database.Scoring).LoadCorrectionDraftAsync(database.Session.Id, Token);
         Assert.True(draft.Saved);
         Assert.Equal(GameSessionStatus.Completed, reopened.Data.Session.Status);
-        Assert.Equal(new int?[] { 1, 2, 3, 4 }, reopened.PlayersByPlacement().Select(p => p.Placement));
+        Assert.Equal(new int?[] { 1, 2, 3, 4 }, reopened.PlayersByPlacement().Select(player => player.Placement));
         Assert.Equal(database.Players[2].Id, reopened.PlayersByPlacement().ElementAt(1).PlayerId);
         Assert.Equal(database.Players[3].Id, reopened.PlayersByPlacement().ElementAt(3).PlayerId);
     }
@@ -319,7 +319,7 @@ public sealed class TieResolutionTests {
     [InlineData(GameSessionStatus.Running, "ArkNovaRunningPage")]
     [InlineData(GameSessionStatus.Scoring, "ArkNovaScoringPage")]
     public async Task ResumeOpensOneFinalDestinationWithGroupsAsCallerAsync(GameSessionStatus status, string route) {
-        await using var database = await TieDatabase.CreateAsync(running: status == GameSessionStatus.Running);
+        await using TieDatabase database = await TieDatabase.CreateAsync(running: status == GameSessionStatus.Running);
         var shell = MainSectionNavigationTests.CreateShell(new(), database);
         Shell.Current = shell;
         var handler = new BoardgameTracker.App.Games.ArkNova.Navigation.ArkNovaGameSessionNavigationHandler(database.Scoring);
@@ -335,7 +335,7 @@ public sealed class TieResolutionTests {
 
     [Fact(DisplayName = "Results show historical start order independently of rank")]
     public async Task ResultsShowHistoricalStartOrderIndependentlyRankAsync() {
-        await using var database = await TieDatabase.CreateAsync(scores: [80, 90, 100, 110]);
+        await using TieDatabase database = await TieDatabase.CreateAsync(scores: [80, 90, 100, 110]);
         var completion = database.CreateViewModel();
         await completion.LoadAsync(database.Session.Id, Token);
         await completion.CompleteAsync(Token);
@@ -346,7 +346,7 @@ public sealed class TieResolutionTests {
         Assert.Equal(new[] { false, true, true, true }, result.Order.StartingOrderPlayers.Select(player => player.HasPrevious));
         Assert.Equal(new[] { "Start:", "", "", "" }, result.Order.StartingOrderPlayers.Select(player => player.LeadingText));
         Assert.Equal(new[] { "Dirk", "Clara", "Bernd", "Anna" }, result.Players.Select(player => player.Name));
-        await using (var db = database.CreateDbContext()) {
+        await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
             await db.GroupPlayers.ExecuteUpdateAsync(setters => setters.SetProperty(player => player.DefaultOrder, player => player.DefaultOrder + 100), Token);
             for (int index = 0; index < database.Players.Length; index++) {
                 Guid id = database.Players[index].Id;

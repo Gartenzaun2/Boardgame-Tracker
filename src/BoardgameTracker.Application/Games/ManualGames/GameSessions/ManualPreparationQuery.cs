@@ -20,7 +20,7 @@ public sealed class ManualPreparationQuery {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         (ManualGame configuration, Group group) = await LoadEligibleGameAndGroupAsync(db, gameKey, groupId, trackChanges: false, cancellationToken);
 
-        Dictionary<Guid, PlayerColor> colors = await db.GroupGamePlayerColors
+        Dictionary<Guid, PlayerColor> colorsByPlayerId = await db.GroupGamePlayerColors
             .Where(color => color.GroupId == groupId && color.GameId == configuration.GameId)
             .ToDictionaryAsync(color => color.PlayerId, color => color.DefaultColor, cancellationToken);
 
@@ -37,12 +37,11 @@ public sealed class ManualPreparationQuery {
                 .Include(detail => detail.Session).ThenInclude(gameSession => gameSession.Players).ThenInclude(player => player.Manual)
                 .SingleAsync(detail => detail.GameSessionId == last.Id, cancellationToken);
 
-        return new(configuration, group, colors, lastGameSession);
+        return new(configuration, group, colorsByPlayerId, lastGameSession);
     }
 
     /// <summary>Loads the current manual rules and eligible roster together. Throws if either is unavailable.</summary>
-    internal static async Task<(ManualGame Configuration, Group Group)> LoadEligibleGameAndGroupAsync(
-        BoardgameTrackerDbContext db, string gameKey, Guid groupId, bool trackChanges, CancellationToken cancellationToken) {
+    internal static async Task<(ManualGame Configuration, Group Group)> LoadEligibleGameAndGroupAsync(BoardgameTrackerDbContext db, string gameKey, Guid groupId, bool trackChanges, CancellationToken cancellationToken) {
         ArgumentException.ThrowIfNullOrWhiteSpace(gameKey);
         ArgumentOutOfRangeException.ThrowIfEqual(groupId, Guid.Empty);
         if (!ManualGame.MatchesKey(gameKey))
@@ -59,4 +58,4 @@ public sealed class ManualPreparationQuery {
 
 /// <summary>LastGameSession is the most recently started completed game session for this game and group.</summary>
 public sealed record ManualPreparationData(ManualGame Configuration, Group Group,
-    IReadOnlyDictionary<Guid, PlayerColor> DefaultColors, ManualGameSession? LastGameSession);
+    IReadOnlyDictionary<Guid, PlayerColor> DefaultColorsByPlayerId, ManualGameSession? LastGameSession);

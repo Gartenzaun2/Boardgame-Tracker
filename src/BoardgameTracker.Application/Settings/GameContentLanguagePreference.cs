@@ -13,7 +13,7 @@ public sealed record GameContentLanguages(string GameKey, string DefaultContentL
 public sealed class GameContentLanguagePreference(IGameContentLanguageStore store) {
     public string Get(GameContentLanguages game) {
         string? stored = store.Get(game.GameKey);
-        if (stored is not null && game.SupportedLanguages.Contains(stored, StringComparer.Ordinal))
+        if (stored != null && game.SupportedLanguages.Contains(stored, StringComparer.Ordinal))
             return stored;
         string appLanguage = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
         string initial = game.SupportedLanguages.Contains(appLanguage, StringComparer.Ordinal)

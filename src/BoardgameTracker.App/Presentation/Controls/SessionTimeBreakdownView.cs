@@ -117,7 +117,7 @@ public sealed class SessionTimeBreakdownView : VerticalStackLayout {
         }
 
         Label label = CreateLabel(section.ShortLabel ?? section.Label);
-        if (section.ShortLabel is not null)
+        if (section.ShortLabel != null)
             SemanticProperties.SetDescription(label, section.Label);
         else
             label.MaximumWidthRequest = 120;

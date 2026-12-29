@@ -38,7 +38,7 @@ public partial class PlayerListViewModel : ObservableObject {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError), nameof(IsEmpty))]
     public partial string? ErrorMessage { get; private set; }
-    public bool HasError => ErrorMessage is not null;
+    public bool HasError => ErrorMessage != null;
 
     [ObservableProperty]
     public partial bool ShowGroups { get; set; }
@@ -92,7 +92,9 @@ public partial class PlayerListViewModel : ObservableObject {
 
     [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private async Task EditPlayerAsync(PlayerListRow? row) {
-        if (!IsNotBusy || row == null || !Players.Any(player => ReferenceEquals(player, row)))
+        if (!IsNotBusy)
+            return;
+        if (row == null || !Players.Any(player => ReferenceEquals(player, row)))
             return;
 
         Guid playerId = row.Player.Id;
@@ -102,7 +104,9 @@ public partial class PlayerListViewModel : ObservableObject {
 
     [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private async Task EditGroupAsync(GroupManagementRow? row) {
-        if (!IsNotBusy || row == null || row.Id == Guid.Empty || !Groups.Any(group => ReferenceEquals(group, row)))
+        if (!IsNotBusy)
+            return;
+        if (row == null || row.Id == Guid.Empty || !Groups.Any(group => ReferenceEquals(group, row)))
             return;
 
         await OpenEditorAsync(() => _navigationService.OpenGroupEditorAsync(row.Id));

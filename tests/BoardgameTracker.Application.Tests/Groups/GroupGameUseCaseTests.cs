@@ -105,7 +105,12 @@ public sealed class GroupGameUseCaseTests {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         Group group = missingGroup ? new("Missing", [database.First.Id]) : database.Group;
-        Game game = missingGroup ? await db.Games.SingleAsync(game => game.Id == database.GameId, Token) : new("other", "Other", "Other", 1, 8);
+        Game game;
+        if (missingGroup)
+            game = await db.Games.SingleAsync(game => game.Id == database.GameId, Token);
+        else
+            game = new("other", "Other", "Other", 1, 8);
+
         db.GroupGames.Add(GroupGame.Create(group, game));
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Token));
     }

@@ -60,12 +60,14 @@ public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaGameSessionResult
             [NavigationParameters.GameSessionId] = gameSessionId,
             [NavigationParameters.ResultIsHistorical] = status == GameSessionStatus.Completed
         };
-        if (status == GameSessionStatus.Running && liveGames is not null)
+        if (status == GameSessionStatus.Running && liveGames != null)
             await liveGames.SelectAsync(gameSessionId);
-        await (shell is AppShell appShell
-            ? appShell.OpenGameSessionPageAsync(route, parameters, ArkNovaGame.Key,
-                status is GameSessionStatus.Running or GameSessionStatus.Scoring ? gameSessionId : null, fromPreparation)
-            : shell.GoToAsync(route, false, parameters));
+
+        if (shell is AppShell appShell) {
+            Guid? resumeGameSessionId = status is GameSessionStatus.Running or GameSessionStatus.Scoring ? gameSessionId : null;
+            await appShell.OpenGameSessionPageAsync(route, parameters, ArkNovaGame.Key, resumeGameSessionId, fromPreparation);
+        } else
+            await shell.GoToAsync(route, false, parameters);
     }
 
     private static string GetSessionRoute(GameSessionStatus status)

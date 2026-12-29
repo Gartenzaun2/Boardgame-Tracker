@@ -50,17 +50,17 @@ public partial class HistoryPage {
                     [DevicePlatform.WinUI] = [".bgt"]
                 })
             });
-            if (selected is null)
+            if (selected == null)
                 return;
 
             await using Stream stream = await selected.OpenReadAsync();
             ImportPlan? plan = await _transferQuery.AnalyzeAsync(stream);
             plan = await ResolveImportGroupsAsync(plan);
-            if (plan is null)
+            if (plan == null)
                 return;
 
             plan = await ResolveImportGamesAsync(plan);
-            if (plan is null || !await ConfirmImportAsync(plan))
+            if (plan == null || !await ConfirmImportAsync(plan))
                 return;
 
             await _transfer.CommitAsync(plan);
@@ -74,7 +74,7 @@ public partial class HistoryPage {
             if (committed) {
                 await ReloadAsync();
                 // Reload clears transient errors; a failed result dialog must remain visible afterwards.
-                if (fallbackMessage is not null) {
+                if (fallbackMessage != null) {
                     ErrorLabel.Text = fallbackMessage;
                     ErrorLabel.IsVisible = true;
                 }
@@ -98,21 +98,21 @@ public partial class HistoryPage {
             if (choice < 0)
                 return null;
 
-            Dictionary<Guid, Guid> mappings = [];
+            Dictionary<Guid, Guid> localPlayerIdsByImportedPlayerId = [];
             if (choice == 0) {
-                HashSet<Guid> used = conflict.FixedMappings.Values.ToHashSet();
+                HashSet<Guid> usedLocalPlayerIds = conflict.FixedMappings.Values.ToHashSet();
                 foreach (BgtGroupPlayer player in conflict.Imported.GroupPlayers.Where(player => !conflict.FixedMappings.ContainsKey(player.PlayerId))) {
-                    LocalPlayer[] candidates = plan.Snapshot.Players.Where(candidate => conflict.Local.PlayerIds.Contains(candidate.Id) && !used.Contains(candidate.Id)).ToArray();
+                    LocalPlayer[] candidates = plan.Snapshot.Players.Where(candidate => conflict.Local.PlayerIds.Contains(candidate.Id) && !usedLocalPlayerIds.Contains(candidate.Id)).ToArray();
                     BgtPlayer imported = plan.Source.Players.Single(candidate => candidate.Id == player.PlayerId);
                     int picked = await AppDialogPage.ChooseAsync(this, string.Format(AppResources.TransferMapPlayer, imported.Name), candidates.Select(candidate => candidate.Name).ToArray(), -1);
                     if (picked < 0)
                         return null;
-                    mappings.Add(imported.Id, candidates[picked].Id);
-                    used.Add(candidates[picked].Id);
+                    localPlayerIdsByImportedPlayerId.Add(imported.Id, candidates[picked].Id);
+                    usedLocalPlayerIds.Add(candidates[picked].Id);
                 }
             }
 
-            resolutions.Add(new(conflict.Imported.Id, choice == 1, mappings));
+            resolutions.Add(new(conflict.Imported.Id, choice == 1, localPlayerIdsByImportedPlayerId));
             plan = _transferQuery.Resolve(plan, resolutions);
         }
 

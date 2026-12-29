@@ -20,18 +20,22 @@ public sealed class ArkNovaRunningGameSessionQuery {
         _content = content;
     }
 
-    public async Task<ArkNovaRunningGameSessionData?> GetRunningGameSessionAsync(
-        Guid gameSessionId,
-        CancellationToken cancellationToken = default) {
-        await using BoardgameTrackerDbContext dbContext =
-            await _contextFactory.CreateDbContextAsync(cancellationToken);
+    public async Task<ArkNovaRunningGameSessionData?> GetAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
+        await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
         GameSession? session = await dbContext.GameSessions
-            .Include(s => s.Players.OrderBy(p => p.Order).ThenBy(p => p.Player.Name)).ThenInclude(p => p.ArkNova)
-            .SingleOrDefaultAsync(s => s.Id == gameSessionId && s.Status == GameSessionStatus.Running
-                && s.Game.Key == ArkNovaGame.Key, cancellationToken);
-        return session is null ? null : new(session, await _content.ReadZooPlanNamesAsync(dbContext, cancellationToken));
+            .Include(gameSession => gameSession.Players
+                .OrderBy(player => player.Order)
+                .ThenBy(player => player.Player.Name))
+            .ThenInclude(player => player.ArkNova)
+            .SingleOrDefaultAsync(gameSession => gameSession.Id == gameSessionId && gameSession.Status == GameSessionStatus.Running
+                && gameSession.Game.Key == ArkNovaGame.Key, cancellationToken);
+        if (session == null)
+            return null;
+
+        IReadOnlyDictionary<int, string> zooPlanNamesByNumber = await _content.ReadZooPlanNamesAsync(dbContext, cancellationToken);
+        return new(session, zooPlanNamesByNumber);
     }
 }
 
-public sealed record ArkNovaRunningGameSessionData(GameSession Session, IReadOnlyDictionary<int, string> ZooPlanNames);
+public sealed record ArkNovaRunningGameSessionData(GameSession Session, IReadOnlyDictionary<int, string> ZooPlanNamesByNumber);

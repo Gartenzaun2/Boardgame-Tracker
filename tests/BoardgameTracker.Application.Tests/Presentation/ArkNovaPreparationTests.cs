@@ -1,3 +1,5 @@
+using BoardgameTracker.Application.Persistence;
+using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.App.Games.ArkNova.Navigation;
 using BoardgameTracker.Core.Games.ArkNova;
 using BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Preparation;
@@ -19,7 +21,7 @@ public sealed class ArkNovaPreparationTests {
     [Fact(DisplayName = "Unarchiving permits preparation to retry")]
     public async Task UnarchivingPermitsPreparationRetryAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
-        await using (var db = database.CreateDbContext()) {
+        await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
             Group group = await db.Groups.AsTracking().SingleAsync(Token);
             group.IsArchived = true;
             await db.SaveChangesAsync(Token);
@@ -31,7 +33,7 @@ public sealed class ArkNovaPreparationTests {
         Assert.Equal(Guid.Empty, vm.GroupId);
         Assert.False(vm.CanStart);
 
-        await using (var db = database.CreateDbContext()) {
+        await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
             Group group = await db.Groups.AsTracking().SingleAsync(Token);
             group.IsArchived = false;
             await db.SaveChangesAsync(Token);
@@ -51,7 +53,7 @@ public sealed class ArkNovaPreparationTests {
         Choose(vm, 0, 1);
         Choose(vm, 1, 2);
         Assert.True(vm.CanStart);
-        var original = vm.Players.ToArray();
+        ArkNovaPreparationPlayerViewModel[] original = vm.Players.ToArray();
 
         await vm.LoadAsync(Guid.NewGuid(), Token);
         Assert.True(vm.HasError);
@@ -75,12 +77,12 @@ public sealed class ArkNovaPreparationTests {
 
     [Fact(DisplayName = "Preparation uses group defaults instead of historical order and colors")]
     public async Task PreparationUsesGroupDefaultsInsteadHistoricalOrderColorsAsync() {
-        await using var database = await SliceDatabase.CreateAsync(assignGame: true);
-        var command = new StartArkNovaGameSessionCommand(database.Group.Id, DateTimeOffset.UtcNow.AddHours(-2),
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
+        StartArkNovaGameSessionCommand command = new(database.Group.Id, DateTimeOffset.UtcNow.AddHours(-2),
             [new(database.First.Id, PlayerColor.Red, 1), new(database.Second.Id, PlayerColor.Black, 3)]);
         Guid previousSessionId = await new StartArkNovaGameSessionUseCase(database).StartAsync(command, Token);
-        await using (var db = database.CreateDbContext()) {
-            var session = await db.GameSessions.AsTracking().SingleAsync(Token);
+        await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
+            GameSession session = await db.GameSessions.AsTracking().SingleAsync(Token);
             session.Players.Single(player => player.PlayerId == database.First.Id).Placement = 1;
             session.Players.Single(player => player.PlayerId == database.Second.Id).Placement = 2;
             session.BeginScoring(DateTimeOffset.UtcNow.AddHours(-1));
@@ -90,7 +92,7 @@ public sealed class ArkNovaPreparationTests {
             db.GroupGamePlayerColors.Remove(colors.Single(player => player.PlayerId == database.Second.Id));
             await db.SaveChangesAsync(Token);
         }
-        var vm = Create(database);
+        ArkNovaPreparationViewModel vm = Create(database);
         await vm.LoadAsync(database.Group.Id, Token);
         Assert.False(vm.HasError);
         Assert.Equal(new[] { database.First.Id, database.Second.Id }, vm.Players.Select(player => player.PlayerId));
@@ -122,8 +124,8 @@ public sealed class ArkNovaPreparationTests {
     [InlineData(false)]
     [InlineData(true)]
     public async Task FillingMissingColorsProtectsLaterValidDefaultsAsync(bool invalid) {
-        await using var database = await SliceDatabase.CreateAsync(assignGame: true);
-        await using (var db = database.CreateDbContext()) {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
+        await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
             db.GroupGamePlayerColors.Add(new(database.Group.Id, database.GameId, database.Second.Id, PlayerColor.Blue));
             if (invalid) {
                 db.GroupGamePlayerColors.Add(new(database.Group.Id, database.GameId, database.First.Id, PlayerColor.Red));
@@ -132,7 +134,7 @@ public sealed class ArkNovaPreparationTests {
             } else
                 await db.SaveChangesAsync(Token);
         }
-        var vm = Create(database);
+        ArkNovaPreparationViewModel vm = Create(database);
         await vm.LoadAsync(database.Group.Id, Token);
         Assert.False(vm.HasError);
         Assert.Equal(new[] { PlayerColor.Yellow, PlayerColor.Blue }, vm.Players.Select(player => player.Color));
@@ -140,8 +142,8 @@ public sealed class ArkNovaPreparationTests {
 
     [Fact(DisplayName = "Cancelling preparation discards validated plan and color changes")]
     public async Task CancellingPreparationDiscardsValidatedPlanColorChangesAsync() {
-        await using var database = await SliceDatabase.CreateAsync(assignGame: true);
-        var vm = Create(database);
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
+        ArkNovaPreparationViewModel vm = Create(database);
         await vm.LoadAsync(database.Group.Id, Token);
         Assert.Null(vm.LastGameSessionId);
         Assert.False(vm.HasLastGameSession);
@@ -169,12 +171,12 @@ public sealed class ArkNovaPreparationTests {
             vm.Players[0].Actions!.Choices.Select(option => option.Color).Order());
 
         // Leaving the draft and loading a fresh one never calls the start use case.
-        var reopened = Create(database);
+        ArkNovaPreparationViewModel reopened = Create(database);
         await reopened.LoadAsync(database.Group.Id, Token);
         Assert.Equal(new[] { database.First.Id, database.Second.Id }, reopened.Players.Select(player => player.PlayerId));
         Assert.Equal(new[] { PlayerColor.Blue, PlayerColor.Yellow }, reopened.Players.Select(player => player.Color));
         Assert.All(reopened.Players, player => Assert.False(player.HasZooPlans));
-        await using var db = database.CreateDbContext();
+        await using BoardgameTrackerDbContext db = database.CreateDbContext();
         Assert.Empty(await db.GroupGamePlayerColors.ToArrayAsync(Token));
         Assert.Empty(await db.GameSessions.ToArrayAsync(Token));
         Assert.Equal(new[] { database.First.Id, database.Second.Id }, await db.GroupPlayers.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId).ToArrayAsync(Token));
@@ -182,18 +184,18 @@ public sealed class ArkNovaPreparationTests {
 
     [Fact(DisplayName = "Random starts preserve cyclic order after manual moves")]
     public async Task RandomStartsPreserveCyclicOrderAfterManualMovesAsync() {
-        await using var database = await SliceDatabase.CreateAsync(assignGame: true);
-        var vm = Create(database);
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
+        ArkNovaPreparationViewModel vm = Create(database);
         await vm.LoadAsync(database.Group.Id, Token);
         vm.Players.Add(new(Guid.NewGuid(), "Clara", 3, PlayerColor.Red));
         vm.Players.Add(new(Guid.NewGuid(), "David", 4, PlayerColor.Black));
-        var original = vm.Players.ToArray();
+        ArkNovaPreparationPlayerViewModel[] original = vm.Players.ToArray();
         vm.RotateOrder();
         Assert.Equal(new[] { original[1], original[2], original[3], original[0] }, vm.Players);
         vm.MovePlayer(original[0], -1);
         Assert.Equal(new[] { original[1], original[2], original[0], original[3] }, vm.Players);
         vm.MovePlayer(original[1], 1);
-        var beforeRandom = vm.Players.ToArray();
+        ArkNovaPreparationPlayerViewModel[] beforeRandom = vm.Players.ToArray();
         vm.RotateToRandomStartingPlayer();
         int start = Array.IndexOf(beforeRandom, vm.Players[0]);
         Assert.Equal(Enumerable.Range(0, 4).Select(index => beforeRandom[(start + index) % 4]), vm.Players);
@@ -206,8 +208,8 @@ public sealed class ArkNovaPreparationTests {
 
     [Fact(DisplayName = "Preparation reuses the order and colors from the last start")]
     public async Task PreparationReusesOrderColorsFromLastStartAsync() {
-        await using var database = await SliceDatabase.CreateAsync(assignGame: true);
-        var vm = Create(database);
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
+        ArkNovaPreparationViewModel vm = Create(database);
         await vm.LoadAsync(database.Group.Id, Token);
         vm.Clock.StartOrResetCommand.Execute(null);
         var started = vm.Clock.Draft!;
@@ -222,19 +224,19 @@ public sealed class ArkNovaPreparationTests {
         Assert.NotNull(await vm.StartAsync(Token));
         Assert.False(vm.HasError);
         Assert.Null(vm.Clock.Draft);
-        await using var saved = database.CreateDbContext();
-        var session = await saved.GameSessions.SingleAsync(Token);
+        await using BoardgameTrackerDbContext saved = database.CreateDbContext();
+        GameSession session = await saved.GameSessions.SingleAsync(Token);
         Assert.Equal(started.Timing.StartedAt, session.StartedAt);
         Assert.Equal(session.ModifiedAt - session.StartedAt, session.AdministrationDuration);
-        await using (var finish = database.CreateDbContext()) {
-            var running = await finish.GameSessions.AsTracking().SingleAsync(Token);
+        await using (BoardgameTrackerDbContext finish = database.CreateDbContext()) {
+            GameSession running = await finish.GameSessions.AsTracking().SingleAsync(Token);
             running.BeginScoring(running.StartedAt.AddMinutes(10));
             foreach (var player in running.Players)
                 player.Placement = 1;
             running.Complete(running.StartedAt.AddMinutes(11));
             await finish.SaveChangesAsync(Token);
         }
-        var next = Create(database);
+        ArkNovaPreparationViewModel next = Create(database);
         await next.LoadAsync(database.Group.Id, Token);
         Assert.Equal(vm.Players.Select(player => player.PlayerId), next.Players.Select(player => player.PlayerId));
         Assert.Equal(vm.Players.Select(player => player.Color), next.Players.Select(player => player.Color));
@@ -286,7 +288,7 @@ public sealed class ArkNovaPreparationTests {
         Assert.Equal(2, vm.Players[0].SelectedZooPlanNumber);
         Assert.Equal(number, vm.Players[1].SelectedZooPlanNumber);
         Assert.True(vm.CanStart);
-        await using var db = database.CreateDbContext();
+        await using BoardgameTrackerDbContext db = database.CreateDbContext();
         Assert.Empty(await db.ArkNovaGameSessionPlayers.ToArrayAsync(Token));
     }
 
@@ -304,11 +306,11 @@ public sealed class ArkNovaPreparationTests {
         Guid? id = await vm.StartAsync(Token);
         Assert.NotNull(id);
         Assert.False(vm.HasError);
-        var running = await new ArkNovaRunningGameSessionQuery(database, TestGameContent.Create())
-            .GetRunningGameSessionAsync(id.Value, Token);
+        ArkNovaRunningGameSessionData? running = await new ArkNovaRunningGameSessionQuery(database, TestGameContent.Create())
+            .GetAsync(id.Value, Token);
         Assert.All(running!.Session.Players, player => Assert.Equal(number, player.ArkNova!.SelectedZooPlanNumber));
-        Assert.All(running.Session.Players, player => Assert.DoesNotContain("[missing:", running.ZooPlanNames[player.ArkNova!.SelectedZooPlanNumber]));
-        await using var db = database.CreateDbContext();
+        Assert.All(running.Session.Players, player => Assert.DoesNotContain("[missing:", running.ZooPlanNamesByNumber[player.ArkNova!.SelectedZooPlanNumber]));
+        await using BoardgameTrackerDbContext db = database.CreateDbContext();
         Assert.All(await db.ArkNovaGameSessionPlayers.ToArrayAsync(Token), player => Assert.Equal(number, player.SelectedZooPlanNumber));
         await using var command = db.Database.GetDbConnection().CreateCommand();
         command.CommandText = "SELECT COUNT(*) FROM pragma_table_info('ArkNovaGameSessionPlayers') WHERE name IN ('ZooPlanOption1Number', 'ZooPlanOption2Number')";
@@ -323,7 +325,7 @@ public sealed class ArkNovaPreparationTests {
         Choose(vm, 0, 17);
         Choose(vm, 1, 17);
         vm.OpenZooPlanPicker(vm.Players[0]);
-        var order = vm.Players.ToArray();
+        ArkNovaPreparationPlayerViewModel[] order = vm.Players.ToArray();
         vm.RotateOrderCommand.Execute(null);
         Assert.Equal(order, vm.Players);
         ArkNovaManualZooPlanOptionViewModel stale = vm.ZooPlanOptions[0];

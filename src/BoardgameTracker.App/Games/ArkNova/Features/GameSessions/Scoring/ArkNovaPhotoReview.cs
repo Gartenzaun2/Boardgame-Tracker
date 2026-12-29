@@ -15,10 +15,10 @@ public sealed class ArkNovaPhotoReviewFlow(IArkNovaPhotoInput input, ArkNovaPhot
         Guid? gameSessionId = null) {
         _sampleId = null;
         byte[]? image = await input.ReadAsync(source, cancellationToken);
-        if (image is null)
+        if (image == null)
             return null;
         ArkNovaPhotoRecognitionResult result = await recognition.AnalyzeAsync(image, cancellationToken);
-        if (dataset is not null && gameSessionId is Guid id)
+        if (dataset != null && gameSessionId is Guid id)
             _sampleId = await dataset.CaptureAsync(id, source.ToString().ToLowerInvariant(), image, result, cancellationToken);
         return result;
     }
@@ -27,7 +27,7 @@ public sealed class ArkNovaPhotoReviewFlow(IArkNovaPhotoInput input, ArkNovaPhot
         Guid? sampleId = _sampleId;
         // Closing a later source picker must not relabel a previously closed review.
         _sampleId = null;
-        if (dataset is not null)
+        if (dataset != null)
             await dataset.SetReviewStatusAsync(sampleId, status);
     }
 }
@@ -90,7 +90,7 @@ public partial class ArkNovaPhotoReviewPlayer : ObservableObject {
     }
 
     private static string Confidence(FieldPrediction? value)
-        => value?.Value is not null && value.Confidence is "High" or "Medium"
+        => value?.Value != null && value.Confidence is "High" or "Medium"
         ? value.Confidence : "Uncertain";
     private static string Status(string confidence)
         => confidence switch {

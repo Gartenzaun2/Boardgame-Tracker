@@ -37,29 +37,34 @@ public sealed class GroupPlayerLimitTests {
     [InlineData("reactivate")]
     public async Task OversizedGroupsCannotAcquireAssignmentAsync(string route) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
-        Guid id = await new CreateGroupUseCase(database).CreateGroupAsync(Command("Large", 5), Token);
+        Guid groupId = await new CreateGroupUseCase(database).CreateGroupAsync(Command("Large", 5), Token);
         Guid[] players;
         await using (BoardgameTrackerDbContext seed = database.CreateDbContext()) {
-            Group group = await seed.Groups.AsTracking().Include(group => group.Players).SingleAsync(group => group.Id == id, Token);
+            Group group = await seed.Groups.AsTracking().Include(group => group.Players).SingleAsync(group => group.Id == groupId, Token);
             group.IsArchived = route == "reactivate";
             players = group.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId).ToArray();
             await seed.SaveChangesAsync(Token);
         }
-        Task Save() => route switch {
-            "add" => new AddGroupGameUseCase(database).AddGroupGameAsync(id, database.GameId, Token),
-            "edit" => new EditGroupUseCase(database).UpdateGroupAsync(new(id, "Changed", true, players.Reverse().ToArray(), [database.GameId]), Token),
-            _ => new ReuseGroupUseCase(database).ReuseGroupAsync(new(id, players, [database.GameId],
-                route == "reactivate" ? GroupReuseAction.Reactivate : GroupReuseAction.UseExisting), Token)
-        };
-        await Assert.ThrowsAsync<GroupPlayerLimitExceededException>(Save);
+
+        Task SaveAsync()
+            => route switch {
+                "add" => new AddGroupGameUseCase(database).AddGroupGameAsync(groupId, database.GameId, Token),
+                "edit" => new EditGroupUseCase(database).UpdateGroupAsync(new(groupId, "Changed", true, players.Reverse().ToArray(), [database.GameId]), Token),
+                _ => new ReuseGroupUseCase(database).ReuseGroupAsync(new(groupId, players, [database.GameId],
+                    route == "reactivate" ? GroupReuseAction.Reactivate : GroupReuseAction.UseExisting), Token)
+            };
+
+        await Assert.ThrowsAsync<GroupPlayerLimitExceededException>(SaveAsync);
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
-        Group saved = await verify.Groups.Include(group => group.Players).SingleAsync(group => group.Id == id, Token);
+        Group saved = await verify.Groups.Include(group => group.Players).SingleAsync(group => group.Id == groupId, Token);
         Assert.Equal("Large", saved.Name);
         Assert.Equal(route == "reactivate", saved.IsArchived);
         Assert.Equal(players, saved.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId));
         Assert.Empty(await verify.GroupGames.ToArrayAsync(Token));
-        Assert.DoesNotContain(await new GroupsQuery(database).ListAvailableForGameAsync(await verify.Games.SingleAsync(Token), Token), group => group.Id == id);
-        Assert.Empty((await new GroupsQuery(database).GetEditDetailsAsync(id, Token))!.Games);
+        Game selectedGame = await verify.Games.SingleAsync(Token);
+        IReadOnlyList<Group> availableGroups = await new GroupsQuery(database).ListAvailableForGameAsync(selectedGame, Token);
+        Assert.DoesNotContain(availableGroups, group => group.Id == groupId);
+        Assert.Empty((await new GroupsQuery(database).GetEditDetailsAsync(groupId, Token))!.Games);
     }
 
     [Theory(DisplayName = "Four stored members permit assignment through every write path")]
@@ -69,31 +74,31 @@ public sealed class GroupPlayerLimitTests {
     [InlineData("reactivate")]
     public async Task FourStoredMembersPermitAssignmentThroughEveryWritePathAsync(string route) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
-        Guid id = await new CreateGroupUseCase(database).CreateGroupAsync(Command("Four", 4), Token);
+        Guid groupId = await new CreateGroupUseCase(database).CreateGroupAsync(Command("Four", 4), Token);
         Guid[] players;
         await using (BoardgameTrackerDbContext seed = database.CreateDbContext()) {
-            Group group = await seed.Groups.AsTracking().Include(group => group.Players).SingleAsync(group => group.Id == id, Token);
+            Group group = await seed.Groups.AsTracking().Include(group => group.Players).SingleAsync(group => group.Id == groupId, Token);
             group.IsArchived = route == "reactivate";
             players = group.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId).ToArray();
             await seed.SaveChangesAsync(Token);
         }
         switch (route) {
             case "add":
-                await new AddGroupGameUseCase(database).AddGroupGameAsync(id, database.GameId, Token);
+                await new AddGroupGameUseCase(database).AddGroupGameAsync(groupId, database.GameId, Token);
                 break;
             case "edit":
-                await new EditGroupUseCase(database).UpdateGroupAsync(new(id, "Edited", false, players, [database.GameId]), Token);
+                await new EditGroupUseCase(database).UpdateGroupAsync(new(groupId, "Edited", false, players, [database.GameId]), Token);
                 break;
             default:
-                await new ReuseGroupUseCase(database).ReuseGroupAsync(new(id, players, [database.GameId],
+                await new ReuseGroupUseCase(database).ReuseGroupAsync(new(groupId, players, [database.GameId],
                     route == "reactivate" ? GroupReuseAction.Reactivate : GroupReuseAction.UseExisting), Token);
                 break;
         }
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
         GroupGame assignment = Assert.Single(await verify.GroupGames.ToArrayAsync(Token));
-        Assert.Equal(id, assignment.GroupId);
+        Assert.Equal(groupId, assignment.GroupId);
         Assert.Equal(database.GameId, assignment.GameId);
-        Assert.False((await verify.Groups.SingleAsync(group => group.Id == id, Token)).IsArchived);
+        Assert.False((await verify.Groups.SingleAsync(group => group.Id == groupId, Token)).IsArchived);
     }
 
     [Theory(DisplayName = "Minimum is enforced across all write paths")]
@@ -114,35 +119,42 @@ public sealed class GroupPlayerLimitTests {
             game.SetMetadata(game.Name, game.BadgeText, 3, 4);
             await db.SaveChangesAsync(Token);
         }
-        Guid id = await new CreateGroupUseCase(database).CreateGroupAsync(Command("Minimum", count), Token);
+        Guid groupId = await new CreateGroupUseCase(database).CreateGroupAsync(Command("Minimum", count), Token);
         Guid[] players;
         await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
-            Group group = await db.Groups.AsTracking().Include(group => group.Players).SingleAsync(group => group.Id == id, Token);
+            Group group = await db.Groups.AsTracking().Include(group => group.Players).SingleAsync(group => group.Id == groupId, Token);
             group.IsArchived = route == "reactivate";
             players = group.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId).ToArray();
             await db.SaveChangesAsync(Token);
         }
-        Task Save() => route switch {
-            "create" => new CreateGroupUseCase(database).CreateGroupAsync(Command("Created", count, database.GameId), Token),
-            "add" => new AddGroupGameUseCase(database).AddGroupGameAsync(id, database.GameId, Token),
-            "edit" => new EditGroupUseCase(database).UpdateGroupAsync(new(id, "Changed", false, players, [database.GameId]), Token),
-            _ => new ReuseGroupUseCase(database).ReuseGroupAsync(new(id, players, [database.GameId],
-                route == "reactivate" ? GroupReuseAction.Reactivate : GroupReuseAction.UseExisting), Token)
-        };
+
+        Task SaveAsync()
+            => route switch {
+                "create" => new CreateGroupUseCase(database).CreateGroupAsync(Command("Created", count, database.GameId), Token),
+                "add" => new AddGroupGameUseCase(database).AddGroupGameAsync(groupId, database.GameId, Token),
+                "edit" => new EditGroupUseCase(database).UpdateGroupAsync(new(groupId, "Changed", false, players, [database.GameId]), Token),
+                _ => new ReuseGroupUseCase(database).ReuseGroupAsync(new(groupId, players, [database.GameId],
+                    route == "reactivate" ? GroupReuseAction.Reactivate : GroupReuseAction.UseExisting), Token)
+            };
+
         if (count < 3)
-            await Assert.ThrowsAsync<GroupPlayerMinimumNotMetException>(Save);
+            await Assert.ThrowsAsync<GroupPlayerMinimumNotMetException>(SaveAsync);
         else
-            await Save();
+            await SaveAsync();
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
         Assert.Equal(count < 3 ? 0 : 1, await verify.GroupGames.CountAsync(Token));
         Assert.Equal(count < 3 || route != "create" ? 2 : 3, await verify.Groups.CountAsync(Token));
         Assert.Equal(2 + count + (count >= 3 && route == "create" ? count : 0), await verify.Players.CountAsync(Token));
-        Group stored = await verify.Groups.SingleAsync(group => group.Id == id, Token);
+        Group stored = await verify.Groups.SingleAsync(group => group.Id == groupId, Token);
         Assert.Equal(count < 3 && route == "reactivate", stored.IsArchived);
         if (count < 3)
             Assert.Equal("Minimum", stored.Name);
-        Assert.Equal(count >= 3, (await new GroupsQuery(database).ListAvailableForGameAsync(await verify.Games.SingleAsync(Token), Token))
-            .Any(group => group.Id == id) || await verify.GroupGames.AnyAsync(assignment => assignment.GroupId == id, Token));
+
+        Game selectedGame = await verify.Games.SingleAsync(Token);
+        IReadOnlyList<Group> availableGroups = await new GroupsQuery(database).ListAvailableForGameAsync(selectedGame, Token);
+        bool availableOrAssigned = availableGroups.Any(group => group.Id == groupId)
+            || await verify.GroupGames.AnyAsync(assignment => assignment.GroupId == groupId, Token);
+        Assert.Equal(count >= 3, availableOrAssigned);
     }
 
     [Fact(DisplayName = "Factory rejects oversized assignment without persisting draft rows")]
@@ -232,9 +244,9 @@ public sealed class GroupPlayerLimitTests {
     [Fact(DisplayName = "Reuse uses stored membership and rejects mismatched draft")]
     public async Task ReuseUsesStoredMembershipAndRejectsMismatchedDraftAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
-        Guid id = await new CreateGroupUseCase(database).CreateGroupAsync(Command("Large", 5), Token);
+        Guid groupId = await new CreateGroupUseCase(database).CreateGroupAsync(Command("Large", 5), Token);
         await Assert.ThrowsAsync<InvalidOperationException>(() => new ReuseGroupUseCase(database)
-            .ReuseGroupAsync(new(id, [database.First.Id], [database.GameId], GroupReuseAction.UseExisting), Token));
+            .ReuseGroupAsync(new(groupId, [database.First.Id], [database.GameId], GroupReuseAction.UseExisting), Token));
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
         Assert.Empty(await verify.GroupGames.ToArrayAsync(Token));
     }

@@ -54,8 +54,8 @@ public sealed class GroupTests {
 
         group.SetDefaultOrder([second, first]);
 
-        Assert.Equal(1, group.Players.Single(x => x.PlayerId == second).DefaultOrder);
-        Assert.Equal(2, group.Players.Single(x => x.PlayerId == first).DefaultOrder);
+        Assert.Equal(1, group.Players.Single(groupPlayer => groupPlayer.PlayerId == second).DefaultOrder);
+        Assert.Equal(2, group.Players.Single(groupPlayer => groupPlayer.PlayerId == first).DefaultOrder);
     }
 
     [Fact(DisplayName = "Rejects groups without players")]

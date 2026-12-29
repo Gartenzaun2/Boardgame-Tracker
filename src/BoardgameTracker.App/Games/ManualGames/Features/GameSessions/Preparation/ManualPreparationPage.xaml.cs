@@ -88,7 +88,7 @@ public partial class ManualPreparationPage : ContentPage, IQueryAttributable, IP
         if (_isNavigating || !_viewModel.CanStart)
             return;
         Guid? id = await _viewModel.StartAsync();
-        if (id is null)
+        if (id == null)
             return;
         _isNavigating = true;
         try {

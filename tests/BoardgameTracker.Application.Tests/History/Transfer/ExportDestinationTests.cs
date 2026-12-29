@@ -140,7 +140,7 @@ public sealed class ExportDestinationTests {
             for (int index = 0; index < 2; index++) {
                 GameSession session = await database.AddSessionAsync(scoring: true);
                 await using BoardgameTrackerDbContext db = database.CreateDbContext();
-                session = await db.GameSessions.AsTracking().SingleAsync(s => s.Id == session.Id, TestContext.Current.CancellationToken);
+                session = await db.GameSessions.AsTracking().SingleAsync(candidate => candidate.Id == session.Id, TestContext.Current.CancellationToken);
                 foreach (GameSessionPlayer player in session.Players) {
                     player.Placement = 1;
                     int plan = player.PlayerId == database.First.Id ? 1 : 3;

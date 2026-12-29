@@ -1,6 +1,7 @@
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BoardgameTracker.Application.Groups;
 
@@ -17,7 +18,7 @@ public sealed class RemoveGroupGameUseCase {
         ArgumentOutOfRangeException.ThrowIfEqual(gameId, Guid.Empty);
         await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
         // Check current sessions inside the transaction that removes the assignment.
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         if (await dbContext.GameSessions.AnyAsync(session => session.GroupId == groupId && session.GameId == gameId
             && GameSessionStatusSets.Open.Contains(session.Status), cancellationToken))
             throw new InvalidOperationException("A group game assignment with an open game session cannot be removed.");

@@ -24,7 +24,7 @@ public sealed class ArkNovaSpecialCard : Entity<Guid> {
     public bool IsArchived { get; set; }
 
     public void UpdateSymbols(ArkNovaCardSymbol? symbol1, ArkNovaCardSymbol? symbol2, ArkNovaCardSymbol? symbol3) {
-        if ((symbol1 is null && symbol2 is not null) || (symbol2 is null && symbol3 is not null))
+        if ((symbol1 == null && symbol2 != null) || (symbol2 == null && symbol3 != null))
             throw new ArgumentException("Symbols must be contiguous and ordered.");
         foreach (ArkNovaCardSymbol? symbol in new[] { symbol1, symbol2, symbol3 }) {
             if (symbol is ArkNovaCardSymbol value && !Enum.IsDefined(value))

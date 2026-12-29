@@ -84,7 +84,7 @@ public partial class CreateGroupViewModel : ObservableObject {
     public partial bool IsBusy { get; private set; }
     private bool IsNotBusy => !IsBusy;
 
-    public bool IsSaveCompleted => _savedOutcome is not null;
+    public bool IsSaveCompleted => _savedOutcome != null;
     public bool CanEdit => _isInitialLoadCompleted && IsNotBusy && !IsSaveCompleted;
 
     private bool CanSave()
@@ -145,7 +145,9 @@ public partial class CreateGroupViewModel : ObservableObject {
     }
 
     public async Task LoadAsync(CancellationToken cancellationToken = default) {
-        if (!IsNotBusy || _isInitialLoadCompleted)
+        if (!IsNotBusy)
+            return;
+        if (_isInitialLoadCompleted)
             return;
 
         try {
@@ -194,7 +196,9 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void AddExistingPlayer(SelectablePlayer? player) {
-        if (!CanEdit || player == null || player.Id == Guid.Empty || !AvailablePlayers.Any(candidate => ReferenceEquals(candidate, player))
+        if (!CanEdit)
+            return;
+        if (player == null || player.Id == Guid.Empty || !AvailablePlayers.Any(candidate => ReferenceEquals(candidate, player))
             || Players.Any(candidate => candidate.PlayerId == player.Id))
             return;
 
@@ -244,7 +248,12 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void RemovePlayer(GroupMemberDraft? player) {
-        if (!CanEdit || player is null || !Players.Remove(player))
+        if (!CanEdit)
+            return;
+        if (player == null)
+            return;
+
+        if (!Players.Remove(player))
             return;
 
         if (player.PlayerId is Guid playerId) {
@@ -258,7 +267,9 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void MovePlayerUp(GroupMemberDraft? player) {
-        if (!CanEdit || player is null)
+        if (!CanEdit)
+            return;
+        if (player == null)
             return;
 
         int index = Players.IndexOf(player);
@@ -268,7 +279,9 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void MovePlayerDown(GroupMemberDraft? player) {
-        if (!CanEdit || player is null)
+        if (!CanEdit)
+            return;
+        if (player == null)
             return;
 
         int index = Players.IndexOf(player);
@@ -284,7 +297,9 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void AddGame(GroupGameSelection? game) {
-        if (!CanEdit || game is null || game.IsSelected || !Games.Contains(game) || !game.SupportsPlayerCount(Players.Count))
+        if (!CanEdit)
+            return;
+        if (game == null || game.IsSelected || !Games.Contains(game) || !game.SupportsPlayerCount(Players.Count))
             return;
 
         game.IsSelected = true;
@@ -294,7 +309,9 @@ public partial class CreateGroupViewModel : ObservableObject {
 
     [RelayCommand]
     private void RemoveGame(GroupGameSelection? game) {
-        if (!CanEdit || game is null || !game.IsSelected || !Games.Contains(game) || !game.CanChange)
+        if (!CanEdit)
+            return;
+        if (game == null || !game.IsSelected || !Games.Contains(game) || !game.CanChange)
             return;
         game.IsSelected = false;
         RefreshGameSelectionsAndValidation();
@@ -334,7 +351,7 @@ public partial class CreateGroupViewModel : ObservableObject {
             IsBusy = true;
             ErrorMessage = null;
 
-            if (_savedOutcome is not null) {
+            if (_savedOutcome != null) {
                 await CompleteSaveAsync(_savedOutcome.GroupId, _savedOutcome.FromDuplicates);
                 return;
             }
@@ -367,7 +384,7 @@ public partial class CreateGroupViewModel : ObservableObject {
             await CompleteSaveAsync(groupId, false);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not create group.");
-            ErrorMessage = UserErrorMessage.Create(_savedOutcome is null ? AppResources.SaveGroupFailed : AppResources.GroupNavigationFailed, exception);
+            ErrorMessage = UserErrorMessage.Create(_savedOutcome == null ? AppResources.SaveGroupFailed : AppResources.GroupNavigationFailed, exception);
         } finally {
             IsBusy = false;
         }
@@ -383,7 +400,7 @@ public partial class CreateGroupViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            if (_savedOutcome is not null) {
+            if (_savedOutcome != null) {
                 await CompleteSaveAsync(_savedOutcome.GroupId, _savedOutcome.FromDuplicates);
                 return;
             }
@@ -394,7 +411,7 @@ public partial class CreateGroupViewModel : ObservableObject {
             await CompleteSaveAsync(groupId, true);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not reuse selected group.");
-            ErrorMessage = UserErrorMessage.Create(_savedOutcome is null ? AppResources.SaveGroupFailed : AppResources.GroupNavigationFailed, exception);
+            ErrorMessage = UserErrorMessage.Create(_savedOutcome == null ? AppResources.SaveGroupFailed : AppResources.GroupNavigationFailed, exception);
         } finally {
             IsBusy = false;
         }
@@ -409,7 +426,7 @@ public partial class CreateGroupViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            if (_savedOutcome is not null) {
+            if (_savedOutcome != null) {
                 await CompleteSaveAsync(_savedOutcome.GroupId, _savedOutcome.FromDuplicates);
                 return;
             }
@@ -418,7 +435,7 @@ public partial class CreateGroupViewModel : ObservableObject {
             await CompleteSaveAsync(groupId, true);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not create additional group.");
-            ErrorMessage = UserErrorMessage.Create(_savedOutcome is null ? AppResources.SaveGroupFailed : AppResources.GroupNavigationFailed, exception);
+            ErrorMessage = UserErrorMessage.Create(_savedOutcome == null ? AppResources.SaveGroupFailed : AppResources.GroupNavigationFailed, exception);
         } finally {
             IsBusy = false;
         }
@@ -456,7 +473,7 @@ public partial class CreateGroupViewModel : ObservableObject {
         ErrorMessage = null;
 
         try {
-            if (_savedOutcome is not null)
+            if (_savedOutcome != null)
                 await _navigationService.CompleteGroupCreationAsync(this, _savedOutcome);
             else {
                 await _navigationService.GoBackAsync();

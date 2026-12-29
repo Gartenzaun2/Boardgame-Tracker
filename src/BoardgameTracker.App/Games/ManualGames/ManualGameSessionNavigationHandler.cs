@@ -34,7 +34,7 @@ public sealed class ManualGameSessionNavigationHandler(ManualSessionQuery query,
         ManualScoreInput[] inputs = data.GetScoreInputs();
         ManualDecision decision = ManualScoringRules.GetDecision(rules, inputs);
         bool needsPoints = rules.PointsMode == ManualPointsMode.PerPlayer
-            && (inputs.Any(player => player.Points is null) || decision.Kind == ManualDecisionKind.None);
+            && (inputs.Any(player => player.Points == null) || decision.Kind == ManualDecisionKind.None);
         return rules.ResultMode == ManualResultMode.Cooperative || needsPoints ? PointsRoute : DecisionRoute;
     }
 
@@ -110,7 +110,7 @@ public sealed class ManualGameSessionNavigationHandler(ManualSessionQuery query,
         if (!CanHandle(gameSession.GameKey) || gameSession.Status is not (GameSessionStatus.Running or GameSessionStatus.Scoring))
             return;
         ManualGameSession? data = await query.GetAsync(gameSession.GameSessionId);
-        if (data is null)
+        if (data == null)
             return;
         string route = await ResolveRouteAsync(data);
         await shell.NavigateToGroupsForGameAsync(data.Session.Game.Key, remember: false, destinationRoute: route,

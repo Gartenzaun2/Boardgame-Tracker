@@ -460,7 +460,9 @@ public class EventBoundaryTestHost {
     }
 }
 
-public sealed class BoundaryElement { public bool IsEnabled { get; set; } = true; }
+public sealed class BoundaryElement {
+    public bool IsEnabled { get; set; } = true;
+}
 
 public sealed class BoundaryViewModel {
     public bool CanCreate => true;
@@ -522,11 +524,17 @@ public sealed class BoundaryViewModel {
     }
 }
 
-public sealed class BoundaryPlayer { public int Color => 0; }
+public sealed class BoundaryPlayer {
+    public int Color => 0;
+}
+
 public sealed class BoundaryTappedEventArgs(GameSelectionRow row) : EventArgs {
     public object Parameter => row;
 }
-public sealed class BoundaryWindow { public object? Page { get; set; } }
+
+public sealed class BoundaryWindow {
+    public object? Page { get; set; }
+}
 public static class BoundaryLiveGames {
     public sealed class LiveGameCoordinator {
         public List<Guid> Selected { get; } = [];
@@ -626,7 +634,7 @@ public static class BoundaryDialogs {
         EventBoundaryTestHost page = (EventBoundaryTestHost)owner;
         if (page.ShowDialogAsync != null)
             return page.ShowDialogAsync((title, message, accept, cancel, destructive));
-        if (cancel is not null) {
+        if (cancel != null) {
             page.ConfirmationCalls++;
             return Task.FromResult(page.ConfirmDiscard);
         }

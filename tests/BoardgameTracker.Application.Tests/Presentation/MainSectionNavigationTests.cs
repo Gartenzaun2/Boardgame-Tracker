@@ -307,7 +307,7 @@ public sealed class MainSectionNavigationTests {
         await shell.GoToAsync("PlayerListPage");
         shell.CaptureGameSessionCaller();
         await shell.GoToAsync("Scoring");
-        await shell.NavigateFromMainTabTapAsync(shell.CurrentItem.Items.Single(t => t.Route == "HistoryPage"));
+        await shell.NavigateFromMainTabTapAsync(shell.CurrentItem.Items.Single(tab => tab.Route == "HistoryPage"));
         await shell.GoToAsync("OtherSession");
         await shell.ReturnToGameSessionCallerAsync();
         Assert.Equal("HistoryPage", shell.CurrentItem.CurrentItem.Route);

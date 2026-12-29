@@ -21,8 +21,7 @@ public sealed class StartArkNovaOpenSessionTests {
     [InlineData(false, true, GameSessionStatus.Running, false)]
     [InlineData(true, false, GameSessionStatus.Scoring, false)]
     [InlineData(false, false, GameSessionStatus.Running, false)]
-    public async Task OnlyOpenGameSameGroupGameBlocksPreparationAsync(
-        bool sameGame, bool sameGroup, GameSessionStatus status, bool expected) {
+    public async Task OnlyOpenGameSameGroupGameBlocksPreparationAsync(bool sameGame, bool sameGroup, GameSessionStatus status, bool expected) {
         await using SqliteConnection connection = new("Data Source=:memory:");
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         var options = new DbContextOptionsBuilder<BoardgameTrackerDbContext>()

@@ -3,6 +3,7 @@ using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova;
 using BoardgameTracker.Core.Games.ArkNova.GameSessions.Scoring;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using BoardgameTracker.Core.Games.ArkNova.GameSessions;
 using BoardgameTracker.Application.Persistence;
 
@@ -19,44 +20,49 @@ public sealed class ArkNovaHistoryCorrectionUseCase {
     public ArkNovaGameSessionCompletionPlan CreateCorrectionCompletionPlan(ArkNovaHistoryCorrectionDraft draft) {
         if (draft.Data.Session.Status != GameSessionStatus.Completed)
             throw new InvalidOperationException("Not completed.");
-        Dictionary<Guid, int> scores = draft.Data.Session.Players.ToDictionary(p => p.PlayerId, p =>
-            ArkNovaScoringRules.CalculateNewScore(p.ArkNova!.Attractiveness ?? throw new InvalidOperationException("Required score missing."),
-                p.ArkNova!.Conservation ?? throw new InvalidOperationException("Required score missing.")));
-        IReadOnlyDictionary<Guid, int> defaultPlacements = PlacementRules.CreateDefaultPlacements(scores);
-        bool unchanged = draft.OriginalScores.All(pair => scores[pair.Key] == pair.Value);
+
+        Dictionary<Guid, int> scoresByPlayerId = draft.Data.Session.Players.ToDictionary(participant => participant.PlayerId, participant =>
+            ArkNovaScoringRules.CalculateNewScore(participant.ArkNova!.Attractiveness ?? throw new InvalidOperationException("Required score missing."),
+                participant.ArkNova!.Conservation ?? throw new InvalidOperationException("Required score missing.")));
+        IReadOnlyDictionary<Guid, int> defaultPlacementsByPlayerId = PlacementRules.CreateDefaultPlacements(scoresByPlayerId);
+        bool scoresUnchanged = draft.OriginalScoresByPlayerId.All(pair => scoresByPlayerId[pair.Key] == pair.Value);
+
         // Renaming a player or changing reputation/cards must not discard a saved tie decision.
         // Only changed calculated scores require new default placements.
-        if (unchanged) {
-            Dictionary<Guid, int> savedPlacements = draft.Data.Session.Players.ToDictionary(p => p.PlayerId, p => p.Placement ?? 0);
-            PlacementRules.ValidateResolution(scores, savedPlacements);
-            return new(scores, savedPlacements, false);
+        if (scoresUnchanged) {
+            Dictionary<Guid, int> savedPlacementsByPlayerId = draft.Data.Session.Players.ToDictionary(participant => participant.PlayerId, participant => participant.Placement ?? 0);
+            PlacementRules.ValidateResolution(scoresByPlayerId, savedPlacementsByPlayerId);
+            return new(scoresByPlayerId, savedPlacementsByPlayerId, false);
         }
-        return new(scores, defaultPlacements, scores.Values.Distinct().Count() != scores.Count);
+
+        bool hasTies = scoresByPlayerId.Values.Distinct().Count() != scoresByPlayerId.Count;
+        return new(scoresByPlayerId, defaultPlacementsByPlayerId, hasTies);
     }
 
     public async Task SaveCorrectionAsync(ArkNovaHistoryCorrectionDraft draft, IReadOnlyDictionary<Guid, int> placements, CancellationToken cancellationToken = default) {
         ArkNovaGameSessionCompletionPlan completionPlan = CreateCorrectionCompletionPlan(draft);
-        PlacementRules.ValidateResolution(completionPlan.Scores, placements);
+        PlacementRules.ValidateResolution(completionPlan.ScoresByPlayerId, placements);
         await PersistCorrectionAsync(draft.Data, placements, cancellationToken);
         draft.Saved = true;
     }
+
     // Replace scores, placements and assignments together; incremental writes could leave a partial correction.
     private async Task PersistCorrectionAsync(ArkNovaGameSessionResultData resultData, IReadOnlyDictionary<Guid, int> placements, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        GameSession gameSession = await dbContext.GameSessions.AsTracking().IgnoreAutoIncludes().Include(s => s.Players)
-            .ThenInclude(p => p.ArkNova).SingleAsync(s => s.Id == resultData.Session.Id && s.Game.Key == ArkNovaGame.Key, cancellationToken);
+        await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        GameSession gameSession = await dbContext.GameSessions.AsTracking().IgnoreAutoIncludes().Include(session => session.Players)
+            .ThenInclude(participant => participant.ArkNova).SingleAsync(session => session.Id == resultData.Session.Id && session.Game.Key == ArkNovaGame.Key, cancellationToken);
         if (gameSession.Status != GameSessionStatus.Completed)
             throw new InvalidOperationException("Only completed Ark Nova sessions can be corrected.");
-        if (!gameSession.Players.Select(p => p.PlayerId).ToHashSet().SetEquals(resultData.Session.Players.Select(p => p.PlayerId)))
+        if (!gameSession.Players.Select(participant => participant.PlayerId).ToHashSet().SetEquals(resultData.Session.Players.Select(participant => participant.PlayerId)))
             throw new InvalidOperationException("Participants cannot change.");
         foreach (GameSessionPlayer player in gameSession.Players) {
-            ArkNovaGameSessionPlayer values = resultData.Session.Players.Single(p => p == player).ArkNova!;
+            ArkNovaGameSessionPlayer values = resultData.Session.Players.Single(participant => participant == player).ArkNova!;
             player.ArkNova!.SetScoreValues(values.Attractiveness, values.Conservation, values.Reputation);
             player.Placement = placements[player.PlayerId];
         }
         ArkNovaGameSessionSpecialCardAssignment[] existingCards = await dbContext.ArkNovaGameSessionSpecialCardAssignments
-            .Where(c => c.GameSessionId == gameSession.Id).ToArrayAsync(cancellationToken);
+            .Where(assignment => assignment.GameSessionId == gameSession.Id).ToArrayAsync(cancellationToken);
         Guid[] requestedCards = resultData.SpecialCards.Select(assignment => assignment.SpecialCardId).Distinct().ToArray();
         HashSet<Guid> activeCards = [];
         if (requestedCards.Length > 0)
@@ -68,8 +74,8 @@ public sealed class ArkNovaHistoryCorrectionUseCase {
             if (!active && !retained)
                 throw new InvalidOperationException("Archived cards cannot be newly assigned.");
         }
-        await dbContext.ArkNovaGameSessionSpecialCardAssignments.Where(c => c.GameSessionId == gameSession.Id).ExecuteDeleteAsync(cancellationToken);
-        dbContext.ArkNovaGameSessionSpecialCardAssignments.AddRange(resultData.SpecialCards.Select(c => new ArkNovaGameSessionSpecialCardAssignment(gameSession.Id, c.PlayerId, c.SpecialCardId)));
+        await dbContext.ArkNovaGameSessionSpecialCardAssignments.Where(assignment => assignment.GameSessionId == gameSession.Id).ExecuteDeleteAsync(cancellationToken);
+        dbContext.ArkNovaGameSessionSpecialCardAssignments.AddRange(resultData.SpecialCards.Select(assignment => new ArkNovaGameSessionSpecialCardAssignment(gameSession.Id, assignment.PlayerId, assignment.SpecialCardId)));
         gameSession.RecordHistoricalCorrection(DateTimeOffset.UtcNow);
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

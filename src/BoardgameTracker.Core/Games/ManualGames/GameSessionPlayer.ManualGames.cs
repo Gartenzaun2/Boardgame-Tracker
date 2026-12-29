@@ -4,7 +4,7 @@ namespace BoardgameTracker.Core.GameSessions;
 
 public sealed partial class GameSessionPlayer {
     public void SetManualPoints(int? points) {
-        if (Manual is not null)
+        if (Manual != null)
             Manual.Points = points;
         else if (points.HasValue)
             Manual = new(GameSessionId, PlayerId, points);

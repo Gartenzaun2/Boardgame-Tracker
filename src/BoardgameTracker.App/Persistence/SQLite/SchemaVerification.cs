@@ -74,7 +74,12 @@ internal static class SchemaVerification {
             throw Refused("Foreign key enforcement must remain enabled.");
         using SqliteCommand integrity = Command(connection, transaction, "PRAGMA integrity_check");
         using (SqliteDataReader reader = await integrity.ExecuteReaderAsync(token)) {
-            if (!await reader.ReadAsync(token) || reader.GetString(0) != "ok" || await reader.ReadAsync(token))
+            // A successful integrity check returns exactly one row containing "ok".
+            if (!await reader.ReadAsync(token))
+                throw Refused("SQLite integrity_check failed.");
+            if (reader.GetString(0) != "ok")
+                throw Refused("SQLite integrity_check failed.");
+            if (await reader.ReadAsync(token))
                 throw Refused("SQLite integrity_check failed.");
         }
         using SqliteCommand references = Command(connection, transaction, "PRAGMA foreign_key_check");

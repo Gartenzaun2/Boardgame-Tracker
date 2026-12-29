@@ -13,30 +13,26 @@ public sealed class ArkNovaContent(GameContentLanguagePreference preference, Ark
     public GameContentLanguages Languages => catalog.Languages;
 
     public string ResolveName(string resourceType, string objectId, string? userName = null)
-        =>
-        catalog.ResolveName(resourceType, objectId, userName, preference.Get(Languages),
+        => catalog.ResolveName(resourceType, objectId, userName, preference.Get(Languages),
             CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
 
-    public async Task<IReadOnlyList<ArkNovaSpecialCardData>> ReadCardCatalogAsync(
-        BoardgameTrackerDbContext db, bool includeArchived, CancellationToken cancellationToken) {
-        var cards = await db.ArkNovaSpecialCards.Where(card => includeArchived || !card.IsArchived)
+    public async Task<IReadOnlyList<ArkNovaSpecialCardData>> ReadCardCatalogAsync(BoardgameTrackerDbContext db, bool includeArchived, CancellationToken cancellationToken) {
+        ArkNovaSpecialCard[] cards = await db.ArkNovaSpecialCards.Where(card => includeArchived || !card.IsArchived)
             .ToArrayAsync(cancellationToken);
-        Dictionary<string, string> names = await ReadUserNamesAsync(db, ArkNovaUserContent.SpecialCard, cancellationToken);
+        Dictionary<string, string> namesByObjectId = await ReadUserNamesAsync(db, ArkNovaUserContent.SpecialCard, cancellationToken);
         return cards.Select(card => new ArkNovaSpecialCardData(card,
-                ResolveName(ArkNovaUserContent.SpecialCard, card.Id.ToString(), names.GetValueOrDefault(card.Id.ToString()))))
+                ResolveName(ArkNovaUserContent.SpecialCard, card.Id.ToString(), namesByObjectId.GetValueOrDefault(card.Id.ToString()))))
             .OrderBy(card => card.Name, StringComparer.CurrentCulture).ThenBy(card => card.Card.Id).ToArray();
     }
 
-    public async Task<IReadOnlyDictionary<int, string>> ReadZooPlanNamesAsync(
-        BoardgameTrackerDbContext db, CancellationToken cancellationToken) {
-        Dictionary<string, string> names = await ReadUserNamesAsync(db, ArkNovaUserContent.ZooPlan, cancellationToken);
+    public async Task<IReadOnlyDictionary<int, string>> ReadZooPlanNamesAsync(BoardgameTrackerDbContext db, CancellationToken cancellationToken) {
+        Dictionary<string, string> namesByObjectId = await ReadUserNamesAsync(db, ArkNovaUserContent.ZooPlan, cancellationToken);
         return Enumerable.Range(1, 17).ToDictionary(number => number, number =>
             ResolveName(ArkNovaUserContent.ZooPlan, number.ToString(CultureInfo.InvariantCulture),
-                names.GetValueOrDefault(number.ToString(CultureInfo.InvariantCulture))));
+                namesByObjectId.GetValueOrDefault(number.ToString(CultureInfo.InvariantCulture))));
     }
 
-    private static Task<Dictionary<string, string>> ReadUserNamesAsync(
-        BoardgameTrackerDbContext db, string resourceType, CancellationToken cancellationToken)
+    private static Task<Dictionary<string, string>> ReadUserNamesAsync(BoardgameTrackerDbContext db, string resourceType, CancellationToken cancellationToken)
         => db.ArkNovaUserContent.Where(content => content.ResourceType == resourceType)
             .ToDictionaryAsync(content => content.ObjectId, content => content.Name, cancellationToken);
 }

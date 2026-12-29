@@ -6,8 +6,7 @@ namespace BoardgameTracker.Core.Games.ArkNova.GameSessions.Setup;
 /// Selects the previous loser as next starting player; a shared last place is resolved alphabetically by player name.
 /// </summary>
 public static class ArkNovaStartingPlayerRule {
-    public static Guid? SelectFromPreviousPlacements(
-        IReadOnlyCollection<ArkNovaPreviousPlacement> placements) {
+    public static Guid? SelectFromPreviousPlacements(IReadOnlyCollection<ArkNovaPreviousPlacement> placements) {
         ArgumentNullException.ThrowIfNull(placements);
 
         if (placements.Count == 0)

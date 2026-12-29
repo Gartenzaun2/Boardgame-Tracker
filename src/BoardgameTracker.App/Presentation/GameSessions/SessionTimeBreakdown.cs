@@ -28,7 +28,7 @@ public sealed record SessionTimeBreakdown(string Heading, IReadOnlyList<SessionT
             return string.Empty;
 
         return string.Join("\n\n", Sections
-            .Where(section => section.Icon is not null || section.ShortLabel is not null)
+            .Where(section => section.Icon != null || section.ShortLabel != null)
             .Select(section => section.Explanation)
             .Where(explanation => !string.IsNullOrWhiteSpace(explanation))
             .Distinct());

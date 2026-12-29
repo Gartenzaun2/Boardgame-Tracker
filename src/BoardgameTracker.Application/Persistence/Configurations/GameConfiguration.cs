@@ -16,13 +16,13 @@ internal sealed class GameConfiguration : IEntityTypeConfiguration<Game> {
             table.HasCheckConstraint("CK_Games_BadgeText", "length(trim(\"BadgeText\")) > 0 AND \"BadgeText\" = trim(\"BadgeText\")");
             table.HasCheckConstraint("CK_Games_PlayerLimits", "\"MinPlayers\" >= 1 AND \"MaxPlayers\" >= \"MinPlayers\"");
         });
-        builder.HasKey(x => x.Id);
-        builder.Property(x => x.Key).HasMaxLength(Game.MaximumKeyLength).IsRequired();
-        builder.HasIndex(x => x.Key).IsUnique();
-        builder.Property(x => x.Name).HasMaxLength(EntityName.MaximumLength).IsRequired();
-        builder.Property(x => x.BadgeText).IsRequired();
-        builder.Property(x => x.MinPlayers).IsRequired();
-        builder.Property(x => x.MaxPlayers).IsRequired();
-        builder.Property(x => x.Key).Metadata.SetAfterSaveBehavior(Microsoft.EntityFrameworkCore.Metadata.PropertySaveBehavior.Throw);
+        builder.HasKey(game => game.Id);
+        builder.Property(game => game.Key).HasMaxLength(Game.MaximumKeyLength).IsRequired();
+        builder.HasIndex(game => game.Key).IsUnique();
+        builder.Property(game => game.Name).HasMaxLength(EntityName.MaximumLength).IsRequired();
+        builder.Property(game => game.BadgeText).IsRequired();
+        builder.Property(game => game.MinPlayers).IsRequired();
+        builder.Property(game => game.MaxPlayers).IsRequired();
+        builder.Property(game => game.Key).Metadata.SetAfterSaveBehavior(Microsoft.EntityFrameworkCore.Metadata.PropertySaveBehavior.Throw);
     }
 }

@@ -104,7 +104,7 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable, I
             return;
         _isStartingOrNavigating = true;
         try {
-            if (_startedGameSessionId is null && !_viewModel.CanStart) {
+            if (_startedGameSessionId == null && !_viewModel.CanStart) {
                 string message = _viewModel.Players
                     .Select(player => player.Color)
                     .Distinct()
@@ -122,7 +122,7 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable, I
             _startedGameSessionId ??= await _viewModel.StartAsync();
             Guid? gameSessionId = _startedGameSessionId;
 
-            if (gameSessionId is null)
+            if (gameSessionId == null)
                 return;
             await _liveGames.SelectAsync(gameSessionId.Value);
 
@@ -135,10 +135,10 @@ public partial class ArkNovaPreparationPage : ContentPage, IQueryAttributable, I
                     [NavigationParameters.GameSessionId] = gameSessionId.Value
                 });
         } catch (Exception exception) {
-            _logger.LogError(exception, "Could not open Ark Nova after starting. Persistence completed: {Persisted}.", _startedGameSessionId is not null);
+            _logger.LogError(exception, "Could not open Ark Nova after starting. Persistence completed: {Persisted}.", _startedGameSessionId != null);
             try {
                 await AppDialogPage.ShowAsync(this, AppResources.ArkNova,
-                    _startedGameSessionId is not null ? AppResources.NavigationAfterStartFailed : AppResources.StartGameFailed, AppResources.Ok);
+                    _startedGameSessionId != null ? AppResources.NavigationAfterStartFailed : AppResources.StartGameFailed, AppResources.Ok);
             } catch (Exception dialogException) {
                 _logger.LogError(dialogException, "Could not display the Ark Nova start navigation error.");
             }

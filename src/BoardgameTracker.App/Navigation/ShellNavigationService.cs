@@ -47,13 +47,19 @@ public sealed class ShellNavigationService : INavigationService {
 
     private static Page? CurrentPage => AppShell.CurrentInstance.CurrentItem.CurrentItem.Navigation.NavigationStack.LastOrDefault();
 
-    public Task CloseGroupEditorAsync(EditGroupViewModel editor)
-        => CurrentPage is EditGroupPage page && ReferenceEquals(page.ViewModel, editor)
-            ? GoBackAsync()
-            : Task.CompletedTask;
+    public Task CloseGroupEditorAsync(EditGroupViewModel editor) {
+        if (CurrentPage is EditGroupPage page && ReferenceEquals(page.ViewModel, editor))
+            return GoBackAsync();
 
-    public Task RefreshVisibleGroupsAsync()
-        => CurrentPage is GroupListPage page ? page.ViewModel.LoadAsync() : Task.CompletedTask;
+        return Task.CompletedTask;
+    }
+
+    public Task RefreshVisibleGroupsAsync() {
+        if (CurrentPage is GroupListPage page)
+            return page.ViewModel.LoadAsync();
+
+        return Task.CompletedTask;
+    }
 
     public Task OpenGroupEditorAsync(Guid groupId)
         => AppShell.CurrentInstance.GoToAsync(nameof(EditGroupPage), false,
@@ -82,7 +88,7 @@ public sealed class ShellNavigationService : INavigationService {
             return;
         }
 
-        if (outcome.GameKey is null) {
+        if (outcome.GameKey == null) {
             await AppShell.CurrentInstance.GoToAsync(outcome.FromDuplicates ? "../.." : "..", false);
             return;
         }

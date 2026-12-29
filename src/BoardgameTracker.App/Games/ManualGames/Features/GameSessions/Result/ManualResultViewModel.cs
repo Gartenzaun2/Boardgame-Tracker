@@ -89,12 +89,17 @@ public partial class ManualResultViewModel : ObservableObject {
             GameName = data.Session.Game.Name;
             BadgeText = data.Session.Game.BadgeText;
             GroupName = data.Session.Group.Name;
-            TimeSpan duration = data.Session.GetTiming().GetNetDuration(DateTimeOffset.UtcNow);
+            GameSessionTiming timing = data.Session.GetTiming();
+            TimeSpan duration = timing.GetNetDuration(DateTimeOffset.UtcNow);
             string elapsed = GameSessionDurationText.Format(duration);
-            Metadata = data.Session.GetTiming().StartedAt.ToLocalTime().ToString("g") + " · " + elapsed;
+            Metadata = timing.StartedAt.ToLocalTime().ToString("g") + " · " + elapsed;
             Order = new(data.OrderedParticipants().Select(player => (player.Order, player.Player.Name)));
-            AdministrationText = GameSessionDurationText.Administration(data.Session.GetTiming().AdministrationDuration);
-            CooperativeResultText = data.CooperativeWon is bool won ? won ? AppResources.ManualTogetherWon : AppResources.ManualTogetherLost : string.Empty;
+            AdministrationText = GameSessionDurationText.Administration(timing.AdministrationDuration);
+            CooperativeResultText = data.CooperativeWon switch {
+                true => AppResources.ManualTogetherWon,
+                false => AppResources.ManualTogetherLost,
+                null => string.Empty
+            };
             SharedPointsText = data.SharedPoints is int points ? AppResources.ManualSharedPointsLabel + ": " + points : string.Empty;
             bool hasFullPlacements = data.ScoringRulesSnapshot.ResultMode == ManualResultMode.Placements;
             try {

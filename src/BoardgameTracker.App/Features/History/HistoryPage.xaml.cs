@@ -81,8 +81,8 @@ public partial class HistoryPage : ContentPage {
             _exportSessions = await _query.ListAsync();
             HashSet<string> enabledGameKeys = (await _gamesQuery.ListEnabledAsync()).Select(game => game.Game.Key).ToHashSet(StringComparer.Ordinal);
             _visibleSessions = _exportSessions.Where(session => enabledGameKeys.Contains(session.GameKey)).ToArray();
-            _gameFilterKeys = new string?[] { null }.Concat(_visibleSessions.Select(s => s.GameKey).Distinct().OrderBy(k => k)).ToArray();
-            _groupFilterIds = new Guid?[] { null }.Concat(_visibleSessions.Select(s => (Guid?)s.GroupId).Distinct()).ToArray();
+            _gameFilterKeys = [null, .. _visibleSessions.Select(session => session.GameKey).Distinct().OrderBy(key => key)];
+            _groupFilterIds = [null, .. _visibleSessions.Select(session => (Guid?)session.GroupId).Distinct()];
 
             if (!_isInitialFilterSelectionApplied)
                 game = _navigationSettingsStore.Get().SelectedGameKey;
@@ -120,9 +120,9 @@ public partial class HistoryPage : ContentPage {
         try {
             string[] names;
             if (gameFilter)
-                names = _gameFilterKeys.Select(key => key is null ? AppResources.HistoryAllGames : GameName(key)).ToArray();
+                names = _gameFilterKeys.Select(key => key == null ? AppResources.HistoryAllGames : GameName(key)).ToArray();
             else
-                names = _groupFilterIds.Select(id => id is null ? AppResources.HistoryAllGroups : _visibleSessions.First(session => session.GroupId == id).GroupName).ToArray();
+                names = _groupFilterIds.Select(id => id == null ? AppResources.HistoryAllGroups : _visibleSessions.First(session => session.GroupId == id).GroupName).ToArray();
 
             int choice = await AppDialogPage.ChooseAsync(this,
                 gameFilter ? AppResources.HistoryGameFilter : AppResources.HistoryGroupFilter,
@@ -155,14 +155,14 @@ public partial class HistoryPage : ContentPage {
     private void Refresh() {
         string? game = _gameFilterKeys.Length > 0 ? _gameFilterKeys[_selectedGameIndex] : null;
         Guid? group = _groupFilterIds.Length > 0 ? _groupFilterIds[_selectedGroupIndex] : null;
-        UpdateChip(GameChip, game is null ? AppResources.HistoryAllGames : GameName(game), game is not null);
-        UpdateChip(GroupChip, group is null ? AppResources.HistoryAllGroups : _visibleSessions.First(s => s.GroupId == group).GroupName, group is not null);
+        UpdateChip(GameChip, game == null ? AppResources.HistoryAllGames : GameName(game), game != null);
+        UpdateChip(GroupChip, group == null ? AppResources.HistoryAllGroups : _visibleSessions.First(session => session.GroupId == group).GroupName, group != null);
 
         IEnumerable<HistoryCard> cards = _visibleSessions
-            .Where(session => (game is null || session.GameKey == game) && (group is null || session.GroupId == group))
+            .Where(session => (game == null || session.GameKey == game) && (group == null || session.GroupId == group))
             .Select(session => new HistoryCard(session, GameName(session.GameKey)));
         HistoryCard[] visible = cards.ToArray();
-        _visibleIds = _exportSessions.Where(session => (game is null || session.GameKey == game) && (group is null || session.GroupId == group))
+        _visibleIds = _exportSessions.Where(session => (game == null || session.GameKey == game) && (group == null || session.GroupId == group))
             .Select(session => session.GameSessionId).ToArray();
         ExportScopeHint.IsVisible = _visibleIds.Length > visible.Length;
         ExportButton.Text = string.Format(_visibleIds.Length == 1 ? AppResources.TransferExportOne : AppResources.TransferExportMany, _visibleIds.Length);
@@ -206,15 +206,15 @@ public sealed record HistoryCard(HistoryGameSession Data, string GameName) {
 
     public string Duration {
         get {
-            if (Data.Timing.EndedAt is null)
+            if (Data.Timing.EndedAt == null)
                 return "–";
 
             return BoardgameTracker.App.Presentation.GameSessions.GameSessionDurationText.Format(Data.Timing.GetNetDuration(Data.Timing.EndedAt.Value));
         }
     }
 
-    public string Placements => string.Join(" · ", Data.Players.Select(p =>
-        p.Placement is int rank ? $"{rank}. {p.Name}" : p.Name));
+    public string Placements => string.Join(" · ", Data.Players.Select(player =>
+        player.Placement is int rank ? $"{rank}. {player.Name}" : player.Name));
 
     #endregion
 }

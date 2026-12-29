@@ -39,7 +39,7 @@ public partial class ArkNovaResultViewModel : ObservableObject {
     public partial SessionTimeBreakdown? TimeBreakdown { get; private set; }
 
     public async Task LoadAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
-        ArkNovaGameSessionResultData gameSession = await _resultQuery.LoadGameSessionResultAsync(gameSessionId, cancellationToken)
+        ArkNovaGameSessionResultData gameSession = await _resultQuery.GetAsync(gameSessionId, cancellationToken)
             ?? throw new InvalidOperationException("The completed Ark Nova GameSession does not exist.");
         ArkNovaScoringDisplayMode mode = _settingsStore.Get().ScoringDisplayMode;
         GroupName = gameSession.Session.Group.Name;
@@ -51,13 +51,10 @@ public partial class ArkNovaResultViewModel : ObservableObject {
         Players.Clear();
 
         foreach (GameSessionPlayer player in gameSession.Session.Players
-                     .OrderBy(x => x.Placement ?? int.MaxValue)
-                     .ThenBy(x => x.Order).ThenBy(x => x.Player.Name, StringComparer.CurrentCulture)) {
-            ArkNovaSpecialCardData[] cards = gameSession.SpecialCards
-                .Where(x => x.PlayerId == player.PlayerId)
-                .Select(x => gameSession.CardCatalog.Single(c => c.Card.Id == x.SpecialCardId))
-                .ToArray();
-            string zooPlanName = gameSession.ZooPlanNames[player.ArkNova!.SelectedZooPlanNumber];
+                     .OrderBy(participant => participant.Placement ?? int.MaxValue)
+                     .ThenBy(participant => participant.Order).ThenBy(participant => participant.Player.Name, StringComparer.CurrentCulture)) {
+            ArkNovaSpecialCardData[] cards = gameSession.GetSpecialCardsForPlayer(player.PlayerId);
+            string zooPlanName = gameSession.ZooPlanNamesByNumber[player.ArkNova!.SelectedZooPlanNumber];
             Players.Add(new ArkNovaResultPlayerViewModel(player, cards, mode, zooPlanName));
         }
     }

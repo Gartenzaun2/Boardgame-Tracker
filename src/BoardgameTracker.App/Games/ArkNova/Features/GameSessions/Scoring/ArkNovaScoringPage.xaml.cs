@@ -33,7 +33,10 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
     }
 
     private async void OnPlayerTapped(object? sender, TappedEventArgs e) {
-        if (e.Parameter is not ArkNovaScoringPlayerViewModel player || !_viewModel.Players.Contains(player) || !_viewModel.TryBeginNavigation())
+        if (e.Parameter is not ArkNovaScoringPlayerViewModel player || !_viewModel.Players.Contains(player))
+            return;
+
+        if (!_viewModel.TryBeginNavigation())
             return;
 
         try {
@@ -92,7 +95,7 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
 
         string route = hasTies ? nameof(ArkNovaTieResolutionPage) : nameof(ArkNovaResultPage);
         ShellNavigationQueryParameters parameters = new() { [NavigationParameters.GameSessionId] = _gameSessionId };
-        if (hasTies && _viewModel.Draft is not null)
+        if (hasTies && _viewModel.Draft != null)
             parameters[NavigationParameters.CorrectionDraft] = _viewModel.Draft;
         return Shell.Current.GoToAsync(route, false, parameters);
     }
@@ -109,7 +112,10 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
 
             bool confirmed = await AppDialogPage.ShowAsync(this, AppResources.DiscardScoringTitle, AppResources.DiscardScoringMessage, AppResources.Discard, AppResources.Cancel, destructive: true);
 
-            if (confirmed && await _viewModel.DiscardAsync())
+            if (!confirmed)
+                return;
+
+            if (await _viewModel.DiscardAsync())
                 await AppShell.CurrentInstance.ReturnToGameSessionCallerAsync();
         } finally {
             _viewModel.IsSaving = false;

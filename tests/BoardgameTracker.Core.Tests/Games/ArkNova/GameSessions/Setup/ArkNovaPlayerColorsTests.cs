@@ -17,7 +17,7 @@ public sealed class ArkNovaPlayerColorsTests {
     [InlineData(PlayerColor.Turquoise)]
     [InlineData(PlayerColor.Gray)]
     public void AllArkNovaDomainBoundariesEnforceGamePalette(PlayerColor color) {
-        var playerId = Guid.NewGuid();
+        Guid playerId = Guid.NewGuid();
         Assert.Throws<ArgumentOutOfRangeException>(() => ArkNovaPlayerColors.Rules.Validate([color]));
         Assert.Throws<ArgumentOutOfRangeException>(() => ArkNovaGameSessionSetup.Validate(
             [new ArkNovaGameSessionSetupPlayer(playerId, color, 1)]));

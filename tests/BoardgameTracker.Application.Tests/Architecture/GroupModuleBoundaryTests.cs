@@ -29,7 +29,7 @@ public sealed class GroupModuleBoundaryTests {
     }
 
     private static void AssertNeutral(Type? type) {
-        if (type is null)
+        if (type == null)
             return;
         Assert.False(type.Namespace?.StartsWith("BoardgameTracker.Core.Games.", StringComparison.Ordinal) == true, type.FullName);
         Assert.False(type.Namespace?.StartsWith("BoardgameTracker.Application.Games.", StringComparison.Ordinal) == true, type.FullName);

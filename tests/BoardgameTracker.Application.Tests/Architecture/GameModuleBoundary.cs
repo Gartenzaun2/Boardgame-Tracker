@@ -38,7 +38,7 @@ internal static class GameModuleBoundary {
         string[] modules = sources.Select(source => Module(source.Path)).OfType<string>().Distinct().ToArray();
         Dictionary<string, string> keys = new(StringComparer.Ordinal);
         Dictionary<string, string> routes = new(StringComparer.Ordinal);
-        foreach (SyntaxTree tree in trees.Where(tree => Module(tree.FilePath) is not null)) {
+        foreach (SyntaxTree tree in trees.Where(tree => Module(tree.FilePath) != null)) {
             string module = Module(tree.FilePath)!;
             SemanticModel model = compilation.GetSemanticModel(tree);
             foreach (VariableDeclaratorSyntax variable in tree.GetRoot().DescendantNodes().OfType<VariableDeclaratorSyntax>()) {
@@ -72,7 +72,7 @@ internal static class GameModuleBoundary {
                     string[] owners = dependency.Locations.Where(location => location.IsInSource)
                         .Select(location => location.SourceTree!.FilePath).ToArray();
                     // A shared partial type is neutral; its module-owned members are not.
-                    if (owners.Any(path => Module(path) is null))
+                    if (owners.Any(path => Module(path) == null))
                         continue;
                     foreach (string owner in owners) {
                         if (!IsRegistrationCall(name, dependency, tree.FilePath, Module(owner)))
@@ -103,7 +103,7 @@ internal static class GameModuleBoundary {
             }
 
             void Check(string? target, SyntaxNode node, string rule) {
-                if (target is not null && target != Module(tree.FilePath))
+                if (target != null && target != Module(tree.FilePath))
                     violations.Add($"{tree.FilePath}:{node.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: {rule}");
             }
         }
@@ -124,7 +124,7 @@ internal static class GameModuleBoundary {
 
     private static bool IsRegistrationImport(SimpleNameSyntax name, string path)
         => path == "src/BoardgameTracker.App/MauiProgram.cs"
-        && name.Ancestors().OfType<UsingDirectiveSyntax>().Any(use => use.Alias is null
+        && name.Ancestors().OfType<UsingDirectiveSyntax>().Any(use => use.Alias == null
             && use.StaticKeyword.IsKind(SyntaxKind.None)
             && use.Name?.ToString().Split('.').Length == 4);
 

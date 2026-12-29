@@ -52,7 +52,7 @@ public partial class ArkNovaTieResolutionPage : ContentPage, IQueryAttributable 
         try {
             await _viewModel.CompleteAsync();
             persisted = true;
-            if (_viewModel.Draft is not null) {
+            if (_viewModel.Draft != null) {
                 await Shell.Current.GoToAsync("../..", false);
                 return;
             }

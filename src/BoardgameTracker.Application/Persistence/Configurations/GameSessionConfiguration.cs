@@ -13,27 +13,27 @@ namespace BoardgameTracker.Application.Persistence.Configurations;
 internal sealed class GameSessionConfiguration : IEntityTypeConfiguration<GameSession> {
     public void Configure(EntityTypeBuilder<GameSession> builder) {
         builder.ToTable("GameSessions");
-        builder.HasKey(x => x.Id);
-        builder.Navigation(x => x.Group).AutoInclude();
-        builder.Navigation(x => x.Game).AutoInclude();
-        builder.Property(x => x.Status).HasConversion<int>().IsRequired();
-        builder.Property(x => x.StartedAt).IsRequired();
-        builder.Property(x => x.ModifiedAt).IsRequired();
-        builder.Property(x => x.AdministrationDuration).HasConversion<long>();
-        builder.Property(x => x.PausedDuration).HasConversion<long>().HasDefaultValue(TimeSpan.Zero);
+        builder.HasKey(gameSession => gameSession.Id);
+        builder.Navigation(gameSession => gameSession.Group).AutoInclude();
+        builder.Navigation(gameSession => gameSession.Game).AutoInclude();
+        builder.Property(gameSession => gameSession.Status).HasConversion<int>().IsRequired();
+        builder.Property(gameSession => gameSession.StartedAt).IsRequired();
+        builder.Property(gameSession => gameSession.ModifiedAt).IsRequired();
+        builder.Property(gameSession => gameSession.AdministrationDuration).HasConversion<long>();
+        builder.Property(gameSession => gameSession.PausedDuration).HasConversion<long>().HasDefaultValue(TimeSpan.Zero);
 
-        builder.Navigation(x => x.Players)
+        builder.Navigation(gameSession => gameSession.Players)
             .AutoInclude();
 
-        builder.HasOne(x => x.Game)
+        builder.HasOne(gameSession => gameSession.Game)
             .WithMany()
-            .HasForeignKey(x => x.GameId)
+            .HasForeignKey(gameSession => gameSession.GameId)
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne(x => x.Group)
+        builder.HasOne(gameSession => gameSession.Group)
             .WithMany()
-            .HasForeignKey(x => x.GroupId)
+            .HasForeignKey(gameSession => gameSession.GroupId)
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
     }

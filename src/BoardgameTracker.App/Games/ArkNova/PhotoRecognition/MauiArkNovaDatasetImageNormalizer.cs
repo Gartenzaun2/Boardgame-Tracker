@@ -5,8 +5,7 @@ namespace BoardgameTracker.App.Games.ArkNova.PhotoRecognition;
 
 public sealed class MauiArkNovaDatasetImageNormalizer : IArkNovaDatasetImageNormalizer {
     public Task<ArkNovaDatasetImage> NormalizeAsync(byte[] image, CancellationToken cancellationToken = default)
-        =>
-        Task.Run(() => Normalize(image), cancellationToken);
+        => Task.Run(() => Normalize(image), cancellationToken);
 
     private static ArkNovaDatasetImage Normalize(byte[] image) {
 #if ANDROID

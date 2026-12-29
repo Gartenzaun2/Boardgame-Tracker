@@ -40,7 +40,7 @@ public static class ArkNovaGameSessionSetup {
         }
 
         foreach (ArkNovaGameSessionSetupPlayer player in players) {
-            if (player.SelectedZooPlanNumber is null)
+            if (player.SelectedZooPlanNumber == null)
                 throw new InvalidOperationException(
                     "Every Ark Nova player must select a zoo plan before the GameSession starts.");
 

@@ -92,10 +92,17 @@ public sealed class ArkNovaScoringNavigationTests {
 
     private static void Apply(object page, Dictionary<string, object> query) {
         switch (page) {
-            case ArkNovaScoringPage scoring: scoring.ApplyQueryAttributes(query); break;
-            case ArkNovaRunningPage running: running.ApplyQueryAttributes(query); break;
-            case ArkNovaResultPage result: result.ApplyQueryAttributes(query); break;
-            default: throw new ArgumentException("Unsupported page.", nameof(page));
+            case ArkNovaScoringPage scoring:
+                scoring.ApplyQueryAttributes(query);
+                break;
+            case ArkNovaRunningPage running:
+                running.ApplyQueryAttributes(query);
+                break;
+            case ArkNovaResultPage result:
+                result.ApplyQueryAttributes(query);
+                break;
+            default:
+                throw new ArgumentException("Unsupported page.", nameof(page));
         }
     }
 }

@@ -3,6 +3,7 @@ using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games;
 using BoardgameTracker.Core.Groups;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BoardgameTracker.Application.Groups;
 
@@ -25,7 +26,7 @@ public sealed class EditGroupUseCase {
             throw new ArgumentException("Game IDs must not be empty.", nameof(command));
 
         await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         // Keep the group detached. The direct updates below bypass EF change tracking, and the final
         // SaveChanges must not replay the order changes when it inserts new assignments.
         Group group = await dbContext.Groups.Include(group => group.Players)
@@ -35,9 +36,13 @@ public sealed class EditGroupUseCase {
         group.IsArchived = command.IsArchived;
         group.SetDefaultOrder(command.OrderedPlayerIds);
 
-        if (command.IsArchived && await dbContext.GameSessions.AnyAsync(session => session.GroupId == group.Id
-            && GameSessionStatusSets.Open.Contains(session.Status), cancellationToken))
-            throw new InvalidOperationException("A group with an open game session cannot be archived.");
+        if (command.IsArchived) {
+            bool hasOpenSessions = await dbContext.GameSessions.AnyAsync(session => session.GroupId == group.Id
+                && GameSessionStatusSets.Open.Contains(session.Status), cancellationToken);
+            if (hasOpenSessions)
+                throw new InvalidOperationException("A group with an open game session cannot be archived.");
+        }
+
         Game[] games = await dbContext.Games.Where(game => gameIds.Contains(game.Id)).ToArrayAsync(cancellationToken);
         if (games.Length != gameIds.Length)
             throw new InvalidOperationException("At least one selected game does not exist.");
@@ -58,8 +63,7 @@ public sealed class EditGroupUseCase {
     }
 
     /// <summary>Writes metadata and reorders members inside the caller's transaction so a failed assignment change also rolls back the temporary positions.</summary>
-    private static async Task SaveGroupChangesAsync(
-        BoardgameTrackerDbContext dbContext, Group group, CancellationToken cancellationToken) {
+    private static async Task SaveGroupChangesAsync(BoardgameTrackerDbContext dbContext, Group group, CancellationToken cancellationToken) {
         int updatedGroups = await dbContext.Groups
             .Where(candidate => candidate.Id == group.Id)
             .ExecuteUpdateAsync(

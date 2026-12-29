@@ -2,6 +2,7 @@ using BoardgameTracker.Core.Games;
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.Groups;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BoardgameTracker.Application.Groups;
 
@@ -18,7 +19,7 @@ public sealed class AddGroupGameUseCase {
         ArgumentOutOfRangeException.ThrowIfEqual(gameId, Guid.Empty);
         await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
         // Existence checks and idempotent insertion share the write transaction.
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         Group group = await dbContext.Groups.Include(group => group.Players)
             .SingleOrDefaultAsync(group => group.Id == groupId, cancellationToken)
             ?? throw new InvalidOperationException("The group does not exist.");

@@ -86,16 +86,16 @@ internal static class ArkNovaReferenceValidation {
         object Tally(Func<Row, FieldPrediction?> prediction) => new {
             correct = present.Count(row => prediction(row)?.Value == row.Expected),
             wrong = present.Count(row => prediction(row)?.Value is int value && value != row.Expected),
-            nulls = present.Count(row => prediction(row)?.Value is null),
+            nulls = present.Count(row => prediction(row)?.Value == null),
             top1 = present.Length == 0 ? (double?)null : (double)present.Count(row => prediction(row)?.Value == row.Expected) / present.Length,
-            phantoms = all.Count(row => !row.Expected.HasValue && prediction(row)?.Value is not null)
+            phantoms = all.Count(row => !row.Expected.HasValue && prediction(row)?.Value != null)
         };
         return new {
             total = present.Length, absent = all.Length - present.Length,
             raw = Tally(row => row.Raw), evaluated = Tally(row => row.Evaluated),
             confidence = present.GroupBy(row => row.Evaluated?.Confidence ?? "Uncertain").ToDictionary(group => group.Key,
                 group => new { count = group.Count(), correct = group.Count(row => row.Evaluated?.Value == row.Expected),
-                    wrong = group.Count(row => row.Evaluated?.Value is int value && value != row.Expected), nulls = group.Count(row => row.Evaluated?.Value is null) })
+                    wrong = group.Count(row => row.Evaluated?.Value is int value && value != row.Expected), nulls = group.Count(row => row.Evaluated?.Value == null) })
         };
     }
 

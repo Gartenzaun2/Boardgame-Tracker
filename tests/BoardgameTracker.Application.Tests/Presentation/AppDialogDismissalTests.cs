@@ -17,13 +17,13 @@ public sealed class AppDialogDismissalTests {
     public async Task FailedDismissalKeepsResultPendingAndAllowsRetryWithExplicitChoiceAsync(int result) {
         IDialogDismissalHarness dialog = Create();
         dialog.Navigation.Fail = true;
-        await dialog.Close(result);
+        await dialog.RequestCloseAsync(result);
         Assert.False(dialog.Completion.IsCompleted);
         Assert.True(dialog.HasError);
         Assert.Equal(AppResources.NavigationFailed, dialog.ErrorText);
         Assert.Equal(1, dialog.Navigation.Attempts);
         dialog.Navigation.Fail = false;
-        await dialog.Close(result);
+        await dialog.RequestCloseAsync(result);
         Assert.Equal(result, await dialog.Completion);
         Assert.Equal(2, dialog.Navigation.Attempts);
     }
@@ -33,9 +33,9 @@ public sealed class AppDialogDismissalTests {
         IDialogDismissalHarness dialog = Create();
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         dialog.Navigation.Gate = release.Task;
-        Task closing = dialog.Close(-1);
+        Task closing = dialog.RequestCloseAsync(-1);
         try {
-            await dialog.Close(0);
+            await dialog.RequestCloseAsync(0);
             Assert.Equal(1, dialog.Navigation.Attempts);
             Assert.False(dialog.Completion.IsCompleted);
         } finally {
@@ -69,7 +69,8 @@ public sealed class AppDialogDismissalTests {
                 public Task<int> Completion => _completion.Task;
                 public bool HasError => _navigationError.IsVisible;
                 public string? ErrorText => _navigationError.Text;
-                public Task Close(int result) => CloseAsync(result);
+                public Task RequestCloseAsync(int result)
+                    => CloseAsync(result);
             """ + close.ToFullString() + "}";
         string[] platformReferences = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
         string[] references = platformReferences.Concat(AppDomain.CurrentDomain.GetAssemblies()
@@ -91,7 +92,7 @@ public interface IDialogDismissalHarness {
     Task<int> Completion { get; }
     bool HasError { get; }
     string? ErrorText { get; }
-    Task Close(int result);
+    Task RequestCloseAsync(int result);
 }
 
 public sealed class DialogModalNavigation {

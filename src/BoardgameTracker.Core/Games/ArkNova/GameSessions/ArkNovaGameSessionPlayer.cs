@@ -12,10 +12,7 @@ public sealed class ArkNovaGameSessionPlayer : Entity<(Guid GameSessionId, Guid 
 
     private ArkNovaGameSessionPlayer() { }
 
-    public ArkNovaGameSessionPlayer(
-        Guid gameSessionId,
-        Guid playerId,
-        int selectedZooPlanNumber) {
+    public ArkNovaGameSessionPlayer(Guid gameSessionId, Guid playerId, int selectedZooPlanNumber) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(playerId, Guid.Empty);
         ArkNovaZooPlan.ValidateNumber(selectedZooPlanNumber);

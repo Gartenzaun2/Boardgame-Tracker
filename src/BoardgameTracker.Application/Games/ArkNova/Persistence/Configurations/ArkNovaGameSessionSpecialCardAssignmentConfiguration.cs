@@ -11,13 +11,13 @@ internal sealed class ArkNovaGameSessionSpecialCardAssignmentConfiguration
     : IEntityTypeConfiguration<ArkNovaGameSessionSpecialCardAssignment> {
     public void Configure(EntityTypeBuilder<ArkNovaGameSessionSpecialCardAssignment> builder) {
         builder.ToTable("ArkNovaGameSessionSpecialCardAssignments");
-        builder.HasKey(x => new { x.GameSessionId, x.PlayerId, x.SpecialCardId });
-        builder.HasOne<ArkNovaSpecialCard>().WithMany().HasForeignKey(x => x.SpecialCardId)
+        builder.HasKey(assignment => new { assignment.GameSessionId, assignment.PlayerId, assignment.SpecialCardId });
+        builder.HasOne<ArkNovaSpecialCard>().WithMany().HasForeignKey(assignment => assignment.SpecialCardId)
             .IsRequired().OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne<GameSessionPlayer>()
             .WithMany()
-            .HasForeignKey(x => new { x.GameSessionId, x.PlayerId })
+            .HasForeignKey(assignment => new { assignment.GameSessionId, assignment.PlayerId })
             .IsRequired()
             .OnDelete(DeleteBehavior.Cascade);
     }

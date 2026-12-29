@@ -63,7 +63,7 @@ internal sealed class ArkNovaBlackDiagnostics(string outputDirectory, Action<Ark
     public void Capture(Frame frame, DiagnosticField[] fields) {
         // Research observers borrow the existing warp; they never feed evidence
         // back into A and must clone any matrices retained beyond this callback.
-        if (frameObserver is not null) {
+        if (frameObserver != null) {
             frameObserver(frame);
             return;
         }

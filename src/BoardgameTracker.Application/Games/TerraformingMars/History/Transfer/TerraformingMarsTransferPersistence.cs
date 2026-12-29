@@ -68,14 +68,14 @@ public sealed class TerraformingMarsTransferPersistence(string planLabel = "Plan
         }
     }
 
-    public async Task ImportAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, IReadOnlyDictionary<Guid, Guid> playerIdsByImportedId, CancellationToken cancellationToken) {
+    public async Task ImportAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, IReadOnlyDictionary<Guid, Guid> localPlayerIdsByImportedPlayerId, CancellationToken cancellationToken) {
         db.AddRange(GetRequiredMaterials(game, gameSessions).Except(await LoadLocalMaterialsAsync(db, cancellationToken)));
         foreach (BgtGameSession session in gameSessions) {
             TerraformingMarsTransferSession data = Read<TerraformingMarsTransferSession>(session.Data);
             db.Add(new TerraformingMarsGameSession(session.Id, Canonical(data.PlanId), data.CaptureCorporations,
                 data.CaptureGenerations, data.Drafting, data.GenerationDurationTicks));
             foreach (TerraformingMarsTransferPlayer player in data.Players) {
-                Guid playerId = playerIdsByImportedId[player.PlayerId];
+                Guid playerId = localPlayerIdsByImportedPlayerId[player.PlayerId];
                 db.Add(new TerraformingMarsGameSessionPlayer(session.Id, playerId, Canonical(player.CorporationId), player.Points));
                 if (player.Color is PlayerColor color)
                     db.GameSessionPlayerColors.Add(new(session.Id, playerId, color));

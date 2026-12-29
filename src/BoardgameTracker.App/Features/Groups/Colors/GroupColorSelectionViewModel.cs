@@ -25,7 +25,7 @@ public partial class GroupColorSelectionViewModel : ObservableObject {
 
     public bool HasColors => _catalog.Get(GameKey).AllowedColors.Count > 0;
     public string Title => string.Format(AppResources.SetColorForGameFormat,
-        GameKey is not null && _games.TryGetValue(GameKey, out GameColorPresentation? game) ? game.Name() : GameKey);
+        GameKey != null && _games.TryGetValue(GameKey, out GameColorPresentation? game) ? game.Name() : GameKey);
     public string PlayerName => _target?.Name ?? string.Empty;
     public ObservableCollection<GroupColorOption> Options { get; } = [];
     [ObservableProperty]
@@ -62,16 +62,16 @@ public partial class GroupColorSelectionViewModel : ObservableObject {
         _target?.DefaultColor == color, new Command(() => Select(color))));
 
     private void Select(PlayerColor? color) {
-        if (ActiveSubdialog != GroupColorSubdialog.ChooseColor || _target is null)
+        if (ActiveSubdialog != GroupColorSubdialog.ChooseColor || _target == null)
             return;
         bool isAllowedColor = color is not { } value || _catalog.Get(GameKey).Allows(value);
         if (!isAllowedColor)
             return;
-        GroupPlayerItemViewModel? owner = color is null ? null : _players.FirstOrDefault(player => !ReferenceEquals(player, _target) && player.DefaultColor == color);
+        GroupPlayerItemViewModel? owner = color == null ? null : _players.FirstOrDefault(player => !ReferenceEquals(player, _target) && player.DefaultColor == color);
         PlayerColor? previous = _target.DefaultColor;
         _target.DefaultColor = color;
         // Selecting an occupied color swaps defaults rather than leaving duplicate assignments.
-        if (owner is not null)
+        if (owner != null)
             owner.DefaultColor = previous;
         Close();
     }
@@ -86,7 +86,7 @@ public partial class GroupColorSelectionViewModel : ObservableObject {
 }
 
 public sealed record GroupColorOption(PlayerColor? Color, string Name, Microsoft.Maui.Graphics.Color Swatch, bool IsSelected, ICommand ChooseCommand) {
-    public bool HasSwatch => Color is not null;
+    public bool HasSwatch => Color != null;
 }
 
 // The composition root supplies localized game names; group views know no game modules.

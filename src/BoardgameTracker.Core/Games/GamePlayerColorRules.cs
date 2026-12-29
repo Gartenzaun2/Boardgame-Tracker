@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Groups;
 using BoardgameTracker.Core.Players;
 
 namespace BoardgameTracker.Core.Games;
@@ -6,8 +7,36 @@ namespace BoardgameTracker.Core.Games;
 public sealed class GamePlayerColorRules(string gameKey, IReadOnlyList<PlayerColor> allowedColors) {
     public string GameKey { get; } = gameKey;
     public IReadOnlyList<PlayerColor> AllowedColors { get; } = Array.AsReadOnly(allowedColors.ToArray());
+
     public bool Allows(PlayerColor color)
         => AllowedColors.Contains(color);
+
+    /// <summary>
+    /// Assigns colors to distinct group members in preparation order. The first player with a valid
+    /// default reserves it. Only then do players without a reservation receive the first free color
+    /// in palette order, so an earlier gap cannot take a later player's default.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The palette has too few distinct colors for the group.</exception>
+    public static Dictionary<Guid, PlayerColor> AssignPreparationColors(IReadOnlyList<GroupPlayer> orderedPlayers, IReadOnlyDictionary<Guid, PlayerColor> defaultColorsByPlayerId, IReadOnlyList<PlayerColor> allowedColors) {
+        Dictionary<Guid, PlayerColor> colorsByPlayerId = [];
+        HashSet<PlayerColor> usedColors = [];
+
+        foreach (GroupPlayer player in orderedPlayers) {
+            if (!defaultColorsByPlayerId.TryGetValue(player.PlayerId, out PlayerColor color) || !allowedColors.Contains(color))
+                continue;
+
+            if (usedColors.Add(color))
+                colorsByPlayerId[player.PlayerId] = color;
+        }
+
+        foreach (GroupPlayer player in orderedPlayers.Where(player => !colorsByPlayerId.ContainsKey(player.PlayerId))) {
+            PlayerColor color = allowedColors.First(candidate => !usedColors.Contains(candidate));
+            colorsByPlayerId[player.PlayerId] = color;
+            usedColors.Add(color);
+        }
+
+        return colorsByPlayerId;
+    }
 
     public void Validate(IEnumerable<PlayerColor?> selection) {
         PlayerColor[] assigned = [.. selection.OfType<PlayerColor>()];

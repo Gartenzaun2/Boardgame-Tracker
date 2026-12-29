@@ -22,9 +22,6 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<TerraformingMarsRunningViewModel> _logger;
 
-    /// <summary>Coalesces live updates received while a session write or reload is in progress.</summary>
-    private Guid? _pendingRefresh;
-
     public TerraformingMarsRunningViewModel(TerraformingMarsContent content, TerraformingMarsSessionQuery sessionQuery, TerraformingMarsRunningGameSessionUseCase progressUseCase, RunningGameSessionUseCase runningGameSessionUseCase, TimeProvider timeProvider, ILogger<TerraformingMarsRunningViewModel> logger, LiveGameCoordinator? liveGames = null) {
         _content = content;
         LiveGames = liveGames;
@@ -36,6 +33,10 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
     }
 
     internal LiveGameCoordinator? LiveGames { get; }
+
+    /// <summary>Coalesces live updates received while a session write or reload is in progress.</summary>
+    private Guid? _pendingRefresh;
+
     private TerraformingMarsGameSession? _data;
     internal string? GameKey => _data?.Session.Game.Key;
     public Guid SessionId => _data?.GameSessionId ?? Guid.Empty;
@@ -126,7 +127,8 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
         IsBusy = true;
         ErrorMessage = null;
         try {
-            ApplySession(await _sessionQuery.GetAsync(gameSessionId, cancellationToken) ?? throw new InvalidOperationException("Terraforming Mars session not found."));
+            TerraformingMarsGameSession data = await _sessionQuery.GetAsync(gameSessionId, cancellationToken) ?? throw new InvalidOperationException("Terraforming Mars session not found.");
+            ApplySession(data);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load Terraforming Mars session.");
             ErrorMessage = AppResources.MarsLoadFailed;
@@ -246,7 +248,9 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
 
     [RelayCommand]
     private async Task TogglePauseAsync() {
-        if (!CanInteract || _data == null || Timing is not { EndedAt: null } current)
+        if (!CanInteract)
+            return;
+        if (_data == null || Timing is not { EndedAt: null } current)
             return;
 
         _timingOnly = true;
@@ -272,7 +276,9 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
 
     /// <returns>True when scoring is already active or has started; false when blocked or the transition fails.</returns>
     public async Task<bool> BeginScoringAsync(CancellationToken cancellationToken = default) {
-        if (!CanEnd || _data is not { } data)
+        if (!CanEnd)
+            return false;
+        if (_data is not { } data)
             return false;
         if (IsScoring)
             return true;

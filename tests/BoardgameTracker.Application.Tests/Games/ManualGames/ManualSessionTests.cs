@@ -134,7 +134,7 @@ public sealed class ManualSessionTests {
         Assert.Equal(fixture.GameId, resumed.Session.Game.Id);
         Assert.Equal(fixture.GroupId, resumed.Session.Group.Id);
         Assert.All(resumed.Session.Players, participant => Assert.Equal(participant.PlayerId, participant.Player.Id));
-        Assert.Equal(colors, resumed.OrderedParticipants().All(player => player.ColorSnapshot is not null));
+        Assert.Equal(colors, resumed.OrderedParticipants().All(player => player.ColorSnapshot != null));
         Assert.Equal(order, resumed.OrderedParticipants().All(player => player.Order.HasValue));
     }
 

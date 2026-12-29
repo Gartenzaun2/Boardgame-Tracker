@@ -54,23 +54,23 @@ public sealed class OptionalSnapshotPersistenceTests {
         Assert.Same(sessions[0].Game, sessions[1].Game);
         Assert.Same(sessions[0].Group, sessions[1].Group);
         Assert.Empty(sessions[0].Group.Players);
-        GameSessionPlayer[] shared = sessions.Select(s => s.Players.Single(p => p.PlayerId == database.First.Id)).ToArray();
+        GameSessionPlayer[] shared = sessions.Select(session => session.Players.Single(player => player.PlayerId == database.First.Id)).ToArray();
         Assert.Equal(database.First, shared[0].Player);
         Assert.Same(shared[0].Player, shared[1].Player);
-        Assert.Equal(PlayerColor.Blue, shared.Single(p => p.GameSessionId == first.Id).ColorSnapshot!.Color);
-        Assert.Null(shared.Single(p => p.GameSessionId != first.Id).ColorSnapshot);
+        Assert.Equal(PlayerColor.Blue, shared.Single(player => player.GameSessionId == first.Id).ColorSnapshot!.Color);
+        Assert.Null(shared.Single(player => player.GameSessionId != first.Id).ColorSnapshot);
         Assert.Empty(db.ChangeTracker.Entries());
         shared[0].Player.Name = "Detached";
         Assert.Equal(0, await db.SaveChangesAsync(Token));
 
-        GameSession reduced = await db.GameSessions.IgnoreAutoIncludes().SingleAsync(s => s.Id == first.Id, Token);
+        GameSession reduced = await db.GameSessions.IgnoreAutoIncludes().SingleAsync(session => session.Id == first.Id, Token);
         Assert.Empty(reduced.Players);
-        Player tracked = await db.Players.AsTracking().SingleAsync(p => p.Id == database.First.Id, Token);
+        Player tracked = await db.Players.AsTracking().SingleAsync(player => player.Id == database.First.Id, Token);
         Assert.Equal(database.First.Name, tracked.Name);
         tracked.Name = "Tracked";
         Assert.Equal(1, await db.SaveChangesAsync(Token));
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
-        Assert.Equal("Tracked", (await verify.Players.SingleAsync(p => p.Id == tracked.Id, Token)).Name);
+        Assert.Equal("Tracked", (await verify.Players.SingleAsync(player => player.Id == tracked.Id, Token)).Name);
         Assert.All(db.Model.GetEntityTypes(), type => {
             Assert.Null(type.BaseType);
             Assert.Null(type.FindProperty("Identity"));

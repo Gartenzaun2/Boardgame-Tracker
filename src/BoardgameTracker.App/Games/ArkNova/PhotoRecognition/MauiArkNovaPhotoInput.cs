@@ -21,7 +21,7 @@ public sealed class MauiArkNovaPhotoInput(IMediaPicker picker) : IArkNovaPhotoIn
             List<FileResult> photos = await picker.PickPhotosAsync(new MediaPickerOptions { SelectionLimit = 1, Title = AppResources.PhotoRecognition });
             return photos.FirstOrDefault();
         });
-        if (selected is null)
+        if (selected == null)
             return null;
         // iOS library results own temporary files; the later stream scope must close first.
         using IDisposable? pickerResult = source == ArkNovaPhotoSource.Library ? selected as IDisposable : null;

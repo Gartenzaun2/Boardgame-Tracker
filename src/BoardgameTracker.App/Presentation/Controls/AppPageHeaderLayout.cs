@@ -50,7 +50,7 @@ public sealed class AppPageHeaderLayout : Layout {
         public override Size ArrangeChildren(Rect bounds) {
             if (owner.Children.Count != 7)
                 return bounds.Size;
-            if (_frame is null || Math.Abs(_measuredWidth - bounds.Width) > 0.1)
+            if (_frame == null || Math.Abs(_measuredWidth - bounds.Width) > 0.1)
                 Measure(bounds.Width, double.PositiveInfinity);
             HeaderFrame frame = _frame!;
             HeaderBox[] boxes = [frame.Back, frame.Title, frame.Actions, frame.Context, frame.Metadata, frame.Divider, frame.Pause];

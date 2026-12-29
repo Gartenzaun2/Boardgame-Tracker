@@ -22,20 +22,31 @@ public sealed class ArkNovaPhotoDataset(string directory, IArkNovaDatasetImageNo
             List<LocalSample> samples = await ReadSamplesAsync();
             long bytes = Directory.Exists(directory)
                 ? Directory.EnumerateFiles(directory).Sum(path => new FileInfo(path).Length) : 0;
-            return new(await IsEnabledAsync(), samples.Count, bytes);
-        } finally { _gate.Release(); }
+            bool enabled = await IsEnabledAsync();
+            return new(enabled, samples.Count, bytes);
+        } finally {
+            _gate.Release();
+        }
     }
 
     public async Task SetEnabledAsync(bool enabled) {
         await _gate.WaitAsync();
-        try { await WriteJsonAsync(Path.Combine(directory, "settings.json"), enabled); }
-        finally { _gate.Release(); }
+        try {
+            await WriteJsonAsync(Path.Combine(directory, "settings.json"), enabled);
+        } finally {
+            _gate.Release();
+        }
     }
 
     // The explicit pre-1.0 default is deliberately independent of the app version.
-    private async Task<bool> IsEnabledAsync()
-        => !File.Exists(Path.Combine(directory, "settings.json"))
-        || JsonSerializer.Deserialize<bool>(await File.ReadAllTextAsync(Path.Combine(directory, "settings.json")), Json);
+    private async Task<bool> IsEnabledAsync() {
+        string settingsPath = Path.Combine(directory, "settings.json");
+        if (!File.Exists(settingsPath))
+            return true;
+
+        string settings = await File.ReadAllTextAsync(settingsPath);
+        return JsonSerializer.Deserialize<bool>(settings, Json);
+    }
 
     /// <summary>Stores an eligible prediction for later review, reusing an existing sample for the same session and normalized image.</summary>
     /// <returns>The sample ID, or null when collection is disabled, no value was recognized,
@@ -45,26 +56,35 @@ public sealed class ArkNovaPhotoDataset(string directory, IArkNovaDatasetImageNo
         try {
             await _gate.WaitAsync(cancellationToken);
             try {
-                if (!await IsEnabledAsync() || !prediction.Registration.Success
-                    || !prediction.Colors.Values.Any(color => color.Tracks.Values.Any(field => field.Value.HasValue)))
+                if (!await IsEnabledAsync())
                     return null;
+                if (!prediction.Registration.Success)
+                    return null;
+
+                bool hasRecognizedValue = prediction.Colors.Values.Any(color => color.Tracks.Values.Any(field => field.Value.HasValue));
+                if (!hasRecognizedValue)
+                    return null;
+
                 ArkNovaDatasetImage normalized = await normalizer.NormalizeAsync(image, cancellationToken);
                 List<LocalSample> samples = await ReadSamplesAsync();
                 LocalSample? duplicate = samples.FirstOrDefault(sample => sample.GameSessionId == gameSessionId
                     && sample.ContentHash == normalized.ContentHash);
-                if (duplicate is not null)
+                if (duplicate != null)
                     return duplicate.Sample.SampleId;
-                Guid id = Guid.NewGuid();
+
+                Guid sampleId = Guid.NewGuid();
                 // Snapshot mutable CV dictionaries before returning control to the editable review.
-                ArkNovaDatasetSample sample = new(id, "ark-nova", source, appVersion,
+                ArkNovaDatasetSample sample = new(sampleId, "ark-nova", source, appVersion,
                     "native-mobile/managed-ranking-1", $"V5-hardened-A/reference-master-clean/regions-v2/{ArkNovaRankingRules.Selected}/{ArkNovaConfidencePolicy.Selected}",
-                    JsonSerializer.SerializeToElement(prediction, Json), null, "pending", $"images/{id}.jpg");
+                    JsonSerializer.SerializeToElement(prediction, Json), null, "pending", $"images/{sampleId}.jpg");
                 LocalSample local = new(gameSessionId, normalized.ContentHash, sample);
                 PrepareDirectory();
-                await File.WriteAllBytesAsync(Path.Combine(directory, $"{id}.jpg"), normalized.Jpeg, cancellationToken);
-                await WriteJsonAsync(Path.Combine(directory, $"{id}.json"), local);
-                return id;
-            } finally { _gate.Release(); }
+                await File.WriteAllBytesAsync(Path.Combine(directory, $"{sampleId}.jpg"), normalized.Jpeg, cancellationToken);
+                await WriteJsonAsync(Path.Combine(directory, $"{sampleId}.json"), local);
+                return sampleId;
+            } finally {
+                _gate.Release();
+            }
         } catch (Exception exception) {
             logger.LogWarning(exception, "Ark Nova dataset capture failed; recognition remains available.");
             return null;
@@ -72,11 +92,11 @@ public sealed class ArkNovaPhotoDataset(string directory, IArkNovaDatasetImageNo
     }
 
     public async Task SetReviewStatusAsync(Guid? sampleId, string status) {
-        if (sampleId is null)
+        if (sampleId == null)
             return;
         await TryUpdateAsync(async samples => {
             LocalSample? local = samples.FirstOrDefault(sample => sample.Sample.SampleId == sampleId);
-            if (local is not null)
+            if (local != null)
                 await WriteJsonAsync(Path.Combine(directory, $"{sampleId}.json"),
                     local with { Sample = local.Sample with { ReviewStatus = status } });
         });
@@ -84,9 +104,8 @@ public sealed class ArkNovaPhotoDataset(string directory, IArkNovaDatasetImageNo
 
     /// <summary>Copies the session scores only to samples still missing labels, preserving the first recorded labels on later calls.</summary>
     public Task FreezeGroundTruthAsync(Guid gameSessionId, IReadOnlyList<ArkNovaDatasetScore> scores)
-        =>
-        TryUpdateAsync(async samples => {
-            foreach (LocalSample local in samples.Where(sample => sample.GameSessionId == gameSessionId && sample.Sample.GroundTruth is null))
+        => TryUpdateAsync(async samples => {
+            foreach (LocalSample local in samples.Where(sample => sample.GameSessionId == gameSessionId && sample.Sample.GroundTruth == null))
                 await WriteJsonAsync(Path.Combine(directory, $"{local.Sample.SampleId}.json"),
                     local with { Sample = local.Sample with { GroundTruth = scores.ToArray() } });
         });
@@ -94,8 +113,12 @@ public sealed class ArkNovaPhotoDataset(string directory, IArkNovaDatasetImageNo
     private async Task TryUpdateAsync(Func<List<LocalSample>, Task> update) {
         try {
             await _gate.WaitAsync();
-            try { await update(await ReadSamplesAsync()); }
-            finally { _gate.Release(); }
+            try {
+                List<LocalSample> samples = await ReadSamplesAsync();
+                await update(samples);
+            } finally {
+                _gate.Release();
+            }
         } catch (Exception exception) {
             logger.LogWarning(exception, "Ark Nova dataset metadata update failed; scoring remains available.");
         }
@@ -114,7 +137,9 @@ public sealed class ArkNovaPhotoDataset(string directory, IArkNovaDatasetImageNo
                 await using Stream target = zip.CreateEntry(local.Sample.ImagePath).Open();
                 await image.CopyToAsync(target);
             }
-        } finally { _gate.Release(); }
+        } finally {
+            _gate.Release();
+        }
     }
 
     public async Task DeleteSamplesAsync() {
@@ -126,7 +151,9 @@ public sealed class ArkNovaPhotoDataset(string directory, IArkNovaDatasetImageNo
             foreach (string path in Directory.EnumerateFiles(directory))
                 if (Guid.TryParse(Path.GetFileNameWithoutExtension(path), out _) || path.EndsWith(".tmp", StringComparison.Ordinal))
                     File.Delete(path);
-        } finally { _gate.Release(); }
+        } finally {
+            _gate.Release();
+        }
     }
 
     private async Task<List<LocalSample>> ReadSamplesAsync() {
@@ -136,7 +163,8 @@ public sealed class ArkNovaPhotoDataset(string directory, IArkNovaDatasetImageNo
         foreach (string path in Directory.EnumerateFiles(directory, "*.json")) {
             if (!Guid.TryParse(Path.GetFileNameWithoutExtension(path), out _))
                 continue;
-            LocalSample sample = JsonSerializer.Deserialize<LocalSample>(await File.ReadAllTextAsync(path), Json)
+            string metadata = await File.ReadAllTextAsync(path);
+            LocalSample sample = JsonSerializer.Deserialize<LocalSample>(metadata, Json)
                 ?? throw new InvalidDataException("Invalid dataset metadata.");
             samples.Add(sample);
         }

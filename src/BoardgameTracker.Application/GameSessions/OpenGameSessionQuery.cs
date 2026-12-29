@@ -14,11 +14,8 @@ public sealed class OpenGameSessionQuery {
         _contextFactory = contextFactory;
     }
 
-    public async Task<OpenGameSession?> GetAsync(
-        Guid gameSessionId,
-        CancellationToken cancellationToken = default) {
-        await using BoardgameTrackerDbContext dbContext =
-            await _contextFactory.CreateDbContextAsync(cancellationToken);
+    public async Task<OpenGameSession?> GetAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
+        await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
         return await GetAsync(dbContext, gameSessionId, cancellationToken);
     }

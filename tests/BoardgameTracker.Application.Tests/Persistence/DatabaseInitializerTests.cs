@@ -57,8 +57,7 @@ public sealed class DatabaseInitializerTests {
         Assert.False(followingStepExecuted);
     }
 
-    private sealed class InitializationStep(
-        Func<BoardgameTrackerDbContext, CancellationToken, Task> execute) : IDatabaseInitializationStep {
+    private sealed class InitializationStep(Func<BoardgameTrackerDbContext, CancellationToken, Task> execute) : IDatabaseInitializationStep {
         public Task ExecuteAsync(BoardgameTrackerDbContext dbContext, CancellationToken cancellationToken = default)
             => execute(dbContext, cancellationToken);
     }

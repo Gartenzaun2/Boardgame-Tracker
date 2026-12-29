@@ -149,7 +149,7 @@ public partial class ManualGameEditorViewModel : ObservableObject {
     public async Task LoadAsync(string? gameKey, CancellationToken cancellationToken = default) {
         if (_isInitialLoadCompleted || IsBusy)
             return;
-        if (gameKey is null) {
+        if (gameKey == null) {
             CompleteInitialization();
             return;
         }
@@ -264,7 +264,9 @@ public partial class ManualGameEditorViewModel : ObservableObject {
     }
 
     public async Task SetEnabledAsync(bool isEnabled, CancellationToken cancellationToken = default) {
-        if (!CanEdit || _gameKey is null || IsEnabled == isEnabled)
+        if (!CanEdit)
+            return;
+        if (_gameKey == null || IsEnabled == isEnabled)
             return;
         IsBusy = true;
         ErrorMessage = null;
@@ -288,7 +290,9 @@ public partial class ManualGameEditorViewModel : ObservableObject {
 
     /// <returns>True when refreshed data allows deletion; false when unavailable, busy, blocked by sessions, or the check fails.</returns>
     public async Task<bool> RefreshDeleteEligibilityAsync(CancellationToken cancellationToken = default) {
-        if (!CanEdit || _gameKey is null)
+        if (!CanEdit)
+            return false;
+        if (_gameKey == null)
             return false;
 
         IsBusy = true;
@@ -296,7 +300,7 @@ public partial class ManualGameEditorViewModel : ObservableObject {
 
         try {
             ManualGameDetails? details = await _manualGameQuery.GetEditDetailsAsync(_gameKey, cancellationToken);
-            if (details is null)
+            if (details == null)
                 return false;
             HasGameSessions = details.HasGameSessions;
             return CanDelete;
@@ -311,7 +315,9 @@ public partial class ManualGameEditorViewModel : ObservableObject {
 
     /// <returns>True after deletion, including a preference-cleanup warning; false when blocked, invalid or deletion fails.</returns>
     public async Task<bool> DeleteAsync(CancellationToken cancellationToken = default) {
-        if (!CanEdit || !CanDelete || _gameId is not Guid id)
+        if (!CanEdit)
+            return false;
+        if (!CanDelete || _gameId is not Guid id)
             return false;
         IsBusy = true;
         ErrorMessage = null;

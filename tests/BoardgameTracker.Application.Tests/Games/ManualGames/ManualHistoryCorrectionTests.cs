@@ -40,7 +40,7 @@ public sealed class ManualHistoryCorrectionTests {
         public static async Task<Fixture> CreateAsync(int?[] points, int?[] placements, ManualGameOptions? snapshotOptions = null, GameSessionStatus status = GameSessionStatus.Completed) {
             SliceDatabase database = await SliceDatabase.CreateAsync();
             Guid gameId = await new ManualGameUseCase(database, new GameEnabledStoreFake()).SaveAsync(new(null, "Manual", "TAG", 1, 12, (snapshotOptions ?? new()) with {
-                ResultMode = placements.All(rank => rank is null) ? ManualResultMode.None
+                ResultMode = placements.All(rank => rank == null) ? ManualResultMode.None
                     : placements.Any(rank => rank > 1) ? ManualResultMode.Placements
                     : snapshotOptions?.ResultMode == ManualResultMode.Placements && placements.All(rank => rank == 1) ? ManualResultMode.Placements : ManualResultMode.Winner,
                 PointsMode = points.All(value => value.HasValue) ? ManualPointsMode.PerPlayer : ManualPointsMode.None
@@ -149,8 +149,10 @@ public sealed class ManualHistoryCorrectionTests {
         Assert.Contains(full ? "1. P1" : "P1", text);
         if (!full)
             Assert.DoesNotContain("1.", text.Split(" · ", 2)[1]);
-        Assert.Equal(full ? ManualHistoricalPlacements.Full : ManualHistoricalPlacements.Winners,
-            ManualHistoricalResult.FromValues((await fixture.Query.GetAsync(fixture.Id, Token))!.GetScoreInputs(), (await fixture.Query.GetAsync(fixture.Id, Token))!.ScoringRulesSnapshot).Placements);
+
+        ManualGameSession persistedSession = (await fixture.Query.GetAsync(fixture.Id, Token))!;
+        ManualHistoricalResult historicalResult = ManualHistoricalResult.FromValues(persistedSession.GetScoreInputs(), persistedSession.ScoringRulesSnapshot);
+        Assert.Equal(full ? ManualHistoricalPlacements.Full : ManualHistoricalPlacements.Winners, historicalResult.Placements);
     }
 
     [Fact(DisplayName = "Historical points edits leave recorded ranks unchanged")]

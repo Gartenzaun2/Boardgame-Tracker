@@ -7,6 +7,7 @@ using BoardgameTracker.Core.Games.ArkNova.GameSessions;
 using BoardgameTracker.Core.Players;
 using BoardgameTracker.Core.Groups;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using BoardgameTracker.Application.Persistence;
 
 namespace BoardgameTracker.Application.Games.ArkNova.GameSessions;
@@ -25,7 +26,7 @@ public sealed class StartArkNovaGameSessionUseCase {
         ArgumentNullException.ThrowIfNull(command.Players);
 
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         Game game = await db.Games.AsTracking().SingleOrDefaultAsync(game => game.Key == ArkNovaGame.Key, cancellationToken)
             ?? throw new InvalidOperationException("Ark Nova reference data is missing from the database.");

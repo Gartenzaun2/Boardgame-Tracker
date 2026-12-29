@@ -70,7 +70,7 @@ internal static class ArkNovaRankingExperiment {
                         FieldPrediction? predicted = raw.GetValueOrDefault(color)?.Tracks.GetValueOrDefault(track);
                         if (variant == RankingVariant.Baseline && baseline.Registration.Success) {
                             FieldPrediction original = baseline.Colors[color].Tracks[track];
-                            if (predicted is null || original.Value != predicted.Value || Math.Abs(original.Score - predicted.Score) > 1e-9)
+                            if (predicted == null || original.Value != predicted.Value || Math.Abs(original.Score - predicted.Score) > 1e-9)
                                 throw new InvalidDataException("Reconstructed baseline differs from analyzer.");
                         }
                         int rank = value.HasValue ? Array.FindIndex(ranking.Fields, field => field.Observation.Value == value) + 1 : 0;
@@ -80,8 +80,8 @@ internal static class ArkNovaRankingExperiment {
                             rank > 0 ? rank : null, ranking.Abstention, predicted?.Margin ?? 0, ranking.RankingGap,
                             confidence.GetValueOrDefault(color)?.Tracks.GetValueOrDefault(track),
                             ranking.Fields.Take(3).Select(field => new TopField(field.Observation.Value, field.Score, field.FullColor, field.CoreColor)).ToArray(),
-                            twenty is null ? null : new TopField(20, twenty.Score, twenty.FullColor, twenty.CoreColor),
-                            bestWrong is null ? null : new TopField(bestWrong.Observation.Value, bestWrong.Score, bestWrong.FullColor, bestWrong.CoreColor)));
+                            twenty == null ? null : new TopField(20, twenty.Score, twenty.FullColor, twenty.CoreColor),
+                            bestWrong == null ? null : new TopField(bestWrong.Observation.Value, bestWrong.Score, bestWrong.FullColor, bestWrong.CoreColor)));
                     }
             }
             Console.WriteLine($"{partition}: {name}; registration={baseline.Registration.Success}");
@@ -123,9 +123,9 @@ internal static class ArkNovaRankingExperiment {
             correct = present.Count(row => row.Correct), total = present.Length,
             rawAccuracy = Ratio(present.Count(row => row.Correct), present.Length),
             top1Correct = present.Count(row => row.Correct), topRankCorrectBeforeAbstention = present.Count(row => row.TopRanked == row.Expected),
-            correctAtRank2 = present.Count(row => row.ExpectedRank == 2), nullCount = all.Count(row => row.Value is null),
-            nullPresent = present.Count(row => row.Value is null), phantomValues = absent.Count(row => row.Value is not null),
-            phantomAfterConfidence = absent.Count(row => row.Confidence?.Value is not null),
+            correctAtRank2 = present.Count(row => row.ExpectedRank == 2), nullCount = all.Count(row => row.Value == null),
+            nullPresent = present.Count(row => row.Value == null), phantomValues = absent.Count(row => row.Value != null),
+            phantomAfterConfidence = absent.Count(row => row.Confidence?.Value != null),
             phantomAccepted = absent.Count(row => row.Accepted),
             meanRankingGap = gaps.Length > 0 ? gaps.Average() : (double?)null,
             medianRankingGap = gaps.Length > 0 ? (gaps[(gaps.Length - 1) / 2] + gaps[gaps.Length / 2]) / 2 : (double?)null,
@@ -133,7 +133,7 @@ internal static class ArkNovaRankingExperiment {
             medianSignedScoreGap = signedScoreGaps.Length > 0 ? (signedScoreGaps[(signedScoreGaps.Length - 1) / 2] + signedScoreGaps[signedScoreGaps.Length / 2]) / 2 : (double?)null,
             acceptedCoverage = Ratio(present.Count(row => row.Accepted), present.Length),
             acceptedAccuracy = Ratio(accepted.Count(row => row.Correct), accepted.Length),
-            wrongHigh = all.Count(row => row.Confidence?.Value is not null && row.Confidence.Confidence == "High" && !row.Correct)
+            wrongHigh = all.Count(row => row.Confidence?.Value != null && row.Confidence.Confidence == "High" && !row.Correct)
         };
     }
 
@@ -141,7 +141,7 @@ internal static class ArkNovaRankingExperiment {
         Decision[] zero = changed.Where((row, index) => baseline[index].Value == 0 && baseline[index].Expected.HasValue).ToArray();
         return new {
             formerZeroErrors = zero.Length, corrected = zero.Count(row => row.Correct),
-            substituteErrors = zero.Count(row => !row.Correct && row.Value.HasValue && row.Value != 0), abstained = zero.Count(row => row.Value is null),
+            substituteErrors = zero.Count(row => !row.Correct && row.Value.HasValue && row.Value != 0), abstained = zero.Count(row => row.Value == null),
             naiveNonZeroCorrect = zero.Count(row => row.TopRanked == row.Expected),
             naiveNonZeroWrong = zero.Count(row => row.TopRanked.HasValue && row.TopRanked != 0 && row.TopRanked != row.Expected),
             replacements = zero.Select(row => new { row.Image, row.Color, row.Track, row.Expected, row.Value, row.Abstention }),
@@ -160,6 +160,6 @@ internal static class ArkNovaRankingExperiment {
     private sealed record Decision(string Image, string Color, string Track, int? Expected, int? Value, int? TopRanked,
         int? ExpectedRank, string? Abstention, double ScoreGap, double RankingGap, FieldPrediction? Confidence, TopField[] Top3, TopField? Field20, TopField? BestWrong) {
         public bool Correct => Value == Expected;
-        public bool Accepted => Confidence?.Value is not null && Confidence.Confidence is "High" or "Medium";
+        public bool Accepted => Confidence?.Value != null && Confidence.Confidence is "High" or "Medium";
     }
 }

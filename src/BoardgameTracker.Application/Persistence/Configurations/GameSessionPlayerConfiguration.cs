@@ -17,23 +17,23 @@ internal sealed class GameSessionPlayerConfiguration : IEntityTypeConfiguration<
                 table.HasCheckConstraint("CK_GameSessionPlayers_Placement_Positive", "Placement IS NULL OR Placement > 0");
             });
 
-        builder.HasKey(x => new { x.GameSessionId, x.PlayerId });
-        builder.Navigation(x => x.ColorSnapshot).AutoInclude();
-        builder.Navigation(x => x.Player).AutoInclude();
-        builder.Property(x => x.Order).IsRequired(false);
+        builder.HasKey(gameSessionPlayer => new { gameSessionPlayer.GameSessionId, gameSessionPlayer.PlayerId });
+        builder.Navigation(gameSessionPlayer => gameSessionPlayer.ColorSnapshot).AutoInclude();
+        builder.Navigation(gameSessionPlayer => gameSessionPlayer.Player).AutoInclude();
+        builder.Property(gameSessionPlayer => gameSessionPlayer.Order).IsRequired(false);
 
         builder.HasOne<GameSession>()
-            .WithMany(x => x.Players)
-            .HasForeignKey(x => x.GameSessionId)
+            .WithMany(gameSession => gameSession.Players)
+            .HasForeignKey(gameSessionPlayer => gameSessionPlayer.GameSessionId)
             .IsRequired()
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasOne(x => x.Player)
+        builder.HasOne(gameSessionPlayer => gameSessionPlayer.Player)
             .WithMany()
-            .HasForeignKey(x => x.PlayerId)
+            .HasForeignKey(gameSessionPlayer => gameSessionPlayer.PlayerId)
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(x => new { x.GameSessionId, x.Order }).IsUnique();
+        builder.HasIndex(gameSessionPlayer => new { gameSessionPlayer.GameSessionId, gameSessionPlayer.Order }).IsUnique();
     }
 }

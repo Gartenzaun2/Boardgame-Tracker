@@ -34,7 +34,7 @@ public partial class ArkNovaSettingsViewModel : ObservableObject {
     public partial ContentLanguageOption? SelectedContentLanguage { get; set; }
 
     partial void OnSelectedContentLanguageChanged(ContentLanguageOption? value) {
-        if (value is not null)
+        if (value != null)
             _contentPreference.Save(_content.Languages, value.Code);
     }
 

@@ -66,7 +66,7 @@ public sealed class ArkNovaScoringAndFilterTests {
         ArkNovaTieResolutionViewModel ties = new(new(database), database.Scoring, new(database));
         Assert.Equal("Wertung speichern", ties.FinishText);
 
-        ties.Draft = new((await database.Scoring.LoadGameSessionResultAsync(session.Id, Token))!);
+        ties.Draft = new((await database.Scoring.GetAsync(session.Id, Token))!);
 
         Assert.Equal("Korrektur speichern", ties.FinishText);
     }
@@ -126,7 +126,7 @@ public sealed class ArkNovaScoringAndFilterTests {
         Assert.Equal(2, attempts);
         Assert.Equal(writesAfterCompletion, writes.SaveCount);
         Assert.Null(vm.ErrorMessage);
-        Assert.Equal(GameSessionStatus.Completed, (await database.Scoring.LoadGameSessionResultAsync(session.Id, Token))!.Session.Status);
+        Assert.Equal(GameSessionStatus.Completed, (await database.Scoring.GetAsync(session.Id, Token))!.Session.Status);
     }
 
     private sealed class ScoringSettingsStub : IArkNovaSettingsStore {
@@ -141,8 +141,7 @@ public sealed class ArkNovaScoringAndFilterTests {
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
-            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default) {
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default) {
             if (Started.TrySetResult())
                 await Release.Task.WaitAsync(Token);
             return result;

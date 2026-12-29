@@ -25,7 +25,9 @@ namespace Microsoft.Maui.Controls {
     }
 
     public sealed class Tab : ShellSection;
-    public sealed class ShellContent { public Page? Content { get; set; } }
+    public sealed class ShellContent {
+        public Page? Content { get; set; }
+    }
     public sealed class TabBar {
         public List<Tab> Items { get; } = [];
         public Tab CurrentItem { get; set; } = null!;
@@ -95,31 +97,94 @@ namespace Microsoft.Maui.Controls {
     }
 }
 
-namespace BoardgameTracker.App { public partial class AppShell { private void InitializeComponent() { } } }
-namespace BoardgameTracker.App.Features.Games.ListGames { public sealed class GamesPage : Page; }
-namespace BoardgameTracker.App.Features.Groups.CreateGroup { public sealed class CreateGroupPage : Page { public CreateGroupViewModel ViewModel { get; set; } = null!; } public sealed class DuplicateGroupPage : Page { public CreateGroupViewModel ViewModel { get; set; } = null!; } }
-namespace BoardgameTracker.App.Features.Groups.EditGroup { public sealed class EditGroupPage : Page { public EditGroupViewModel ViewModel { get; set; } = null!; } }
-namespace BoardgameTracker.App.Features.Groups.ListGroups { public sealed class GroupListPage : Page { public GroupListViewModel ViewModel { get; set; } = null!; public string GameKey { get; set; } = ""; } }
-namespace BoardgameTracker.App.Features.History { public sealed class HistoryPage : Page; }
-namespace BoardgameTracker.App.Features.Settings.AppSettings { public sealed class AppSettingsPage : Page; }
+namespace BoardgameTracker.App {
+    public partial class AppShell {
+        private void InitializeComponent() { }
+    }
+}
+
+namespace BoardgameTracker.App.Features.Games.ListGames {
+    public sealed class GamesPage : Page;
+}
+
+namespace BoardgameTracker.App.Features.Groups.CreateGroup {
+    public sealed class CreateGroupPage : Page {
+        public CreateGroupViewModel ViewModel { get; set; } = null!;
+    }
+
+    public sealed class DuplicateGroupPage : Page {
+        public CreateGroupViewModel ViewModel { get; set; } = null!;
+    }
+}
+
+namespace BoardgameTracker.App.Features.Groups.EditGroup {
+    public sealed class EditGroupPage : Page {
+        public EditGroupViewModel ViewModel { get; set; } = null!;
+    }
+}
+
+namespace BoardgameTracker.App.Features.Groups.ListGroups {
+    public sealed class GroupListPage : Page {
+        public GroupListViewModel ViewModel { get; set; } = null!;
+
+        public string GameKey { get; set; } = "";
+    }
+}
+
+namespace BoardgameTracker.App.Features.History {
+    public sealed class HistoryPage : Page;
+}
+
+namespace BoardgameTracker.App.Features.Settings.AppSettings {
+    public sealed class AppSettingsPage : Page;
+}
+
 namespace BoardgameTracker.App.Features.Settings.Licenses {
     public sealed class LicenseListPage : Page;
     public sealed class LicenseDetailPage : Page;
 }
-namespace BoardgameTracker.App.Features.Players.ListPlayers { public sealed class PlayerListPage : Page { public void SelectPlayers() { } } }
-namespace BoardgameTracker.App.Features.Players.EditPlayer { public sealed class EditPlayerPage : Page; }
-namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Preparation { public sealed class ArkNovaPreparationPage : Page; }
-namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Running { public partial class ArkNovaRunningPage : Page; }
-namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring { public partial class ArkNovaScoringPage : Page; }
-namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Result { public partial class ArkNovaResultPage : Page {
+
+namespace BoardgameTracker.App.Features.Players.ListPlayers {
+    public sealed class PlayerListPage : Page {
+        public void SelectPlayers() { }
+    }
+}
+
+namespace BoardgameTracker.App.Features.Players.EditPlayer {
+    public sealed class EditPlayerPage : Page;
+}
+
+namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Preparation {
+    public sealed class ArkNovaPreparationPage : Page;
+}
+
+namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Running {
+    public partial class ArkNovaRunningPage : Page;
+}
+
+namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring {
+    public partial class ArkNovaScoringPage : Page;
+}
+
+namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Result {
+    public partial class ArkNovaResultPage : Page {
         public TestHeader PageHeader { get; } = new();
         public TestButton EditButton { get; } = new();
         public TestButton DoneButton { get; } = new();
     }
 
-    public sealed class TestHeader { public bool ShowBack { get; set; } }
-    public sealed class TestButton { public bool IsVisible { get; set; } } }
+    public sealed class TestHeader {
+        public bool ShowBack { get; set; }
+    }
+    public sealed class TestButton {
+        public bool IsVisible { get; set; }
+    }
+}
 
-namespace BoardgameTracker.App.Features.Settings.MyGames { public sealed class MyGamesPage : Page; }
+namespace BoardgameTracker.App.Features.Settings.MyGames {
+    public sealed class MyGamesPage : Page;
+}
 
-namespace BoardgameTracker.App.Games.ArkNova.Features.Settings { public sealed class ArkNovaSettingsPage : Page; }
+namespace BoardgameTracker.App.Games.ArkNova.Features.Settings {
+    public sealed class ArkNovaSettingsPage : Page;
+}

@@ -11,13 +11,13 @@ public sealed class UxConsolidationTests {
 
     [Fact(DisplayName = "Scoring navigation and card selection have disjoint touch surfaces")]
     public void ScoringNavigationAndCardSelectionHaveDisjointTouchSurfaces() {
-        var page = AppPageHeaderTests.ReadPage("ArkNovaScoringPage");
-        var playerTap = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Tapped") == "OnPlayerTapped");
-        var cardTap = Assert.Single(page.Descendants(), element =>
+        XDocument page = AppPageHeaderTests.ReadPage("ArkNovaScoringPage");
+        XElement playerTap = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Tapped") == "OnPlayerTapped");
+        XElement cardTap = Assert.Single(page.Descendants(), element =>
             (string?)element.Attribute("Command") == "{Binding Source={x:Reference Page}, Path=ViewModel.OpenSpecialCardPickerCommand, x:DataType=vm:ArkNovaScoringPage}");
         Assert.Equal("{Binding .}", (string?)cardTap.Attribute("CommandParameter"));
-        var playerSurface = playerTap.Parent!.Parent!;
-        var cardSurface = cardTap.Parent!.Parent!;
+        XElement playerSurface = playerTap.Parent!.Parent!;
+        XElement cardSurface = cardTap.Parent!.Parent!;
         Assert.Same(playerSurface.Parent, cardSurface.Parent);
         Assert.NotSame(playerSurface, cardSurface);
         Assert.Equal("1", (string?)cardSurface.Attribute("Grid.Column"));
@@ -27,26 +27,26 @@ public sealed class UxConsolidationTests {
         Assert.Equal("Transparent", (string?)cardSurface.Attribute("BackgroundColor"));
         Assert.Equal("Center", (string?)cardSurface.Attribute("VerticalOptions"));
         Assert.Equal("3", (string?)cardSurface.Attribute("Padding"));
-        var icon = Assert.Single(cardSurface.Elements(), element => element.Name.LocalName == "Image");
+        XElement icon = Assert.Single(cardSurface.Elements(), element => element.Name.LocalName == "Image");
         Assert.Equal("icon_special_card.png", (string?)icon.Attribute("Source"));
         Assert.Equal("Center", (string?)icon.Attribute("HorizontalOptions"));
         Assert.Equal("Center", (string?)icon.Attribute("VerticalOptions"));
         Assert.DoesNotContain(icon.Attributes(), attribute => attribute.Name.LocalName == "IconTint.Color");
-        var svg = XDocument.Parse(Resource("icon_special_card.svg"));
+        XDocument svg = XDocument.Parse(Resource("icon_special_card.svg"));
         Assert.Equal(3, svg.Descendants().Count(element => element.Name.LocalName == "rect" && (string?)element.Attribute("fill") == "#FFFFFF"));
     }
 
     [Fact(DisplayName = "Settings link directly to licenses with shared lookup styling")]
     public void SettingsLinkDirectlyLicensesWithSharedLookupStyling() {
-        var page = AppPageHeaderTests.ReadPage("AppSettingsPage");
+        XDocument page = AppPageHeaderTests.ReadPage("AppSettingsPage");
         Assert.All(page.Descendants().Where(element => element.Name.LocalName == "Border"),
             border => Assert.Equal("{StaticResource SettingsLookupFrame}", (string?)border.Attribute("Style")));
-        var headings = page.Descendants().Where(element => (string?)element.Attribute("Style") == "{StaticResource SettingsSectionTitle}");
+        IEnumerable<XElement> headings = page.Descendants().Where(element => (string?)element.Attribute("Style") == "{StaticResource SettingsSectionTitle}");
         Assert.Equal(new[] { "{x:Static res:AppResources.SettingsGeneral}", "{x:Static res:AppResources.GamesSection}", "{x:Static res:AppResources.AboutLegal}" }, headings.Select(element => (string?)element.Attribute("Text")));
-        var choices = page.Descendants().Where(element => (string?)element.Attribute("Style") == "{StaticResource SettingsLookup}");
+        IEnumerable<XElement> choices = page.Descendants().Where(element => (string?)element.Attribute("Style") == "{StaticResource SettingsLookup}");
         Assert.Equal(new[] { "OnLanguageClicked", "OnThemeClicked" }, choices.Select(element => (string?)element.Attribute("Clicked")));
         Assert.Contains(page.Descendants(), element => (string?)element.Attribute("Tapped") == "OnLicensesClicked");
-        var games = AppPageHeaderTests.ReadPage("MyGamesPage");
+        XDocument games = AppPageHeaderTests.ReadPage("MyGamesPage");
         Assert.DoesNotContain(games.Descendants(), element => element.Name.LocalName == "Switch");
         Assert.Contains(games.Descendants(), element => (string?)element.Attribute("Command") == "{Binding Source={x:Reference Page}, Path=ViewModel.OpenSettingsCommand, x:DataType=local:MyGamesPage}"
             && (string?)element.Attribute("CommandParameter") == "{Binding .}");
@@ -54,21 +54,21 @@ public sealed class UxConsolidationTests {
 
     [Fact(DisplayName = "Game settings retain bindings, information and navigation")]
     public void GameSettingsRetainBindingsInformationNavigation() {
-        var page = AppPageHeaderTests.ReadPage("ArkNovaSettingsPage");
+        XDocument page = AppPageHeaderTests.ReadPage("ArkNovaSettingsPage");
         Assert.All(page.Descendants().Where(element => element.Name.LocalName == "Border"),
             border => Assert.Equal("{StaticResource SettingsLookupFrame}", (string?)border.Attribute("Style")));
         Assert.Equal(new[] { "{Binding IsEnabled, Mode=OneWay}", "{Binding CaptureReputation}", "{Binding UseOldScoring}" },
             page.Descendants().Where(element => element.Name.LocalName == "Switch").Select(element => (string?)element.Attribute("IsToggled")));
         Assert.Contains(page.Descendants(), element => (string?)element.Attribute("Clicked") == "OnMaterialInfoClicked");
-        var material = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Clicked") == "OnContentLanguageClicked");
+        XElement material = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Clicked") == "OnContentLanguageClicked");
         Assert.Equal("{Binding SelectedContentLanguage.Name}", (string?)material.Attribute("Text"));
         Assert.Equal("{StaticResource SettingsLookup}", (string?)material.Attribute("Style"));
         foreach (string action in new[] { "OnSpecialCardsClicked", "OnPhotoDatasetClicked" }) {
-            var tap = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Tapped") == action);
+            XElement tap = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Tapped") == action);
             Assert.Contains(tap.Parent!.Parent!.Elements(), element => (string?)element.Attribute("Source") == "icon_chevron.png");
         }
         foreach (string screen in new[] { "AppSettingsPage", "ArkNovaSettingsPage" }) {
-            var document = AppPageHeaderTests.ReadPage(screen);
+            XDocument document = AppPageHeaderTests.ReadPage(screen);
             Assert.Contains(document.Descendants(), element => (string?)element.Attribute("Style") == "{StaticResource SettingsPageBody}");
             Assert.Contains(document.Descendants(), element => (string?)element.Attribute("Style") == "{StaticResource SettingsContent}");
         }
@@ -77,14 +77,14 @@ public sealed class UxConsolidationTests {
     [Fact(DisplayName = "Lookup arrow is part of the shared button rather than aseparate touch target")]
     public void LookupArrowIsPartOfTheSharedButtonRatherThanASeparateTouchTarget() {
         using StreamReader reader = new(typeof(UxConsolidationTests).Assembly.GetManifestResourceStream("ThemeContract.App.xaml")!);
-        var styles = XDocument.Parse(reader.ReadToEnd());
+        XDocument styles = XDocument.Parse(reader.ReadToEnd());
         XNamespace x = "http://schemas.microsoft.com/winfx/2009/xaml";
-        var lookup = Assert.Single(styles.Descendants(), element => (string?)element.Attribute(x + "Key") == "SettingsLookup");
+        XElement lookup = Assert.Single(styles.Descendants(), element => (string?)element.Attribute(x + "Key") == "SettingsLookup");
         Assert.Equal("Button", (string?)lookup.Attribute("TargetType"));
         Assert.Contains(lookup.Elements(), setter => (string?)setter.Attribute("Property") == "ImageSource" && (string?)setter.Attribute("Value") == "icon_lookup_down.png");
         Assert.Contains(lookup.Elements(), setter => (string?)setter.Attribute("Property") == "ContentLayout" && (string?)setter.Attribute("Value") == "Right,4");
         foreach (string screen in new[] { "AppSettingsPage", "ArkNovaSettingsPage" }) {
-            var page = AppPageHeaderTests.ReadPage(screen);
+            XDocument page = AppPageHeaderTests.ReadPage(screen);
             Assert.DoesNotContain(page.Descendants(), element => (string?)element.Attribute("Source") == "icon_lookup_down.png");
         }
     }
@@ -92,7 +92,7 @@ public sealed class UxConsolidationTests {
     [Fact(DisplayName = "Compact lookups preserve a single accessible 44 dp target")]
     public void CompactLookupsPreserveSingleAccessible44DpTarget() {
         using StreamReader reader = new(typeof(UxConsolidationTests).Assembly.GetManifestResourceStream("ThemeContract.App.xaml")!);
-        var document = XDocument.Parse(reader.ReadToEnd());
+        XDocument document = XDocument.Parse(reader.ReadToEnd());
         XNamespace x = "http://schemas.microsoft.com/winfx/2009/xaml";
         XElement Style(string key) => Assert.Single(document.Descendants(), element => (string?)element.Attribute(x + "Key") == key);
         string Value(string key, string property) => Assert.Single(Style(key).Elements(), element => (string?)element.Attribute("Property") == property).Attribute("Value")!.Value;
@@ -114,10 +114,10 @@ public sealed class UxConsolidationTests {
         Assert.Equal("WordWrap", Value("SettingsLookup", "LineBreakMode"));
         Assert.DoesNotContain(Style("SettingsLookup").Elements(), setter => (string?)setter.Attribute("Property") is "HeightRequest" or "MaximumHeightRequest");
         foreach (string screen in new[] { "AppSettingsPage", "ArkNovaSettingsPage" }) {
-            var page = AppPageHeaderTests.ReadPage(screen);
-            var buttons = page.Descendants().Where(element => (string?)element.Attribute("Style") == "{StaticResource SettingsLookup}").ToArray();
+            XDocument page = AppPageHeaderTests.ReadPage(screen);
+            XElement[] buttons = page.Descendants().Where(element => (string?)element.Attribute("Style") == "{StaticResource SettingsLookup}").ToArray();
             Assert.Equal(screen == "AppSettingsPage" ? 2 : 1, buttons.Length);
-            foreach (var button in buttons) {
+            foreach (XElement button in buttons) {
                 Assert.Equal("{StaticResource SettingsLookupHost}", (string?)button.Parent!.Attribute("Style"));
                 Assert.Equal(2, button.Parent.Elements().Count());
                 Assert.NotNull(button.Attribute("Clicked"));
@@ -131,17 +131,17 @@ public sealed class UxConsolidationTests {
     [InlineData("CaptureReputation", "CaptureReputationHint", "OnCaptureReputationInfoClicked")]
     [InlineData("UseOldScoring", "OldScoringDisplayHint", "OnOldScoringInfoClicked")]
     public void SwitchExplanationsOpenFromAdjacentInfoAction(string setting, string hint, string action) {
-        var page = AppPageHeaderTests.ReadPage("ArkNovaSettingsPage");
-        var row = Assert.Single(page.Descendants(), element => (string?)element.Attribute("InfoClicked") == action);
+        XDocument page = AppPageHeaderTests.ReadPage("ArkNovaSettingsPage");
+        XElement row = Assert.Single(page.Descendants(), element => (string?)element.Attribute("InfoClicked") == action);
         Assert.Equal("SettingsSwitchRow", row.Name.LocalName);
         Assert.Equal("{x:Static res:AppResources." + hint + "}", (string?)row.Attribute("InfoText"));
-        var toggle = Assert.Single(row.Elements(), element => element.Name.LocalName == "Switch");
+        XElement toggle = Assert.Single(row.Elements(), element => element.Name.LocalName == "Switch");
         Assert.Equal("{Binding " + setting + "}", (string?)toggle.Attribute("IsToggled"));
         Assert.Null(row.Attribute("Hint"));
         Assert.DoesNotContain(page.Descendants(), element => element.Name.LocalName == "Label" && (string?)element.Attribute("Text") == "{x:Static res:AppResources." + hint + "}");
-        var locked = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Hint") == "{x:Static res:AppResources.GameDisableBlocked}");
+        XElement locked = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Hint") == "{x:Static res:AppResources.GameDisableBlocked}");
         Assert.Equal("{Binding IsLocked}", (string?)locked.Attribute("ShowHint"));
-        var assembly = typeof(UxConsolidationTests).Assembly;
+        Assembly assembly = typeof(UxConsolidationTests).Assembly;
         string resource = Assert.Single(assembly.GetManifestResourceNames(), name => name.EndsWith("ArkNovaSettingsPage.xaml.cs", StringComparison.Ordinal));
         using StreamReader source = new(assembly.GetManifestResourceStream(resource)!);
         Assert.Contains("AppResources." + hint + ", AppResources.Ok", source.ReadToEnd());
@@ -153,19 +153,21 @@ public sealed class UxConsolidationTests {
         Assert.Contains("icon_info.png", row);
         Assert.Contains("SetDynamicResource(StyleProperty, \"IconButton\")", row);
         Assert.Contains("SetDynamicResource(StyleProperty, \"SettingsRow\")", row);
-        Assert.Contains("_actions.Children.Add(_info)", row);
-        Assert.Contains("_actions.Children.Add(_switchHost)", row);
+        Assert.Contains("row.Add(_info, 1);", row);
+        Assert.Contains("row.Add(_switchHost, 2);", row);
+        Assert.Contains("_switchHost.Add(value);", row);
+        Assert.Contains("Grid.SetColumnSpan(_title, _info.IsVisible ? 1 : 2);", row);
         Assert.Contains("value.VerticalOptions = LayoutOptions.Center", row);
         Assert.Contains("SemanticProperties.SetDescription(value, Title)", row);
     }
 
     [Fact(DisplayName = "Mars separates tracking from material and hides drafting without generations")]
     public void MarsGroupsSettings() {
-        var page = AppPageHeaderTests.ReadPage("TerraformingMarsSettingsPage");
-        var headings = page.Descendants().Where(element => (string?)element.Attribute("Style") == "{StaticResource SettingsSectionTitle}");
+        XDocument page = AppPageHeaderTests.ReadPage("TerraformingMarsSettingsPage");
+        IEnumerable<XElement> headings = page.Descendants().Where(element => (string?)element.Attribute("Style") == "{StaticResource SettingsSectionTitle}");
         string[] sections = ["SettingsGeneral", "MarsTracking", "GameMaterial"];
         Assert.Equal(sections.Select(section => "{x:Static res:AppResources." + section + "}"), headings.Select(element => (string?)element.Attribute("Text")));
-        var switches = page.Descendants().Where(element => element.Name.LocalName == "Switch").ToArray();
+        XElement[] switches = page.Descendants().Where(element => element.Name.LocalName == "Switch").ToArray();
         Assert.All(switches, toggle => Assert.Equal("SettingsSwitchRow", toggle.Parent!.Name.LocalName));
         Assert.Equal(new[] { "{Binding IsEnabled, Mode=OneWay}", "{Binding CaptureCorporations}", "{Binding CaptureGenerations}", "{Binding Drafting}" },
             switches.Select(toggle => (string?)toggle.Attribute("IsToggled")));
@@ -176,18 +178,18 @@ public sealed class UxConsolidationTests {
     [InlineData("ArkNovaSpecialCardsPage")]
     [InlineData("TerraformingMarsMaterialsPage")]
     public void CatalogsKeepActionsVisible(string screen) {
-        var page = AppPageHeaderTests.ReadPage(screen);
-        var header = Assert.Single(page.Descendants(), element => element.Name.LocalName == "AppPageHeader");
+        XDocument page = AppPageHeaderTests.ReadPage(screen);
+        XElement header = Assert.Single(page.Descendants(), element => element.Name.LocalName == "AppPageHeader");
         Assert.NotNull(header.Attribute("GameName"));
         Assert.NotNull(header.Attribute("BadgeText"));
-        var body = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Style") == "{StaticResource ActionPageBody}");
+        XElement body = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Style") == "{StaticResource ActionPageBody}");
         Assert.Equal("Auto,*,Auto", (string?)body.Attribute("RowDefinitions"));
-        var filter = Assert.Single(body.Elements(), element => element.Name.LocalName == "SettingsSwitchRow");
+        XElement filter = Assert.Single(body.Elements(), element => element.Name.LocalName == "SettingsSwitchRow");
         Assert.Equal("{Binding ShowArchived}", (string?)Assert.Single(filter.Elements()).Attribute("IsToggled"));
-        var list = Assert.Single(body.Elements(), element => element.Name.LocalName == "CollectionView");
+        XElement list = Assert.Single(body.Elements(), element => element.Name.LocalName == "CollectionView");
         Assert.Equal("1", (string?)list.Attribute("Grid.Row"));
         Assert.Contains(list.Descendants(), element => (string?)element.Attribute("Style") == "{StaticResource CardBorder}");
-        var footer = Assert.Single(body.Elements(), element => (string?)element.Attribute("Grid.Row") == "2");
+        XElement footer = Assert.Single(body.Elements(), element => (string?)element.Attribute("Grid.Row") == "2");
         Assert.Contains(footer.Elements(), element => (string?)element.Attribute("Style") == "{StaticResource PrimaryCompactButton}");
     }
 
@@ -197,7 +199,7 @@ public sealed class UxConsolidationTests {
         Assert.Contains("_exportSessions = await _query.ListAsync();", source);
         Assert.Contains("_visibleSessions = _exportSessions.Where(session => enabledGameKeys.Contains(session.GameKey)).ToArray();", source);
         Assert.Contains("_visibleIds = _exportSessions.Where", source);
-        Assert.Contains("_gameFilterKeys = new string?[] { null }.Concat(_visibleSessions", source);
+        Assert.Contains("_gameFilterKeys = [null, .. _visibleSessions.Select(session => session.GameKey).Distinct().OrderBy(key => key)];", source);
         Assert.DoesNotContain("dd.MM.yy", source);
     }
 }
