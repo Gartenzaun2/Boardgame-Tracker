@@ -53,7 +53,7 @@ public partial class TerraformingMarsPreparationPage : ContentPage, IQueryAttrib
             return;
         _isNavigating = true;
         try {
-            TerraformingMarsMaterialChoice[] plans = [.. _viewModel.Plans];
+            TerraformingMarsPlanChoice[] plans = [.. _viewModel.Plans];
             int index = await AppDialogPage.ChooseAsync(this, AppResources.MarsChoosePlan,
                 plans.Select(plan => plan.Name).ToArray(), Array.IndexOf(plans, _viewModel.Plan));
             if (index >= 0)
@@ -69,7 +69,7 @@ public partial class TerraformingMarsPreparationPage : ContentPage, IQueryAttrib
 
         _isNavigating = true;
         try {
-            TerraformingMarsMaterialChoice[] choices = _viewModel.GetAvailableCorporations(player);
+            TerraformingMarsCorporationChoice[] choices = _viewModel.GetAvailableCorporations(player);
             int index = await AppDialogPage.ChooseAsync(this, AppResources.MarsChooseCorporation, choices.Select(choice => choice.Name).ToArray(),
                 Array.IndexOf(choices, player.Corporation), searchPlaceholder: AppResources.MarsSearch);
             _viewModel.SelectCorporation(player, index < 0 ? null : choices[index]);

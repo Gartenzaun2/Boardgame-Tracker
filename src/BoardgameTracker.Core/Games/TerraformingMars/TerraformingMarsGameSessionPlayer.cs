@@ -9,9 +9,20 @@ public sealed class TerraformingMarsGameSessionPlayer : Entity<(Guid GameSession
 
     private TerraformingMarsGameSessionPlayer() { }
 
-    public TerraformingMarsGameSessionPlayer(Guid gameSessionId, Guid playerId, string? corporationId, int? points = null) {
+    internal TerraformingMarsGameSessionPlayer(GameSessionPlayer participant, TerraformingMarsCorporation? corporation)
+        : this(participant.GameSessionId, participant.PlayerId, corporation?.Id, null)
+        => Corporation = corporation;
+
+    /// <summary>Imports points and an optional historical reference before the participant graph is loaded.</summary>
+    public static TerraformingMarsGameSessionPlayer CreateHistorical(Guid gameSessionId, Guid playerId, TerraformingMarsCorporationId? corporationId, int points)
+        => new(gameSessionId, playerId, corporationId, points);
+
+    private TerraformingMarsGameSessionPlayer(Guid gameSessionId, Guid playerId, TerraformingMarsCorporationId? corporationId, int? points) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(playerId, Guid.Empty);
+        if (corporationId == default(TerraformingMarsCorporationId))
+            throw new ArgumentException("A supplied corporation must have a key.", nameof(corporationId));
+
         GameSessionId = gameSessionId;
         PlayerId = playerId;
         CorporationId = corporationId;
@@ -22,10 +33,10 @@ public sealed class TerraformingMarsGameSessionPlayer : Entity<(Guid GameSession
 
     public Guid PlayerId { get; private set; }
 
-    public TerraformingMarsMaterialKind CorporationKind { get; private set; } = TerraformingMarsMaterialKind.Corporation;
-    public string? CorporationId { get; private set; }
+    public TerraformingMarsCorporationId? CorporationId { get; private set; }
 
     /// <summary>Included by the session query for display, even for archived corporations.</summary>
-    public TerraformingMarsMaterial? Corporation { get; private set; }
+    public TerraformingMarsCorporation? Corporation { get; private set; }
+
     public int? Points { get; set; }
 }

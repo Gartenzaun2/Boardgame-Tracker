@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Games.TerraformingMars;
 using BoardgameTracker.App.Presentation.PlayerColors;
 using BoardgameTracker.App.Presentation.GameSessions;
 using BoardgameTracker.Core.Players;
@@ -39,10 +40,11 @@ public partial class TerraformingMarsParticipantViewModel(Guid playerId, string 
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCorporation), nameof(CorporationText))]
-    public partial TerraformingMarsMaterialChoice? Corporation { get; set; }
+    public partial TerraformingMarsCorporationChoice? Corporation { get; set; }
     public bool HasCorporation => Corporation != null;
 
     public string CorporationText => Corporation?.Name ?? AppResources.MarsChooseCorporation;
 }
 
-public sealed record TerraformingMarsMaterialChoice(string Id, string Name);
+public sealed record TerraformingMarsPlanChoice(TerraformingMarsPlanId Id, string Name);
+public sealed record TerraformingMarsCorporationChoice(TerraformingMarsCorporationId Id, string Name);

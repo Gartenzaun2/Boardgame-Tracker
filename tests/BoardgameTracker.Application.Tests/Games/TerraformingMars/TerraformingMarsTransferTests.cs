@@ -38,7 +38,7 @@ public sealed class TerraformingMarsTransferTests {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         await new TerraformingMarsReferenceDataSeeder(_catalog).ExecuteAsync(db, Token);
-        db.Add(new TerraformingMarsMaterial(TerraformingMarsMaterialKind.Plan, _planId, "Local"));
+        db.Add(TerraformingMarsPlan.CreateUserDefined("Local", id: _planId));
         await db.SaveChangesAsync(Token);
 
         BgtFile file = CreateHistory();
@@ -61,7 +61,95 @@ public sealed class TerraformingMarsTransferTests {
         Assert.Null(exported.GameSessions[0].AdministrationDurationTicks);
         Assert.All(exported.GameSessions[0].Players, player => Assert.Null(player.Order));
         Assert.Null(detail.Players.Single(player => player.Points == 10).Color);
-        Assert.Equal(2, await db.Set<TerraformingMarsMaterial>().CountAsync(item => item.UserName != null, Token));
+        Assert.False(Assert.Single(content.Plans).IsArchived);
+        Assert.Equal(1, await db.Set<TerraformingMarsPlan>().CountAsync(item => item.UserName != null, Token));
+        Assert.Equal(1, await db.Set<TerraformingMarsCorporation>().CountAsync(item => item.UserName != null, Token));
+    }
+
+    [Fact(DisplayName = "A pre-split v3 file imports without the new DTOs and exports schema 1 string keys")]
+    public async Task ReadLegacyFileAsync() {
+        // Fixed wire data, independent of the current serializer, DTOs and export path.
+        using MemoryStream stream = new("""
+            {
+              "formatVersion": 3, "appVersion": "0.28.9.3", "exportedAtUtc": "2026-12-20T14:00:00Z",
+              "games": [{
+                "id": "10000000-0000-0000-0000-000000000001", "key": "terraforming-mars", "schemaVersion": 1,
+                "data": {"plans": [], "corporations": [
+                  {"id": "abcdefab-0000-0000-0000-000000000001", "userName": "Legacy", "isArchived": true}
+                ]}
+              }],
+              "players": [
+                {"id": "20000000-0000-0000-0000-000000000001", "name": "One", "isGuest": false, "isArchived": false, "createdAt": "2026-12-10T00:00:00Z"},
+                {"id": "20000000-0000-0000-0000-000000000002", "name": "Two", "isGuest": false, "isArchived": false, "createdAt": "2026-12-10T00:00:00Z"}
+              ],
+              "groups": [{
+                "id": "30000000-0000-0000-0000-000000000001", "name": "History", "isTemporary": false, "isArchived": false,
+                "groupPlayers": [
+                  {"playerId": "20000000-0000-0000-0000-000000000001", "defaultOrder": 1},
+                  {"playerId": "20000000-0000-0000-0000-000000000002", "defaultOrder": 2}
+                ]
+              }],
+              "gameSessions": [{
+                "id": "40000000-0000-0000-0000-000000000001", "gameId": "10000000-0000-0000-0000-000000000001",
+                "groupId": "30000000-0000-0000-0000-000000000001", "startedAt": "2026-12-12T10:00:00Z",
+                "endedAt": "2026-12-12T12:00:00Z", "modifiedAt": "2026-12-12T12:00:00Z",
+                "pausedDurationTicks": 0, "administrationDurationTicks": null,
+                "players": [
+                  {"playerId": "20000000-0000-0000-0000-000000000001", "order": null, "placement": 1},
+                  {"playerId": "20000000-0000-0000-0000-000000000002", "order": null, "placement": 2}
+                ],
+                "data": {
+                  "planId": "hellas", "captureCorporations": true, "captureGenerations": null, "drafting": null,
+                  "generationDurationTicks": null, "players": [
+                    {"playerId": "20000000-0000-0000-0000-000000000001", "color": null, "corporationId": "abcdefab-0000-0000-0000-000000000001", "points": 77},
+                    {"playerId": "20000000-0000-0000-0000-000000000002", "color": null, "corporationId": "ecoline", "points": 31}
+                  ]
+                }
+              }]
+            }
+            """u8.ToArray());
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await using BoardgameTrackerDbContext db = database.CreateDbContext();
+        await new TerraformingMarsReferenceDataSeeder(_catalog).ExecuteAsync(db, Token);
+        HistoryTransferPersistence store = new(database, [new TerraformingMarsTransferPersistence()]);
+        HistoryTransferQuery query = new(store, new([new TerraformingMarsTransferSchema(_catalog)]));
+        ImportPlan plan = await query.AnalyzeAsync(stream, Token);
+        await store.CommitAsync(plan, Token);
+
+        BgtFile file = await query.ExportAsync([Guid.Parse("40000000-0000-0000-0000-000000000001")], "test", Token);
+        Assert.Equal(3, file.FormatVersion);
+        BgtGame game = Assert.Single(file.Games);
+        Assert.Equal(1, game.SchemaVersion);
+        JsonElement corporation = Assert.Single(game.Data.GetProperty("corporations").EnumerateArray());
+        Assert.True(corporation.GetProperty("isArchived").GetBoolean());
+        Assert.Equal("Legacy", corporation.GetProperty("userName").GetString());
+        JsonElement data = Assert.Single(file.GameSessions).Data;
+        Assert.Equal("hellas", data.GetProperty("planId").GetString());
+        Assert.Equal(JsonValueKind.Null, data.GetProperty("generationDurationTicks").ValueKind);
+        Assert.Equal(["abcdefab-0000-0000-0000-000000000001", "ecoline"],
+            data.GetProperty("players").EnumerateArray().Select(player => player.GetProperty("corporationId").GetString()).Order(StringComparer.Ordinal));
+    }
+
+    [Fact(DisplayName = "A local edit after preview invalidates the plan before any import insert")]
+    public async Task RejectStaleMaterialSnapshotAsync() {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await using BoardgameTrackerDbContext db = database.CreateDbContext();
+        await new TerraformingMarsReferenceDataSeeder(_catalog).ExecuteAsync(db, Token);
+        TerraformingMarsCorporation corporation = TerraformingMarsCorporation.CreateUserDefined("Local", id: _planId);
+        db.Add(corporation);
+        await db.SaveChangesAsync(Token);
+        HistoryTransferPersistence store = new(database, [new TerraformingMarsTransferPersistence()]);
+        HistoryTransferQuery query = new(store, new([new TerraformingMarsTransferSchema(_catalog)]));
+        using MemoryStream stream = new(JsonSerializer.SerializeToUtf8Bytes(CreateHistory(), BgtFormat.JsonOptions));
+        ImportPlan plan = await query.AnalyzeAsync(stream, Token);
+        await query.PreviewAsync(plan, Token);
+        corporation.Edit("Edited", true);
+        await db.SaveChangesAsync(Token);
+
+        InvalidOperationException error = await Assert.ThrowsAsync<InvalidOperationException>(() => store.CommitAsync(plan, Token));
+        Assert.Equal("ImportStateChanged", error.Message);
+        Assert.Empty(await db.GameSessions.ToArrayAsync(Token));
+        Assert.False(await db.Set<TerraformingMarsPlan>().AnyAsync(item => item.UserName != null, Token));
     }
 
     [Theory(DisplayName = "Invalid historical durations cannot overflow or silently lose ticks")]
@@ -84,6 +172,8 @@ public sealed class TerraformingMarsTransferTests {
     [InlineData("ecoline")]
     [InlineData("00000000-0000-0000-0000-000000000000")]
     [InlineData("unknown")]
+    [InlineData("not a key")]
+    [InlineData("00ca1502-db02-4e06-90aa-9a7cdd5f94d3")]
     public void RejectsInvalidPlan(string planId) {
         BgtFile file = CreateHistory();
         BgtGameSession session = file.GameSessions[0];

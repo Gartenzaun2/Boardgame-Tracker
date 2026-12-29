@@ -33,15 +33,15 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
         Clock = new(() => CanEdit && _data != null);
     }
 
-    private TerraformingMarsMaterialChoice[] _corporations = [];
-    public IReadOnlyList<TerraformingMarsMaterialChoice> Plans { get; private set; } = [];
+    private TerraformingMarsCorporationChoice[] _corporations = [];
+    public IReadOnlyList<TerraformingMarsPlanChoice> Plans { get; private set; } = [];
     public bool HasPlans => Plans.Count > 0;
     public bool NeedsPlan => !HasPlans;
     public string PlanText => Plan?.Name ?? AppResources.MarsChoosePlan;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PlanText), nameof(CanStart))]
-    public partial TerraformingMarsMaterialChoice? Plan { get; set; }
+    public partial TerraformingMarsPlanChoice? Plan { get; set; }
 
     public PreparationClock Clock { get; }
 
@@ -158,15 +158,13 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
     /// of silently switching to another item.
     /// </remarks>
     private async Task RefreshMaterialAsync(bool initial, CancellationToken cancellationToken) {
-        TerraformingMarsMaterial[] materials = await _content.LoadAsync(cancellationToken);
-        TerraformingMarsMaterialChoice[] CreateChoices(TerraformingMarsMaterialKind kind)
-            => materials.Where(item => item.Kind == kind && _content.IsSelectable(item))
-                .Select(item => new TerraformingMarsMaterialChoice(item.Id, _content.Name(item)))
-                .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
-                .ThenBy(item => item.Id, StringComparer.Ordinal)
-                .ToArray();
-
-        Plans = CreateChoices(TerraformingMarsMaterialKind.Plan);
+        TerraformingMarsPlan[] plans = await _content.LoadPlansAsync(cancellationToken);
+        TerraformingMarsCorporation[] corporations = await _content.LoadCorporationsAsync(cancellationToken);
+        Plans = plans.Where(_content.IsSelectable)
+            .Select(plan => new TerraformingMarsPlanChoice(plan.Id, _content.Name(plan)))
+            .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(item => item.Id.Value, StringComparer.Ordinal)
+            .ToArray();
         if (initial && Plans.Count == 1)
             Plan = Plans[0];
         else
@@ -174,7 +172,12 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
 
         OnPropertyChanged(nameof(HasPlans));
         OnPropertyChanged(nameof(NeedsPlan));
-        _corporations = CreateChoices(TerraformingMarsMaterialKind.Corporation);
+
+        _corporations = corporations.Where(_content.IsSelectable)
+            .Select(corporation => new TerraformingMarsCorporationChoice(corporation.Id, _content.Name(corporation)))
+            .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(item => item.Id.Value, StringComparer.Ordinal)
+            .ToArray();
         foreach (TerraformingMarsParticipantViewModel row in Players) {
             row.CaptureCorporations = _settings.CaptureCorporations;
             row.Corporation = _corporations.SingleOrDefault(item => item.Id == row.Corporation?.Id);
@@ -182,7 +185,7 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
         OnPropertyChanged(nameof(CanStart));
     }
 
-    public TerraformingMarsMaterialChoice[] GetAvailableCorporations(TerraformingMarsParticipantViewModel player) {
+    public TerraformingMarsCorporationChoice[] GetAvailableCorporations(TerraformingMarsParticipantViewModel player) {
         if (!CanEdit || !player.CaptureCorporations || !Players.Contains(player))
             return [];
 
@@ -191,7 +194,7 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
     }
 
     /// <summary>Cancellation leaves the draft unchanged. Recheck eligibility after the modal dialog closes.</summary>
-    public void SelectCorporation(TerraformingMarsParticipantViewModel player, TerraformingMarsMaterialChoice? choice) {
+    public void SelectCorporation(TerraformingMarsParticipantViewModel player, TerraformingMarsCorporationChoice? choice) {
         if (choice == null || !GetAvailableCorporations(player).Contains(choice))
             return;
 

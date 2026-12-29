@@ -45,10 +45,10 @@ public sealed class TerraformingMarsSessionTests {
         public bool CaptureGenerations { get; set; } = true;
         public bool Drafting { get; set; } = true;
 
-        public bool IsActive(string planId)
-            => planId != "amazonis-planitia";
+        public bool IsActive(TerraformingMarsPlanId planId)
+            => planId.Value != "amazonis-planitia";
 
-        public void SetActive(string planId, bool active)
+        public void SetActive(TerraformingMarsPlanId planId, bool active)
             => throw new NotSupportedException();
     }
 
@@ -67,9 +67,10 @@ public sealed class TerraformingMarsSessionTests {
     private async Task<Guid> StartConfiguredGameAsync(SliceDatabase database, string corporation = "beginner-corporation") {
         TerraformingMarsContent content = new(database, _catalog, new(new GameContentLanguageStoreFake()), _settings);
         StartTerraformingMarsGameSessionUseCase start = new(database, _settings, content, _catalog);
+        TerraformingMarsCorporationId corporationId = new(corporation);
         return await start.StartAsync(new(TerraformingMarsGame.Key, database.Group.Id, _clock.Now,
-            [new(database.First.Id, 1, PlayerColor.Green, corporation), new(database.Second.Id, 2, PlayerColor.Black, corporation)],
-            "hellas", new(_clock.Now.AddMinutes(-3))), Token);
+            [new(database.First.Id, 1, PlayerColor.Green, corporationId), new(database.Second.Id, 2, PlayerColor.Black, corporationId)],
+            new("hellas"), new(_clock.Now.AddMinutes(-3))), Token);
     }
 
     [Fact(DisplayName = "Preparation handles empty history and selects the latest completed start, breaking ties by ascending ID")]
@@ -113,9 +114,9 @@ public sealed class TerraformingMarsSessionTests {
         await draft.LoadAsync(TerraformingMarsGame.Key, database.Group.Id, Token);
         Assert.True(draft.HasLastGameSession);
         Assert.Equal(expected, draft.LastGameSessionId);
-        draft.Plan = draft.Plans.Single(plan => plan.Id == "hellas");
+        draft.Plan = draft.Plans.Single(plan => plan.Id.Value == "hellas");
         TerraformingMarsParticipantViewModel first = draft.Players[0];
-        draft.SelectCorporation(first, draft.GetAvailableCorporations(first).Single(choice => choice.Id == "ecoline"));
+        draft.SelectCorporation(first, draft.GetAvailableCorporations(first).Single(choice => choice.Id.Value == "ecoline"));
         draft.Clock.StartOrResetCommand.Execute(null);
         draft.Clock.TogglePauseCommand.Execute(null);
         TerraformingMarsGameSessionNavigationHandler handler = new(new(database));
@@ -125,16 +126,16 @@ public sealed class TerraformingMarsSessionTests {
 
         await draft.LoadAsync(TerraformingMarsGame.Key, database.Group.Id, Token);
         Assert.Same(first, draft.Players[0]);
-        Assert.Equal("hellas", draft.Plan?.Id);
-        Assert.Equal("ecoline", first.Corporation?.Id);
+        Assert.Equal("hellas", draft.Plan?.Id.Value);
+        Assert.Equal("ecoline", first.Corporation?.Id.Value);
         Assert.True(draft.Clock.Timing!.Value.IsPaused);
     }
 
     [Fact(DisplayName = "The catalog permits only Beginner Corporation twice and rejects duplicate starts atomically")]
     public async Task RejectsDuplicateCorporationsAsync() {
-        Assert.Equal(48, _catalog.Keys.Count(key => key.Kind == TerraformingMarsMaterialKind.Corporation));
-        Assert.Equal(7, _catalog.Keys.Count(key => key.Kind == TerraformingMarsMaterialKind.Plan));
-        Assert.Equal("beginner-corporation", Assert.Single(_catalog.Keys, key => _catalog.CanRepeat(key.Id)).Id);
+        Assert.Equal(48, _catalog.CorporationIds.Count);
+        Assert.Equal(7, _catalog.PlanIds.Count);
+        Assert.Equal("beginner-corporation", Assert.Single(_catalog.CorporationIds, _catalog.CanRepeat).Value);
         Assert.Equal("EcoTec", _catalog.ResolveName("Corporation", "ecotec", null, "en", "de"));
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await Assert.ThrowsAsync<InvalidDataException>(() => StartAsync(database, "ecoline"));
@@ -277,7 +278,7 @@ public sealed class TerraformingMarsSessionTests {
         await store.CommitAsync(plan, Token);
         TerraformingMarsGameSession restored = (await new TerraformingMarsSessionQuery(target).GetAsync(gameSessionId, Token))!;
         Assert.Equal(13, Assert.Single(restored.Generations).Duration.Ticks);
-        Assert.Equal("hellas", restored.PlanId);
+        Assert.Equal("hellas", restored.PlanId?.Value);
         Assert.Equal(5, restored.Session.Players.Single(player => player.Placement == 1).TerraformingMars!.Points);
         Assert.Equal(0, restored.Session.Players.Single(player => player.Placement == 2).TerraformingMars!.Points);
     }
@@ -291,7 +292,7 @@ public sealed class TerraformingMarsSessionTests {
         Guid planId = Guid.NewGuid();
         await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
             gameId = await db.Games.Where(game => game.Key == TerraformingMarsGame.Key).Select(game => game.Id).SingleAsync(Token);
-            db.Add(new TerraformingMarsMaterial(TerraformingMarsMaterialKind.Plan, planId, "Custom plan", archived: true));
+            db.Add(TerraformingMarsPlan.CreateUserDefined("Custom plan", archived: true, id: planId));
             await db.SaveChangesAsync(Token);
         }
 
@@ -299,13 +300,61 @@ public sealed class TerraformingMarsSessionTests {
 
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
         Assert.Equal(gameId, (await verify.Games.SingleAsync(game => game.Key == TerraformingMarsGame.Key, Token)).Id);
-        TerraformingMarsMaterial[] materials = await verify.Set<TerraformingMarsMaterial>().ToArrayAsync(Token);
-        TerraformingMarsMaterial plan = Assert.Single(materials, item => item.Id == planId.ToString());
+        TerraformingMarsPlan[] plans = await verify.Set<TerraformingMarsPlan>().ToArrayAsync(Token);
+        TerraformingMarsPlan plan = Assert.Single(plans, item => item.Id.Value == planId.ToString());
         Assert.Equal("Custom plan", plan.UserName);
         Assert.True(plan.IsArchived);
-        Assert.Equal(TerraformingMarsMaterialKind.Plan, plan.Kind);
-        Assert.Equal(_catalog.Keys.Order(), materials.Where(item => item.UserName == null)
-            .Select(item => (item.Kind, item.Id)).Order());
+        Assert.True(_catalog.PlanIds.SetEquals(plans.Where(item => item.UserName == null).Select(item => item.Id)));
+        Assert.True(_catalog.CorporationIds.SetEquals(await verify.Set<TerraformingMarsCorporation>().Select(item => item.Id).ToArrayAsync(Token)));
+    }
+
+    [Fact(DisplayName = "Start rechecks activation and archival and tracks existing user selections with the same GUID")]
+    public async Task RecheckMaterialAvailabilityAsync() {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await ConfigureGameAsync(database);
+        Guid id = Guid.NewGuid();
+        TerraformingMarsPlan plan = TerraformingMarsPlan.CreateUserDefined("Plan", id: id);
+        TerraformingMarsCorporation corporation = TerraformingMarsCorporation.CreateUserDefined("Company", id: id);
+        await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
+            db.AddRange(plan, corporation);
+            await db.SaveChangesAsync(Token);
+        }
+
+        TerraformingMarsContent content = new(database, _catalog, new(new GameContentLanguageStoreFake()), _settings);
+        StartTerraformingMarsGameSessionUseCase start = new(database, _settings, content, _catalog);
+        StartTerraformingMarsGameSessionCommand command = new(TerraformingMarsGame.Key, database.Group.Id, _clock.Now,
+            [new(database.First.Id, 1, PlayerColor.Green, corporation.Id), new(database.Second.Id, 2, PlayerColor.Black, new TerraformingMarsCorporationId("ecoline"))],
+            plan.Id);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => start.StartAsync(command with { PlanId = new("amazonis-planitia") }, Token));
+        await content.SaveCorporationAsync(corporation.Id, "Archived", true, Token);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => start.StartAsync(command, Token));
+        await content.SaveCorporationAsync(corporation.Id, "Restored", false, Token);
+        await content.SavePlanAsync(plan.Id, "Updated", false, Token);
+
+        Guid sessionId = await start.StartAsync(command, Token);
+        TerraformingMarsGameSession? saved = await new TerraformingMarsSessionQuery(database).GetAsync(sessionId, Token);
+        Assert.NotNull(saved);
+        Assert.Equal(plan.Id, saved.PlanId);
+        Assert.Equal("Updated", saved.Plan?.UserName);
+        TerraformingMarsGameSessionPlayer? player = saved.Session.Players.Single(item => item.PlayerId == database.First.Id).TerraformingMars;
+        Assert.NotNull(player);
+        Assert.Equal(corporation.Id, player.CorporationId);
+        Assert.Equal("Restored", player.Corporation?.UserName);
+
+        await using BoardgameTrackerDbContext verify = database.CreateDbContext();
+        Assert.Equal(8, await verify.Set<TerraformingMarsPlan>().CountAsync(Token));
+        Assert.Equal(49, await verify.Set<TerraformingMarsCorporation>().CountAsync(Token));
+        SqliteException planFailure = await Assert.ThrowsAsync<SqliteException>(() => verify.Set<TerraformingMarsPlan>()
+            .Where(item => item.Id == plan.Id).ExecuteDeleteAsync(Token));
+        SqliteException corporationFailure = await Assert.ThrowsAsync<SqliteException>(() => verify.Set<TerraformingMarsCorporation>()
+            .Where(item => item.Id == corporation.Id).ExecuteDeleteAsync(Token));
+        Assert.Equal(19, planFailure.SqliteErrorCode);
+        Assert.Equal(19, corporationFailure.SqliteErrorCode);
+        await verify.GameSessions.Where(session => session.Id == sessionId).ExecuteDeleteAsync(Token);
+        Assert.Empty(await verify.Set<TerraformingMarsGameSessionPlayer>().ToArrayAsync(Token));
+        Assert.Empty(await verify.Set<TerraformingMarsGameSession>().ToArrayAsync(Token));
+        Assert.True(await verify.Set<TerraformingMarsPlan>().AnyAsync(item => item.Id == plan.Id, Token));
+        Assert.True(await verify.Set<TerraformingMarsCorporation>().AnyAsync(item => item.Id == corporation.Id, Token));
     }
 
     [Fact(DisplayName = "Preparation filters assigned corporations and retains selections and paused time across settings")]
@@ -319,7 +368,7 @@ public sealed class TerraformingMarsSessionTests {
         await draft.LoadAsync(TerraformingMarsGame.Key, database.Group.Id, Token);
         Assert.Null(draft.Plan);
         Assert.Equal(6, draft.Plans.Count);
-        draft.Plan = draft.Plans.Single(plan => plan.Id == "hellas");
+        draft.Plan = draft.Plans.Single(plan => plan.Id.Value == "hellas");
         draft.Clock.StartOrResetCommand.Execute(null);
         draft.Clock.TogglePauseCommand.Execute(null);
         PreparationTiming? timing = draft.Clock.Draft;
@@ -330,20 +379,20 @@ public sealed class TerraformingMarsSessionTests {
         Assert.True(first.Actions?.HasOrderActions);
         Assert.True(first.Actions?.HasPalette);
         Assert.Equal("Konzern auswählen", first.CorporationText);
-        TerraformingMarsMaterialChoice[] choices = draft.GetAvailableCorporations(first);
+        TerraformingMarsCorporationChoice[] choices = draft.GetAvailableCorporations(first);
         string[] names = choices.Select(choice => choice.Name).ToArray();
         int index = SelectionSearch.FindMatches(names, "  eCo  ").First();
-        Assert.Equal("ecoline", choices[index].Id);
+        Assert.Equal("ecoline", choices[index].Id.Value);
 
         draft.SelectCorporation(first, choices[index]);
         draft.SelectCorporation(first, null);
         Assert.Equal("Ecoline", first.CorporationText);
-        Assert.DoesNotContain(draft.GetAvailableCorporations(second), item => item.Id == "ecoline");
+        Assert.DoesNotContain(draft.GetAvailableCorporations(second), item => item.Id.Value == "ecoline");
         draft.SelectCorporation(second, choices[index]);
         Assert.Null(second.Corporation);
         Assert.False(draft.CanStart);
 
-        TerraformingMarsMaterialChoice beginner = choices.Single(choice => choice.Id == "beginner-corporation");
+        TerraformingMarsCorporationChoice beginner = choices.Single(choice => choice.Id.Value == "beginner-corporation");
         draft.SelectCorporation(first, beginner);
         draft.SelectCorporation(second, beginner);
         Assert.True(draft.CanStart);
@@ -355,9 +404,9 @@ public sealed class TerraformingMarsSessionTests {
         Assert.True(draft.CanStart);
         _settings.CaptureCorporations = true;
         await draft.LoadAsync(TerraformingMarsGame.Key, database.Group.Id, Token);
-        Assert.Equal("ecoline", draft.Players[0].Corporation!.Id);
+        Assert.Equal("ecoline", draft.Players[0].Corporation!.Id.Value);
         Assert.Same(timing, draft.Clock.Draft);
-        draft.SelectCorporation(second, draft.GetAvailableCorporations(second).Single(choice => choice.Id == "ecotec"));
+        draft.SelectCorporation(second, draft.GetAvailableCorporations(second).Single(choice => choice.Id.Value == "ecotec"));
         Assert.Equal("EcoTec", second.CorporationText);
         Guid? gameSessionId = await draft.StartAsync(Token);
         Assert.NotNull(gameSessionId);

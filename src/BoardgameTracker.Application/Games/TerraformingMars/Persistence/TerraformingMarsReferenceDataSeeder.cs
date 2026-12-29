@@ -27,10 +27,13 @@ public sealed class TerraformingMarsReferenceDataSeeder : IDatabaseInitializatio
         else
             game.SetMetadata(TerraformingMarsGame.Name, TerraformingMarsGame.BadgeText, TerraformingMarsGame.MinPlayers, TerraformingMarsGame.MaxPlayers);
 
-        TerraformingMarsMaterial[] stored = await dbContext.Set<TerraformingMarsMaterial>().Where(material => material.UserName == null).ToArrayAsync(cancellationToken);
-        foreach ((TerraformingMarsMaterialKind kind, string materialId) in _catalog.Keys.Except(stored.Select(material => (material.Kind, material.Id))))
-            dbContext.Add(new TerraformingMarsMaterial(kind, materialId));
+        TerraformingMarsPlanId[] storedPlans = await dbContext.Set<TerraformingMarsPlan>()
+            .Select(plan => plan.Id).ToArrayAsync(cancellationToken);
+        TerraformingMarsCorporationId[] storedCorporations = await dbContext.Set<TerraformingMarsCorporation>()
+            .Select(corporation => corporation.Id).ToArrayAsync(cancellationToken);
 
+        dbContext.AddRange(_catalog.PlanIds.Except(storedPlans).Select(TerraformingMarsPlan.CreateBuiltIn));
+        dbContext.AddRange(_catalog.CorporationIds.Except(storedCorporations).Select(TerraformingMarsCorporation.CreateBuiltIn));
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 }

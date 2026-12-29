@@ -44,26 +44,36 @@ public sealed class StartTerraformingMarsGameSessionUseCase {
         TerraformingMarsPlayerColors.Rules.Validate(command.Players.Select(player => player.Color));
         bool captureCorporations = _settings.CaptureCorporations;
         bool captureGenerations = _settings.CaptureGenerations;
-        string?[] corporationIds = command.Players.Select(player => captureCorporations ? player.CorporationId : null).ToArray();
-        _catalog.ValidateSelection(captureCorporations, corporationIds);
-        TerraformingMarsMaterial[] materials = await db.Set<TerraformingMarsMaterial>()
-            .Where(item => item.Kind == TerraformingMarsMaterialKind.Plan ? item.Id == command.PlanId : corporationIds.Contains(item.Id))
-            .ToArrayAsync(cancellationToken);
-        HashSet<string> availableCorporationIds = materials
-            .Where(material => material.Kind == TerraformingMarsMaterialKind.Corporation)
-            .Select(material => material.Id)
-            .ToHashSet();
-        if (!materials.Any(item => item.Kind == TerraformingMarsMaterialKind.Plan)
-            || !availableCorporationIds.IsSupersetOf(corporationIds.OfType<string>())
-            || !materials.All(_content.IsSelectable))
+        TerraformingMarsCorporationId?[] selections = command.Players.Select(player => captureCorporations ? player.CorporationId : null).ToArray();
+        _catalog.ValidateSelection(captureCorporations, selections);
+
+        // These references must be tracked in this transaction. Add traverses the new session
+        // graph and would otherwise schedule existing catalog and user rows for insertion.
+        TerraformingMarsPlan? plan = await db.Set<TerraformingMarsPlan>().AsTracking()
+            .SingleOrDefaultAsync(item => item.Id == command.PlanId, cancellationToken);
+        if (plan == null || !_content.IsSelectable(plan))
             throw new InvalidOperationException("Selection is unavailable.");
+
+        Dictionary<TerraformingMarsCorporationId, TerraformingMarsCorporation> corporationsById = [];
+        if (captureCorporations) {
+            TerraformingMarsCorporationId[] corporationIds = selections.OfType<TerraformingMarsCorporationId>().Distinct().ToArray();
+            corporationsById = await db.Set<TerraformingMarsCorporation>().AsTracking()
+                .Where(item => corporationIds.Contains(item.Id)).ToDictionaryAsync(item => item.Id, cancellationToken);
+            if (corporationsById.Count != corporationIds.Length || !corporationsById.Values.All(_content.IsSelectable))
+                throw new InvalidOperationException("Selection is unavailable.");
+        }
 
         Guid[] orderedPlayerIds = [.. command.Players.OrderBy(player => player.Order).Select(player => player.PlayerId)];
         GameSession gameSession = new(game, group, command.StartedAt, orderedPlayerIds, preparation: command.Preparation);
-        db.GameSessions.Add(gameSession);
-        db.Add(new TerraformingMarsGameSession(gameSession.Id, command.PlanId, captureCorporations, captureGenerations, captureGenerations && _settings.Drafting));
-        foreach (TerraformingMarsStartingPlayer player in command.Players)
-            db.Add(new TerraformingMarsGameSessionPlayer(gameSession.Id, player.PlayerId, captureCorporations ? player.CorporationId : null));
+        TerraformingMarsGameSession details = new(gameSession, plan, captureCorporations, captureGenerations, captureGenerations && _settings.Drafting);
+        Dictionary<Guid, TerraformingMarsStartingPlayer> choicesByPlayerId = command.Players.ToDictionary(player => player.PlayerId);
+        foreach (GameSessionPlayer participant in gameSession.Players) {
+            TerraformingMarsCorporation? corporation = null;
+            if (captureCorporations && choicesByPlayerId[participant.PlayerId].CorporationId is TerraformingMarsCorporationId corporationId)
+                corporation = corporationsById[corporationId];
+            participant.CaptureTerraformingMarsCorporation(corporation);
+        }
+        db.Add(details);
 
         // Free the unique order index before applying a permutation, within the same transaction.
         await db.GroupPlayers.Where(player => player.GroupId == group.Id)
@@ -85,5 +95,5 @@ public sealed class StartTerraformingMarsGameSessionUseCase {
     }
 }
 
-public sealed record StartTerraformingMarsGameSessionCommand(string GameKey, Guid GroupId, DateTimeOffset StartedAt, IReadOnlyList<TerraformingMarsStartingPlayer> Players, string PlanId, PreparationTiming? Preparation = null);
-public sealed record TerraformingMarsStartingPlayer(Guid PlayerId, int? Order, PlayerColor? Color, string? CorporationId);
+public sealed record StartTerraformingMarsGameSessionCommand(string GameKey, Guid GroupId, DateTimeOffset StartedAt, IReadOnlyList<TerraformingMarsStartingPlayer> Players, TerraformingMarsPlanId PlanId, PreparationTiming? Preparation = null);
+public sealed record TerraformingMarsStartingPlayer(Guid PlayerId, int? Order, PlayerColor? Color, TerraformingMarsCorporationId? CorporationId);

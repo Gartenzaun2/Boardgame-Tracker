@@ -20,28 +20,55 @@ public sealed class TerraformingMarsContent {
         _settings = settings;
     }
 
-    public string Name(TerraformingMarsMaterial material)
-        => _catalog.ResolveName(material.Kind.ToString(), material.Id, material.UserName, _languagePreference.Get(_catalog.Languages),
+    public string Name(TerraformingMarsPlan plan)
+        => ResolveName("Plan", plan.Id.Value, plan.UserName);
+
+    public string Name(TerraformingMarsCorporation corporation)
+        => ResolveName("Corporation", corporation.Id.Value, corporation.UserName);
+
+    private string ResolveName(string type, string id, string? userName)
+        => _catalog.ResolveName(type, id, userName, _languagePreference.Get(_catalog.Languages),
             CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
 
-    public async Task<TerraformingMarsMaterial[]> LoadAsync(CancellationToken cancellationToken = default) {
+    public bool IsSelectable(TerraformingMarsPlan plan)
+        => !plan.IsArchived && (plan.Id.IsUserDefined || _catalog.PlanIds.Contains(plan.Id)) && _settings.IsActive(plan.Id);
+
+    public bool IsSelectable(TerraformingMarsCorporation corporation)
+        => !corporation.IsArchived && (corporation.Id.IsUserDefined || _catalog.CorporationIds.Contains(corporation.Id));
+
+    public async Task<TerraformingMarsPlan[]> LoadPlansAsync(CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        return await db.Set<TerraformingMarsMaterial>().ToArrayAsync(cancellationToken);
+        return await db.Set<TerraformingMarsPlan>().ToArrayAsync(cancellationToken);
     }
 
-    public bool IsSelectable(TerraformingMarsMaterial material)
-        => !material.IsArchived && (material.UserName != null || _catalog.Keys.Contains((material.Kind, material.Id)))
-            && (material.Kind != TerraformingMarsMaterialKind.Plan || _settings.IsActive(material.Id));
-
-    public async Task SaveAsync(TerraformingMarsMaterialKind kind, string? materialId, string name, bool archived, CancellationToken cancellationToken = default) {
+    public async Task<TerraformingMarsCorporation[]> LoadCorporationsAsync(CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        if (materialId == null)
-            db.Add(new TerraformingMarsMaterial(kind, Guid.NewGuid(), name));
-        else {
-            TerraformingMarsMaterial material = await db.Set<TerraformingMarsMaterial>().AsTracking()
-                .SingleAsync(item => item.Kind == kind && item.Id == materialId, cancellationToken);
-            material.Edit(name, archived);
+        return await db.Set<TerraformingMarsCorporation>().ToArrayAsync(cancellationToken);
+    }
+
+    public async Task SavePlanAsync(TerraformingMarsPlanId? planId, string name, bool archived, CancellationToken cancellationToken = default) {
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        if (planId == null) {
+            db.Add(TerraformingMarsPlan.CreateUserDefined(name));
+        } else {
+            TerraformingMarsPlan plan = await db.Set<TerraformingMarsPlan>().AsTracking()
+                .SingleAsync(item => item.Id == planId.Value, cancellationToken);
+            plan.Edit(name, archived);
         }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task SaveCorporationAsync(TerraformingMarsCorporationId? corporationId, string name, bool archived, CancellationToken cancellationToken = default) {
+        await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        if (corporationId == null) {
+            db.Add(TerraformingMarsCorporation.CreateUserDefined(name));
+        } else {
+            TerraformingMarsCorporation corporation = await db.Set<TerraformingMarsCorporation>().AsTracking()
+                .SingleAsync(item => item.Id == corporationId.Value, cancellationToken);
+            corporation.Edit(name, archived);
+        }
+
         await db.SaveChangesAsync(cancellationToken);
     }
 }

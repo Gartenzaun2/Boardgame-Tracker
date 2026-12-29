@@ -11,6 +11,20 @@ Diese Datei wird nicht bei normalen Aufgaben vorsorglich gelesen. Neue Einträge
 nur aufnehmen, wenn ein konkreter technischer Punkt bewusst offen bleibt.
 Erledigte Einträge entfernen; relevante Historie gehört in Git/CHANGELOG.
 
+## Terraforming Mars – temporäres SQLite-Upgrade
+
+Die Entwicklungsinstallationen mit gemeinsamer Materialtabelle benötigen noch
+das [Upgrade ab 0.28.9.4](../SETUP.md#temporäres-tfm-upgrade-ab-02894).
+Nach separater Gerätefreigabe je Installation den Sicherungszugriff, das Update
+über den Bestand und den erneuten Start prüfen. Eigene und archivierte Inhalte,
+Planaktivierung, laufende und abgeschlossene Partien samt Zeiten und Ergebnissen
+sowie Daten anderer Module abgleichen.
+
+Bei der nächsten Schemaänderung den Restbedarf prüfen. Sobald keine relevante
+Installation den Übergang mehr benötigt, `TerraformingMarsMaterialUpgrade`,
+Registrierung, spezifische Tests samt altem SQL-Schema und Projektverweisen
+sowie die temporären Setup-Hinweise entfernen. Sicherungsdateien erhalten.
+
 ## Partieansichten – ausstehende Plattformnachweise
 
 - Auf Android und iOS in allen drei Modulen Titel, Metadaten und Wertung der

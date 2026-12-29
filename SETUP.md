@@ -512,6 +512,49 @@ Bestehende Entwicklungsdatenbanken müssen die Spalte
 bereits enthalten. Für ältere Stände vor einem Update den Übernahmeweg gemäß
 [Schemaänderungen](#verbindliche-entscheidung-bei-jeder-schemaänderung) klären.
 
+### Temporäres TFM-Upgrade ab 0.28.9.4
+
+Nach `EnsureCreatedAsync` und vor den Seedern vergleicht der Initialisierungsschritt
+`TerraformingMarsMaterialUpgrade` im App-Spielmodul die SQLite-Tabellen und
+Indizes einschließlich der Constraints mit den unterstützten Definitionen.
+Neuinstallationen und bereits getrennte Tabellen benötigen keinen Umbau.
+Unterstützt ist außerdem das bisherige TFM-Schema mit `TerraformingMarsMaterials`,
+`PlanKind` und `CorporationKind`. Unbekannte oder gemischte Schemata führen
+zum Abbruch. Die Reihenfolge der Spalten, etwa nach Ergänzung der Verwaltungszeit,
+ist unerheblich.
+
+1. Vor dem Geräteupdate den Zugriff auf das App-Datenverzeichnis und den
+   Rückweg mit einer separaten Sicherung prüfen. Platz für die Datenbankkopie,
+   die neuen Tabellen und das SQLite-Journal einplanen. Preferences separat
+   sichern, falls eine Wiederherstellung des App-Containers nötig werden könnte.
+2. Beim Upgrade hält eine Schreibtransaktion andere Schreiber fern. Über eine
+   zweite Verbindung erzeugt die SQLite-Backup-API neben `boardgame-tracker.db`
+   eine eigene Datei `boardgame-tracker.db.before-tfm-0.28.9.4-<GUID>.db`.
+   Sie umfasst auch bereits bestätigte WAL-Daten. Die App öffnet die Kopie
+   schreibgeschützt, prüft Integrität, Fremdschlüssel und Schema und vergleicht
+   die Tabelleninhalte mit der Quelle. Bei Fehlern findet kein Umbau statt.
+3. Der Schritt kopiert Pläne und Corporations nach Typ, baut die abhängigen
+   TFM-Tabellen einschließlich der Generationen mit aktiven Fremdschlüsseln
+   neu auf und prüft Zielschema und Integrität vor dem Commit. Bei einem Fehler
+   bleibt durch Rollback der alte Stand erhalten. Den Fehler vor dem erneuten
+   Start klären. Keine Sicherung automatisch entfernen. Die lokalen Einstellungen
+   und bisherigen Aktivierungsschlüssel bleiben unverändert.
+
+**Wiederherstellung** erfordert einen abgestimmten Geräteeingriff. App und
+weitere Zugriffe vollständig stoppen. Aktuellen Stand samt etwaigen `-wal`,
+`-shm` und `-journal` separat aufbewahren. Die gewählte Sicherung zuerst unter
+einem neuen Pfad isoliert öffnen, `BGT_NAME` wie im Host registrieren und mit
+`PRAGMA integrity_check` (genau `ok`), `PRAGMA foreign_key_check` (keine Zeilen)
+sowie Stichproben bekannter Partien und Inhalte prüfen. Der Dateiname allein
+belegt keine erfolgreiche Sicherung. Erst nach Freigabe eine Kopie als
+`boardgame-tracker.db` ohne fremde Begleitdateien bereitstellen. Mit kompatiblem
+Altstand öffnen oder nach Fehlerbehebung erneut aktualisieren. Spätere Änderungen
+sind in der Vorabkopie nicht enthalten. Ein `.bgt`-Export ersetzt diese Sicherung
+nicht, insbesondere für laufende Partien.
+
+Den Schritt nach dem [Lebenszyklus temporärer Entwicklungsmigrationen](#lebenszyklus-temporärer-entwicklungsmigrationen)
+entfernen, sobald alle betroffenen Installationen nachweislich umgestellt sind.
+
 Historische einzelne Schemaumbrüche gehören in `CHANGELOG.md`.
 
 Kompatibilität von `.bgt`-Dateien und Spielschemas steht in

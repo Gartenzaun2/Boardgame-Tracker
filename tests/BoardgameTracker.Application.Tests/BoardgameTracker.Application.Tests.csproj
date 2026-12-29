@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <Compile Include="../../src/BoardgameTracker.App/Games/TerraformingMars/Persistence/TerraformingMarsMaterialUpgrade.cs" Link="TerraformingMars/Persistence/TerraformingMarsMaterialUpgrade.cs" />
+    <EmbeddedResource Include="Games/TerraformingMars/LegacySchema.sql" LogicalName="TerraformingMars.LegacySchema.sql" />
     <Compile Include="../../src/BoardgameTracker.App/Games/TerraformingMars/Features/**/*ViewModel.cs;../../src/BoardgameTracker.App/Games/TerraformingMars/TerraformingMarsLiveGameExtension.cs;../../src/BoardgameTracker.App/Games/TerraformingMars/TerraformingMarsGameSessionNavigationHandler.cs" Link="TerraformingMars/%(Filename)%(Extension)" />
     <Compile Include="../../src/BoardgameTracker.App/LiveGames/*.cs" Link="LiveGames/%(Filename)%(Extension)" />
   </ItemGroup>

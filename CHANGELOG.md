@@ -39,6 +39,13 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.28.9.4 – 2026-12-29
+
+- Terraforming Mars verwendet eigene Entities, typisierte Schlüssel und Tabellen
+  für Spielpläne und Corporations. Ein temporäres SQLite-Upgrade übernimmt den
+  bisherigen gemeinsamen Materialbestand nach geprüfter Sicherung. Das
+  `.bgt`-Format und das TFM-Transferschema bleiben unverändert.
+
 ## 0.28.9.3 – 2026-12-29
 
 - Nach Aktualisierung aller Entwicklungsgeräte entfallen die temporären

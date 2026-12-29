@@ -151,7 +151,7 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
             // Session loading includes the module participant and any recorded corporation.
             Players.Clear();
             foreach (GameSessionPlayer player in data.Session.Players.OrderBy(player => player.Order)) {
-                TerraformingMarsMaterial? corporation = player.TerraformingMars!.Corporation;
+                TerraformingMarsCorporation? corporation = player.TerraformingMars!.Corporation;
                 Players.Add(new(player.PlayerId, player.Player.Name) {
                     Position = player.Order,
                     Color = player.ColorSnapshot?.Color,

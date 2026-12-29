@@ -21,7 +21,12 @@ oder zusätzliche ID-Auflösung bereits verfügbarer Entities.
 
 - **Vorbereitung und Start:** Nicht persistierter Entwurf. Die gültigen, wirksamen
   Tracking-/Katalog-/Order-/Farbvoraussetzungen innerhalb der Starttransaktion
-  erneut prüfen und mit gemeinsamem Zeit-/Defaultzustand übernehmen. Nach
+  erneut prüfen und mit gemeinsamem Zeit-/Defaultzustand übernehmen. Der Startauftrag
+  enthält die typisierten IDs. Der Use Case lädt den gewählten Plan und bei
+  aktiver Erfassung die gewählten Corporations mit Tracking. Der neue Sessionzusatz
+  übernimmt Partie und Plan. Jeder Teilnehmer erhält seinen Zusatz mit der gewählten
+  Corporation oder ohne Referenz. So bleiben bestehende Katalog- und Nutzerzeilen
+  beim Hinzufügen des Graphen erhalten. Nach
   erfolgreichem Write bei Navigationsfehler keine zweite Speicherung oder erneute
   Zeitübernahme; den Navigationsübergang erneut versuchen.
 - **Running:** Generation, aktuelle Dauer, Startspieler und Draftkette aus kanonischem
@@ -44,7 +49,9 @@ Fach- und Persistenzverträge: [PRODUCT_SPEC.md](PRODUCT_SPEC.md) und
 [DATA_MODEL.md](DATA_MODEL.md).
 Das Modul ergänzt das gemeinsame EF-Modell um seine Tabellen. Der
 `TerraformingMarsReferenceDataSeeder` gleicht die Spielmetadaten ab und
-ergänzt fehlende Materialschlüssel bei der Initialisierung.
+ergänzt fehlende Plan- und Corporation-Schlüssel getrennt. EF verwendet pro
+ID-Typ denselben Value Converter für Primär- und Fremdschlüssel. SQLite-Upgrades
+sind in [SETUP.md](../../../SETUP.md#unterstützter-entwicklungsstand) beschrieben.
 
 ## 3. Game Content
 
@@ -113,4 +120,7 @@ dürfen die Bedienbarkeit der Partie nicht beeinträchtigen.
 Die Modulimplementierungen für Schema und Persistenz nutzen die vorhandene
 allgemeine Snapshot-, Preview-, Matching- und Commit-Pipeline. TFM verarbeitet nur
 seine Referenzen und Sessionfelder; keine neue globale Matching-Engine.
-Der konkrete Vertrag steht in [IMPORT_EXPORT.md](IMPORT_EXPORT.md).
+Die JSON-Verträge behalten ihre Stringreferenzen. Beim Einlesen werden sie vor
+Auswahlprüfung und Matching typisiert. Die historischen Factories übernehmen
+die bereits zugeordneten Session- und Spieler-IDs und optionale Material-IDs,
+ohne dafür vollständige Graphen zu laden. Der konkrete Vertrag steht in [IMPORT_EXPORT.md](IMPORT_EXPORT.md).

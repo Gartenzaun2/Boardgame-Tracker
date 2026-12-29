@@ -2,38 +2,59 @@ using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.TerraformingMars;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace BoardgameTracker.Application.Games.TerraformingMars.Persistence;
 
 /// <summary>Maps composition children and restricts material deletion independently of session cascades.</summary>
 internal sealed class TerraformingMarsConfiguration : IEntityTypeConfiguration<TerraformingMarsGameSession>,
-    IEntityTypeConfiguration<TerraformingMarsGameSessionPlayer>, IEntityTypeConfiguration<TerraformingMarsMaterial>,
+    IEntityTypeConfiguration<TerraformingMarsGameSessionPlayer>, IEntityTypeConfiguration<TerraformingMarsPlan>,
+    IEntityTypeConfiguration<TerraformingMarsCorporation>,
     IEntityTypeConfiguration<TerraformingMarsGeneration> {
-    public void Configure(EntityTypeBuilder<TerraformingMarsMaterial> builder) {
-        builder.ToTable("TerraformingMarsMaterials");
-        builder.HasKey(material => new { material.Kind, material.Id });
-        builder.Property(material => material.UserName).HasMaxLength(TerraformingMarsMaterial.MaxNameLength);
+    // Each PK and its nullable FK share a converter. EF passes null through without constructing
+    // a default struct and translates key comparisons using the same TEXT representation.
+    private static readonly ValueConverter<TerraformingMarsPlanId, string> PlanIdConverter = new(id => id.Value, value => new(value));
+    private static readonly ValueConverter<TerraformingMarsCorporationId, string> CorporationIdConverter = new(id => id.Value, value => new(value));
+
+    public void Configure(EntityTypeBuilder<TerraformingMarsPlan> builder) {
+        builder.ToTable("TerraformingMarsPlans");
+        builder.HasKey(plan => plan.Id);
+        builder.Property(plan => plan.Id).HasConversion(PlanIdConverter).ValueGeneratedNever();
+        builder.Property(plan => plan.UserName).HasMaxLength(TerraformingMarsMaterialRules.MaxNameLength);
+    }
+
+    public void Configure(EntityTypeBuilder<TerraformingMarsCorporation> builder) {
+        builder.ToTable("TerraformingMarsCorporations");
+        builder.HasKey(corporation => corporation.Id);
+        builder.Property(corporation => corporation.Id).HasConversion(CorporationIdConverter).ValueGeneratedNever();
+        builder.Property(corporation => corporation.UserName).HasMaxLength(TerraformingMarsMaterialRules.MaxNameLength);
     }
 
     public void Configure(EntityTypeBuilder<TerraformingMarsGameSession> builder) {
-        builder.ToTable("TerraformingMarsGameSessions", table => table.HasCheckConstraint("CK_PlanKind", "PlanKind = 0"));
+        builder.ToTable("TerraformingMarsGameSessions");
         builder.HasKey(detail => detail.GameSessionId);
+        builder.Property(detail => detail.PlanId).HasConversion(PlanIdConverter);
+        builder.Property(detail => detail.Revision).IsConcurrencyToken();
+        builder.HasIndex(detail => detail.PlanId);
+
         builder.HasOne(detail => detail.Session).WithOne().HasForeignKey<TerraformingMarsGameSession>(detail => detail.GameSessionId)
             .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(detail => detail.Plan).WithMany().HasForeignKey(detail => new { detail.PlanKind, detail.PlanId })
+        builder.HasOne(detail => detail.Plan).WithMany().HasForeignKey(detail => detail.PlanId)
             .OnDelete(DeleteBehavior.Restrict);
-        builder.Property(detail => detail.Revision).IsConcurrencyToken();
     }
 
     public void Configure(EntityTypeBuilder<TerraformingMarsGameSessionPlayer> builder) {
-        builder.ToTable("TerraformingMarsGameSessionPlayers", table => table.HasCheckConstraint("CK_CorporationKind", "CorporationKind = 1"));
+        builder.ToTable("TerraformingMarsGameSessionPlayers");
         builder.HasKey(player => new { player.GameSessionId, player.PlayerId });
+        builder.Property(player => player.CorporationId).HasConversion(CorporationIdConverter);
+        builder.HasIndex(player => player.CorporationId);
+
         builder.HasOne<GameSessionPlayer>().WithOne(player => player.TerraformingMars)
             .HasForeignKey<TerraformingMarsGameSessionPlayer>(player => new { player.GameSessionId, player.PlayerId })
             .OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<TerraformingMarsGameSession>().WithMany().HasForeignKey(player => player.GameSessionId)
             .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(player => player.Corporation).WithMany().HasForeignKey(player => new { player.CorporationKind, player.CorporationId })
+        builder.HasOne(player => player.Corporation).WithMany().HasForeignKey(player => player.CorporationId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 

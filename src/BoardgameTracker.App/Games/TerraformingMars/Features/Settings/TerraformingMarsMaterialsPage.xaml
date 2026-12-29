@@ -52,7 +52,7 @@
             IsVisible="{Binding ActiveSubdialog, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static local:TerraformingMarsMaterialSubdialog.Edit}}">
             <Border Style="{StaticResource SelectionDialog}" VerticalOptions="Center">
                 <VerticalStackLayout Spacing="12">
-                    <Entry Text="{Binding Name}" MaxLength="{x:Static core:TerraformingMarsMaterial.MaxNameLength}" Placeholder="{x:Static res:AppResources.MarsName}" />
+                    <Entry Text="{Binding Name}" MaxLength="{x:Static core:TerraformingMarsMaterialRules.MaxNameLength}" Placeholder="{x:Static res:AppResources.MarsName}" />
                     <controls:SettingsSwitchRow IsVisible="{Binding CanArchive}" Title="{x:Static res:AppResources.Archived}">
                         <Switch IsToggled="{Binding Archived}" />
                     </controls:SettingsSwitchRow>

@@ -1,5 +1,3 @@
-using BoardgameTracker.Core.Games.TerraformingMars;
-
 namespace BoardgameTracker.App.Games.TerraformingMars.Features.Settings;
 
 public partial class TerraformingMarsMaterialsPage : ContentPage, IQueryAttributable {

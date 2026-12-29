@@ -121,10 +121,21 @@ und gegebenenfalls app-eigene Referenzzeilen werden durch passende relationale
 Constraints geschützt; Katalogreferenzen müssen auch beim Start und Transfer
 fachlich validiert werden. Referenzierte Nutzerinhalte nicht physisch entfernen.
 
-Die Tabelle `TerraformingMarsMaterials` verwendet den Schlüssel aus `Kind`
-und `Id`. Offizielle Zeilen tragen keinen Nutzernamen. Die typgebundenen
-Fremdschlüssel der Session und ihrer Teilnehmer verwenden restriktives
-Löschen. Nur die Composition-Beziehungen kaskadieren.
+| Entity | Primärschlüssel `Id` | Tabelle | Optionale Referenz |
+|---|---|---|---|
+| `TerraformingMarsPlan` | `TerraformingMarsPlanId` | `TerraformingMarsPlans` | `TerraformingMarsGameSession.PlanId` |
+| `TerraformingMarsCorporation` | `TerraformingMarsCorporationId` | `TerraformingMarsCorporations` | `TerraformingMarsGameSessionPlayer.CorporationId` |
+
+Jede Tabelle speichert den Schlüssel als `TEXT`, dazu `UserName` und
+`IsArchived`. Offizielle Zeilen haben keinen Nutzernamen und sind nicht
+archivierbar. Dieselbe GUID kann unabhängig in beiden Tabellen vorkommen.
+Die unveränderlichen ID-Werttypen vergleichen GUIDs in kanonischer
+`D`-Schreibweise. Ihr jeweiliger `default` ist kein gültiger Schlüssel.
+Eine fehlende historische Referenz wird durch `null` ausgedrückt.
+
+Die Navigationen `Plan` und `Corporation` führen jeweils direkt zur passenden
+Entity. Je ein Index unterstützt die einfachen Fremdschlüssel. Beide Beziehungen
+verwenden restriktives Löschen. Nur die Composition-Beziehungen kaskadieren.
 
 ### Lokale Settings und Aktivierung
 

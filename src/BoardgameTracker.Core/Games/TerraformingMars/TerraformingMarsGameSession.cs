@@ -9,9 +9,20 @@ public sealed class TerraformingMarsGameSession : Entity<Guid> {
 
     private TerraformingMarsGameSession() { }
 
-    /// <summary>Restores closed durations only for tracked games. Null options denote unknown historical settings.</summary>
-    public TerraformingMarsGameSession(Guid gameSessionId, string? planId, bool? captureCorporations, bool? captureGenerations, bool? drafting, IEnumerable<long>? completedTicks = null) {
+    public TerraformingMarsGameSession(GameSession session, TerraformingMarsPlan plan, bool captureCorporations, bool captureGenerations, bool drafting)
+        : this(session.Id, plan.Id, captureCorporations, captureGenerations, drafting) {
+        Session = session;
+        Plan = plan;
+    }
+
+    /// <summary>Restores a historical row by key. Unknown options and plan may be null. Navigation loading belongs to the session query.</summary>
+    public static TerraformingMarsGameSession CreateHistorical(Guid gameSessionId, TerraformingMarsPlanId? planId, bool? captureCorporations, bool? captureGenerations, bool? drafting, IEnumerable<long>? completedTicks = null)
+        => new(gameSessionId, planId, captureCorporations, captureGenerations, drafting, completedTicks);
+
+    private TerraformingMarsGameSession(Guid gameSessionId, TerraformingMarsPlanId? planId, bool? captureCorporations, bool? captureGenerations, bool? drafting, IEnumerable<long>? completedTicks = null) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
+        if (planId == default(TerraformingMarsPlanId))
+            throw new ArgumentException("A supplied plan must have a key.", nameof(planId));
         if (captureGenerations == true && drafting == null)
             throw new ArgumentException("Tracked generations require a drafting choice.", nameof(drafting));
         if (captureGenerations != true && (drafting != captureGenerations || completedTicks != null))
@@ -34,11 +45,12 @@ public sealed class TerraformingMarsGameSession : Entity<Guid> {
 
     /// <summary>Explicitly loaded for session queries and changes, omitted from segment-only exports.</summary>
     public GameSession Session { get; private set; } = null!;
-    public TerraformingMarsMaterialKind PlanKind { get; private set; } = TerraformingMarsMaterialKind.Plan;
-    public string? PlanId { get; private set; }
+
+    public TerraformingMarsPlanId? PlanId { get; private set; }
 
     /// <summary>Session queries include the recorded plan even if it is now inactive.</summary>
-    public TerraformingMarsMaterial? Plan { get; private set; }
+    public TerraformingMarsPlan? Plan { get; private set; }
+
     public bool? CaptureCorporations { get; private set; }
     public bool? CaptureGenerations { get; private set; }
     public bool? Drafting { get; private set; }

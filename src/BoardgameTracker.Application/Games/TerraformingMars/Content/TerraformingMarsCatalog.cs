@@ -6,9 +6,10 @@ namespace BoardgameTracker.Application.Games.TerraformingMars.Content;
 
 /// <summary>Owns the fixed material keys and the exceptions to corporation uniqueness.</summary>
 public sealed class TerraformingMarsCatalog : GameContentCatalog {
-    private readonly HashSet<string> _repeatable = [];
-    private readonly HashSet<(TerraformingMarsMaterialKind Kind, string Id)> _keys = [];
-    public IEnumerable<(TerraformingMarsMaterialKind Kind, string Id)> Keys => _keys;
+    private readonly HashSet<TerraformingMarsCorporationId> _repeatable = [];
+
+    public IReadOnlySet<TerraformingMarsPlanId> PlanIds { get; }
+    public IReadOnlySet<TerraformingMarsCorporationId> CorporationIds { get; }
 
     public static TerraformingMarsCatalog LoadBuiltIn() {
         using Stream stream = typeof(TerraformingMarsCatalog).Assembly.GetManifestResourceStream(
@@ -18,28 +19,30 @@ public sealed class TerraformingMarsCatalog : GameContentCatalog {
     }
 
     private TerraformingMarsCatalog(JsonDocument document) : base(TerraformingMarsGame.Key, document) {
-        Read(document.RootElement.GetProperty("plans"), TerraformingMarsMaterialKind.Plan);
-        Read(document.RootElement.GetProperty("corporations"), TerraformingMarsMaterialKind.Corporation);
-    }
+        JsonElement plans = document.RootElement.GetProperty("plans");
+        JsonElement corporations = document.RootElement.GetProperty("corporations");
+        ReadNames(plans, "Plan");
+        ReadNames(corporations, "Corporation");
+        PlanIds = plans.EnumerateObject().Select(entry => new TerraformingMarsPlanId(entry.Name)).ToHashSet();
+        CorporationIds = corporations.EnumerateObject().Select(entry => new TerraformingMarsCorporationId(entry.Name)).ToHashSet();
+        if (PlanIds.Any(id => id.IsUserDefined) || CorporationIds.Any(id => id.IsUserDefined))
+            throw new InvalidDataException("GUIDs are reserved for user content.");
 
-    private void Read(JsonElement entries, TerraformingMarsMaterialKind kind) {
-        ReadNames(entries, kind.ToString());
-        foreach (JsonProperty entry in entries.EnumerateObject()) {
-            _keys.Add((kind, entry.Name));
-            if (kind == TerraformingMarsMaterialKind.Corporation && entry.Value.TryGetProperty("repeatable", out JsonElement flag) && flag.GetBoolean())
-                _repeatable.Add(entry.Name);
+        foreach (JsonProperty entry in corporations.EnumerateObject()) {
+            if (entry.Value.TryGetProperty("repeatable", out JsonElement flag) && flag.GetBoolean())
+                _repeatable.Add(new(entry.Name));
         }
     }
 
-    public bool CanRepeat(string id)
+    public bool CanRepeat(TerraformingMarsCorporationId id)
         => _repeatable.Contains(id);
 
-    public void ValidateSelection(bool? capture, IEnumerable<string?> selections) {
-        HashSet<string> assigned = [];
-        foreach (string? id in selections) {
-            if (capture.HasValue && capture.Value != (id != null))
+    public void ValidateSelection(bool? capture, IEnumerable<TerraformingMarsCorporationId?> selections) {
+        HashSet<TerraformingMarsCorporationId> assigned = [];
+        foreach (TerraformingMarsCorporationId? selection in selections) {
+            if (capture.HasValue && capture.Value != selection.HasValue)
                 throw new InvalidDataException("InvalidCorporationCapture");
-            if (id == null || CanRepeat(id))
+            if (selection is not TerraformingMarsCorporationId id || CanRepeat(id))
                 continue;
 
             if (!assigned.Add(id))

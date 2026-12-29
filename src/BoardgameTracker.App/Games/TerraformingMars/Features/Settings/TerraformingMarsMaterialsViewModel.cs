@@ -20,7 +20,7 @@ public partial class TerraformingMarsMaterialsViewModel : ObservableObject {
     }
 
     /// <summary>Null opens a new material draft. Only existing user entries can be archived.</summary>
-    private string? _editedMaterialId;
+    private TerraformingMarsMaterialRow? _editedMaterial;
     private TerraformingMarsMaterialRow[] _materials = [];
 
     [ObservableProperty]
@@ -28,7 +28,7 @@ public partial class TerraformingMarsMaterialsViewModel : ObservableObject {
     public partial TerraformingMarsMaterialKind Kind { get; set; }
     public string Title => Kind == TerraformingMarsMaterialKind.Plan ? AppResources.MarsPlans : AppResources.MarsCorporations;
     public IEnumerable<TerraformingMarsMaterialRow> Items => _materials.Where(row => ShowArchived || !row.Archived);
-    public bool CanArchive => _editedMaterialId != null;
+    public bool CanArchive => _editedMaterial != null;
     public bool CanInteract => !IsBusy && ActiveSubdialog == TerraformingMarsMaterialSubdialog.None;
 
     [ObservableProperty]
@@ -71,11 +71,16 @@ public partial class TerraformingMarsMaterialsViewModel : ObservableObject {
     }
 
     private async Task ReloadAsync() {
-        TerraformingMarsMaterial[] materials = await _content.LoadAsync();
-        _materials = materials.Where(item => item.Kind == Kind)
-            .Select(item => new TerraformingMarsMaterialRow(item.Id, _content.Name(item), item.UserName != null, item.IsArchived,
-                Kind == TerraformingMarsMaterialKind.Plan && !item.IsArchived, _settings))
-            .OrderBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+        IEnumerable<TerraformingMarsMaterialRow> rows;
+        if (Kind == TerraformingMarsMaterialKind.Plan) {
+            TerraformingMarsPlan[] plans = await _content.LoadPlansAsync();
+            rows = plans.Select(plan => new TerraformingMarsMaterialRow(plan, _content.Name(plan), _settings));
+        } else {
+            TerraformingMarsCorporation[] corporations = await _content.LoadCorporationsAsync();
+            rows = corporations.Select(corporation => new TerraformingMarsMaterialRow(corporation, _content.Name(corporation)));
+        }
+
+        _materials = rows.OrderBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
         OnPropertyChanged(nameof(Items));
     }
 
@@ -84,7 +89,7 @@ public partial class TerraformingMarsMaterialsViewModel : ObservableObject {
         if (!CanInteract || (row != null && (!row.Editable || !_materials.Contains(row))))
             return;
 
-        _editedMaterialId = row?.Id;
+        _editedMaterial = row;
         Name = row?.Name ?? string.Empty;
         Archived = row?.Archived == true;
         ErrorMessage = null;
@@ -105,7 +110,11 @@ public partial class TerraformingMarsMaterialsViewModel : ObservableObject {
             return;
         IsBusy = true;
         try {
-            await _content.SaveAsync(Kind, _editedMaterialId, Name, Archived);
+            if (Kind == TerraformingMarsMaterialKind.Plan)
+                await _content.SavePlanAsync(_editedMaterial?.Plan?.Id, Name, Archived);
+            else
+                await _content.SaveCorporationAsync(_editedMaterial?.Corporation?.Id, Name, Archived);
+
             ActiveSubdialog = TerraformingMarsMaterialSubdialog.None;
             ErrorMessage = null;
             await ReloadAsync();
@@ -124,12 +133,35 @@ public partial class TerraformingMarsMaterialsViewModel : ObservableObject {
 
 public enum TerraformingMarsMaterialSubdialog { None, Edit }
 
-public sealed record TerraformingMarsMaterialRow(string Id, string Name, bool Editable, bool Archived, bool CanActivate, ITerraformingMarsSettings Settings) {
+public enum TerraformingMarsMaterialKind { Plan, Corporation }
+
+/// <summary>Displays either material type in the shared editor. Only plans have a local activation preference.</summary>
+public sealed class TerraformingMarsMaterialRow {
+    private readonly ITerraformingMarsSettings? _settings;
+
+    public TerraformingMarsMaterialRow(TerraformingMarsPlan plan, string name, ITerraformingMarsSettings settings) {
+        Plan = plan;
+        Name = name;
+        _settings = settings;
+    }
+
+    public TerraformingMarsMaterialRow(TerraformingMarsCorporation corporation, string name) {
+        Corporation = corporation;
+        Name = name;
+    }
+
+    public TerraformingMarsPlan? Plan { get; }
+    public TerraformingMarsCorporation? Corporation { get; }
+    public string Name { get; }
+    public bool Editable => Plan?.UserName != null || Corporation?.UserName != null;
+    public bool Archived => Plan?.IsArchived == true || Corporation?.IsArchived == true;
+    public bool CanActivate => Plan is { IsArchived: false };
+
     public bool Active {
-        get => CanActivate && Settings.IsActive(Id);
+        get => Plan is { IsArchived: false } && _settings != null && _settings.IsActive(Plan.Id);
         set {
-            if (CanActivate)
-                Settings.SetActive(Id, value);
+            if (Plan is { IsArchived: false } && _settings != null)
+                _settings.SetActive(Plan.Id, value);
         }
     }
 }

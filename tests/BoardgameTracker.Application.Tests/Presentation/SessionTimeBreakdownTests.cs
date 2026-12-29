@@ -60,7 +60,7 @@ public sealed class SessionTimeBreakdownTests {
 
     [Fact(DisplayName = "Mars preserves chronological generations including zero duration")]
     public void MarsOrdersKnownGenerations() {
-        TerraformingMarsGameSession session = new(Guid.NewGuid(), null, false, true, true,
+        TerraformingMarsGameSession session = TerraformingMarsGameSession.CreateHistorical(Guid.NewGuid(), null, false, true, true,
             [0, TimeSpan.FromSeconds(30).Ticks, TimeSpan.FromSeconds(60).Ticks]);
         SessionTimeBreakdown result = Assert.IsType<SessionTimeBreakdown>(TerraformingMarsResultViewModel.CreateTimeBreakdown(
             TimeSpan.FromSeconds(105), TimeSpan.FromSeconds(15), session.Generations.Reverse().ToArray()));
@@ -89,7 +89,7 @@ public sealed class SessionTimeBreakdownTests {
     [InlineData(null)]
     [InlineData(0)]
     public void MarsHidesSingleGeneration(int? administrationMinutes) {
-        TerraformingMarsGameSession session = new(Guid.NewGuid(), null, false, true, true, [0]);
+        TerraformingMarsGameSession session = TerraformingMarsGameSession.CreateHistorical(Guid.NewGuid(), null, false, true, true, [0]);
         TimeSpan? administration = administrationMinutes is int minutes ? TimeSpan.FromMinutes(minutes) : null;
 
         SessionTimeBreakdown result = Assert.IsType<SessionTimeBreakdown>(
@@ -102,7 +102,7 @@ public sealed class SessionTimeBreakdownTests {
     [Fact(DisplayName = "Ten generations retain both labels and distinct compact explanations")]
     public void MarsRetainsTenGenerations() {
         int[] generationMinutes = [8, 12, 15, 18, 22, 25, 20, 14, 10, 6];
-        TerraformingMarsGameSession session = new(Guid.NewGuid(), null, false, true, true,
+        TerraformingMarsGameSession session = TerraformingMarsGameSession.CreateHistorical(Guid.NewGuid(), null, false, true, true,
             generationMinutes.Select(minutes => TimeSpan.FromMinutes(minutes).Ticks));
 
         SessionTimeBreakdown result = Assert.IsType<SessionTimeBreakdown>(TerraformingMarsResultViewModel.CreateTimeBreakdown(

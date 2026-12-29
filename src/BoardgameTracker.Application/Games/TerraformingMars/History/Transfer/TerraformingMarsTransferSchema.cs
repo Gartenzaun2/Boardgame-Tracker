@@ -31,15 +31,33 @@ public sealed class TerraformingMarsTransferSchema : IGameTransferSchema {
     internal static T Read<T>(JsonElement data)
         => data.Deserialize<T>(Options) ?? throw new InvalidDataException("InvalidMaterialData");
 
-    internal static string? Canonical(string? id)
-        => Guid.TryParse(id, out Guid key) ? key.ToString() : id;
+    // Schema 1 uses nullable strings. Normalize alternate GUID spellings before validating
+    // membership or duplicates, and keep the two catalogs distinct even for identical GUIDs.
+    internal static TerraformingMarsPlanId? ReadPlanId(string? value) {
+        try {
+            return value == null ? null : new TerraformingMarsPlanId(value);
+        } catch (ArgumentException exception) {
+            throw new InvalidDataException("UnknownPlan", exception);
+        }
+    }
+
+    internal static TerraformingMarsCorporationId? ReadCorporationId(string? value) {
+        try {
+            return value == null ? null : new TerraformingMarsCorporationId(value);
+        } catch (ArgumentException exception) {
+            throw new InvalidDataException("UnknownCorporation", exception);
+        }
+    }
 
     public void Validate(BgtGame game, IReadOnlyList<BgtGameSession> gameSessions) {
         if (game.SchemaVersion != SchemaVersion || game.Key != GameKey)
             throw new InvalidDataException("InvalidGameSchema");
         TerraformingMarsTransferGame content = Read<TerraformingMarsTransferGame>(game.Data);
-        HashSet<string> plans = ValidateMaterials(content.Plans, TerraformingMarsMaterialKind.Plan);
-        HashSet<string> corporations = ValidateMaterials(content.Corporations, TerraformingMarsMaterialKind.Corporation);
+        ValidateMaterials(content.Plans);
+        ValidateMaterials(content.Corporations);
+        HashSet<TerraformingMarsPlanId> plans = [.. _catalog.PlanIds, .. content.Plans.Select(entry => new TerraformingMarsPlanId(entry.Id))];
+        HashSet<TerraformingMarsCorporationId> corporations = [.. _catalog.CorporationIds,
+            .. content.Corporations.Select(entry => new TerraformingMarsCorporationId(entry.Id))];
 
         foreach (BgtGameSession session in gameSessions) {
             TerraformingMarsTransferSession data = Read<TerraformingMarsTransferSession>(session.Data);
@@ -49,11 +67,11 @@ public sealed class TerraformingMarsTransferSchema : IGameTransferSchema {
                 || !data.Players.Select(player => player.PlayerId).ToHashSet().SetEquals(session.Players.Select(player => player.PlayerId)))
                 throw new InvalidDataException("InvalidParticipants");
 
-            if (Canonical(data.PlanId) is string planId && !plans.Contains(planId))
+            if (ReadPlanId(data.PlanId) is TerraformingMarsPlanId planId && !plans.Contains(planId))
                 throw new InvalidDataException("UnknownPlan");
 
-            string?[] selections = [.. data.Players.Select(player => Canonical(player.CorporationId))];
-            if (selections.OfType<string>().Any(id => !corporations.Contains(id)))
+            TerraformingMarsCorporationId?[] selections = [.. data.Players.Select(player => ReadCorporationId(player.CorporationId))];
+            if (selections.OfType<TerraformingMarsCorporationId>().Any(id => !corporations.Contains(id)))
                 throw new InvalidDataException("UnknownCorporation");
             _catalog.ValidateSelection(data.CaptureCorporations, selections);
             TerraformingMarsPlayerColors.Rules.Validate(data.Players.Select(player => player.Color));
@@ -64,16 +82,11 @@ public sealed class TerraformingMarsTransferSchema : IGameTransferSchema {
         }
     }
 
-    private HashSet<string> ValidateMaterials(TerraformingMarsTransferMaterial[] entries, TerraformingMarsMaterialKind kind) {
+    private static void ValidateMaterials(TerraformingMarsTransferMaterial[] entries) {
         BgtFormat.CheckCollection(entries);
         BgtFormat.CheckIds(entries.Select(entry => entry.Id));
-        HashSet<string> ids = _catalog.Keys.Where(key => key.Kind == kind).Select(key => key.Id).ToHashSet();
-        foreach (TerraformingMarsTransferMaterial entry in entries) {
-            if (string.IsNullOrWhiteSpace(entry.UserName) || entry.UserName.Trim().Length > TerraformingMarsMaterial.MaxNameLength)
-                throw new InvalidDataException("InvalidUserName");
-            ids.Add(entry.Id.ToString());
-        }
-        return ids;
+        if (entries.Any(entry => !TerraformingMarsMaterialRules.IsValidName(entry.UserName)))
+            throw new InvalidDataException("InvalidUserName");
     }
 
     private static void ValidateDurations(BgtGameSession session, TerraformingMarsTransferSession data) {

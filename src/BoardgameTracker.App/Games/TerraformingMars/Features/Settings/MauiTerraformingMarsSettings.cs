@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Games.TerraformingMars;
 using BoardgameTracker.Application.Games.TerraformingMars.Content;
 
 namespace BoardgameTracker.App.Games.TerraformingMars.Features.Settings;
@@ -21,8 +22,9 @@ public sealed class MauiTerraformingMarsSettings : ITerraformingMarsSettings {
         set => Preferences.Default.Set(Prefix + nameof(Drafting), value);
     }
 
-    public bool IsActive(string planId)
-        => Preferences.Default.Get(Prefix + "plan." + planId, planId != "amazonis-planitia");
-    public void SetActive(string planId, bool active)
-        => Preferences.Default.Set(Prefix + "plan." + planId, active);
+    public bool IsActive(TerraformingMarsPlanId planId)
+        => Preferences.Default.Get(Prefix + "plan." + planId.Value, planId.Value != "amazonis-planitia");
+
+    public void SetActive(TerraformingMarsPlanId planId, bool active)
+        => Preferences.Default.Set(Prefix + "plan." + planId.Value, active);
 }
