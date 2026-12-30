@@ -692,7 +692,7 @@ public sealed class ManualSessionTests {
         Assert.Equal("ManualRunningPage", shell.Calls.Last().Route);
         Assert.Equal(id, shell.Calls.Last().Parameters![NavigationParameters.GameSessionId]);
         await new ManualRunningGameSessionUseCase(fixture.Database).BeginScoringAsync(id, DateTimeOffset.UtcNow, Token);
-        OpenGameSession open = (await new OpenGameSessionQuery(fixture.Database).GetAsync(id, Token))!;
+        OpenGameSession open = (await new GameSessionsQuery(fixture.Database).GetOpenAsync(id, Token))!;
         await groups.OpenGroupAsync(Assert.Single(groups.Groups));
         Assert.Equal("ManualPointsPage", shell.Calls.Last().Route);
         await handler.ResumeAsync(shell, open);

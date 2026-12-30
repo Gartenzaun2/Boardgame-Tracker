@@ -115,7 +115,7 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
         try {
             ArkNovaGameSessionPlayer? player;
             if (Draft == null)
-                player = await _scoringQuery.GetScoringPlayerAsync(gameSessionId, playerId, cancellationToken);
+                player = await _scoringQuery.FindParticipantAsync(gameSessionId, playerId, cancellationToken);
             else
                 player = Draft.Data.Players.SingleOrDefault(gameSessionPlayer => gameSessionPlayer.PlayerId == playerId);
             if (player == null)

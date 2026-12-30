@@ -1,6 +1,6 @@
+using BoardgameTracker.Application.History;
 using BoardgameTracker.Application.Groups;
 using BoardgameTracker.Application.Persistence;
-using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ManualGames;
 using BoardgameTracker.Core.Groups;
 using BoardgameTracker.Core.Players;
@@ -22,12 +22,7 @@ public sealed class ManualPreparationQuery {
 
         var (orderedPlayers, colorsByPlayerId) = await GroupGameDefaults.LoadAsync(db, group, configuration.GameId, cancellationToken);
 
-        // SQLite cannot order DateTimeOffset values by instant. Compare the projected starts in memory.
-        var completed = await db.GameSessions
-            .Where(gameSession => gameSession.GameId == configuration.GameId && gameSession.GroupId == groupId && gameSession.Status == GameSessionStatus.Completed)
-            .Select(gameSession => new { gameSession.Id, gameSession.StartedAt }).ToArrayAsync(cancellationToken);
-        var last = completed.OrderByDescending(gameSession => gameSession.StartedAt).ThenBy(gameSession => gameSession.Id).FirstOrDefault();
-
+        CompletedSessionStart? last = await CompletedGameSessionsQuery.FindLatestStartAsync(db, configuration.GameId, groupId, cancellationToken);
         ManualGameSession? lastGameSession = null;
         if (last != null)
             lastGameSession = await db.ManualGameSessions.IgnoreAutoIncludes()

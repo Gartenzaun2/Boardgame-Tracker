@@ -108,13 +108,19 @@ public sealed class HistoryTransferPersistence {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         int games = 0;
         List<TransferReferenceCount> references = [];
-        foreach (BgtGame game in plan.Source.Games.Where(game => plan.GameSessions.Any(gameSession => gameSession.GameId == game.Id))) {
-            if (!plan.Games.Any(candidate => candidate.SourceId == game.Id)
-                && !await db.Games.AnyAsync(candidate => candidate.Key == game.Key, cancellationToken))
+        var sessionsByGameId = plan.GameSessions.ToLookup(session => session.GameId);
+        BgtGame[] selected = [.. plan.Source.Games.Where(game => sessionsByGameId.Contains(game.Id))];
+        var plannedById = plan.Games.ToDictionary(game => game.SourceId);
+        string[] requiredKeys = [.. selected.Where(game => !plannedById.ContainsKey(game.Id))
+            .Select(game => game.Key)];
+        HashSet<string> availableKeys = requiredKeys.Length == 0 ? [] : await db.Games
+            .Where(game => requiredKeys.Contains(game.Key)).Select(game => game.Key).ToHashSetAsync(cancellationToken);
+        foreach (BgtGame game in selected) {
+            if (!plannedById.TryGetValue(game.Id, out var planned) && !availableKeys.Contains(game.Key))
                 throw new InvalidDataException("UpdateRequired");
             TransferReferenceCount[] counts = await _transferModules.Single(module => module.CanHandle(game.Key)).PreviewAsync(db, game,
-                plan.GameSessions.Where(gameSession => gameSession.GameId == game.Id).ToArray(), cancellationToken);
-            if (!plan.Games.Any(planned => planned.SourceId == game.Id && planned.IsNew))
+                sessionsByGameId[game.Id].ToArray(), cancellationToken);
+            if (planned?.IsNew != true)
                 games++;
             references.AddRange(counts);
         }

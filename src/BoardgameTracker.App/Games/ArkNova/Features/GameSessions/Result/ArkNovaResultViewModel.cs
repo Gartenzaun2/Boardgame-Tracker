@@ -1,3 +1,4 @@
+using BoardgameTracker.Application.Games.ArkNova.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova.GameSessions;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
@@ -18,11 +19,11 @@ namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Result;
 
 /// <summary>Presents saved placements alongside the historical start order and current player names.</summary>
 public partial class ArkNovaResultViewModel : ObservableObject {
-    private readonly ArkNovaGameSessionResultQuery _resultQuery;
+    private readonly ArkNovaSessionQuery _sessionQuery;
     private readonly IArkNovaSettingsStore _settingsStore;
 
-    public ArkNovaResultViewModel(ArkNovaGameSessionResultQuery resultQuery, IArkNovaSettingsStore settingsStore) {
-        _resultQuery = resultQuery;
+    public ArkNovaResultViewModel(ArkNovaSessionQuery sessionQuery, IArkNovaSettingsStore settingsStore) {
+        _sessionQuery = sessionQuery;
         _settingsStore = settingsStore;
     }
 
@@ -40,7 +41,7 @@ public partial class ArkNovaResultViewModel : ObservableObject {
     public partial SessionTimeBreakdown? TimeBreakdown { get; private set; }
 
     public async Task LoadAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
-        ArkNovaGameSessionResultData gameSession = await _resultQuery.GetAsync(gameSessionId, cancellationToken)
+        ArkNovaGameSessionResultData gameSession = await _sessionQuery.GetResultAsync(gameSessionId, cancellationToken)
             ?? throw new InvalidOperationException("The completed Ark Nova GameSession does not exist.");
         ArkNovaScoringDisplayMode mode = _settingsStore.Get().ScoringDisplayMode;
         GroupName = gameSession.Session.Group.Name;

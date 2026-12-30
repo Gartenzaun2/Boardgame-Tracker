@@ -39,6 +39,13 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.29.0.1 – 2026-12-30
+
+- Alle Spielmodule wählen die letzte abgeschlossene Partie je Gruppe und Spiel
+  über dieselbe Abfrage aus. Bei gleichem Startzeitpunkt entscheidet die kleinere ID.
+- Gemeinsame Partieabfragen bündeln die Daten für Navigation und Live-Anzeige.
+  Arche Nova lädt Status, laufende Partie und Ergebnis über eine gemeinsame Query.
+
 ## 0.29.0.0 – 2026-12-30
 
 - Jede Gruppe merkt sich Reihenfolge und Farben getrennt je Spiel. Der Start

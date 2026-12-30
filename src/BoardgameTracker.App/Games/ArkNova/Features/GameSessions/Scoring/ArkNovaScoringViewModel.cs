@@ -1,3 +1,4 @@
+using BoardgameTracker.Application.Games.ArkNova.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova.GameSessions;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using BoardgameTracker.Application.Games.ArkNova.SpecialCards;
@@ -22,17 +23,17 @@ namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring;
 /// <summary>Coordinates live score edits and in-memory history corrections, including the decision to resolve ties before committing a result.</summary>
 public partial class ArkNovaScoringViewModel : ObservableObject {
     private readonly ArkNovaScoringQuery _scoringQuery;
-    private readonly ArkNovaGameSessionResultQuery _resultQuery;
+    private readonly ArkNovaSessionQuery _sessionQuery;
     private readonly ArkNovaScoringUseCase _scoringUseCase;
     private readonly ArkNovaHistoryCorrectionUseCase _historyCorrectionUseCase;
     private readonly IArkNovaSettingsStore _settingsStore;
     private readonly ArkNovaPhotoReviewFlow _photoReviewFlow;
     private readonly ILogger<ArkNovaScoringViewModel> _logger;
 
-    public ArkNovaScoringViewModel(ArkNovaScoringQuery scoringQuery, ArkNovaScoringUseCase scoringUseCase, ArkNovaGameSessionResultQuery resultQuery, ArkNovaHistoryCorrectionUseCase historyCorrectionUseCase, IArkNovaSettingsStore settingsStore, ArkNovaPhotoReviewFlow photoReviewFlow, ILogger<ArkNovaScoringViewModel> logger) {
+    public ArkNovaScoringViewModel(ArkNovaScoringQuery scoringQuery, ArkNovaScoringUseCase scoringUseCase, ArkNovaSessionQuery sessionQuery, ArkNovaHistoryCorrectionUseCase historyCorrectionUseCase, IArkNovaSettingsStore settingsStore, ArkNovaPhotoReviewFlow photoReviewFlow, ILogger<ArkNovaScoringViewModel> logger) {
         _scoringQuery = scoringQuery;
         _scoringUseCase = scoringUseCase;
-        _resultQuery = resultQuery;
+        _sessionQuery = sessionQuery;
         _historyCorrectionUseCase = historyCorrectionUseCase;
         _settingsStore = settingsStore;
         _photoReviewFlow = photoReviewFlow;
@@ -136,7 +137,7 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
             IsBusy = true;
             ErrorMessage = null;
 
-            ArkNovaGameSessionResultData? data = await _resultQuery.GetAsync(gameSessionId, cancellationToken);
+            ArkNovaGameSessionResultData? data = await _sessionQuery.GetResultAsync(gameSessionId, cancellationToken);
             if (data == null) {
                 ErrorMessage = AppResources.ScoringNotFound;
                 return;

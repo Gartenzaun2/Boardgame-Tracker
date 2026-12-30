@@ -1,3 +1,4 @@
+using BoardgameTracker.Application.Games.ArkNova.GameSessions;
 using System.Data.Common;
 using System.Text.Json;
 using BoardgameTracker.App.Persistence.SQLite;
@@ -43,7 +44,7 @@ public sealed class ArkNovaPersistenceTests {
     public async Task HistoryCorrectionUpdatesExportWhilePreservingSetupAsync() {
         await using Fixture fixture = await Fixture.CreateAsync(completed: true);
         ArkNovaHistoryCorrectionUseCase correction = fixture.Correction(fixture);
-        ArkNovaHistoryCorrectionDraft draft = await new ArkNovaHistoryCorrectionQuery(new(fixture, TestGameContent.Create())).LoadCorrectionDraftAsync(fixture.Session.Id, Token);
+        ArkNovaHistoryCorrectionDraft draft = new((await new ArkNovaSessionQuery(fixture, TestGameContent.Create()).GetResultAsync(fixture.Session.Id, Token))!);
         draft.SetScore(fixture.A.Id, 91, 7, 8);
         DateTimeOffset before = DateTimeOffset.UtcNow;
         await correction.SaveCorrectionAsync(draft, fixture.Placements, Token);
@@ -76,7 +77,7 @@ public sealed class ArkNovaPersistenceTests {
             await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectCorrectionCard BEFORE INSERT ON ArkNovaGameSessionSpecialCardAssignments BEGIN SELECT RAISE(ABORT, 'test'); END;", Token);
         CommandProbe commands = new();
         ArkNovaHistoryCorrectionUseCase correction = fixture.Correction(fixture.Factory(commands));
-        ArkNovaHistoryCorrectionDraft draft = await new ArkNovaHistoryCorrectionQuery(new(fixture, TestGameContent.Create())).LoadCorrectionDraftAsync(fixture.Session.Id, Token);
+        ArkNovaHistoryCorrectionDraft draft = new((await new ArkNovaSessionQuery(fixture, TestGameContent.Create()).GetResultAsync(fixture.Session.Id, Token))!);
         draft.SetScore(fixture.A.Id, 91, 7, 8);
         draft.SetCard(fixture.B.Id, ArkNovaSpecialCardDefaults.SunBear, true);
         await Assert.ThrowsAsync<DbUpdateException>(() => correction.SaveCorrectionAsync(draft, fixture.Placements, Token));
@@ -258,7 +259,7 @@ public sealed class ArkNovaPersistenceTests {
         await using Fixture fixture = await Fixture.CreateAsync(completed: true);
         CommandProbe commands = new();
         ArkNovaHistoryCorrectionUseCase correction = fixture.Correction(fixture.Factory(commands));
-        ArkNovaHistoryCorrectionDraft draft = await new ArkNovaHistoryCorrectionQuery(new(fixture, TestGameContent.Create())).LoadCorrectionDraftAsync(fixture.Session.Id, Token);
+        ArkNovaHistoryCorrectionDraft draft = new((await new ArkNovaSessionQuery(fixture, TestGameContent.Create()).GetResultAsync(fixture.Session.Id, Token))!);
         if (multiple) {
             draft.SetCard(fixture.B.Id, ArkNovaSpecialCardDefaults.SunBear, true);
             draft.SetCard(fixture.A.Id, ArkNovaSpecialCardDefaults.BaldEagle, true);

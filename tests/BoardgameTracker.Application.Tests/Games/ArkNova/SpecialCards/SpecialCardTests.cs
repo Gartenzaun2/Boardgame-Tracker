@@ -1,3 +1,4 @@
+using BoardgameTracker.Application.Games.ArkNova.GameSessions;
 using BoardgameTracker.Application.History;
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -330,12 +331,12 @@ public sealed class SpecialCardTests {
         await scoring.AssignSpecialCardAsync(session.Id, fixture.A.Id, card, Token);
         await scoring.AssignSpecialCardAsync(session.Id, fixture.B.Id, card, Token);
         await scoring.AssignSpecialCardAsync(session.Id, fixture.A.Id, card, Token);
-        Assert.Equal(2, (await fixture.Scoring.GetAsync(session.Id, Token))!.SpecialCards.Count);
+        Assert.Equal(2, (await fixture.Scoring.GetResultAsync(session.Id, Token))!.SpecialCards.Count);
         await fixture.Cards.SetArchivedAsync(card, true, Token);
         await Assert.ThrowsAsync<InvalidOperationException>(() => scoring.AssignSpecialCardAsync(session.Id, fixture.A.Id, card, Token));
         await Assert.ThrowsAsync<InvalidOperationException>(() => scoring.AssignSpecialCardAsync(session.Id, fixture.A.Id, Guid.NewGuid(), Token));
         await scoring.RemoveSpecialCardAsync(session.Id, fixture.A.Id, card, Token);
-        Assert.Single((await fixture.Scoring.GetAsync(session.Id, Token))!.SpecialCards);
+        Assert.Single((await fixture.Scoring.GetResultAsync(session.Id, Token))!.SpecialCards);
     }
 
     [Fact(DisplayName = "History shows current card details and allows archived card removal")]
@@ -350,7 +351,7 @@ public sealed class SpecialCardTests {
         await fixture.Cards.SetArchivedAsync(card, true, Token);
         await fixture.Cards.UpdateAsync(card, "Bär", ArkNovaCardSymbol.Bear, ArkNovaCardSymbol.Bear, null, Token);
         ArkNovaHistoryCorrectionUseCase correction = new(fixture);
-        ArkNovaHistoryCorrectionDraft draft = await new ArkNovaHistoryCorrectionQuery(new(fixture, TestGameContent.Create())).LoadCorrectionDraftAsync(session.Id, Token);
+        ArkNovaHistoryCorrectionDraft draft = new((await fixture.Scoring.GetResultAsync(session.Id, Token))!);
         Assert.Contains(draft.Data.SpecialCards, candidate => candidate.SpecialCardId == card);
         ArkNovaSpecialCardData current = draft.Data.CardCatalog.Single(candidate => candidate.Card.Id == card);
         Assert.Equal("Bär", current.Name);
@@ -358,13 +359,13 @@ public sealed class SpecialCardTests {
         Assert.True(current.Card.IsArchived);
         Assert.Throws<InvalidOperationException>(() => draft.SetCard(fixture.B.Id, card, true));
         await correction.SaveCorrectionAsync(draft, correction.CreateCorrectionCompletionPlan(draft).DefaultPlacementsByPlayerId, Token);
-        draft = await new ArkNovaHistoryCorrectionQuery(new(fixture, TestGameContent.Create())).LoadCorrectionDraftAsync(session.Id, Token);
+        draft = new((await fixture.Scoring.GetResultAsync(session.Id, Token))!);
         Assert.Contains(draft.Data.SpecialCards, candidate => candidate.SpecialCardId == card);
         draft.SetCard(fixture.A.Id, card, false);
         Assert.Throws<InvalidOperationException>(() => draft.SetCard(fixture.A.Id, card, true));
         await correction.SaveCorrectionAsync(draft, correction.CreateCorrectionCompletionPlan(draft).DefaultPlacementsByPlayerId, Token);
-        Assert.Empty((await fixture.Scoring.GetAsync(session.Id, Token))!.SpecialCards);
-        Assert.Equal(GameSessionStatus.Completed, (await fixture.Scoring.GetAsync(session.Id, Token))!.Session.Status);
+        Assert.Empty((await fixture.Scoring.GetResultAsync(session.Id, Token))!.SpecialCards);
+        Assert.Equal(GameSessionStatus.Completed, (await fixture.Scoring.GetResultAsync(session.Id, Token))!.Session.Status);
     }
 
     [Fact(DisplayName = "Correction rechecks card availability at save time")]
@@ -372,11 +373,11 @@ public sealed class SpecialCardTests {
         await using SpecialCardDatabase fixture = await SpecialCardDatabase.CreateAsync();
         GameSession session = await fixture.AddSessionAsync(true);
         ArkNovaHistoryCorrectionUseCase correction = new(fixture);
-        ArkNovaHistoryCorrectionDraft draft = await new ArkNovaHistoryCorrectionQuery(new(fixture, TestGameContent.Create())).LoadCorrectionDraftAsync(session.Id, Token);
+        ArkNovaHistoryCorrectionDraft draft = new((await fixture.Scoring.GetResultAsync(session.Id, Token))!);
         draft.SetCard(fixture.A.Id, ArkNovaSpecialCardDefaults.SunBear, true);
         await fixture.Cards.SetArchivedAsync(ArkNovaSpecialCardDefaults.SunBear, true, Token);
         await Assert.ThrowsAsync<InvalidOperationException>(() => correction.SaveCorrectionAsync(draft, correction.CreateCorrectionCompletionPlan(draft).DefaultPlacementsByPlayerId, Token));
-        Assert.Empty((await fixture.Scoring.GetAsync(session.Id, Token))!.SpecialCards);
+        Assert.Empty((await fixture.Scoring.GetResultAsync(session.Id, Token))!.SpecialCards);
     }
 
     [Fact(DisplayName = "Card deletion is restricted while game deletion removes assignments")]
@@ -438,7 +439,7 @@ public sealed class SpecialCardTests {
         Assert.Equal("Mein Bär", edited.Name);
         Assert.Equal(ArkNovaCardSymbol.Science, edited.Card.Symbol1);
         Assert.True(edited.Card.IsArchived);
-        ArkNovaGameSessionResultData data = (await fixture.Scoring.GetAsync(session.Id, Token))!;
+        ArkNovaGameSessionResultData data = (await fixture.Scoring.GetResultAsync(session.Id, Token))!;
         Assert.Equal(GameSessionStatus.Completed, data.Session.Status);
         Assert.Equal(2, data.Session.Players.Count);
         Assert.Equal(cardId, Assert.Single(data.SpecialCards).SpecialCardId);
@@ -455,7 +456,7 @@ internal sealed class SpecialCardDatabase : IDbContextFactory<BoardgameTrackerDb
     public Player B { get; } = new("Ben");
     public Group Group { get; private set; } = null!;
     private Guid _gameId;
-    public ArkNovaGameSessionResultQuery Scoring => new(this, TestGameContent.Create());
+    public ArkNovaSessionQuery Scoring => new(this, TestGameContent.Create());
     public ArkNovaSpecialCardQuery CardQuery => new(this, TestGameContent.Create());
     public ArkNovaSpecialCardUseCase Cards => new(this, TestGameContent.Create());
     private static CancellationToken Token => TestContext.Current.CancellationToken;

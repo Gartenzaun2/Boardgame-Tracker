@@ -269,7 +269,7 @@ public sealed class GameEnablementTests {
         await shell.NavigateFromMainTabTapAsync(shell.CurrentItem.Items[0]);
         Assert.Equal("//GamesPage/GroupListPage", shell.Calls[^1].Route);
         Assert.True(Assert.Single(await new GamesQuery(db, store).ListEnabledForSelectionAsync(Token)).HasOpenGameSessions);
-        Assert.Equal(session.Id, (await new OpenGameSessionQuery(db).GetAsync(session.Id, Token))!.GameSessionId);
+        Assert.Equal(session.Id, (await new GameSessionsQuery(db).GetOpenAsync(session.Id, Token))!.GameSessionId);
         GameEnablement state = Assert.Single(await new GamesQuery(db, store).ListAsync(Token));
         Assert.True(state.IsEnabled);
         Assert.True(state.HasOpenGameSessions);

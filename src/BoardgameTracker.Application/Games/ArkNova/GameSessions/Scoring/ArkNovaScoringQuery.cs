@@ -15,7 +15,8 @@ public sealed class ArkNovaScoringQuery {
         _contextFactory = contextFactory;
     }
 
-    public async Task<ArkNovaGameSessionPlayer?> GetScoringPlayerAsync(Guid gameSessionId, Guid playerId, CancellationToken token = default) {
+    /// <summary>Finds a participant in any session phase. Only score writes require the scoring phase.</summary>
+    public async Task<ArkNovaGameSessionPlayer?> FindParticipantAsync(Guid gameSessionId, Guid playerId, CancellationToken token = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(token);
         return await db.ArkNovaGameSessionPlayers.SingleOrDefaultAsync(player =>
             player.GameSessionId == gameSessionId && player.PlayerId == playerId

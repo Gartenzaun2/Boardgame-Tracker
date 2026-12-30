@@ -22,16 +22,16 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
 
     public int SchemaVersion => 1;
     private sealed record LocalManualGame(Guid Id, string Key, ManualTransferGame Data);
-    private static Task<LocalManualGame[]> ReadGamesAsync(BoardgameTrackerDbContext db, CancellationToken token)
-        => (from manual in db.ManualGames
-         let game = manual.Game
-         orderby game.Id
-         select new LocalManualGame(game.Id, game.Key, new(game.Name, game.BadgeText, game.MinPlayers, game.MaxPlayers,
-             ManualTransferSchema.Wire(manual.ResultMode), ManualTransferSchema.Wire(manual.PointsMode), manual.AllowNegativePoints, manual.AllowTies,
-             ManualTransferSchema.Wire(manual.PointsResultMode), manual.CapturePlayerOrder, manual.CapturePlayerColors))).ToArrayAsync(token);
+    private static IQueryable<LocalManualGame> ProjectGames(IQueryable<ManualGame> games)
+        => from manual in games
+            let game = manual.Game
+            orderby game.Id
+            select new LocalManualGame(game.Id, game.Key, new(game.Name, game.BadgeText, game.MinPlayers, game.MaxPlayers,
+                ManualTransferSchema.Wire(manual.ResultMode), ManualTransferSchema.Wire(manual.PointsMode), manual.AllowNegativePoints, manual.AllowTies,
+                ManualTransferSchema.Wire(manual.PointsResultMode), manual.CapturePlayerOrder, manual.CapturePlayerColors));
 
     public async Task<JsonElement> ReadSnapshotAsync(BoardgameTrackerDbContext db, CancellationToken cancellationToken)
-        => JsonSerializer.SerializeToElement(await ReadGamesAsync(db, cancellationToken), BgtFormat.JsonOptions);
+        => JsonSerializer.SerializeToElement(await ProjectGames(db.ManualGames).ToArrayAsync(cancellationToken), BgtFormat.JsonOptions);
 
     /// <summary>Plans which user-defined games to create and which local identities to reuse.</summary>
     /// <remarks>
@@ -85,8 +85,9 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
     }
 
     public async Task<JsonElement> ExportReferencesAsync(BoardgameTrackerDbContext db, Guid[] gameSessionIds, CancellationToken cancellationToken) {
-        Guid id = await db.GameSessions.Where(session => gameSessionIds.Contains(session.Id)).Select(session => session.GameId).Distinct().SingleAsync(cancellationToken);
-        LocalManualGame game = (await ReadGamesAsync(db, cancellationToken)).Single(game => game.Id == id);
+        IQueryable<ManualGame> selected = db.ManualGames.Where(manual => db.GameSessions.Any(session =>
+            gameSessionIds.Contains(session.Id) && session.GameId == manual.GameId));
+        LocalManualGame game = await ProjectGames(selected).SingleAsync(cancellationToken);
         return JsonSerializer.SerializeToElement(game.Data, BgtFormat.JsonOptions);
     }
 

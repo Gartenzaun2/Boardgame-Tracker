@@ -1,3 +1,4 @@
+using BoardgameTracker.Application.Games.ArkNova.GameSessions;
 using BoardgameTracker.App.Presentation.GameSessions;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using System.Collections.ObjectModel;
@@ -13,13 +14,13 @@ namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring;
 
 /// <summary>Limits each rank choice to its tied players and keeps independent decisions while the form remains open.</summary>
 public partial class ArkNovaTieResolutionViewModel : ObservableObject, IPlacementSelection {
-    private readonly ArkNovaGameSessionResultQuery _resultQuery;
+    private readonly ArkNovaSessionQuery _sessionQuery;
     private readonly ArkNovaScoringUseCase _scoringUseCase;
     private readonly ArkNovaHistoryCorrectionUseCase _historyCorrectionUseCase;
 
-    public ArkNovaTieResolutionViewModel(ArkNovaScoringUseCase scoringUseCase, ArkNovaGameSessionResultQuery resultQuery, ArkNovaHistoryCorrectionUseCase historyCorrectionUseCase) {
+    public ArkNovaTieResolutionViewModel(ArkNovaScoringUseCase scoringUseCase, ArkNovaSessionQuery sessionQuery, ArkNovaHistoryCorrectionUseCase historyCorrectionUseCase) {
         _scoringUseCase = scoringUseCase;
-        _resultQuery = resultQuery;
+        _sessionQuery = sessionQuery;
         _historyCorrectionUseCase = historyCorrectionUseCase;
     }
 
@@ -65,7 +66,7 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject, IPlacemen
 
         IsBusy = true;
         try {
-            ArkNovaGameSessionResultData gameSession = Draft?.Data ?? await _resultQuery.GetAsync(gameSessionId, cancellationToken)
+            ArkNovaGameSessionResultData gameSession = Draft?.Data ?? await _sessionQuery.GetResultAsync(gameSessionId, cancellationToken)
                 ?? throw new InvalidOperationException("The scoring GameSession does not exist.");
             if (Draft == null && gameSession.Session.Status == GameSessionStatus.Completed)
                 Draft = new(gameSession);

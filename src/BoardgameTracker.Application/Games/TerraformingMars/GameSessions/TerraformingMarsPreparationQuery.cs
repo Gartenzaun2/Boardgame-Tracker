@@ -1,7 +1,7 @@
+using BoardgameTracker.Application.History;
 using BoardgameTracker.Core.Games;
 using BoardgameTracker.Application.Groups;
 using BoardgameTracker.Application.Persistence;
-using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.TerraformingMars;
 using BoardgameTracker.Core.Groups;
 using BoardgameTracker.Core.Players;
@@ -23,22 +23,12 @@ public sealed class TerraformingMarsPreparationQuery {
 
         var (orderedPlayers, colorsByPlayerId) = await GroupGameDefaults.LoadAsync(db, group, configuration.Id, cancellationToken);
 
-        // SQLite cannot order DateTimeOffset values by instant. Compare the projected starts in memory.
-        (Guid GameSessionId, DateTimeOffset StartedAt)[] completedSessions = await db.GameSessions
-            .Where(gameSession => gameSession.GameId == configuration.Id && gameSession.GroupId == groupId && gameSession.Status == GameSessionStatus.Completed)
-            .Select(gameSession => ValueTuple.Create(gameSession.Id, gameSession.StartedAt))
-            .ToArrayAsync(cancellationToken);
-        Guid? lastGameSessionId = completedSessions
-            .OrderByDescending(gameSession => gameSession.StartedAt)
-            .ThenBy(gameSession => gameSession.GameSessionId)
-            .Select(gameSession => (Guid?)gameSession.GameSessionId)
-            .FirstOrDefault();
-
+        CompletedSessionStart? last = await CompletedGameSessionsQuery.FindLatestStartAsync(db, configuration.Id, groupId, cancellationToken);
         TerraformingMarsGameSession? lastGameSession = null;
-        if (lastGameSessionId.HasValue)
+        if (last != null)
             lastGameSession = await db.Set<TerraformingMarsGameSession>().IgnoreAutoIncludes()
                 .Include(detail => detail.Session).ThenInclude(gameSession => gameSession.Players).ThenInclude(player => player.Player)
-                .SingleAsync(detail => detail.GameSessionId == lastGameSessionId.Value, cancellationToken);
+                .SingleAsync(detail => detail.GameSessionId == last.Id, cancellationToken);
 
         return new(configuration, group, orderedPlayers, colorsByPlayerId, lastGameSession);
     }

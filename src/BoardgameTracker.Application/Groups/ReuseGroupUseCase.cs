@@ -29,20 +29,17 @@ public sealed class ReuseGroupUseCase {
 
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        Group group = await db.Groups.AsTracking().Include(group => group.Players).SingleOrDefaultAsync(group => group.Id == command.GroupId, cancellationToken)
+        Group group = await db.Groups.AsTracking().IgnoreAutoIncludes().Include(group => group.Players).SingleOrDefaultAsync(group => group.Id == command.GroupId, cancellationToken)
             ?? throw new InvalidOperationException("The selected group does not exist.");
         if (!group.Players.Select(player => player.PlayerId).ToHashSet().SetEquals(expectedPlayers))
             throw new InvalidOperationException("The selected group does not have the expected players.");
         if (group.IsArchived && command.Action != GroupReuseAction.Reactivate)
             throw new InvalidOperationException("An archived group requires explicit reactivation.");
-        Game[] games = await db.Games.Where(game => gameIds.Contains(game.Id)).ToArrayAsync(cancellationToken);
-        if (games.Length != gameIds.Length)
-            throw new InvalidOperationException("At least one selected game does not exist.");
+        Game[] games = await GroupsQuery.LoadSelectedGamesAsync(db, gameIds, cancellationToken);
 
         if (command.Action == GroupReuseAction.Reactivate)
             group.IsArchived = false;
-        Guid[] assignedIds = await db.GroupGames.Where(assignment => assignment.GroupId == group.Id)
-            .Select(assignment => assignment.GameId).ToArrayAsync(cancellationToken);
+        Guid[] assignedIds = await GroupsQuery.ListAssignedGameIdsAsync(db, group.Id, cancellationToken);
         db.GroupGames.AddRange(games.Where(game => !assignedIds.Contains(game.Id))
             .Select(game => GroupGame.Create(group, game)));
         await db.SaveChangesAsync(cancellationToken);

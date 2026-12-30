@@ -136,7 +136,7 @@ public sealed class LiveGameTests {
         _navigation.Value = _navigation.Value with { Theme = AppTheme.Dark };
         await host.RefreshAsync();
         Assert.Equal(AppTheme.Dark, _adapter.Current.Theme);
-        Assert.Equal(second.GetTiming(), (await new RunningSessionQuery(db).GetAsync(second.Id, Token))!.Timing);
+        Assert.Equal(second.GetTiming(), (await new GameSessionsQuery(db).GetRunningAsync(second.Id, Token))!.Timing);
     }
 
     [Fact(DisplayName = "Only one pause commits and resume invalidates old actions")]
@@ -176,7 +176,7 @@ public sealed class LiveGameTests {
         Assert.True(await host.HandleAsync(paused.Reference, paused.Action));
         Assert.False(await host.HandleAsync(first.Reference, first.Action));
         Assert.Equal(2, changes);
-        Assert.False((await new RunningSessionQuery(db).GetAsync(session.Id, Token))!.Timing.IsPaused);
+        Assert.False((await new GameSessionsQuery(db).GetRunningAsync(session.Id, Token))!.Timing.IsPaused);
     }
 
     [Theory(DisplayName = "End during action cannot revive session")]
@@ -257,7 +257,7 @@ public sealed class LiveGameTests {
         Assert.True(await host.HandleAsync(first.Reference, first.Action));
         Assert.NotEqual(0, expired);
         Assert.False(callback.IsPending(expired));
-        Assert.True((await new RunningSessionQuery(db).GetAsync(session.Id, Token))!.Timing.IsPaused);
+        Assert.True((await new GameSessionsQuery(db).GetRunningAsync(session.Id, Token))!.Timing.IsPaused);
         Assert.Equal(first, _adapter.Current);
 
         _adapter.UpdateReply = () => callback.SendAsync(id => {
@@ -270,7 +270,7 @@ public sealed class LiveGameTests {
         Assert.Equal(LiveGameAction.Resume, paused.Action);
         Assert.False(await host.HandleAsync(first.Reference, first.Action));
         Assert.True(await host.HandleAsync(paused.Reference, paused.Action));
-        Assert.False((await new RunningSessionQuery(db).GetAsync(session.Id, Token))!.Timing.IsPaused);
+        Assert.False((await new GameSessionsQuery(db).GetRunningAsync(session.Id, Token))!.Timing.IsPaused);
     }
 
     [Fact(DisplayName = "Unconfirmed start cannot revive old action after deactivation")]

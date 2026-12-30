@@ -1,6 +1,6 @@
+using BoardgameTracker.Application.Games.ArkNova.GameSessions;
 using BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Preparation;
 using BoardgameTracker.Application.GameSessions;
-using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using BoardgameTracker.App.Resources.Localization;
 using BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Running;
 using BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Scoring;
@@ -13,14 +13,14 @@ using BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Result;
 namespace BoardgameTracker.App.Games.ArkNova.Navigation;
 
 /// <summary>Restores game and group context before routing an Ark Nova session to its current stage.</summary>
-public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaGameSessionResultQuery results,
+public sealed class ArkNovaGameSessionNavigationHandler(ArkNovaSessionQuery sessions,
     BoardgameTracker.App.LiveGames.LiveGameCoordinator? liveGames = null) : IGameSessionNavigationHandler, IGameSessionResumeHandler {
     public string GameKey => ArkNovaGame.Key;
     public static string GameDisplayName => AppResources.ArkNova;
     public static string GameBadgeText => AppResources.ArkNova;
 
     public async Task OpenGameSessionAsync(Guid gameSessionId, bool fromPreparation = false) {
-        GameSessionStatus status = await results.GetStatusAsync(gameSessionId)
+        GameSessionStatus status = await sessions.GetStatusAsync(gameSessionId)
             ?? throw new InvalidOperationException("The game session does not exist.");
         await NavigateToGameSessionAsync(Shell.Current, gameSessionId, status, fromPreparation);
     }

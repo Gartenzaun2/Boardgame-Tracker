@@ -38,8 +38,8 @@ public sealed class StartArkNovaDefaultsTests {
         Guid firstId = await useCase.StartAsync(first, Token);
         await AssertDefaultsAsync(database, first);
 
-        ArkNovaRunningGameSessionData? running = await new ArkNovaRunningGameSessionQuery(database, TestGameContent.Create())
-            .GetAsync(firstId, Token);
+        ArkNovaRunningGameSessionData? running = await new ArkNovaSessionQuery(database, TestGameContent.Create())
+            .GetRunningAsync(firstId, Token);
         Assert.NotNull(running);
         Assert.Equal(database.Group, running.Session.Group);
         Assert.Equal(database.GameId, running.Session.Game.Id);
@@ -109,7 +109,7 @@ public sealed class StartArkNovaDefaultsTests {
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         await db.ArkNovaGameSessionPlayers.Where(player => player.PlayerId == database.Second.Id).ExecuteDeleteAsync(Token);
         Assert.Equal(2, await db.GameSessionPlayers.CountAsync(Token));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new ArkNovaRunningGameSessionQuery(database, TestGameContent.Create()).GetAsync(id, Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new ArkNovaSessionQuery(database, TestGameContent.Create()).GetRunningAsync(id, Token));
     }
 
     [Fact(DisplayName = "Removing the assignment after preparation clears defaults and blocks start")]

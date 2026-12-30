@@ -1,5 +1,4 @@
 using BoardgameTracker.Application.Games.ArkNova.Content;
-using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using BoardgameTracker.Application.Games.ArkNova.Persistence;
 
 using BoardgameTracker.Application.Games.ArkNova.GameSessions;
@@ -47,8 +46,7 @@ public static class ArkNovaServiceCollectionExtensions {
         services.AddSingleton(new GameColorPresentation(ArkNovaGame.Key, () => AppResources.ArkNova));
         services.AddTransient<ArkNovaPreparationQuery>();
         services.AddTransient<StartArkNovaGameSessionUseCase>();
-        services.AddTransient<ArkNovaRunningGameSessionQuery>();
-        services.AddTransient<ArkNovaGameSessionResultQuery>();
+        services.AddTransient<ArkNovaSessionQuery>();
         services.AddTransient<ArkNovaScoringQuery>();
         services.AddTransient<ArkNovaScoringUseCase>();
         services.AddSingleton(provider => new ArkNovaPhotoDataset(

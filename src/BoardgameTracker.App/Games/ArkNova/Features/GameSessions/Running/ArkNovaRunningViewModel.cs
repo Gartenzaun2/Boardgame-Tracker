@@ -22,14 +22,14 @@ namespace BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Running;
 /// actions such as ending or discarding the game session.
 /// </summary>
 public partial class ArkNovaRunningViewModel : ObservableObject {
-    private readonly ArkNovaRunningGameSessionQuery _runningGameSessionQuery;
+    private readonly ArkNovaSessionQuery _sessionQuery;
     private readonly RunningGameSessionUseCase _runningGameSessionUseCase;
     private readonly ILogger<ArkNovaRunningViewModel> _logger;
 
-    public ArkNovaRunningViewModel(ArkNovaRunningGameSessionQuery runningGameSessionQuery, RunningGameSessionUseCase runningGameSessionUseCase, ILogger<ArkNovaRunningViewModel> logger,
+    public ArkNovaRunningViewModel(ArkNovaSessionQuery sessionQuery, RunningGameSessionUseCase runningGameSessionUseCase, ILogger<ArkNovaRunningViewModel> logger,
         LiveGameCoordinator? liveGames = null) {
         LiveGames = liveGames;
-        _runningGameSessionQuery = runningGameSessionQuery;
+        _sessionQuery = sessionQuery;
         _runningGameSessionUseCase = runningGameSessionUseCase;
         _logger = logger;
     }
@@ -113,7 +113,7 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
             IsBusy = true;
             ErrorMessage = null;
 
-            ArkNovaRunningGameSessionData? data = await _runningGameSessionQuery.GetAsync(gameSessionId, cancellationToken);
+            ArkNovaRunningGameSessionData? data = await _sessionQuery.GetRunningAsync(gameSessionId, cancellationToken);
 
             if (data == null) {
                 ErrorMessage = AppResources.RunningGameSessionNotFound;

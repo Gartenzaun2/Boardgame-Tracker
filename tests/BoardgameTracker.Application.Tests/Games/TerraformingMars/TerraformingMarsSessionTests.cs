@@ -171,7 +171,9 @@ public sealed class TerraformingMarsSessionTests {
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         await db.Set<TerraformingMarsGameSessionPlayer>().Where(player => player.PlayerId == database.Second.Id).ExecuteDeleteAsync(Token);
         Assert.Equal(2, await db.GameSessionPlayers.CountAsync(Token));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new TerraformingMarsSessionQuery(database).GetAsync(id, Token));
+        TerraformingMarsSessionQuery query = new(database);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => query.GetAsync(id, Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => query.GetRunningAsync(id, Token));
     }
 
     [Fact(DisplayName = "App and widget share a durable lock, correction revision and one final boundary")]

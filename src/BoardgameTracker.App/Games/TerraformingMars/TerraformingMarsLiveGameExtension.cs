@@ -3,7 +3,6 @@ using BoardgameTracker.App.Resources.Localization;
 using BoardgameTracker.Application.GameSessions;
 using BoardgameTracker.Application.Games.TerraformingMars.GameSessions;
 using BoardgameTracker.Core.Games.TerraformingMars;
-using BoardgameTracker.Core.GameSessions;
 
 namespace BoardgameTracker.App.Games.TerraformingMars;
 
@@ -28,8 +27,8 @@ public sealed class TerraformingMarsLiveGameExtension : ILiveGameExtension {
     }
 
     public async Task<LiveGameContent?> GetContentAsync(RunningSession session) {
-        TerraformingMarsGameSession? detail = await _sessionQuery.GetAsync(session.Id);
-        if (detail?.CaptureGenerations != true || detail.Session.Status != GameSessionStatus.Running
+        TerraformingMarsGameSession? detail = await _sessionQuery.GetRunningAsync(session.Id);
+        if (detail?.CaptureGenerations != true
             || detail.Session.ModifiedAt != session.ModifiedAt)
             return null;
 

@@ -1,9 +1,9 @@
+using BoardgameTracker.Application.History;
 using BoardgameTracker.Application.Groups;
 using BoardgameTracker.Core.Games;
 using BoardgameTracker.Core.Groups;
 using BoardgameTracker.Application.Games.ArkNova.Content;
 using BoardgameTracker.Application.Persistence;
-using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova;
 using BoardgameTracker.Core.Games.ArkNova.GameSessions.Setup;
 using Microsoft.EntityFrameworkCore;
@@ -36,21 +36,7 @@ public sealed class ArkNovaPreparationQuery {
         ArkNovaLastGameSession? lastGameSessionData = null;
         var (orderedPlayers, colorsByPlayerId) = await GroupGameDefaults.LoadAsync(db, group, game.Id, cancellationToken);
 
-        // SQLite cannot sort DateTimeOffset by instant. Compare only the projected starts in memory.
-        var groupGameSessions = await db.GameSessions
-            .Where(gameSession => gameSession.GroupId == groupId
-                              && gameSession.GameId == game.Id
-                              && gameSession.Status == GameSessionStatus.Completed)
-            .Select(gameSession => new {
-                gameSession.Id,
-                gameSession.StartedAt
-            })
-            .ToArrayAsync(cancellationToken);
-
-        var lastGameSession = groupGameSessions
-            .OrderByDescending(gameSession => gameSession.StartedAt)
-            .FirstOrDefault();
-
+        CompletedSessionStart? lastGameSession = await CompletedGameSessionsQuery.FindLatestStartAsync(db, game.Id, groupId, cancellationToken);
         if (lastGameSession != null) {
             ArkNovaPreviousPlacement[] placements = await (
                 from result in db.ArkNovaGameSessionPlayers

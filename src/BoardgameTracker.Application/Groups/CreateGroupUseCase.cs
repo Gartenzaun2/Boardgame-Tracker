@@ -38,9 +38,7 @@ public sealed class CreateGroupUseCase {
             .ToDictionaryAsync(player => player.Id, cancellationToken);
         if (existingPlayersById.Count != existingPlayerIds.Length)
             throw new InvalidOperationException("At least one selected player does not exist or is inactive.");
-        Game[] games = await db.Games.Where(game => gameIds.Contains(game.Id)).ToArrayAsync(cancellationToken);
-        if (games.Length != gameIds.Length)
-            throw new InvalidOperationException("At least one selected game does not exist.");
+        Game[] games = await GroupsQuery.LoadSelectedGamesAsync(db, gameIds, cancellationToken);
 
         Player[] players = command.Players.Select(input => input.ExistingPlayerId is Guid id
             ? existingPlayersById[id] : new Player(input.Name, input.IsGuest)).ToArray();

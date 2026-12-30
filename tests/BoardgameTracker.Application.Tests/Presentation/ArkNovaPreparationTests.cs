@@ -1,5 +1,7 @@
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
+using BoardgameTracker.Core.Games;
+using BoardgameTracker.Core.Games.ArkNova.GameSessions;
 using BoardgameTracker.App.Games.ArkNova.Navigation;
 using BoardgameTracker.Core.Games.ArkNova;
 using BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Preparation;
@@ -17,6 +19,45 @@ public sealed class ArkNovaPreparationTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private static ArkNovaPreparationViewModel Create(SliceDatabase db)
         => new(new ArkNovaPreparationQuery(db, TestGameContent.Create()), new StartArkNovaGameSessionUseCase(db), NullLogger<ArkNovaPreparationViewModel>.Instance);
+
+    [Fact(DisplayName = "Preparation compares completed starts by instant and then ID within one game and group")]
+    public async Task SelectsLatestCompletedSessionAsync() {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
+        ArkNovaPreparationQuery query = new(database, TestGameContent.Create());
+        Assert.Null((await query.GetAsync(database.Group.Id, Token))!.LastGameSession);
+
+        await using BoardgameTrackerDbContext db = database.CreateDbContext();
+        Guid[] players = [database.First.Id, database.Second.Id];
+        Group otherGroup = new("Visitors", players);
+        Game otherGame = new("other", "Other", "O", 1, 4);
+        db.AddRange(otherGroup, otherGame);
+
+        DateTimeOffset start = new(2026, 10, 1, 12, 0, 0, TimeSpan.Zero);
+        Guid selectedId = Guid.Parse("10000000-0000-0000-0000-000000000001");
+        AddCompleted(database.GameId, database.Group.Id, start, Guid.Parse("20000000-0000-0000-0000-000000000002"));
+        AddCompleted(database.GameId, database.Group.Id, start.ToOffset(TimeSpan.FromHours(-5)), selectedId);
+        AddCompleted(database.GameId, database.Group.Id, start.AddHours(-1).ToOffset(TimeSpan.FromHours(4)));
+        AddCompleted(database.GameId, otherGroup.Id, start.AddDays(1));
+        AddCompleted(otherGame.Id, database.Group.Id, start.AddDays(2));
+        await db.SaveChangesAsync(Token);
+
+        ArkNovaLastGameSession last = Assert.IsType<ArkNovaLastGameSession>((await query.GetAsync(database.Group.Id, Token))!.LastGameSession);
+        Assert.Equal(selectedId, last.Id);
+        Assert.Equal(start, last.StartedAt);
+        Assert.Equal(2, last.Placements.Count);
+
+        void AddCompleted(Guid gameId, Guid groupId, DateTimeOffset time, Guid? id = null) {
+            GameSession session = new(gameId, groupId, time, players, id);
+            session.BeginScoring(time.AddHours(1));
+            db.Add(session);
+            foreach (GameSessionPlayer participant in session.Players) {
+                participant.Placement = participant.PlayerId == database.First.Id ? 1 : 2;
+                if (gameId == database.GameId)
+                    db.Add(new ArkNovaGameSessionPlayer(participant, 1));
+            }
+            session.Complete(time.AddHours(2));
+        }
+    }
 
     [Fact(DisplayName = "Unarchiving permits preparation to retry")]
     public async Task UnarchivingPermitsPreparationRetryAsync() {
@@ -306,8 +347,8 @@ public sealed class ArkNovaPreparationTests {
         Guid? id = await vm.StartAsync(Token);
         Assert.NotNull(id);
         Assert.False(vm.HasError);
-        ArkNovaRunningGameSessionData? running = await new ArkNovaRunningGameSessionQuery(database, TestGameContent.Create())
-            .GetAsync(id.Value, Token);
+        ArkNovaRunningGameSessionData? running = await new ArkNovaSessionQuery(database, TestGameContent.Create())
+            .GetRunningAsync(id.Value, Token);
         Assert.All(running!.Players, player => Assert.Equal(number, player.SelectedZooPlanNumber));
         Assert.All(running.Players, player => Assert.DoesNotContain("[missing:", running.ZooPlanNamesByNumber[player.SelectedZooPlanNumber]));
         await using BoardgameTrackerDbContext db = database.CreateDbContext();

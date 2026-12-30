@@ -29,7 +29,7 @@ public sealed class EditGroupUseCase {
         await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         // Keep the group detached. The direct updates below bypass EF change tracking, and the final
         // SaveChanges must not replay the order changes when it inserts new assignments.
-        Group group = await dbContext.Groups.Include(group => group.Players)
+        Group group = await dbContext.Groups.IgnoreAutoIncludes().Include(group => group.Players)
             .SingleOrDefaultAsync(group => group.Id == command.GroupId, cancellationToken)
             ?? throw new InvalidOperationException("The group does not exist.");
         group.Name = command.Name;
@@ -43,11 +43,8 @@ public sealed class EditGroupUseCase {
                 throw new InvalidOperationException("A group with an open game session cannot be archived.");
         }
 
-        Game[] games = await dbContext.Games.Where(game => gameIds.Contains(game.Id)).ToArrayAsync(cancellationToken);
-        if (games.Length != gameIds.Length)
-            throw new InvalidOperationException("At least one selected game does not exist.");
-        Guid[] assignedIds = await dbContext.GroupGames.Where(assignment => assignment.GroupId == group.Id)
-            .Select(assignment => assignment.GameId).ToArrayAsync(cancellationToken);
+        Game[] games = await GroupsQuery.LoadSelectedGamesAsync(dbContext, gameIds, cancellationToken);
+        Guid[] assignedIds = await GroupsQuery.ListAssignedGameIdsAsync(dbContext, group.Id, cancellationToken);
         Guid[] removedIds = assignedIds.Except(gameIds).ToArray();
         if (await dbContext.GameSessions.AnyAsync(session => session.GroupId == group.Id && removedIds.Contains(session.GameId)
             && GameSessionStatusSets.Open.Contains(session.Status), cancellationToken))

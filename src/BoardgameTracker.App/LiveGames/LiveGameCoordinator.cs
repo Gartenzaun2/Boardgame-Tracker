@@ -14,17 +14,17 @@ namespace BoardgameTracker.App.LiveGames;
 public sealed class LiveGameCoordinator {
     private readonly LiveGamePreferences _preferences;
     private readonly ILiveGameAdapter _adapter;
-    private readonly RunningSessionQuery _runningSessionQuery;
+    private readonly GameSessionsQuery _gameSessionsQuery;
     private readonly RunningGameSessionUseCase _runningGameSessionUseCase;
     private readonly DatabaseInitializer _databaseInitializer;
     private readonly IAppNavigationSettingsStore _navigationSettingsStore;
     private readonly IEnumerable<ILiveGameExtension> _extensions;
     private readonly ILogger<LiveGameCoordinator> _logger;
 
-    public LiveGameCoordinator(LiveGamePreferences preferences, ILiveGameAdapter adapter, RunningSessionQuery runningSessionQuery, RunningGameSessionUseCase runningGameSessionUseCase, DatabaseInitializer databaseInitializer, IAppNavigationSettingsStore navigationSettingsStore, IEnumerable<ILiveGameExtension> extensions, ILogger<LiveGameCoordinator> logger) {
+    public LiveGameCoordinator(LiveGamePreferences preferences, ILiveGameAdapter adapter, GameSessionsQuery gameSessionsQuery, RunningGameSessionUseCase runningGameSessionUseCase, DatabaseInitializer databaseInitializer, IAppNavigationSettingsStore navigationSettingsStore, IEnumerable<ILiveGameExtension> extensions, ILogger<LiveGameCoordinator> logger) {
         _preferences = preferences;
         _adapter = adapter;
-        _runningSessionQuery = runningSessionQuery;
+        _gameSessionsQuery = gameSessionsQuery;
         _runningGameSessionUseCase = runningGameSessionUseCase;
         _databaseInitializer = databaseInitializer;
         _navigationSettingsStore = navigationSettingsStore;
@@ -44,7 +44,7 @@ public sealed class LiveGameCoordinator {
 
     public Task SelectAsync(Guid gameSessionId)
         => ExecuteAsync(async () => {
-            if (await _runningSessionQuery.GetAsync(gameSessionId) != null)
+            if (await _gameSessionsQuery.GetRunningAsync(gameSessionId) != null)
                 Select(gameSessionId);
         });
 
@@ -68,7 +68,7 @@ public sealed class LiveGameCoordinator {
 
     public Task SetSessionAsync(Guid gameSessionId, bool enabled)
         => ExecuteAsync(async () => {
-            if (await _runningSessionQuery.GetAsync(gameSessionId) is not { } session || !_preferences.Get(session.GameKey, gameSessionId).CanEditSession)
+            if (await _gameSessionsQuery.GetRunningAsync(gameSessionId) is not { } session || !_preferences.Get(session.GameKey, gameSessionId).CanEditSession)
                 return;
             _preferences.SetSession(gameSessionId, enabled);
             if (enabled)
@@ -100,7 +100,7 @@ public sealed class LiveGameCoordinator {
     }
 
     internal async Task<GameSessionTiming?> ReadTimingAsync(Guid gameSessionId)
-        => (await _runningSessionQuery.GetAsync(gameSessionId))?.Timing;
+        => (await _gameSessionsQuery.GetRunningAsync(gameSessionId))?.Timing;
 
     public Task RefreshAsync()
         => ExecuteAsync();
@@ -109,7 +109,7 @@ public sealed class LiveGameCoordinator {
         => ExecuteAsync(async () => {
             // A process may have died after scoring committed but before preference cleanup.
             foreach (Guid gameSessionId in _preferences.Disabled) {
-                if (await _runningSessionQuery.GetAsync(gameSessionId) == null)
+                if (await _gameSessionsQuery.GetRunningAsync(gameSessionId) == null)
                     Forget(gameSessionId);
             }
         });
@@ -129,7 +129,7 @@ public sealed class LiveGameCoordinator {
             if (!status.Available || status.DisplayId != reference.DisplayId || status.SessionId != reference.SessionId)
                 return;
 
-            RunningSession? session = await _runningSessionQuery.GetAsync(reference.SessionId);
+            RunningSession? session = await _gameSessionsQuery.GetRunningAsync(reference.SessionId);
             if (session == null || !_preferences.Get(session.GameKey, session.Id).Enabled)
                 return;
 
@@ -179,7 +179,7 @@ public sealed class LiveGameCoordinator {
         LiveSelection? selection = _preferences.Selection;
         RunningSession? session = null;
         if (selection is { } selected)
-            session = await _runningSessionQuery.GetAsync(selected.SessionId);
+            session = await _gameSessionsQuery.GetRunningAsync(selected.SessionId);
         if (selection is { } previous && session == null)
             Forget(previous.SessionId);
 

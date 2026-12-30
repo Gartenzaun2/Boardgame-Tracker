@@ -18,7 +18,7 @@ public sealed class StartupNavigationQuery {
             return new(AppMainSection.Participants, null);
         OpenGameSession? resume = null;
         if (settings.LastGameSessionId is Guid gameSessionId)
-            resume = await OpenGameSessionQuery.GetAsync(db, gameSessionId, cancellationToken);
+            resume = await GameSessionsQuery.GetOpenAsync(db, gameSessionId, cancellationToken);
 
         return new(AppMainSections.FromStoredValue((int?)settings.LastMainSection) ?? AppMainSection.Play, resume);
     }

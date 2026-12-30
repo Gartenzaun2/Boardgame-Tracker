@@ -77,7 +77,6 @@ public static class MauiProgram {
         builder.Services.AddTransient<HistoryExportFlow>();
         builder.Services.AddSingleton<HistoryTransferPersistence>();
         builder.Services.AddSingleton<DatabaseInitializer>();
-        builder.Services.AddTransient<RunningSessionQuery>();
         builder.Services.AddSingleton(_ => new LiveGamePreferences(Preferences.Default));
 #if LIVE_ACTIVITY
         if (OperatingSystem.IsIOSVersionAtLeast(27))
@@ -111,7 +110,7 @@ public static class MauiProgram {
         builder.Services.AddTransient<AddGroupGameUseCase>();
         builder.Services.AddTransient<RemoveGroupGameUseCase>();
         builder.Services.AddTransient<RunningGameSessionUseCase>();
-        builder.Services.AddTransient<OpenGameSessionQuery>();
+        builder.Services.AddTransient<GameSessionsQuery>();
         builder.Services.AddSingleton<IAppNavigationSettingsStore, MauiAppNavigationSettingsStore>();
 
         builder.Services.AddTransient<GroupListViewModel>();

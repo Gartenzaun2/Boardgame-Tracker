@@ -1,3 +1,4 @@
+using BoardgameTracker.Application.Games.ArkNova.GameSessions;
 using BoardgameTracker.App.Presentation.GameSessions;
 using BoardgameTracker.App.Persistence.SQLite;
 using BoardgameTracker.Application.Tests.Persistence;
@@ -201,7 +202,7 @@ public sealed class TieResolutionTests {
         Assert.Null(viewModel.ValidationMessage);
 
         await viewModel.CompleteAsync(Token);
-        ArkNovaGameSessionResultData saved = (await database.Scoring.GetAsync(database.Session.Id, Token))!;
+        ArkNovaGameSessionResultData saved = (await database.Scoring.GetResultAsync(database.Session.Id, Token))!;
         Assert.Equal(new int?[] { 1, 2, 2, 4 }, saved.Session.Players.OrderBy(player => player.Order).Select(player => player.Placement));
         IReadOnlyList<HistoryGameSession> history = await new CompletedGameSessionsQuery(database).ListAsync(cancellationToken: Token);
         Assert.Equal(new int?[] { 1, 2, 2, 4 }, Assert.Single(history).Players.Select(player => player.Placement));
@@ -226,7 +227,7 @@ public sealed class TieResolutionTests {
         Assert.Equal(database.Players[3].Id, Assert.Single(viewModel.PlacementGroups[2].Players).PlayerId);
 
         await viewModel.CompleteAsync(Token);
-        ArkNovaGameSessionResultData reopened = (await database.Scoring.GetAsync(database.Session.Id, Token))!;
+        ArkNovaGameSessionResultData reopened = (await database.Scoring.GetResultAsync(database.Session.Id, Token))!;
         Assert.Equal(new int?[] { 2, 1, 4, 3 }, reopened.Session.Players.OrderBy(player => player.Order).Select(player => player.Placement));
         IReadOnlyList<HistoryGameSession> history = await new CompletedGameSessionsQuery(database).ListAsync(cancellationToken: Token);
         Assert.Equal(new[] { database.Players[1].Id, database.Players[0].Id, database.Players[3].Id, database.Players[2].Id },
@@ -282,7 +283,7 @@ public sealed class TieResolutionTests {
         await viewModel.CompleteAsync(Token);
         await viewModel.CompleteAsync(Token); // Repeated completion cannot write again.
         Assert.False(viewModel.CanFinish);
-        ArkNovaGameSessionResultData saved = (await database.Scoring.GetAsync(database.Session.Id, Token))!;
+        ArkNovaGameSessionResultData saved = (await database.Scoring.GetResultAsync(database.Session.Id, Token))!;
         Assert.Equal(GameSessionStatus.Completed, saved.Session.Status);
         Assert.Equal(expected, saved.Session.Players.OrderBy(player => player.Order).Select(player => player.Placement));
         Assert.Equal(new int?[] { 100, 90, 90, 80 }, saved.Players.OrderBy(player => player.SessionPlayer.Order).Select(player => player.Attractiveness));
@@ -297,7 +298,7 @@ public sealed class TieResolutionTests {
         await initial.LoadAsync(database.Session.Id, Token);
         await initial.CompleteAsync(Token);
 
-        ArkNovaHistoryCorrectionDraft draft = await new ArkNovaHistoryCorrectionQuery(database.Scoring).LoadCorrectionDraftAsync(database.Session.Id, Token);
+        ArkNovaHistoryCorrectionDraft draft = new((await database.Scoring.GetResultAsync(database.Session.Id, Token))!);
         draft.SetScore(database.Players[0].Id, 90, 7, null);
         ArkNovaTieResolutionViewModel correction = database.CreateViewModel();
         correction.Draft = draft;
@@ -307,7 +308,7 @@ public sealed class TieResolutionTests {
         Assert.True(correction.CanFinish);
         await correction.CompleteAsync(Token);
 
-        ArkNovaHistoryCorrectionDraft reopened = await new ArkNovaHistoryCorrectionQuery(database.Scoring).LoadCorrectionDraftAsync(database.Session.Id, Token);
+        ArkNovaHistoryCorrectionDraft reopened = new((await database.Scoring.GetResultAsync(database.Session.Id, Token))!);
         Assert.True(draft.Saved);
         Assert.Equal(GameSessionStatus.Completed, reopened.Data.Session.Status);
         Assert.Equal(new int?[] { 1, 2, 3, 4 }, reopened.PlayersByPlacement().Select(player => player.SessionPlayer.Placement));
@@ -374,7 +375,7 @@ public sealed class TieResolutionTests {
         public Player[] Players { get; } = [new("Anna"), new("Bernd"), new("Clara"), new("Dirk")];
         public GameSession Session { get; private set; } = null!;
 
-        public ArkNovaGameSessionResultQuery Scoring => new(this, TestGameContent.Create());
+        public ArkNovaSessionQuery Scoring => new(this, TestGameContent.Create());
         public ArkNovaHistoryCorrectionUseCase Correction => new(this);
         public ArkNovaTieResolutionViewModel CreateViewModel()
             => new(new(this), Scoring, Correction);

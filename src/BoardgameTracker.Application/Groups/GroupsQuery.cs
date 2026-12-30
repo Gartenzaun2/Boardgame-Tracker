@@ -87,10 +87,8 @@ public sealed class GroupsQuery {
         if (!isAssigned)
             throw new InvalidOperationException("The selected group is unavailable for this game.");
 
-        OpenGameSession[] openGameSessions = await db.GameSessions
-            .Where(gameSession => gameSession.GroupId == groupId && gameSession.Game.Key == gameKey
-                && GameSessionStatusSets.Open.Contains(gameSession.Status))
-            .Select(gameSession => new OpenGameSession(gameSession.Id, gameKey, gameSession.Status, gameSession.ModifiedAt))
+        OpenGameSession[] openGameSessions = await GameSessionsQuery.ProjectOpen(
+            db.GameSessions.Where(session => session.GroupId == groupId && session.Game.Key == gameKey))
             .ToArrayAsync(cancellationToken);
         return openGameSessions.MaxBy(gameSession => gameSession.ModifiedAt);
     }
@@ -130,17 +128,15 @@ public sealed class GroupsQuery {
         if (group == null)
             return null;
 
-        Guid[] assignedGameIds = await db.GroupGames.Where(groupGame => groupGame.GroupId == groupId)
-            .Select(groupGame => groupGame.GameId).ToArrayAsync(cancellationToken);
-        Guid[] gameIdsWithOpenGameSessions = await db.GameSessions
-            .Where(gameSession => gameSession.GroupId == groupId && GameSessionStatusSets.Open.Contains(gameSession.Status))
-            .Select(gameSession => gameSession.GameId).Distinct().ToArrayAsync(cancellationToken);
         EditGroupGame[] games = await db.Games.OrderBy(game => game.Key)
-            .Select(game => new EditGroupGame(game, assignedGameIds.Contains(game.Id), !gameIdsWithOpenGameSessions.Contains(game.Id)))
+            .Select(game => new EditGroupGame(game,
+                db.GroupGames.Any(assignment => assignment.GroupId == groupId && assignment.GameId == game.Id),
+                !db.GameSessions.Any(session => session.GroupId == groupId && session.GameId == game.Id
+                    && GameSessionStatusSets.Open.Contains(session.Status))))
             .ToArrayAsync(cancellationToken);
 
         EditGroupGame[] choices = [.. games.Where(game => game.IsAssigned || game.Game.SupportsPlayerCount(group.Players.Count))];
-        return new(group, choices, gameIdsWithOpenGameSessions.Length == 0);
+        return new(group, choices, games.All(game => game.CanRemove));
     }
 
     /// <summary>Matches exact membership, including archived groups, regardless of player order.</summary>
@@ -163,6 +159,20 @@ public sealed class GroupsQuery {
 
         return await OrderedGroups(matches).ToArrayAsync(cancellationToken);
     }
+
+    internal static async Task<Game[]> LoadSelectedGamesAsync(BoardgameTrackerDbContext db, Guid[] gameIds, CancellationToken cancellationToken) {
+        if (gameIds.Length == 0)
+            return [];
+
+        Game[] games = await db.Games.Where(game => gameIds.Contains(game.Id)).ToArrayAsync(cancellationToken);
+        if (games.Length != gameIds.Length)
+            throw new InvalidOperationException("At least one selected game does not exist.");
+        return games;
+    }
+
+    internal static Task<Guid[]> ListAssignedGameIdsAsync(BoardgameTrackerDbContext db, Guid groupId, CancellationToken cancellationToken)
+        => db.GroupGames.Where(assignment => assignment.GroupId == groupId)
+            .Select(assignment => assignment.GameId).ToArrayAsync(cancellationToken);
 
     private static IQueryable<Group> ActiveAssignedGroupsWithOrderedPlayers(BoardgameTrackerDbContext db, Guid gameId)
         => WithOrderedPlayers(db.Groups.Where(group => !group.IsArchived && db.GroupGames.Any(groupGame =>

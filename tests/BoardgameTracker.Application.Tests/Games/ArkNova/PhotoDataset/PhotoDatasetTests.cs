@@ -1,3 +1,4 @@
+using BoardgameTracker.Application.Games.ArkNova.GameSessions;
 using Microsoft.EntityFrameworkCore;
 using System.IO.Compression;
 using System.Text.Json;
@@ -100,7 +101,7 @@ public sealed class PhotoDatasetTests : IDisposable {
         Assert.All(completed.Samples.Where(sample => sample.GroundTruth != null), sample =>
             Assert.Equal(70, sample.GroundTruth!.Single(score => score.Color == "red").Attractiveness));
         ArkNovaHistoryCorrectionUseCase correction = new(db);
-        var draft = await new ArkNovaHistoryCorrectionQuery(new(db, TestGameContent.Create())).LoadCorrectionDraftAsync(session.Id, Token);
+        var draft = new ArkNovaHistoryCorrectionDraft((await new ArkNovaSessionQuery(db, TestGameContent.Create()).GetResultAsync(session.Id, Token))!);
         draft.SetScore(db.First.Id, 90, 21, 9);
         await correction.SaveCorrectionAsync(draft, correction.CreateCorrectionCompletionPlan(draft).DefaultPlacementsByPlayerId, Token);
         await dataset.FreezeGroundTruthAsync(session.Id, [new("red", 99, 30, 10)]);
@@ -165,12 +166,12 @@ public sealed class PhotoDatasetTests : IDisposable {
         }
         // Malformed diagnostic metadata makes label association fail after the DB commit.
         await File.WriteAllTextAsync(Path.Combine(_directory, $"{Guid.NewGuid()}.json"), "invalid", Token);
-        ArkNovaGameSessionResultQuery query = new(db, TestGameContent.Create());
+        ArkNovaSessionQuery query = new(db, TestGameContent.Create());
         ArkNovaScoringUseCase scoring = new(db, dataset);
         var plan = await new ArkNovaScoringQuery(db).PrepareCompletionAsync(session.Id, Token);
         await scoring.CompleteAsync(session.Id, plan.DefaultPlacementsByPlayerId, DateTimeOffset.UtcNow, Token);
         Assert.Equal(BoardgameTracker.Core.GameSessions.GameSessionStatus.Completed,
-            (await query.GetAsync(session.Id, Token))!.Session.Status);
+            (await query.GetResultAsync(session.Id, Token))!.Session.Status);
     }
 
     private static async Task<ArkNovaPhotoRecognitionResult> PredictionAsync()
