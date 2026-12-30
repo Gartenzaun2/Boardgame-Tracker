@@ -9,10 +9,10 @@ public sealed class TerraformingMarsGameSession : Entity<Guid> {
     /// <summary>Included for full sessions. Even an unknown corporation has a participant row.</summary>
     public IReadOnlyCollection<TerraformingMarsGameSessionPlayer> Players => _players;
 
-    public void CaptureCorporation(GameSessionPlayer participant, TerraformingMarsCorporation? corporation) {
-        if (!Session.Players.Contains(participant) || _players.Any(player => player.PlayerId == participant.PlayerId))
+    public void CaptureCorporation(GameSessionPlayer sessionPlayer, TerraformingMarsCorporation? corporation) {
+        if (!GameSession.Players.Contains(sessionPlayer) || _players.Any(tfmSessionPlayer => tfmSessionPlayer.PlayerId == sessionPlayer.PlayerId))
             throw new InvalidOperationException("Each session participant must have exactly one corporation record.");
-        _players.Add(new(participant, corporation));
+        _players.Add(new(sessionPlayer, corporation));
     }
 
     private readonly List<TerraformingMarsGeneration> _generations = [];
@@ -20,9 +20,9 @@ public sealed class TerraformingMarsGameSession : Entity<Guid> {
 
     private TerraformingMarsGameSession() { }
 
-    public TerraformingMarsGameSession(GameSession session, TerraformingMarsPlan plan, bool captureCorporations, bool captureGenerations, bool drafting)
-        : this(session.Id, plan.Id, captureCorporations, captureGenerations, drafting) {
-        Session = session;
+    public TerraformingMarsGameSession(GameSession gameSession, TerraformingMarsPlan plan, bool captureCorporations, bool captureGenerations, bool drafting)
+        : this(gameSession.Id, plan.Id, captureCorporations, captureGenerations, drafting) {
+        GameSession = gameSession;
         Plan = plan;
     }
 
@@ -55,7 +55,7 @@ public sealed class TerraformingMarsGameSession : Entity<Guid> {
     public Guid GameSessionId { get; private set; }
 
     /// <summary>Explicitly loaded for session queries and changes, omitted from segment-only exports.</summary>
-    public GameSession Session { get; private set; } = null!;
+    public GameSession GameSession { get; private set; } = null!;
 
     public TerraformingMarsPlanId? PlanId { get; private set; }
 
@@ -106,7 +106,7 @@ public sealed class TerraformingMarsGameSession : Entity<Guid> {
         if (!CanChange(expectedRevision, now) || LockedUntil > now)
             return false;
 
-        AppendGeneration(CurrentDuration(Session.GetTiming(), now));
+        AppendGeneration(CurrentDuration(GameSession.GetTiming(), now));
         LockedUntil = now.AddSeconds(5);
         RecordChange(now);
         return true;
@@ -126,18 +126,61 @@ public sealed class TerraformingMarsGameSession : Entity<Guid> {
         if (Revision != expectedRevision)
             throw new InvalidOperationException("Stale generation state.");
 
-        Session.BeginScoring(now);
+        GameSession.BeginScoring(now);
         if (CaptureGenerations == true)
-            AppendGeneration(CurrentDuration(Session.GetTiming(), now));
+            AppendGeneration(CurrentDuration(GameSession.GetTiming(), now));
+    }
+
+    /// <summary>Checks the version and the complete roster before changing any score.</summary>
+    /// <remarks>
+    /// Only a live draft may omit placements. Rebuild historical tie groups from the old scores
+    /// before applying any changes. A completion changes status even if all scores were saved.
+    /// </remarks>
+    public void ApplyScoring(DateTimeOffset expectedModifiedAt, GameSessionStatus status,
+        IReadOnlyDictionary<Guid, int?> pointsByPlayerId, IReadOnlyDictionary<Guid, int>? placementsByPlayerId, DateTimeOffset now) {
+        if (GameSession.Status != status || GameSession.ModifiedAt != expectedModifiedAt || !pointsByPlayerId.Keys.ToHashSet().SetEquals(GameSession.Players.Select(sessionPlayer => sessionPlayer.PlayerId)))
+            throw new InvalidOperationException("Stale scoring draft.");
+
+        if (now < expectedModifiedAt)
+            throw new InvalidOperationException("Scoring timestamp precedes the loaded state.");
+        bool changed = GameSession.Players.Any(sessionPlayer => sessionPlayer.Points != pointsByPlayerId[sessionPlayer.PlayerId]
+            || placementsByPlayerId != null && placementsByPlayerId.TryGetValue(sessionPlayer.PlayerId, out int placement)
+                && placement != sessionPlayer.Placement);
+        if (placementsByPlayerId == null) {
+            if (status != GameSessionStatus.Scoring)
+                throw new InvalidOperationException("History requires placements.");
+            if (!changed)
+                return;
+            GameSession.RecordScoringUpdate(now);
+        } else {
+            Dictionary<Guid, int> scoresByPlayerId = pointsByPlayerId.ToDictionary(pair => pair.Key, pair => pair.Value ?? throw new InvalidOperationException("Missing points."));
+            PlacementRules.ValidateResolution(scoresByPlayerId, placementsByPlayerId);
+            if (status == GameSessionStatus.Completed) {
+                TerraformingMarsPlacements plan = TerraformingMarsPlacements.Create(GameSession, scoresByPlayerId);
+                foreach (Guid playerId in scoresByPlayerId.Keys.Except(plan.Ties.SelectMany(block => block.PlayerIds)))
+                    if (placementsByPlayerId[playerId] != plan.PlacementsByPlayerId[playerId])
+                        throw new InvalidOperationException("An unaffected placement was changed.");
+                if (!changed)
+                    return;
+                GameSession.RecordHistoricalCorrection(now);
+            } else
+                GameSession.Complete(now);
+        }
+
+        foreach (GameSessionPlayer sessionPlayer in GameSession.Players) {
+            sessionPlayer.Points = pointsByPlayerId[sessionPlayer.PlayerId];
+            if (placementsByPlayerId != null)
+                sessionPlayer.Placement = placementsByPlayerId[sessionPlayer.PlayerId];
+        }
     }
 
     private bool CanChange(long expectedRevision, DateTimeOffset now)
-        => Session.Status == GameSessionStatus.Running && CaptureGenerations == true
-            && Revision == expectedRevision && now >= Session.ModifiedAt;
+        => GameSession.Status == GameSessionStatus.Running && CaptureGenerations == true
+            && Revision == expectedRevision && now >= GameSession.ModifiedAt;
 
     private void RecordChange(DateTimeOffset now) {
         Revision++;
-        Session.RecordProgress(now);
+        GameSession.RecordProgress(now);
     }
 
     private void AppendGeneration(TimeSpan duration)

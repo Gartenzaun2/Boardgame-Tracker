@@ -21,16 +21,16 @@ public sealed class TerraformingMarsPreparationQuery {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         (Game configuration, Group group) = await LoadEligibleGameAndGroupAsync(db, gameKey, groupId, trackChanges: false, cancellationToken);
 
-        var (orderedPlayers, colorsByPlayerId) = await GroupGameDefaults.LoadAsync(db, group, configuration.Id, cancellationToken);
+        var (orderedGroupPlayers, colorsByPlayerId) = await GroupGameDefaults.LoadAsync(db, group, configuration.Id, cancellationToken);
 
         CompletedSessionStart? last = await CompletedGameSessionsQuery.FindLatestStartAsync(db, configuration.Id, groupId, cancellationToken);
         TerraformingMarsGameSession? lastGameSession = null;
         if (last != null)
             lastGameSession = await db.Set<TerraformingMarsGameSession>().IgnoreAutoIncludes()
-                .Include(detail => detail.Session).ThenInclude(gameSession => gameSession.Players).ThenInclude(player => player.Player)
-                .SingleAsync(detail => detail.GameSessionId == last.Id, cancellationToken);
+                .Include(tfmSession => tfmSession.GameSession).ThenInclude(gameSession => gameSession.Players).ThenInclude(sessionPlayer => sessionPlayer.Player)
+                .SingleAsync(tfmSession => tfmSession.GameSessionId == last.Id, cancellationToken);
 
-        return new(configuration, group, orderedPlayers, colorsByPlayerId, lastGameSession);
+        return new(configuration, group, orderedGroupPlayers, colorsByPlayerId, lastGameSession);
     }
 
     /// <summary>Loads the current game metadata and eligible roster together. Throws if either is unavailable.</summary>

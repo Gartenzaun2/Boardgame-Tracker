@@ -42,7 +42,7 @@ public sealed class GroupPlayerLimitTests {
         await using (BoardgameTrackerDbContext seed = database.CreateDbContext()) {
             Group group = await seed.Groups.AsTracking().Include(group => group.Players).SingleAsync(group => group.Id == groupId, Token);
             group.IsArchived = route == "reactivate";
-            players = group.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId).ToArray();
+            players = group.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder).Select(groupPlayer => groupPlayer.PlayerId).ToArray();
             await seed.SaveChangesAsync(Token);
         }
 
@@ -59,7 +59,7 @@ public sealed class GroupPlayerLimitTests {
         Group saved = await verify.Groups.Include(group => group.Players).SingleAsync(group => group.Id == groupId, Token);
         Assert.Equal("Large", saved.Name);
         Assert.Equal(route == "reactivate", saved.IsArchived);
-        Assert.Equal(players, saved.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId));
+        Assert.Equal(players, saved.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder).Select(groupPlayer => groupPlayer.PlayerId));
         Assert.Empty(await verify.GroupGames.ToArrayAsync(Token));
         Game selectedGame = await verify.Games.SingleAsync(Token);
         IReadOnlyList<Group> availableGroups = await new GroupsQuery(database).ListAvailableForGameAsync(selectedGame, Token);
@@ -79,7 +79,7 @@ public sealed class GroupPlayerLimitTests {
         await using (BoardgameTrackerDbContext seed = database.CreateDbContext()) {
             Group group = await seed.Groups.AsTracking().Include(group => group.Players).SingleAsync(group => group.Id == groupId, Token);
             group.IsArchived = route == "reactivate";
-            players = group.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId).ToArray();
+            players = group.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder).Select(groupPlayer => groupPlayer.PlayerId).ToArray();
             await seed.SaveChangesAsync(Token);
         }
         switch (route) {
@@ -124,7 +124,7 @@ public sealed class GroupPlayerLimitTests {
         await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
             Group group = await db.Groups.AsTracking().Include(group => group.Players).SingleAsync(group => group.Id == groupId, Token);
             group.IsArchived = route == "reactivate";
-            players = group.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId).ToArray();
+            players = group.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder).Select(groupPlayer => groupPlayer.PlayerId).ToArray();
             await db.SaveChangesAsync(Token);
         }
 

@@ -113,22 +113,22 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
     public async Task LoadAsync(Guid gameSessionId, Guid playerId, CancellationToken cancellationToken = default) {
         _isLoading = true;
         try {
-            ArkNovaGameSessionPlayer? player;
+            ArkNovaGameSessionPlayer? anSessionPlayer;
             if (Draft == null)
-                player = await _scoringQuery.FindParticipantAsync(gameSessionId, playerId, cancellationToken);
+                anSessionPlayer = await _scoringQuery.FindSessionPlayerAsync(gameSessionId, playerId, cancellationToken);
             else
-                player = Draft.Data.Players.SingleOrDefault(gameSessionPlayer => gameSessionPlayer.PlayerId == playerId);
-            if (player == null)
+                anSessionPlayer = Draft.Data.Players.SingleOrDefault(candidate => candidate.PlayerId == playerId);
+            if (anSessionPlayer == null)
                 throw new InvalidOperationException("The scoring player does not exist.");
 
             ArkNovaSettings settings = _settingsStore.Get();
             _displayMode = settings.ScoringDisplayMode;
             GameSessionId = gameSessionId;
             PlayerId = playerId;
-            Name = player.SessionPlayer.Player.Name;
-            AttractivenessText = player.Attractiveness?.ToString() ?? string.Empty;
-            ConservationText = player.Conservation?.ToString() ?? string.Empty;
-            ReputationText = player.Reputation?.ToString() ?? string.Empty;
+            Name = anSessionPlayer.SessionPlayer.Player.Name;
+            AttractivenessText = anSessionPlayer.Attractiveness?.ToString() ?? string.Empty;
+            ConservationText = anSessionPlayer.Conservation?.ToString() ?? string.Empty;
+            ReputationText = anSessionPlayer.Reputation?.ToString() ?? string.Empty;
             IsReputationVisible = settings.CaptureReputation;
             RefreshCalculatedScore();
         } finally {

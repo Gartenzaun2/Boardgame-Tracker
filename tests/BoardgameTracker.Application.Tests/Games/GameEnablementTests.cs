@@ -219,7 +219,7 @@ public sealed class GameEnablementTests {
     [Fact(DisplayName = "Deactivation preserves history, assignments, players and defaults")]
     public async Task DeactivationPreservesHistoryAssignmentsPlayersDefaultsAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        GameSession session = await AddSessionAsync(db, GameSessionStatus.Completed);
+        GameSession gameSession = await AddSessionAsync(db, GameSessionStatus.Completed);
         await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             var game = await seed.Games.SingleAsync(game => game.Id == db.GameId, Token);
             seed.GroupGames.Add(GroupGame.Create(db.Group, game));
@@ -241,11 +241,11 @@ public sealed class GameEnablementTests {
             Assert.Equal(db.GameId, (await verify.Games.SingleAsync(Token)).Id);
             Assert.Equal(db.Group.Id, (await verify.GroupGames.SingleAsync(Token)).GroupId);
             Assert.Equal(PlayerColor.Blue, (await verify.GroupGamePlayerDefaults.SingleAsync(Token)).Color);
-            Assert.Equal(1, (await verify.GroupPlayers.SingleAsync(player => player.PlayerId == db.First.Id, Token)).DefaultOrder);
+            Assert.Equal(1, (await verify.GroupPlayers.SingleAsync(groupPlayer => groupPlayer.PlayerId == db.First.Id, Token)).DefaultOrder);
             GameSession persisted = await verify.GameSessions.Include(candidate => candidate.Players).SingleAsync(Token);
-            Assert.Equal(session.Id, persisted.Id);
+            Assert.Equal(gameSession.Id, persisted.Id);
             Assert.Equal(GameSessionStatus.Completed, persisted.Status);
-            Assert.Equal(session.ModifiedAt, persisted.ModifiedAt);
+            Assert.Equal(gameSession.ModifiedAt, persisted.ModifiedAt);
             Assert.Equal(2, persisted.Players.Count);
         }
         await useCase.SetEnabledAsync("ark-nova", true, Token);
@@ -265,11 +265,11 @@ public sealed class GameEnablementTests {
         Assert.Single(shell.CurrentItem.CurrentItem.Navigation.NavigationStack);
         Assert.Empty(await new GamesQuery(db, store).ListEnabledForSelectionAsync(Token));
         // A session started from a preparation already on the stack must never disappear.
-        GameSession session = await db.AddSessionAsync(scoring: true);
+        GameSession gameSession = await db.AddSessionAsync(scoring: true);
         await shell.NavigateFromMainTabTapAsync(shell.CurrentItem.Items[0]);
         Assert.Equal("//GamesPage/GroupListPage", shell.Calls[^1].Route);
         Assert.True(Assert.Single(await new GamesQuery(db, store).ListEnabledForSelectionAsync(Token)).HasOpenGameSessions);
-        Assert.Equal(session.Id, (await new GameSessionsQuery(db).GetOpenAsync(session.Id, Token))!.GameSessionId);
+        Assert.Equal(gameSession.Id, (await new GameSessionsQuery(db).GetOpenAsync(gameSession.Id, Token))!.GameSessionId);
         GameEnablement state = Assert.Single(await new GamesQuery(db, store).ListAsync(Token));
         Assert.True(state.IsEnabled);
         Assert.True(state.HasOpenGameSessions);
@@ -298,16 +298,16 @@ public sealed class GameEnablementTests {
         => new(new(db, store), new(db, store), [], new Presentation.EditorNavigationFake(), NullLogger<MyGamesViewModel>.Instance);
 
     private static async Task<GameSession> AddSessionAsync(SliceDatabase db, GameSessionStatus status) {
-        GameSession session = await db.AddSessionAsync(scoring: status != GameSessionStatus.Running);
+        GameSession gameSession = await db.AddSessionAsync(scoring: status != GameSessionStatus.Running);
         if (status == GameSessionStatus.Completed) {
             await using BoardgameTrackerDbContext context = db.CreateDbContext();
             GameSession tracked = await context.GameSessions.AsTracking().Include(candidate => candidate.Players).SingleAsync(Token);
-            foreach (GameSessionPlayer player in tracked.Players)
-                player.Placement = 1;
+            foreach (GameSessionPlayer sessionPlayer in tracked.Players)
+                sessionPlayer.Placement = 1;
             tracked.Complete(tracked.EndedAt!.Value);
             await context.SaveChangesAsync(Token);
-            session = tracked;
+            gameSession = tracked;
         }
-        return session;
+        return gameSession;
     }
 }

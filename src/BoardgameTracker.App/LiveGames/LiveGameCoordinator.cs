@@ -68,7 +68,7 @@ public sealed class LiveGameCoordinator {
 
     public Task SetSessionAsync(Guid gameSessionId, bool enabled)
         => ExecuteAsync(async () => {
-            if (await _gameSessionsQuery.GetRunningAsync(gameSessionId) is not { } session || !_preferences.Get(session.GameKey, gameSessionId).CanEditSession)
+            if (await _gameSessionsQuery.GetRunningAsync(gameSessionId) is not { } gameSession || !_preferences.Get(gameSession.GameKey, gameSessionId).CanEditSession)
                 return;
             _preferences.SetSession(gameSessionId, enabled);
             if (enabled)
@@ -129,20 +129,20 @@ public sealed class LiveGameCoordinator {
             if (!status.Available || status.DisplayId != reference.DisplayId || status.SessionId != reference.SessionId)
                 return;
 
-            RunningSession? session = await _gameSessionsQuery.GetRunningAsync(reference.SessionId);
-            if (session == null || !_preferences.Get(session.GameKey, session.Id).Enabled)
+            RunningGameSession? gameSession = await _gameSessionsQuery.GetRunningAsync(reference.SessionId);
+            if (gameSession == null || !_preferences.Get(gameSession.GameKey, gameSession.Id).Enabled)
                 return;
 
             if (action == LiveGameAction.Module) {
-                ILiveGameExtension? extension = _extensions.SingleOrDefault(extension => extension.CanHandle(session.GameKey));
+                ILiveGameExtension? extension = _extensions.SingleOrDefault(extension => extension.CanHandle(gameSession.GameKey));
                 changed = extension != null && await extension.HandleActionAsync(reference);
             } else {
-                PauseResult result = await _runningGameSessionUseCase.TrySetPausedAsync(session.Id, action == LiveGameAction.Pause,
+                PauseResult result = await _runningGameSessionUseCase.TrySetPausedAsync(gameSession.Id, action == LiveGameAction.Pause,
                     reference.Timing, reference.ModifiedAt);
                 changed = result.Changed;
             }
             if (changed)
-                TimingChanged?.Invoke(session.Id);
+                TimingChanged?.Invoke(gameSession.Id);
         });
         return changed;
     }
@@ -177,20 +177,20 @@ public sealed class LiveGameCoordinator {
     /// </remarks>
     private async Task PublishAsync() {
         LiveSelection? selection = _preferences.Selection;
-        RunningSession? session = null;
+        RunningGameSession? gameSession = null;
         if (selection is { } selected)
-            session = await _gameSessionsQuery.GetRunningAsync(selected.SessionId);
-        if (selection is { } previous && session == null)
+            gameSession = await _gameSessionsQuery.GetRunningAsync(selected.SessionId);
+        if (selection is { } previous && gameSession == null)
             Forget(previous.SessionId);
 
-        bool enabled = session != null && _preferences.Get(session.GameKey, session.Id).Enabled;
+        bool enabled = gameSession != null && _preferences.Get(gameSession.GameKey, gameSession.Id).Enabled;
         // Even an unconfirmed start may already have created a native display.
-        if (!enabled && session != null && selection is { } active)
+        if (!enabled && gameSession != null && selection is { } active)
             _preferences.Selection = new(active.SessionId, Guid.NewGuid(), false);
 
         LiveGameStatus status = await _adapter.InspectAsync();
         Available = status.Available;
-        if (!enabled || selection is not { } current || session == null || !status.Available) {
+        if (!enabled || selection is not { } current || gameSession == null || !status.Available) {
             if (enabled && selection is { } unavailable)
                 _preferences.Selection = new(unavailable.SessionId, Guid.NewGuid(), false);
             if (status.DisplayId.HasValue)
@@ -198,7 +198,7 @@ public sealed class LiveGameCoordinator {
             return;
         }
 
-        bool matches = status.DisplayId == current.DisplayId && status.SessionId == session.Id;
+        bool matches = status.DisplayId == current.DisplayId && status.SessionId == gameSession.Id;
         if (current.Started && !matches) {
             Dismiss(current);
             if (status.DisplayId.HasValue)
@@ -207,15 +207,15 @@ public sealed class LiveGameCoordinator {
         }
 
         DateTimeOffset now = DateTimeOffset.UtcNow;
-        TimeSpan duration = session.Timing.GetNetDuration(now);
-        bool paused = session.Timing.IsPaused;
-        ILiveGameExtension? extension = _extensions.SingleOrDefault(extension => extension.CanHandle(session.GameKey));
+        TimeSpan duration = gameSession.Timing.GetNetDuration(now);
+        bool paused = gameSession.Timing.IsPaused;
+        ILiveGameExtension? extension = _extensions.SingleOrDefault(extension => extension.CanHandle(gameSession.GameKey));
         LiveGameContent? content = null;
         if (extension != null)
-            content = await extension.GetContentAsync(session);
+            content = await extension.GetContentAsync(gameSession);
 
-        LiveGameDisplay display = new(new(session.Id, current.DisplayId, session.ModifiedAt, session.Timing, content?.Revision),
-            session.GameKey, session.GameName, session.BadgeText, session.GroupName, _navigationSettingsStore.Get().Theme,
+        LiveGameDisplay display = new(new(gameSession.Id, current.DisplayId, gameSession.ModifiedAt, gameSession.Timing, content?.Revision),
+            gameSession.GameKey, gameSession.GameName, gameSession.BadgeText, gameSession.GroupName, _navigationSettingsStore.Get().Theme,
             paused ? null : now - duration, paused ? duration : null, GameSessionDurationText.Format(duration),
             paused ? LiveGameAction.Resume : LiveGameAction.Pause,
             content);

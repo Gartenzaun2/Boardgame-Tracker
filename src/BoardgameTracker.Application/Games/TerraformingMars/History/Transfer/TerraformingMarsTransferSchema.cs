@@ -59,12 +59,12 @@ public sealed class TerraformingMarsTransferSchema : IGameTransferSchema {
         HashSet<TerraformingMarsCorporationId> corporations = [.. _catalog.CorporationIds,
             .. content.Corporations.Select(entry => new TerraformingMarsCorporationId(entry.Id))];
 
-        foreach (BgtGameSession session in gameSessions) {
-            TerraformingMarsTransferSession data = Read<TerraformingMarsTransferSession>(session.Data);
+        foreach (BgtGameSession gameSession in gameSessions) {
+            TerraformingMarsTransferSession data = Read<TerraformingMarsTransferSession>(gameSession.Data);
             BgtFormat.CheckCollection(data.Players);
             BgtFormat.CheckIds(data.Players.Select(player => player.PlayerId));
-            if (data.Players.Length is < TerraformingMarsGame.MinPlayers or > TerraformingMarsGame.MaxPlayers || session.Players.Length != data.Players.Length
-                || !data.Players.Select(player => player.PlayerId).ToHashSet().SetEquals(session.Players.Select(player => player.PlayerId)))
+            if (data.Players.Length is < TerraformingMarsGame.MinPlayers or > TerraformingMarsGame.MaxPlayers || gameSession.Players.Length != data.Players.Length
+                || !data.Players.Select(player => player.PlayerId).ToHashSet().SetEquals(gameSession.Players.Select(player => player.PlayerId)))
                 throw new InvalidDataException("InvalidParticipants");
 
             if (ReadPlanId(data.PlanId) is TerraformingMarsPlanId planId && !plans.Contains(planId))
@@ -75,10 +75,10 @@ public sealed class TerraformingMarsTransferSchema : IGameTransferSchema {
                 throw new InvalidDataException("UnknownCorporation");
             _catalog.ValidateSelection(data.CaptureCorporations, selections);
             TerraformingMarsPlayerColors.Rules.Validate(data.Players.Select(player => player.Color));
-            GameSession.ValidateStartingOrder(session.Players.Select(player => player.Order).ToArray());
-            ValidateDurations(session, data);
+            GameSession.ValidateStartingOrder(gameSession.Players.Select(player => player.Order).ToArray());
+            ValidateDurations(gameSession, data);
             PlacementRules.ValidateResolution(data.Players.ToDictionary(player => player.PlayerId, player => player.Points),
-                session.Players.ToDictionary(player => player.PlayerId, player => player.Placement ?? throw new InvalidDataException("MissingPlacement")));
+                gameSession.Players.ToDictionary(sessionPlayer => sessionPlayer.PlayerId, sessionPlayer => sessionPlayer.Placement ?? throw new InvalidDataException("MissingPlacement")));
         }
     }
 
@@ -89,18 +89,18 @@ public sealed class TerraformingMarsTransferSchema : IGameTransferSchema {
             throw new InvalidDataException("InvalidUserName");
     }
 
-    private static void ValidateDurations(BgtGameSession session, TerraformingMarsTransferSession data) {
+    private static void ValidateDurations(BgtGameSession gameSession, TerraformingMarsTransferSession data) {
         if (data.CaptureGenerations != true) {
             if (data.Drafting != data.CaptureGenerations || data.GenerationDurationTicks != null)
                 throw new InvalidDataException("UnexpectedGenerations");
             return;
         }
 
-        if (data.Drafting == null || session.Players.Any(player => player.Order == null)
-            || session.AdministrationDurationTicks is not long administration || data.GenerationDurationTicks is not { Length: > 0 } durations)
+        if (data.Drafting == null || gameSession.Players.Any(player => player.Order == null)
+            || gameSession.AdministrationDurationTicks is not long administration || data.GenerationDurationTicks is not { Length: > 0 } durations)
             throw new InvalidDataException("IncompleteGenerations");
 
-        long remaining = (session.EndedAt - session.StartedAt).Ticks - session.PausedDurationTicks - administration;
+        long remaining = (gameSession.EndedAt - gameSession.StartedAt).Ticks - gameSession.PausedDurationTicks - administration;
         foreach (long duration in durations) {
             if (duration < 0 || duration > remaining)
                 throw new InvalidDataException("InvalidGenerationDuration");

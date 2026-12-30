@@ -35,12 +35,6 @@ public sealed class StartArkNovaGameSessionUseCase {
 
         ArkNovaGameSessionSetup.Validate(command.Players);
 
-        HashSet<Guid> groupPlayers = [.. group.Players.Select(groupPlayer => groupPlayer.PlayerId)];
-        HashSet<Guid> gameSessionPlayers = [.. command.Players.Select(player => player.PlayerId)];
-
-        if (!groupPlayers.SetEquals(gameSessionPlayers))
-            throw new InvalidOperationException("The game session players must match the fixed group membership.");
-
         HashSet<int> availableZooPlanNumbers = await db.ArkNovaZooPlans.Select(plan => plan.Number).ToHashSetAsync(cancellationToken);
         if (command.Players.Any(player => !availableZooPlanNumbers.Contains(player.SelectedZooPlanNumber!.Value)))
             throw new InvalidOperationException("The game session contains an unknown Ark Nova zoo plan.");
@@ -49,8 +43,8 @@ public sealed class StartArkNovaGameSessionUseCase {
         GameSession gameSession = new(game, group, command.StartedAt, playerIds, preparation: command.Preparation);
 
         Dictionary<Guid, int> zooPlanNumbersByPlayerId = command.Players.ToDictionary(player => player.PlayerId, player => player.SelectedZooPlanNumber!.Value);
-        foreach (GameSessionPlayer participant in gameSession.Players)
-            db.ArkNovaGameSessionPlayers.Add(new(participant, zooPlanNumbersByPlayerId[participant.PlayerId]));
+        foreach (GameSessionPlayer sessionPlayer in gameSession.Players)
+            db.ArkNovaGameSessionPlayers.Add(new(sessionPlayer, zooPlanNumbersByPlayerId[sessionPlayer.PlayerId]));
 
         gameSession.CaptureColors(command.Players.ToDictionary(player => player.PlayerId, player => player.Color));
         await GroupGameDefaults.SaveAsync(db, gameSession, cancellationToken);

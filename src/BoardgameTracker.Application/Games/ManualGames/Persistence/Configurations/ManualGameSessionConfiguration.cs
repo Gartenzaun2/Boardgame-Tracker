@@ -8,10 +8,10 @@ namespace BoardgameTracker.Application.Games.ManualGames.Persistence.Configurati
 internal sealed class ManualGameSessionConfiguration : IEntityTypeConfiguration<ManualGameSession> {
     public void Configure(EntityTypeBuilder<ManualGameSession> builder) {
         builder.ToTable("ManualGameSessions");
-        builder.HasKey(session => session.GameSessionId);
-        builder.HasOne(gameSession => gameSession.Session).WithOne().HasForeignKey<ManualGameSession>(session => session.GameSessionId)
+        builder.HasKey(manualSession => manualSession.GameSessionId);
+        builder.HasOne(manualSession => manualSession.GameSession).WithOne().HasForeignKey<ManualGameSession>(manualSession => manualSession.GameSessionId)
             .OnDelete(DeleteBehavior.Cascade);
-        builder.ComplexProperty(session => session.ScoringRulesSnapshot, snapshot => {
+        builder.ComplexProperty(manualSession => manualSession.ScoringRulesSnapshot, snapshot => {
             snapshot.IsRequired();
         });
     }

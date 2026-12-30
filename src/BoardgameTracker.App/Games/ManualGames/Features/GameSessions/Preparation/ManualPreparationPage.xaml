@@ -31,7 +31,7 @@
                         </FlexLayout>
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Players}" Spacing="0">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="rows:ManualParticipantViewModel">
+                                <DataTemplate x:DataType="rows:ManualPreparationPlayerViewModel">
                                     <Border Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,10">
                                         <Border.Triggers>
                                             <DataTrigger TargetType="Border" Binding="{Binding HasColor}" Value="True">

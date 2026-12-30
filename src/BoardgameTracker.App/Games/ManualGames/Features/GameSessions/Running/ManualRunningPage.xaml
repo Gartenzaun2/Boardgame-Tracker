@@ -2,7 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:controls="clr-namespace:BoardgameTracker.App.Presentation.Controls"
     xmlns:presentation="clr-namespace:BoardgameTracker.App.Presentation"
-    xmlns:rows="clr-namespace:BoardgameTracker.App.Games.ManualGames.Features.GameSessions"
+    xmlns:rows="clr-namespace:BoardgameTracker.App.Presentation.GameSessions"
     xmlns:res="clr-namespace:BoardgameTracker.App.Resources.Localization"
     xmlns:local="clr-namespace:BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Running"
     x:Class="BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Running.ManualRunningPage"
@@ -22,7 +22,7 @@
                 <VerticalStackLayout Spacing="12">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Players}">
                         <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="rows:ManualParticipantViewModel">
+                            <DataTemplate x:DataType="rows:GameSessionPlayerViewModel">
                                 <Border Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,10">
                                     <Border.Triggers>
                                         <DataTrigger TargetType="Border" Binding="{Binding HasColor}" Value="True">

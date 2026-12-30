@@ -9,9 +9,9 @@ using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Games.ManualGames.Features.GameSessions.Result;
 
-public sealed class ManualResultPlayerViewModel(Guid id, string name) : ManualParticipantViewModel(id, name) {
-    public int? Points { get; init; }
-    public int? Placement { get; init; }
+public sealed class ManualResultPlayerViewModel(GameSessionPlayer sessionPlayer) : GameSessionPlayerViewModel(sessionPlayer) {
+    public int? Points => SessionPlayer.Points;
+    public int? Placement => SessionPlayer.Placement;
     public bool FullPlacements { get; init; }
     public bool HasPoints => Points.HasValue;
     public string PointsText => Points is int value ? string.Format(AppResources.PointsFormat, value) : string.Empty;
@@ -83,27 +83,27 @@ public partial class ManualResultViewModel : ObservableObject {
         CanCorrect = false;
         CanOpenEditor = false;
         try {
-            ManualGameSession data = await _scoringQuery.GetAsync(id, token) ?? throw new InvalidOperationException("Manual result not found.");
-            if (data.Session.Status != GameSessionStatus.Completed)
+            ManualGameSession manualSession = await _scoringQuery.GetAsync(id, token) ?? throw new InvalidOperationException("Manual result not found.");
+            if (manualSession.GameSession.Status != GameSessionStatus.Completed)
                 throw new InvalidOperationException("The session is not completed.");
-            GameName = data.Session.Game.Name;
-            BadgeText = data.Session.Game.BadgeText;
-            GroupName = data.Session.Group.Name;
-            GameSessionTiming timing = data.Session.GetTiming();
+            GameName = manualSession.GameSession.Game.Name;
+            BadgeText = manualSession.GameSession.Game.BadgeText;
+            GroupName = manualSession.GameSession.Group.Name;
+            GameSessionTiming timing = manualSession.GameSession.GetTiming();
             TimeSpan duration = timing.GetNetDuration(DateTimeOffset.UtcNow);
             string elapsed = GameSessionDurationText.Format(duration);
             Metadata = timing.StartedAt.ToLocalTime().ToString("g") + " · " + elapsed;
-            Order = new(data.OrderedParticipants().Select(player => (player.Order, player.Player.Name)));
+            Order = new(manualSession.OrderedSessionPlayers().Select(sessionPlayer => (sessionPlayer.Order, sessionPlayer.Player.Name)));
             AdministrationText = GameSessionDurationText.Administration(timing.AdministrationDuration);
-            CooperativeResultText = data.CooperativeWon switch {
+            CooperativeResultText = manualSession.CooperativeWon switch {
                 true => AppResources.ManualTogetherWon,
                 false => AppResources.ManualTogetherLost,
                 null => string.Empty
             };
-            SharedPointsText = data.SharedPoints is int points ? AppResources.ManualSharedPointsLabel + ": " + points : string.Empty;
-            bool hasFullPlacements = data.ScoringRulesSnapshot.ResultMode == ManualResultMode.Placements;
+            SharedPointsText = manualSession.SharedPoints is int points ? AppResources.ManualSharedPointsLabel + ": " + points : string.Empty;
+            bool hasFullPlacements = manualSession.ScoringRulesSnapshot.ResultMode == ManualResultMode.Placements;
             try {
-                ManualHistoricalResult form = ManualHistoricalResult.FromValues(data.GetScoreInputs(), data.ScoringRulesSnapshot, data.CooperativeWon, data.SharedPoints);
+                ManualHistoricalResult form = ManualHistoricalResult.FromValues(manualSession.GetScoreInputs(), manualSession.ScoringRulesSnapshot, manualSession.CooperativeWon, manualSession.SharedPoints);
                 CanCorrect = form.CanCorrect;
                 CanOpenEditor = true;
                 hasFullPlacements = form.Placements == ManualHistoricalPlacements.Full;
@@ -111,8 +111,8 @@ public partial class ManualResultViewModel : ObservableObject {
                 _logger.LogWarning(exception, "Historical ManualGames result cannot be corrected because its recorded form is incomplete.");
             }
             Players.Clear();
-            foreach (GameSessionPlayer player in data.OrderedParticipants().OrderBy(player => player.Placement ?? int.MaxValue))
-                Players.Add(new(player.PlayerId, player.Player.Name) { Color = player.Color, Points = player.Points, Placement = player.Placement, FullPlacements = hasFullPlacements });
+            foreach (GameSessionPlayer sessionPlayer in manualSession.OrderedSessionPlayers().OrderBy(sessionPlayer => sessionPlayer.Placement ?? int.MaxValue))
+                Players.Add(new(sessionPlayer) { FullPlacements = hasFullPlacements });
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load manual result.");
             ErrorMessage = AppResources.ScoringLoadFailed;

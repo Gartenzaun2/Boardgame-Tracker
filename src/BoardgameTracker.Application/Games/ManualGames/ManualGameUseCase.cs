@@ -39,7 +39,7 @@ public sealed class ManualGameUseCase {
             if (command.MaxPlayers != game.MaxPlayers)
                 throw new ManualGameValidationException(ManualGameError.MaximumLocked);
             if (await db.GroupGames.AnyAsync(assignment => assignment.GameId == id
-                && db.GroupPlayers.Count(player => player.GroupId == assignment.GroupId) < command.MinPlayers, cancellationToken))
+                && db.GroupPlayers.Count(groupPlayer => groupPlayer.GroupId == assignment.GroupId) < command.MinPlayers, cancellationToken))
                 throw new ManualGameValidationException(ManualGameError.AssignedGroups);
             manual.UpdateMetadata(name, command.BadgeText, command.MinPlayers, command.MaxPlayers);
             manual.SetConfiguration(command.Options);
@@ -61,7 +61,7 @@ public sealed class ManualGameUseCase {
             if (!await db.ManualGames.AnyAsync(game => game.GameId == gameId, cancellationToken))
                 throw new ManualGameValidationException(ManualGameError.NotFound);
             Game game = await db.Games.AsTracking().SingleAsync(game => game.Id == gameId, cancellationToken);
-            if (await db.GameSessions.AnyAsync(session => session.GameId == gameId, cancellationToken))
+            if (await db.GameSessions.AnyAsync(gameSession => gameSession.GameId == gameId, cancellationToken))
                 throw new ManualGameValidationException(ManualGameError.HasSessions);
             gameKey = game.Key;
             await db.GroupGames.Where(assignment => assignment.GameId == gameId).ExecuteDeleteAsync(cancellationToken);

@@ -48,7 +48,7 @@ public sealed class GroupColorPersistenceTests {
         EditGroupDetails result = (await fixture.Query.GetEditDetailsAsync(fixture.Group.Id, Token))!;
         Assert.Equal("Neu", result.Group.Name);
         Assert.True(result.Group.IsArchived);
-        Assert.Equal(fixture.Second.Id, result.Group.Players.OrderBy(member => member.DefaultOrder).ToArray()[0].PlayerId);
+        Assert.Equal(fixture.Second.Id, result.Group.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder).ToArray()[0].PlayerId);
         await fixture.AssertColorsAsync();
     }
 
@@ -88,8 +88,8 @@ public sealed class GroupColorPersistenceTests {
         Guid id = await new CreateGroupUseCase(fixture).CreateGroupAsync(new("Neu",
             [new(null, "Chris", false), new(fixture.First.Id, fixture.First.Name, false)], []), Token);
         EditGroupDetails result = (await fixture.Query.GetEditDetailsAsync(id, Token))!;
-        Assert.Equal("Chris", result.Group.Players.OrderBy(member => member.DefaultOrder).ToArray()[0].Player.Name);
-        Assert.Equal(fixture.First.Id, result.Group.Players.OrderBy(member => member.DefaultOrder).ToArray()[1].PlayerId);
+        Assert.Equal("Chris", result.Group.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder).ToArray()[0].Player.Name);
+        Assert.Equal(fixture.First.Id, result.Group.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder).ToArray()[1].PlayerId);
         await fixture.AssertColorsAsync();
         await using BoardgameTrackerDbContext verify = fixture.CreateDbContext();
         Assert.Empty(await verify.GroupGamePlayerDefaults.Where(player => player.GroupId == id).ToArrayAsync(Token));
@@ -196,7 +196,7 @@ public sealed class GroupColorPersistenceTests {
             EditGroupDetails result = (await Query.GetEditDetailsAsync(Group.Id, Token))!;
             Assert.Equal("Alt", result.Group.Name);
             Assert.False(result.Group.IsArchived);
-            Assert.Equal(First.Id, result.Group.Players.OrderBy(member => member.DefaultOrder).ToArray()[0].PlayerId);
+            Assert.Equal(First.Id, result.Group.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder).ToArray()[0].PlayerId);
             await AssertColorsAsync();
         }
 

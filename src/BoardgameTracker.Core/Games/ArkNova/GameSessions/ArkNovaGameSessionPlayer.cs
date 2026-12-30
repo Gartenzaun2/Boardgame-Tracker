@@ -13,9 +13,9 @@ public sealed class ArkNovaGameSessionPlayer : Entity<(Guid GameSessionId, Guid 
 
     private ArkNovaGameSessionPlayer() { }
 
-    public ArkNovaGameSessionPlayer(GameSessionPlayer participant, int selectedZooPlanNumber)
-        : this(participant.GameSessionId, participant.PlayerId, selectedZooPlanNumber)
-        => SessionPlayer = participant;
+    public ArkNovaGameSessionPlayer(GameSessionPlayer sessionPlayer, int selectedZooPlanNumber)
+        : this(sessionPlayer.GameSessionId, sessionPlayer.PlayerId, selectedZooPlanNumber)
+        => SessionPlayer = sessionPlayer;
 
     /// <summary>Loaded by default along with the participant's player.</summary>
     public GameSessionPlayer SessionPlayer { get; private set; } = null!;

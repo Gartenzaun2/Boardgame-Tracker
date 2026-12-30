@@ -287,10 +287,10 @@ public sealed class PlayNavigationTests {
     [Fact(DisplayName = "Startup resumes open games and falls back for missing or completed games")]
     public async Task StartupResumesOpenGamesFallsBackMissingOrCompletedGamesAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        GameSession session = await db.AddSessionAsync();
-        AppNavigationSettings settings = AppNavigationSettings.Default with { LastGameSessionId = session.Id, LastMainSection = AppMainSection.History };
+        GameSession gameSession = await db.AddSessionAsync();
+        AppNavigationSettings settings = AppNavigationSettings.Default with { LastGameSessionId = gameSession.Id, LastMainSection = AppMainSection.History };
         StartupNavigationQuery query = new(db);
-        Assert.Equal(session.Id, (await query.ResolveAsync(settings, Token)).Resume!.GameSessionId);
+        Assert.Equal(gameSession.Id, (await query.ResolveAsync(settings, Token)).Resume!.GameSessionId);
         await using (BoardgameTrackerDbContext change = db.CreateDbContext()) {
             GameSession persisted = await change.GameSessions.AsTracking().SingleAsync(Token);
             persisted.BeginScoring(persisted.StartedAt);

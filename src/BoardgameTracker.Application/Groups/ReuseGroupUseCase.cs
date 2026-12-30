@@ -31,7 +31,7 @@ public sealed class ReuseGroupUseCase {
         await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         Group group = await db.Groups.AsTracking().IgnoreAutoIncludes().Include(group => group.Players).SingleOrDefaultAsync(group => group.Id == command.GroupId, cancellationToken)
             ?? throw new InvalidOperationException("The selected group does not exist.");
-        if (!group.Players.Select(player => player.PlayerId).ToHashSet().SetEquals(expectedPlayers))
+        if (!group.Players.Select(groupPlayer => groupPlayer.PlayerId).ToHashSet().SetEquals(expectedPlayers))
             throw new InvalidOperationException("The selected group does not have the expected players.");
         if (group.IsArchived && command.Action != GroupReuseAction.Reactivate)
             throw new InvalidOperationException("An archived group requires explicit reactivation.");

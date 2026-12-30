@@ -41,48 +41,48 @@ public sealed class StartArkNovaDefaultsTests {
         ArkNovaRunningGameSessionData? running = await new ArkNovaSessionQuery(database, TestGameContent.Create())
             .GetRunningAsync(firstId, Token);
         Assert.NotNull(running);
-        Assert.Equal(database.Group, running.Session.Group);
-        Assert.Equal(database.GameId, running.Session.Game.Id);
-        Assert.Equal(first.Players.Select(player => player.PlayerId), running.Session.Players.Select(player => player.Player.Id));
-        foreach (ArkNovaGameSessionPlayer participant in running.Players) {
-            ArkNovaGameSessionSetupPlayer expected = first.Players.Single(player => player.PlayerId == participant.PlayerId);
-            Assert.Same(running.Session.Players.Single(player => player.PlayerId == participant.PlayerId), participant.SessionPlayer);
-            Assert.Null(participant.SessionPlayer.Points);
-            Assert.Equal(expected.Color, participant.SessionPlayer.Color!.Value);
-            Assert.Equal(expected.SelectedZooPlanNumber, participant.SelectedZooPlanNumber);
-            Assert.Equal(firstId, participant.GameSessionId);
+        Assert.Equal(database.Group, running.GameSession.Group);
+        Assert.Equal(database.GameId, running.GameSession.Game.Id);
+        Assert.Equal(first.Players.Select(player => player.PlayerId), running.GameSession.Players.Select(sessionPlayer => sessionPlayer.Player.Id));
+        foreach (ArkNovaGameSessionPlayer anSessionPlayer in running.Players) {
+            ArkNovaGameSessionSetupPlayer expected = first.Players.Single(player => player.PlayerId == anSessionPlayer.PlayerId);
+            Assert.Same(running.GameSession.Players.Single(sessionPlayer => sessionPlayer.PlayerId == anSessionPlayer.PlayerId), anSessionPlayer.SessionPlayer);
+            Assert.Null(anSessionPlayer.SessionPlayer.Points);
+            Assert.Equal(expected.Color, anSessionPlayer.SessionPlayer.Color!.Value);
+            Assert.Equal(expected.SelectedZooPlanNumber, anSessionPlayer.SelectedZooPlanNumber);
+            Assert.Equal(firstId, anSessionPlayer.GameSessionId);
         }
 
         EditGroupDetails? group = await new GroupsQuery(database).GetEditDetailsAsync(database.Group.Id, Token);
-        Assert.Equal(new[] { database.First.Id, database.Second.Id }, group!.Group.Players.Select(player => player.PlayerId));
+        Assert.Equal(new[] { database.First.Id, database.Second.Id }, group!.Group.Players.Select(groupPlayer => groupPlayer.PlayerId));
         await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
-            GameSession session = await db.GameSessions.AsTracking().Include(session => session.Players).SingleAsync(Token);
-            session.BeginScoring(first.StartedAt.AddMinutes(10));
-            session.Players.First().Placement = 1;
-            session.Players.Last().Placement = 2;
-            session.Complete(first.StartedAt.AddMinutes(11));
+            GameSession gameSession = await db.GameSessions.AsTracking().Include(gameSession => gameSession.Players).SingleAsync(Token);
+            gameSession.BeginScoring(first.StartedAt.AddMinutes(10));
+            gameSession.Players.First().Placement = 1;
+            gameSession.Players.Last().Placement = 2;
+            gameSession.Complete(first.StartedAt.AddMinutes(11));
             await db.SaveChangesAsync(Token);
         }
 
         ArkNovaPreparationData? preparation = await new ArkNovaPreparationQuery(database, TestGameContent.Create()).GetAsync(database.Group.Id, Token);
         Assert.NotNull(preparation!.LastGameSession);
-        Assert.Equal(first.Players.Select(player => player.PlayerId), preparation.OrderedPlayers.Select(player => player.PlayerId));
-        Assert.Equal(first.Players.Select(player => (PlayerColor?)player.Color), preparation.OrderedPlayers.Select(player => (PlayerColor?)preparation.DefaultColorsByPlayerId[player.PlayerId]));
+        Assert.Equal(first.Players.Select(player => player.PlayerId), preparation.OrderedPlayers.Select(groupPlayer => groupPlayer.PlayerId));
+        Assert.Equal(first.Players.Select(player => (PlayerColor?)player.Color), preparation.OrderedPlayers.Select(groupPlayer => (PlayerColor?)preparation.DefaultColorsByPlayerId[groupPlayer.PlayerId]));
         StartArkNovaGameSessionCommand second = first with { StartedAt = first.StartedAt.AddHours(1), Players = [first.Players[1], first.Players[0]] };
         second = second with { Players = [second.Players[0] with { Color = PlayerColor.Yellow }, second.Players[1] with { Color = PlayerColor.Black }] };
         Guid secondId = await useCase.StartAsync(second, Token);
         await AssertDefaultsAsync(database, second);
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
         foreach ((Guid gameSessionId, StartArkNovaGameSessionCommand command) in new[] { (firstId, first), (secondId, second) }) {
-            GameSessionPlayer[] players = await verify.GameSessionPlayers.AsNoTracking().Where(player => player.GameSessionId == gameSessionId)
-                .OrderBy(player => player.Order).ToArrayAsync(Token);
-            Assert.Equal(command.Players.Select(player => player.PlayerId), players.Select(player => player.PlayerId));
-            Assert.Equal(new int?[] { 1, 2 }, players.Select(player => player.Order));
-            ArkNovaGameSessionPlayer[] details = await verify.ArkNovaGameSessionPlayers.AsNoTracking().Where(player => player.GameSessionId == gameSessionId).ToArrayAsync(Token);
+            GameSessionPlayer[] sessionPlayers = await verify.GameSessionPlayers.AsNoTracking().Where(sessionPlayer => sessionPlayer.GameSessionId == gameSessionId)
+                .OrderBy(sessionPlayer => sessionPlayer.Order).ToArrayAsync(Token);
+            Assert.Equal(command.Players.Select(player => player.PlayerId), sessionPlayers.Select(sessionPlayer => sessionPlayer.PlayerId));
+            Assert.Equal(new int?[] { 1, 2 }, sessionPlayers.Select(sessionPlayer => sessionPlayer.Order));
+            ArkNovaGameSessionPlayer[] anSessionPlayers = await verify.ArkNovaGameSessionPlayers.AsNoTracking().Where(anSessionPlayer => anSessionPlayer.GameSessionId == gameSessionId).ToArrayAsync(Token);
             foreach (ArkNovaGameSessionSetupPlayer expected in command.Players) {
-                ArkNovaGameSessionPlayer actual = Assert.Single(details, player => player.PlayerId == expected.PlayerId);
-                Assert.Equal(expected.Color, players.Single(player => player.PlayerId == expected.PlayerId).Color);
-                Assert.Equal(expected.SelectedZooPlanNumber, actual.SelectedZooPlanNumber);
+                ArkNovaGameSessionPlayer actualAnSessionPlayer = Assert.Single(anSessionPlayers, anSessionPlayer => anSessionPlayer.PlayerId == expected.PlayerId);
+                Assert.Equal(expected.Color, sessionPlayers.Single(sessionPlayer => sessionPlayer.PlayerId == expected.PlayerId).Color);
+                Assert.Equal(expected.SelectedZooPlanNumber, actualAnSessionPlayer.SelectedZooPlanNumber);
             }
         }
     }
@@ -107,7 +107,7 @@ public sealed class StartArkNovaDefaultsTests {
         await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         Guid id = await new StartArkNovaGameSessionUseCase(database).StartAsync(Command(database), Token);
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
-        await db.ArkNovaGameSessionPlayers.Where(player => player.PlayerId == database.Second.Id).ExecuteDeleteAsync(Token);
+        await db.ArkNovaGameSessionPlayers.Where(anSessionPlayer => anSessionPlayer.PlayerId == database.Second.Id).ExecuteDeleteAsync(Token);
         Assert.Equal(2, await db.GameSessionPlayers.CountAsync(Token));
         await Assert.ThrowsAsync<InvalidOperationException>(() => new ArkNovaSessionQuery(database, TestGameContent.Create()).GetRunningAsync(id, Token));
     }
@@ -131,7 +131,7 @@ public sealed class StartArkNovaDefaultsTests {
         await new BoardgameTracker.Application.Groups.AddGroupGameUseCase(database).AddGroupGameAsync(database.Group.Id, database.GameId, Token);
         var fresh = await preparation.GetAsync(database.Group.Id, Token);
         Assert.Empty(fresh!.DefaultColorsByPlayerId);
-        Assert.Equal([database.First.Id, database.Second.Id], fresh.OrderedPlayers.Select(player => player.PlayerId));
+        Assert.Equal([database.First.Id, database.Second.Id], fresh.OrderedPlayers.Select(groupPlayer => groupPlayer.PlayerId));
     }
 
     public enum InvalidSetup {
@@ -187,8 +187,8 @@ public sealed class StartArkNovaDefaultsTests {
             Assert.Empty(await db.GameSessions.ToArrayAsync(Token));
             Assert.Empty(await db.GameSessionPlayers.ToArrayAsync(Token));
             Assert.Empty(await db.ArkNovaGameSessionPlayers.ToArrayAsync(Token));
-            Assert.Empty(await db.GameSessionPlayers.Where(row => row.Color != null).ToArrayAsync(Token));
-            Assert.Equal(new[] { database.First.Id, database.Second.Id }, await db.GroupPlayers.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId).ToArrayAsync(Token));
+            Assert.Empty(await db.GameSessionPlayers.Where(sessionPlayer => sessionPlayer.Color != null).ToArrayAsync(Token));
+            Assert.Equal(new[] { database.First.Id, database.Second.Id }, await db.GroupPlayers.OrderBy(groupPlayer => groupPlayer.DefaultOrder).Select(groupPlayer => groupPlayer.PlayerId).ToArrayAsync(Token));
             if (!existingDefaults)
                 Assert.Empty(await db.GroupGamePlayerDefaults.ToArrayAsync(Token));
             await db.Database.ExecuteSqlRawAsync("DROP TRIGGER fail_start", Token);
@@ -204,14 +204,14 @@ public sealed class StartArkNovaDefaultsTests {
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         Assert.Empty(await db.GameSessions.ToArrayAsync(Token));
         Assert.Empty(await db.ArkNovaGameSessionPlayers.ToArrayAsync(Token));
-        Assert.Empty(await db.GameSessionPlayers.Where(row => row.Color != null).ToArrayAsync(Token));
+        Assert.Empty(await db.GameSessionPlayers.Where(sessionPlayer => sessionPlayer.Color != null).ToArrayAsync(Token));
     }
 
     private static async Task AssertDefaultsAsync(SliceDatabase database, StartArkNovaGameSessionCommand command) {
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
-        GroupPlayer[] members = await db.GroupPlayers.Where(player => player.GroupId == database.Group.Id).OrderBy(player => player.DefaultOrder).ToArrayAsync(Token);
-        Assert.Equal(new[] { database.First.Id, database.Second.Id }, members.Select(player => player.PlayerId));
-        Assert.Equal(Enumerable.Range(1, command.Players.Count), members.Select(player => player.DefaultOrder));
+        GroupPlayer[] groupPlayers = await db.GroupPlayers.Where(groupPlayer => groupPlayer.GroupId == database.Group.Id).OrderBy(groupPlayer => groupPlayer.DefaultOrder).ToArrayAsync(Token);
+        Assert.Equal(new[] { database.First.Id, database.Second.Id }, groupPlayers.Select(groupPlayer => groupPlayer.PlayerId));
+        Assert.Equal(Enumerable.Range(1, command.Players.Count), groupPlayers.Select(groupPlayer => groupPlayer.DefaultOrder));
         GroupGamePlayerDefaults[] colors = await db.GroupGamePlayerDefaults.Where(player => player.GroupId == database.Group.Id).ToArrayAsync(Token);
         Assert.Equal(command.Players.Count, colors.Length);
         Assert.Equal([1, 2], colors.OrderBy(row => row.Order).Select(row => row.Order));

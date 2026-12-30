@@ -26,18 +26,18 @@ public sealed class TerraformingMarsLiveGameExtension : ILiveGameExtension {
         return await _runningGameSessionUseCase.AdvanceAsync(reference.SessionId, revision, reference.ModifiedAt);
     }
 
-    public async Task<LiveGameContent?> GetContentAsync(RunningSession session) {
-        TerraformingMarsGameSession? detail = await _sessionQuery.GetRunningAsync(session.Id);
-        if (detail?.CaptureGenerations != true
-            || detail.Session.ModifiedAt != session.ModifiedAt)
+    public async Task<LiveGameContent?> GetContentAsync(RunningGameSession gameSession) {
+        TerraformingMarsGameSession? tfmSession = await _sessionQuery.GetRunningAsync(gameSession.Id);
+        if (tfmSession?.CaptureGenerations != true
+            || tfmSession.GameSession.ModifiedAt != gameSession.ModifiedAt)
             return null;
 
-        return new($"G{detail.Generations.Count + 1}", "MarsStatus", FormatRoute(detail), AppResources.MarsAdvance, detail.Revision, detail.LockedUntil);
+        return new($"G{tfmSession.Generations.Count + 1}", "MarsStatus", FormatRoute(tfmSession), AppResources.MarsAdvance, tfmSession.Revision, tfmSession.LockedUntil);
     }
 
-    private static string FormatRoute(TerraformingMarsGameSession detail) {
-        string[] names = [.. detail.Session.Players.OrderBy(player => player.Order).Select(player => player.Player.Name)];
-        IReadOnlyList<string> route = detail.GetRoute(names);
+    private static string FormatRoute(TerraformingMarsGameSession tfmSession) {
+        string[] names = [.. tfmSession.GameSession.Players.OrderBy(sessionPlayer => sessionPlayer.Order).Select(sessionPlayer => sessionPlayer.Player.Name)];
+        IReadOnlyList<string> route = tfmSession.GetRoute(names);
         if (route.Count == 1)
             return string.Format(AppResources.MarsStart, route[0]);
 

@@ -16,6 +16,25 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace BoardgameTracker.Application.Tests.Presentation;
 
 public sealed class ArkNovaPreparationTests {
+    [Fact(DisplayName = "Preparation forwards player identity and notifies changes to the draft position")]
+    public void PreparationPlayerBinding() {
+        Player player = new("Anna");
+        ArkNovaPreparationPlayerViewModel row = new(player, 1, PlayerColor.Red);
+        List<string?> changes = [];
+        row.PropertyChanged += (_, change) => changes.Add(change.PropertyName);
+
+        row.Position = 2;
+        row.Color = PlayerColor.Blue;
+
+        Assert.Equal(player.Id, row.PlayerId);
+        Assert.Equal("Anna", player.Name);
+        Assert.Equal("2", row.PositionText);
+        Assert.Contains(nameof(row.PositionText), changes);
+        Assert.Contains(nameof(row.ColorName), changes);
+        player.Name = "Anne";
+        Assert.Equal("Anne", row.Name);
+    }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private static ArkNovaPreparationViewModel Create(SliceDatabase db)
         => new(new ArkNovaPreparationQuery(db, TestGameContent.Create()), new StartArkNovaGameSessionUseCase(db), NullLogger<ArkNovaPreparationViewModel>.Instance);
@@ -47,15 +66,15 @@ public sealed class ArkNovaPreparationTests {
         Assert.Equal(2, last.Placements.Count);
 
         void AddCompleted(Guid gameId, Guid groupId, DateTimeOffset time, Guid? id = null) {
-            GameSession session = new(gameId, groupId, time, players, id);
-            session.BeginScoring(time.AddHours(1));
-            db.Add(session);
-            foreach (GameSessionPlayer participant in session.Players) {
-                participant.Placement = participant.PlayerId == database.First.Id ? 1 : 2;
+            GameSession gameSession = new(gameId, groupId, time, players, id);
+            gameSession.BeginScoring(time.AddHours(1));
+            db.Add(gameSession);
+            foreach (GameSessionPlayer sessionPlayer in gameSession.Players) {
+                sessionPlayer.Placement = sessionPlayer.PlayerId == database.First.Id ? 1 : 2;
                 if (gameId == database.GameId)
-                    db.Add(new ArkNovaGameSessionPlayer(participant, 1));
+                    db.Add(new ArkNovaGameSessionPlayer(sessionPlayer, 1));
             }
-            session.Complete(time.AddHours(2));
+            gameSession.Complete(time.AddHours(2));
         }
     }
 
@@ -123,11 +142,11 @@ public sealed class ArkNovaPreparationTests {
             [new(database.First.Id, PlayerColor.Red, 1), new(database.Second.Id, PlayerColor.Black, 3)]);
         Guid previousSessionId = await new StartArkNovaGameSessionUseCase(database).StartAsync(command, Token);
         await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
-            GameSession session = await db.GameSessions.AsTracking().SingleAsync(Token);
-            session.Players.Single(player => player.PlayerId == database.First.Id).Placement = 1;
-            session.Players.Single(player => player.PlayerId == database.Second.Id).Placement = 2;
-            session.BeginScoring(DateTimeOffset.UtcNow.AddHours(-1));
-            session.Complete(DateTimeOffset.UtcNow);
+            GameSession gameSession = await db.GameSessions.AsTracking().SingleAsync(Token);
+            gameSession.Players.Single(sessionPlayer => sessionPlayer.PlayerId == database.First.Id).Placement = 1;
+            gameSession.Players.Single(sessionPlayer => sessionPlayer.PlayerId == database.Second.Id).Placement = 2;
+            gameSession.BeginScoring(DateTimeOffset.UtcNow.AddHours(-1));
+            gameSession.Complete(DateTimeOffset.UtcNow);
             var colors = await db.GroupGamePlayerDefaults.AsTracking().ToArrayAsync(Token);
             colors.Single(player => player.PlayerId == database.First.Id).Color = PlayerColor.Yellow;
             db.GroupGamePlayerDefaults.Remove(colors.Single(player => player.PlayerId == database.Second.Id));
@@ -220,7 +239,7 @@ public sealed class ArkNovaPreparationTests {
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         Assert.Empty(await db.GroupGamePlayerDefaults.ToArrayAsync(Token));
         Assert.Empty(await db.GameSessions.ToArrayAsync(Token));
-        Assert.Equal(new[] { database.First.Id, database.Second.Id }, await db.GroupPlayers.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId).ToArrayAsync(Token));
+        Assert.Equal(new[] { database.First.Id, database.Second.Id }, await db.GroupPlayers.OrderBy(groupPlayer => groupPlayer.DefaultOrder).Select(groupPlayer => groupPlayer.PlayerId).ToArrayAsync(Token));
     }
 
     [Fact(DisplayName = "Random starts preserve cyclic order after manual moves")]
@@ -228,8 +247,8 @@ public sealed class ArkNovaPreparationTests {
         await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         ArkNovaPreparationViewModel vm = Create(database);
         await vm.LoadAsync(database.Group.Id, Token);
-        vm.Players.Add(new(Guid.NewGuid(), "Clara", 3, PlayerColor.Red));
-        vm.Players.Add(new(Guid.NewGuid(), "David", 4, PlayerColor.Black));
+        vm.Players.Add(new(new Player("Clara"), 3, PlayerColor.Red));
+        vm.Players.Add(new(new Player("David"), 4, PlayerColor.Black));
         ArkNovaPreparationPlayerViewModel[] original = vm.Players.ToArray();
         vm.RotateOrder();
         Assert.Equal(new[] { original[1], original[2], original[3], original[0] }, vm.Players);
@@ -266,14 +285,14 @@ public sealed class ArkNovaPreparationTests {
         Assert.False(vm.HasError);
         Assert.Null(vm.Clock.Draft);
         await using BoardgameTrackerDbContext saved = database.CreateDbContext();
-        GameSession session = await saved.GameSessions.SingleAsync(Token);
-        Assert.Equal(started.Timing.StartedAt, session.StartedAt);
-        Assert.Equal(session.ModifiedAt - session.StartedAt, session.AdministrationDuration);
+        GameSession gameSession = await saved.GameSessions.SingleAsync(Token);
+        Assert.Equal(started.Timing.StartedAt, gameSession.StartedAt);
+        Assert.Equal(gameSession.ModifiedAt - gameSession.StartedAt, gameSession.AdministrationDuration);
         await using (BoardgameTrackerDbContext finish = database.CreateDbContext()) {
             GameSession running = await finish.GameSessions.AsTracking().SingleAsync(Token);
             running.BeginScoring(running.StartedAt.AddMinutes(10));
-            foreach (var player in running.Players)
-                player.Placement = 1;
+            foreach (var sessionPlayer in running.Players)
+                sessionPlayer.Placement = 1;
             running.Complete(running.StartedAt.AddMinutes(11));
             await finish.SaveChangesAsync(Token);
         }

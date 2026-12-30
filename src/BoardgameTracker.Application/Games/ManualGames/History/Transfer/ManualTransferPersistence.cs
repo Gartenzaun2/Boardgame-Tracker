@@ -85,22 +85,22 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
     }
 
     public async Task<JsonElement> ExportReferencesAsync(BoardgameTrackerDbContext db, Guid[] gameSessionIds, CancellationToken cancellationToken) {
-        IQueryable<ManualGame> selected = db.ManualGames.Where(manual => db.GameSessions.Any(session =>
-            gameSessionIds.Contains(session.Id) && session.GameId == manual.GameId));
+        IQueryable<ManualGame> selected = db.ManualGames.Where(manual => db.GameSessions.Any(gameSession =>
+            gameSessionIds.Contains(gameSession.Id) && gameSession.GameId == manual.GameId));
         LocalManualGame game = await ProjectGames(selected).SingleAsync(cancellationToken);
         return JsonSerializer.SerializeToElement(game.Data, BgtFormat.JsonOptions);
     }
 
     public async Task<IReadOnlyDictionary<Guid, JsonElement>> ExportGameSessionsAsync(BoardgameTrackerDbContext db, Guid[] gameSessionIds, CancellationToken cancellationToken) {
-        ManualGameSession[] sessions = await db.ManualGameSessions.Where(session => gameSessionIds.Contains(session.GameSessionId)).ToArrayAsync(cancellationToken);
-        var players = await (from participant in db.GameSessionPlayers
-            where gameSessionIds.Contains(participant.GameSessionId)
-            select new { participant.GameSessionId, participant.PlayerId, participant.Placement, participant.Points, participant.Color }).ToArrayAsync(cancellationToken);
-        var playersBySessionId = players.ToLookup(player => player.GameSessionId);
-        return sessions.ToDictionary(session => session.GameSessionId, session => {
-            var rows = playersBySessionId[session.GameSessionId];
-            ManualHistoricalResult form = ManualHistoricalResult.FromValues(rows.Select(player => new ManualScoreInput(player.PlayerId, player.Points, player.Placement)).ToArray(), session.ScoringRulesSnapshot, session.CooperativeWon, session.SharedPoints);
-            return JsonSerializer.SerializeToElement(new ManualTransferSession(ManualTransferSchema.Wire(form.ResultMode), ManualTransferSchema.Wire(form.PointsMode), session.CooperativeWon, session.SharedPoints, rows.Select(player => new ManualTransferPlayer(player.PlayerId, player.Points, player.Color)).ToArray()), BgtFormat.JsonOptions);
+        ManualGameSession[] manualSessions = await db.ManualGameSessions.Where(manualSession => gameSessionIds.Contains(manualSession.GameSessionId)).ToArrayAsync(cancellationToken);
+        var sessionPlayers = await (from sessionPlayer in db.GameSessionPlayers
+            where gameSessionIds.Contains(sessionPlayer.GameSessionId)
+            select new { sessionPlayer.GameSessionId, sessionPlayer.PlayerId, sessionPlayer.Placement, sessionPlayer.Points, sessionPlayer.Color }).ToArrayAsync(cancellationToken);
+        var sessionPlayersByGameSessionId = sessionPlayers.ToLookup(sessionPlayer => sessionPlayer.GameSessionId);
+        return manualSessions.ToDictionary(manualSession => manualSession.GameSessionId, manualSession => {
+            var rows = sessionPlayersByGameSessionId[manualSession.GameSessionId];
+            ManualHistoricalResult form = ManualHistoricalResult.FromValues(rows.Select(sessionPlayer => new ManualScoreInput(sessionPlayer.PlayerId, sessionPlayer.Points, sessionPlayer.Placement)).ToArray(), manualSession.ScoringRulesSnapshot, manualSession.CooperativeWon, manualSession.SharedPoints);
+            return JsonSerializer.SerializeToElement(new ManualTransferSession(ManualTransferSchema.Wire(form.ResultMode), ManualTransferSchema.Wire(form.PointsMode), manualSession.CooperativeWon, manualSession.SharedPoints, rows.Select(sessionPlayer => new ManualTransferPlayer(sessionPlayer.PlayerId, sessionPlayer.Points, sessionPlayer.Color)).ToArray()), BgtFormat.JsonOptions);
         });
     }
 
@@ -109,20 +109,20 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
 
     public Task ImportAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions,
         IReadOnlyDictionary<Guid, GameSession> sessionsById, IReadOnlyDictionary<Guid, Guid> localPlayerIdsByImportedPlayerId, CancellationToken cancellationToken) {
-        foreach (BgtGameSession session in gameSessions) {
-            ManualTransferSession data = ManualTransferSchema.Read<ManualTransferSession>(session.Data);
-            ManualGameSession detail = ManualGameSession.CreateFromImportedResult(session.Id, ManualTransferSchema.ImportedSnapshot(data, session.Players));
-            detail.SetResult(data.CooperativeWon, data.SharedPoints);
-            db.ManualGameSessions.Add(detail);
-            GameSession target = sessionsById[session.Id];
+        foreach (BgtGameSession gameSession in gameSessions) {
+            ManualTransferSession data = ManualTransferSchema.Read<ManualTransferSession>(gameSession.Data);
+            ManualGameSession manualSession = ManualGameSession.CreateFromImportedResult(gameSession.Id, ManualTransferSchema.ImportedSnapshot(data, gameSession.Players));
+            manualSession.SetResult(data.CooperativeWon, data.SharedPoints);
+            db.ManualGameSessions.Add(manualSession);
+            GameSession importedGameSession = sessionsById[gameSession.Id];
             Dictionary<Guid, ManualTransferPlayer> inputsByPlayerId = data.Players.ToDictionary(player => localPlayerIdsByImportedPlayerId[player.PlayerId]);
-            if (inputsByPlayerId.Count != target.Players.Count)
+            if (inputsByPlayerId.Count != importedGameSession.Players.Count)
                 throw new InvalidOperationException("Incomplete imported roster.");
-            target.CaptureColors(inputsByPlayerId.Where(pair => pair.Value.Color.HasValue)
+            importedGameSession.CaptureColors(inputsByPlayerId.Where(pair => pair.Value.Color.HasValue)
                 .ToDictionary(pair => pair.Key, pair => pair.Value.Color!.Value));
-            foreach (GameSessionPlayer participant in target.Players) {
-                ManualTransferPlayer input = inputsByPlayerId[participant.PlayerId];
-                participant.Points = input.Points;
+            foreach (GameSessionPlayer sessionPlayer in importedGameSession.Players) {
+                ManualTransferPlayer input = inputsByPlayerId[sessionPlayer.PlayerId];
+                sessionPlayer.Points = input.Points;
             }
         }
         return Task.CompletedTask;

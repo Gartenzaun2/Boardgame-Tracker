@@ -44,20 +44,20 @@ public partial class ArkNovaResultViewModel : ObservableObject {
         ArkNovaGameSessionResultData gameSession = await _sessionQuery.GetResultAsync(gameSessionId, cancellationToken)
             ?? throw new InvalidOperationException("The completed Ark Nova GameSession does not exist.");
         ArkNovaScoringDisplayMode mode = _settingsStore.Get().ScoringDisplayMode;
-        GroupName = gameSession.Session.Group.Name;
-        GameSessionTiming timing = gameSession.Session.GetTiming();
+        GroupName = gameSession.GameSession.Group.Name;
+        GameSessionTiming timing = gameSession.GameSession.GetTiming();
         TimeSpan duration = timing.GetNetDuration(DateTimeOffset.UtcNow);
         DurationText = timing.StartedAt.ToLocalTime().ToString("g") + " · " + GameSessionDurationText.Format(duration);
-        Order = new(gameSession.Players.Select(player => (player.SessionPlayer.Order, player.SessionPlayer.Player.Name)));
+        Order = new(gameSession.Players.Select(anSessionPlayer => (anSessionPlayer.SessionPlayer.Order, anSessionPlayer.SessionPlayer.Player.Name)));
         TimeBreakdown = CreateTimeBreakdown(duration, timing.AdministrationDuration);
         Players.Clear();
 
-        foreach (ArkNovaGameSessionPlayer player in gameSession.Players
-                     .OrderBy(participant => participant.SessionPlayer.Placement ?? int.MaxValue)
-                     .ThenBy(participant => participant.SessionPlayer.Order).ThenBy(participant => participant.SessionPlayer.Player.Name, StringComparer.CurrentCulture)) {
-            ArkNovaSpecialCardData[] cards = gameSession.GetSpecialCardsForPlayer(player.PlayerId);
-            string zooPlanName = gameSession.ZooPlanNamesByNumber[player.SelectedZooPlanNumber];
-            Players.Add(new ArkNovaResultPlayerViewModel(player, cards, mode, zooPlanName));
+        foreach (ArkNovaGameSessionPlayer anSessionPlayer in gameSession.Players
+                     .OrderBy(anSessionPlayer => anSessionPlayer.SessionPlayer.Placement ?? int.MaxValue)
+                     .ThenBy(anSessionPlayer => anSessionPlayer.SessionPlayer.Order).ThenBy(anSessionPlayer => anSessionPlayer.SessionPlayer.Player.Name, StringComparer.CurrentCulture)) {
+            ArkNovaSpecialCardData[] cards = gameSession.GetSpecialCardsForPlayer(anSessionPlayer.PlayerId);
+            string zooPlanName = gameSession.ZooPlanNamesByNumber[anSessionPlayer.SelectedZooPlanNumber];
+            Players.Add(new ArkNovaResultPlayerViewModel(anSessionPlayer, cards, mode, zooPlanName));
         }
     }
 
@@ -75,17 +75,17 @@ public partial class ArkNovaResultViewModel : ObservableObject {
 }
 
 public sealed class ArkNovaResultPlayerViewModel {
-    public ArkNovaResultPlayerViewModel(ArkNovaGameSessionPlayer player, IReadOnlyList<ArkNovaSpecialCardData> cards, ArkNovaScoringDisplayMode mode, string zooPlanName) {
-        Placement = player.SessionPlayer.Placement ?? 0;
-        Name = player.SessionPlayer.Player.Name;
-        ColorText = PlayerColorPresentation.GetName(player.SessionPlayer.Color!.Value);
-        Tint = PlayerColorPresentation.GetBackground(player.SessionPlayer.Color!.Value);
-        PlayerTextColor = PlayerColorPresentation.GetText(player.SessionPlayer.Color!.Value);
-        ZooPlanText = string.Format(AppResources.ZooPlanNameFormat, ArkNovaZooPlanPresentation.GetLabel(player.SelectedZooPlanNumber), zooPlanName);
-        RawValuesText = string.Format(AppResources.RawScoreFormat, player.Attractiveness, player.Conservation);
-        if (player.Reputation is int reputation)
+    public ArkNovaResultPlayerViewModel(ArkNovaGameSessionPlayer arkNovaSessionPlayer, IReadOnlyList<ArkNovaSpecialCardData> cards, ArkNovaScoringDisplayMode mode, string zooPlanName) {
+        Placement = arkNovaSessionPlayer.SessionPlayer.Placement ?? 0;
+        Name = arkNovaSessionPlayer.SessionPlayer.Player.Name;
+        ColorText = PlayerColorPresentation.GetName(arkNovaSessionPlayer.SessionPlayer.Color!.Value);
+        Tint = PlayerColorPresentation.GetBackground(arkNovaSessionPlayer.SessionPlayer.Color!.Value);
+        PlayerTextColor = PlayerColorPresentation.GetText(arkNovaSessionPlayer.SessionPlayer.Color!.Value);
+        ZooPlanText = string.Format(AppResources.ZooPlanNameFormat, ArkNovaZooPlanPresentation.GetLabel(arkNovaSessionPlayer.SelectedZooPlanNumber), zooPlanName);
+        RawValuesText = string.Format(AppResources.RawScoreFormat, arkNovaSessionPlayer.Attractiveness, arkNovaSessionPlayer.Conservation);
+        if (arkNovaSessionPlayer.Reputation is int reputation)
             RawValuesText += " · " + string.Format(AppResources.ResultReputationFormat, reputation);
-        if (player.Attractiveness is int attractiveness && player.Conservation is int conservation) {
+        if (arkNovaSessionPlayer.Attractiveness is int attractiveness && arkNovaSessionPlayer.Conservation is int conservation) {
             if (mode == ArkNovaScoringDisplayMode.Old)
                 Score = ArkNovaScoringRules.CalculateOldScore(attractiveness, conservation);
             else

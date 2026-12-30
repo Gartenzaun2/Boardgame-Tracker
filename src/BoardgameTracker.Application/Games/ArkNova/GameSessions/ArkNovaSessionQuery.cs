@@ -38,7 +38,7 @@ public sealed class ArkNovaSessionQuery {
             .Where(card => card.GameSessionId == gameSessionId).ToArrayAsync(cancellationToken);
         IReadOnlyDictionary<int, string> zooPlanNamesByNumber = await _content.ReadZooPlanNamesAsync(dbContext, cancellationToken);
         IReadOnlyList<ArkNovaSpecialCardData> cardCatalog = await _content.ReadCardCatalogAsync(dbContext, true, cancellationToken);
-        return new(result.Value.Session, result.Value.Players, assignments, zooPlanNamesByNumber, cardCatalog);
+        return new(result.Value.GameSession, result.Value.Players, assignments, zooPlanNamesByNumber, cardCatalog);
     }
 
     public async Task<ArkNovaRunningGameSessionData?> GetRunningAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
@@ -49,39 +49,39 @@ public sealed class ArkNovaSessionQuery {
             return null;
 
         IReadOnlyDictionary<int, string> zooPlanNamesByNumber = await _content.ReadZooPlanNamesAsync(dbContext, cancellationToken);
-        return new(result.Value.Session, result.Value.Players, zooPlanNamesByNumber);
+        return new(result.Value.GameSession, result.Value.Players, zooPlanNamesByNumber);
     }
 
     /// <summary>Loads one roster through the zoo plan rows, ordered for display.</summary>
     /// <remarks>
     /// The module has no session entity. Project both sides in one query so identity resolution
-    /// connects each SessionPlayer to Session.Players without loading the same roster twice.
+    /// connects each SessionPlayer to GameSession.Players without loading the same roster twice.
     /// The independent count detects missing module rows that a foreign key cannot prevent.
     /// </remarks>
-    internal static async Task<(GameSession Session, ArkNovaGameSessionPlayer[] Players)?> LoadAsync(
+    internal static async Task<(GameSession GameSession, ArkNovaGameSessionPlayer[] Players)?> LoadAsync(
         BoardgameTrackerDbContext db, Guid id, GameSessionStatus? status, bool trackChanges, CancellationToken token) {
-        IQueryable<GameSession> sessions = db.GameSessions.IgnoreAutoIncludes();
+        IQueryable<GameSession> gameSessions = db.GameSessions.IgnoreAutoIncludes();
         if (trackChanges)
-            sessions = sessions.AsTracking();
+            gameSessions = gameSessions.AsTracking();
         if (status.HasValue)
-            sessions = sessions.Where(session => session.Status == status.Value);
-        var result = await sessions.Include(session => session.Group).Include(session => session.Game)
-            .Where(session => session.Id == id && session.Game.Key == ArkNovaGame.Key)
-            .Select(session => new {
-                Session = session,
-                Count = session.Players.Count,
+            gameSessions = gameSessions.Where(gameSession => gameSession.Status == status.Value);
+        var result = await gameSessions.Include(gameSession => gameSession.Group).Include(gameSession => gameSession.Game)
+            .Where(gameSession => gameSession.Id == id && gameSession.Game.Key == ArkNovaGame.Key)
+            .Select(gameSession => new {
+                GameSession = gameSession,
+                Count = gameSession.Players.Count,
                 Players = db.ArkNovaGameSessionPlayers
-                    .Include(player => player.SessionPlayer).ThenInclude(player => player.Player)
-                    .Where(player => player.GameSessionId == session.Id)
-                    .OrderBy(player => player.SessionPlayer.Order).ThenBy(player => player.SessionPlayer.Player.Name)
+                    .Include(anSessionPlayer => anSessionPlayer.SessionPlayer).ThenInclude(sessionPlayer => sessionPlayer.Player)
+                    .Where(anSessionPlayer => anSessionPlayer.GameSessionId == gameSession.Id)
+                    .OrderBy(anSessionPlayer => anSessionPlayer.SessionPlayer.Order).ThenBy(anSessionPlayer => anSessionPlayer.SessionPlayer.Player.Name)
                     .ToArray()
             }).SingleOrDefaultAsync(token);
         if (result == null)
             return null;
         if (result.Count == 0 || result.Players.Length != result.Count)
             throw new InvalidOperationException("Incomplete Ark Nova participants.");
-        return (result.Session, result.Players);
+        return (result.GameSession, result.Players);
     }
 }
 
-public sealed record ArkNovaRunningGameSessionData(GameSession Session, IReadOnlyList<ArkNovaGameSessionPlayer> Players, IReadOnlyDictionary<int, string> ZooPlanNamesByNumber);
+public sealed record ArkNovaRunningGameSessionData(GameSession GameSession, IReadOnlyList<ArkNovaGameSessionPlayer> Players, IReadOnlyDictionary<int, string> ZooPlanNamesByNumber);

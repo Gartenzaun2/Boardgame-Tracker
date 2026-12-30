@@ -22,7 +22,7 @@
                             <Border Style="{StaticResource CardBorder}" Padding="12">
                                 <VerticalStackLayout Spacing="8">
                                     <Label Text="{Binding Name}" FontAttributes="Bold" FontSize="18" />
-                                    <Label Text="{Binding Members}" />
+                                    <Label Text="{Binding PlayerNames}" />
                                     <Label Text="{x:Static res:AppResources.Archived}" IsVisible="{Binding IsArchived}" FontSize="12" />
                                     <Button Text="{Binding ActionText}" Style="{StaticResource SecondaryActionButton}"
                                         Command="{Binding Source={x:Reference Page}, Path=ViewModel.ReuseDuplicateCommand, x:DataType=local:DuplicateGroupPage}" CommandParameter="{Binding .}" />

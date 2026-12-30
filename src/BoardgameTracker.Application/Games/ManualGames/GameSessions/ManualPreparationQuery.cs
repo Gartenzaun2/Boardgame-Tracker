@@ -20,16 +20,16 @@ public sealed class ManualPreparationQuery {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         (ManualGame configuration, Group group) = await LoadEligibleGameAndGroupAsync(db, gameKey, groupId, trackChanges: false, cancellationToken);
 
-        var (orderedPlayers, colorsByPlayerId) = await GroupGameDefaults.LoadAsync(db, group, configuration.GameId, cancellationToken);
+        var (orderedGroupPlayers, colorsByPlayerId) = await GroupGameDefaults.LoadAsync(db, group, configuration.GameId, cancellationToken);
 
         CompletedSessionStart? last = await CompletedGameSessionsQuery.FindLatestStartAsync(db, configuration.GameId, groupId, cancellationToken);
         ManualGameSession? lastGameSession = null;
         if (last != null)
             lastGameSession = await db.ManualGameSessions.IgnoreAutoIncludes()
-                .Include(detail => detail.Session).ThenInclude(gameSession => gameSession.Players).ThenInclude(player => player.Player)
-                .SingleAsync(detail => detail.GameSessionId == last.Id, cancellationToken);
+                .Include(manualSession => manualSession.GameSession).ThenInclude(gameSession => gameSession.Players).ThenInclude(sessionPlayer => sessionPlayer.Player)
+                .SingleAsync(manualSession => manualSession.GameSessionId == last.Id, cancellationToken);
 
-        return new(configuration, group, orderedPlayers, colorsByPlayerId, lastGameSession);
+        return new(configuration, group, orderedGroupPlayers, colorsByPlayerId, lastGameSession);
     }
 
     /// <summary>Loads the current manual rules and eligible roster together. Throws if either is unavailable.</summary>

@@ -34,7 +34,7 @@
                         <Label Text="{x:Static res:AppResources.MarsNoPlans}" IsVisible="{Binding NeedsPlan}" />
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Players}" Spacing="0">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="rows:TerraformingMarsParticipantViewModel">
+                                <DataTemplate x:DataType="rows:TerraformingMarsPreparationPlayerViewModel">
                                     <Border Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,10">
                                         <Border.Triggers>
                                             <DataTrigger TargetType="Border" Binding="{Binding HasColor}" Value="True">

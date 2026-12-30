@@ -132,16 +132,15 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
                 return;
             }
 
-            IReadOnlyList<GroupPlayer> orderedPlayers = data.OrderedPlayers;
-            Dictionary<Guid, PlayerColor> colorsByPlayerId = GamePlayerColorRules.AssignPreparationColors(orderedPlayers, data.DefaultColorsByPlayerId, AllColors);
+            IReadOnlyList<GroupPlayer> orderedGroupPlayers = data.OrderedPlayers;
+            Dictionary<Guid, PlayerColor> colorsByPlayerId = GamePlayerColorRules.AssignPreparationColors(orderedGroupPlayers, data.DefaultColorsByPlayerId, AllColors);
 
             for (int index = 0; index < data.Group.Players.Count; index++) {
-                GroupPlayer player = orderedPlayers[index];
+                GroupPlayer groupPlayer = orderedGroupPlayers[index];
                 ArkNovaPreparationPlayerViewModel row = new(
-                    player.PlayerId,
-                    player.Player.Name,
+                    groupPlayer.Player,
                     index + 1,
-                    colorsByPlayerId[player.PlayerId]);
+                    colorsByPlayerId[groupPlayer.PlayerId]);
                 row.Actions = new(
                     new RelayCommand(() => MovePlayer(row, -1), () => row.CanMoveUp),
                     new RelayCommand(() => MovePlayer(row, 1), () => row.CanMoveDown),
@@ -375,14 +374,14 @@ public enum ArkNovaPreparationSubdialog {
 /// Presentation model for one player tile during Ark Nova preparation. It contains
 /// temporary choices that are persisted only after the GameSession starts.
 /// </summary>
-public partial class ArkNovaPreparationPlayerViewModel(Guid playerId, string name, int position, PlayerColor color) : ObservableObject, IPlayerHeader {
+public partial class ArkNovaPreparationPlayerViewModel(Player player, int position, PlayerColor color) : ObservableObject, IPlayerHeader {
     public PreparationActions? Actions { get; internal set; }
 
     public string PositionText => Position.ToString();
     public bool HasOrder => true;
     public bool HasColor => true;
-    public Guid PlayerId { get; } = playerId;
-    public string Name { get; } = name;
+    public Guid PlayerId => player.Id;
+    public string Name => player.Name;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PositionText))]

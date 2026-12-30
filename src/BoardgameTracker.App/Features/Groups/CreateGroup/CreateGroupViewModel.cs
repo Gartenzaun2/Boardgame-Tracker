@@ -40,7 +40,7 @@ public partial class CreateGroupViewModel : ObservableObject {
         _navigationService = navigationService;
         _logger = logger;
         Players.CollectionChanged += (_, args) => {
-            GroupMemberDraft.RefreshPositionsAndMoveAvailability(Players);
+            GroupPlayerDraft.RefreshPositionsAndMoveAvailability(Players);
             if (args.Action != NotifyCollectionChangedAction.Move) {
                 OnPropertyChanged(nameof(HasNoPlayers));
                 SaveCommand.NotifyCanExecuteChanged();
@@ -103,7 +103,7 @@ public partial class CreateGroupViewModel : ObservableObject {
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial string GroupName { get; set; } = string.Empty;
 
-    public ObservableCollection<GroupMemberDraft> Players { get; } = [];
+    public ObservableCollection<GroupPlayerDraft> Players { get; } = [];
     public bool HasNoPlayers => Players.Count == 0;
 
     public ObservableCollection<SelectablePlayer> AvailablePlayers { get; } = [];
@@ -157,8 +157,7 @@ public partial class CreateGroupViewModel : ObservableObject {
             _requiredGameSelection = null;
             foreach (GameEnablement game in games) {
                 bool isRequired = game.Game.Key == _callingGameKey;
-                GroupGameSelection selection = new(game.Game.Id, game.Game.Name, isSelected: isRequired,
-                    maximumPlayers: game.Game.MaxPlayers, minimumPlayers: game.Game.MinPlayers, isRequired: isRequired);
+                GroupGameSelection selection = new(game.Game, isSelected: isRequired, isRequired: isRequired);
                 Games.Add(selection);
                 if (isRequired)
                     _requiredGameSelection = selection;
@@ -174,7 +173,7 @@ public partial class CreateGroupViewModel : ObservableObject {
             AvailablePlayers.Clear();
             foreach (Player player in players) {
                 if (Players.All(candidate => candidate.PlayerId != player.Id))
-                    AvailablePlayers.Add(new(player.Id, player.Name, player.IsGuest));
+                    AvailablePlayers.Add(new(player));
             }
 
             _isInitialLoadCompleted = true;
@@ -199,7 +198,7 @@ public partial class CreateGroupViewModel : ObservableObject {
             || Players.Any(candidate => candidate.PlayerId == player.Id))
             return;
 
-        Players.Add(new GroupMemberDraft(player.Id, player.Name, player.IsGuest));
+        Players.Add(new GroupPlayerDraft(player.Player));
         AvailablePlayers.Remove(player);
         ActiveSubdialog = GroupCreationSubdialog.None;
         RefreshGameSelectionsAndValidation();
@@ -235,7 +234,7 @@ public partial class CreateGroupViewModel : ObservableObject {
             return;
         }
 
-        Players.Add(new GroupMemberDraft(null, name, NewPlayerIsGuest));
+        Players.Add(new GroupPlayerDraft(name, NewPlayerIsGuest));
         ActiveSubdialog = GroupCreationSubdialog.None;
         NewPlayerName = string.Empty;
         NewPlayerIsGuest = false;
@@ -244,15 +243,15 @@ public partial class CreateGroupViewModel : ObservableObject {
     }
 
     [RelayCommand]
-    private void RemovePlayer(GroupMemberDraft? player) {
+    private void RemovePlayer(GroupPlayerDraft? player) {
         if (!CanEdit || player == null)
             return;
 
         if (!Players.Remove(player))
             return;
 
-        if (player.PlayerId is Guid playerId) {
-            AvailablePlayers.Add(new SelectablePlayer(playerId, player.Name, player.IsGuest));
+        if (player.ExistingPlayer is Player existingPlayer) {
+            AvailablePlayers.Add(new(existingPlayer));
 
             SortAvailablePlayers();
         }
@@ -261,7 +260,7 @@ public partial class CreateGroupViewModel : ObservableObject {
     }
 
     [RelayCommand]
-    private void MovePlayerUp(GroupMemberDraft? player) {
+    private void MovePlayerUp(GroupPlayerDraft? player) {
         if (!CanEdit || player == null)
             return;
 
@@ -271,7 +270,7 @@ public partial class CreateGroupViewModel : ObservableObject {
     }
 
     [RelayCommand]
-    private void MovePlayerDown(GroupMemberDraft? player) {
+    private void MovePlayerDown(GroupPlayerDraft? player) {
         if (!CanEdit || player == null)
             return;
 
@@ -360,7 +359,7 @@ public partial class CreateGroupViewModel : ObservableObject {
             foreach (Group match in matches) {
                 IEnumerable<string> playerNames = match.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder)
                     .Select(groupPlayer => groupPlayer.Player.Name);
-                Duplicates.Add(new(match.Id, match.Name, string.Join(" · ", playerNames), match.IsArchived));
+                Duplicates.Add(new(match, string.Join(" · ", playerNames)));
             }
             if (Duplicates.Count > 0) {
                 await _navigationService.ShowGroupDuplicatesAsync(this);
@@ -489,4 +488,15 @@ public enum GroupCreationSubdialog {
     SelectGame
 }
 
-public sealed record SelectablePlayer(Guid Id, string Name, bool IsGuest);
+public sealed record SelectablePlayer {
+    private readonly Player _player;
+
+    public SelectablePlayer(Player player) {
+        _player = player;
+    }
+
+    internal Player Player => _player;
+    public Guid Id => _player.Id;
+    public string Name => _player.Name;
+    public bool IsGuest => _player.IsGuest;
+}

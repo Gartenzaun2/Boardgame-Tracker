@@ -203,7 +203,7 @@ public sealed class TieResolutionTests {
 
         await viewModel.CompleteAsync(Token);
         ArkNovaGameSessionResultData saved = (await database.Scoring.GetResultAsync(database.Session.Id, Token))!;
-        Assert.Equal(new int?[] { 1, 2, 2, 4 }, saved.Session.Players.OrderBy(player => player.Order).Select(player => player.Placement));
+        Assert.Equal(new int?[] { 1, 2, 2, 4 }, saved.GameSession.Players.OrderBy(sessionPlayer => sessionPlayer.Order).Select(sessionPlayer => sessionPlayer.Placement));
         IReadOnlyList<HistoryGameSession> history = await new CompletedGameSessionsQuery(database).ListAsync(cancellationToken: Token);
         Assert.Equal(new int?[] { 1, 2, 2, 4 }, Assert.Single(history).Players.Select(player => player.Placement));
     }
@@ -228,7 +228,7 @@ public sealed class TieResolutionTests {
 
         await viewModel.CompleteAsync(Token);
         ArkNovaGameSessionResultData reopened = (await database.Scoring.GetResultAsync(database.Session.Id, Token))!;
-        Assert.Equal(new int?[] { 2, 1, 4, 3 }, reopened.Session.Players.OrderBy(player => player.Order).Select(player => player.Placement));
+        Assert.Equal(new int?[] { 2, 1, 4, 3 }, reopened.GameSession.Players.OrderBy(sessionPlayer => sessionPlayer.Order).Select(sessionPlayer => sessionPlayer.Placement));
         IReadOnlyList<HistoryGameSession> history = await new CompletedGameSessionsQuery(database).ListAsync(cancellationToken: Token);
         Assert.Equal(new[] { database.Players[1].Id, database.Players[0].Id, database.Players[3].Id, database.Players[2].Id },
             Assert.Single(history).Players.Select(player => player.PlayerId));
@@ -284,9 +284,9 @@ public sealed class TieResolutionTests {
         await viewModel.CompleteAsync(Token); // Repeated completion cannot write again.
         Assert.False(viewModel.CanFinish);
         ArkNovaGameSessionResultData saved = (await database.Scoring.GetResultAsync(database.Session.Id, Token))!;
-        Assert.Equal(GameSessionStatus.Completed, saved.Session.Status);
-        Assert.Equal(expected, saved.Session.Players.OrderBy(player => player.Order).Select(player => player.Placement));
-        Assert.Equal(new int?[] { 100, 90, 90, 80 }, saved.Players.OrderBy(player => player.SessionPlayer.Order).Select(player => player.Attractiveness));
+        Assert.Equal(GameSessionStatus.Completed, saved.GameSession.Status);
+        Assert.Equal(expected, saved.GameSession.Players.OrderBy(sessionPlayer => sessionPlayer.Order).Select(sessionPlayer => sessionPlayer.Placement));
+        Assert.Equal(new int?[] { 100, 90, 90, 80 }, saved.Players.OrderBy(arkNovaSessionPlayer => arkNovaSessionPlayer.SessionPlayer.Order).Select(arkNovaSessionPlayer => arkNovaSessionPlayer.Attractiveness));
         IReadOnlyList<HistoryGameSession> history = await new CompletedGameSessionsQuery(database).ListAsync(cancellationToken: Token);
         Assert.Equal(database.Players[3 - playerIndex].Id, Assert.Single(history).Players[1].PlayerId);
     }
@@ -310,8 +310,8 @@ public sealed class TieResolutionTests {
 
         ArkNovaHistoryCorrectionDraft reopened = new((await database.Scoring.GetResultAsync(database.Session.Id, Token))!);
         Assert.True(draft.Saved);
-        Assert.Equal(GameSessionStatus.Completed, reopened.Data.Session.Status);
-        Assert.Equal(new int?[] { 1, 2, 3, 4 }, reopened.PlayersByPlacement().Select(player => player.SessionPlayer.Placement));
+        Assert.Equal(GameSessionStatus.Completed, reopened.Data.GameSession.Status);
+        Assert.Equal(new int?[] { 1, 2, 3, 4 }, reopened.PlayersByPlacement().Select(arkNovaSessionPlayer => arkNovaSessionPlayer.SessionPlayer.Placement));
         Assert.Equal(database.Players[2].Id, reopened.PlayersByPlacement().ElementAt(1).PlayerId);
         Assert.Equal(database.Players[3].Id, reopened.PlayersByPlacement().ElementAt(3).PlayerId);
     }
@@ -348,11 +348,11 @@ public sealed class TieResolutionTests {
         Assert.Equal(new[] { "Start:", "", "", "" }, result.Order.StartingOrderPlayers.Select(player => player.LeadingText));
         Assert.Equal(new[] { "Dirk", "Clara", "Bernd", "Anna" }, result.Players.Select(player => player.Name));
         await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
-            await db.GroupPlayers.ExecuteUpdateAsync(setters => setters.SetProperty(player => player.DefaultOrder, player => player.DefaultOrder + 100), Token);
+            await db.GroupPlayers.ExecuteUpdateAsync(setters => setters.SetProperty(groupPlayer => groupPlayer.DefaultOrder, groupPlayer => groupPlayer.DefaultOrder + 100), Token);
             for (int index = 0; index < database.Players.Length; index++) {
                 Guid id = database.Players[index].Id;
                 int order = database.Players.Length - index;
-                await db.GroupPlayers.Where(player => player.PlayerId == id).ExecuteUpdateAsync(setters => setters.SetProperty(player => player.DefaultOrder, order), Token);
+                await db.GroupPlayers.Where(groupPlayer => groupPlayer.PlayerId == id).ExecuteUpdateAsync(setters => setters.SetProperty(groupPlayer => groupPlayer.DefaultOrder, order), Token);
             }
         }
         await result.LoadAsync(database.Session.Id, Token);
@@ -397,10 +397,10 @@ public sealed class TieResolutionTests {
             context.AddRange(group, database.Session);
             scores ??= [100, 90, 90, 80];
             for (int index = 0; index < database.Players.Length; index++) {
-                ArkNovaGameSessionPlayer player = new(database.Session.Id, database.Players[index].Id, index * 2 + 1);
-                database.Session.Players.Single(row => row.PlayerId == database.Players[index].Id).CaptureColor((PlayerColor)(index + 1));
-                player.SetScoreValues(scores[index], 7, null);
-                context.Add(player);
+                ArkNovaGameSessionPlayer arkNovaSessionPlayer = new(database.Session.Id, database.Players[index].Id, index * 2 + 1);
+                database.Session.Players.Single(sessionPlayer => sessionPlayer.PlayerId == database.Players[index].Id).CaptureColor((PlayerColor)(index + 1));
+                arkNovaSessionPlayer.SetScoreValues(scores[index], 7, null);
+                context.Add(arkNovaSessionPlayer);
             }
             await context.SaveChangesAsync(Token);
             return database;

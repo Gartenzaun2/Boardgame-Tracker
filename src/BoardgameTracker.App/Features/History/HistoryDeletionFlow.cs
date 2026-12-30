@@ -19,24 +19,24 @@ public sealed class HistoryDeletionFlow {
     /// <summary>A failed return can be retried without attempting a second deletion.</summary>
     public bool IsDeleted { get; private set; }
 
-    public async Task DeleteAsync(Page owner, GameSession session, Action onDeleted) {
-        if (session.Status != GameSessionStatus.Completed)
+    public async Task DeleteAsync(Page owner, GameSession gameSession, Action onDeleted) {
+        if (gameSession.Status != GameSessionStatus.Completed)
             return;
 
         try {
             if (!IsDeleted) {
-                string message = $"{session.Game.Name} · {session.StartedAt.ToLocalTime():g}\n{session.Group.Name}\n\n{AppResources.DeleteGameSessionMessage}";
+                string message = $"{gameSession.Game.Name} · {gameSession.StartedAt.ToLocalTime():g}\n{gameSession.Group.Name}\n\n{AppResources.DeleteGameSessionMessage}";
                 if (!await AppDialogPage.ShowAsync(owner, AppResources.DeleteGameSessionTitle, message, AppResources.DeleteGameSession, AppResources.Cancel, destructive: true))
                     return;
 
-                await _deleteSession.DeleteAsync(session.Id, session.Game.Key);
+                await _deleteSession.DeleteAsync(gameSession.Id, gameSession.Game.Key);
                 IsDeleted = true;
                 onDeleted();
             }
 
             await ReturnAfterDeletionAsync();
         } catch (Exception exception) {
-            _logger.LogError(exception, "Could not delete or leave completed session {GameSessionId}. Deleted: {Deleted}.", session.Id, IsDeleted);
+            _logger.LogError(exception, "Could not delete or leave completed session {GameSessionId}. Deleted: {Deleted}.", gameSession.Id, IsDeleted);
             await AppDialogPage.ShowAsync(owner, AppResources.DeleteGameSessionTitle, IsDeleted ? AppResources.NavigationFailed : AppResources.HistoryDeleteFailed, AppResources.Ok);
         }
     }

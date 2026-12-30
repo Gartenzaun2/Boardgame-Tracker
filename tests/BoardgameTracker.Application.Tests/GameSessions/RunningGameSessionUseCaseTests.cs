@@ -12,12 +12,12 @@ public sealed class RunningGameSessionUseCaseTests {
     [Fact(DisplayName = "Pause survives reload and can be repeated before scoring")]
     public async Task PauseSurvivesReloadAndCanBeRepeatedBeforeScoringAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
-        GameSession session = await database.AddSessionAsync();
-        DateTimeOffset start = session.StartedAt;
+        GameSession gameSession = await database.AddSessionAsync();
+        DateTimeOffset start = gameSession.StartedAt;
         RunningGameSessionUseCase running = new(database);
 
-        GameSessionTiming paused = await running.SetPausedAsync(session.Id, true, start.AddMinutes(10), Token);
-        Assert.Equal(paused, await running.SetPausedAsync(session.Id, true, start.AddMinutes(12), Token));
+        GameSessionTiming paused = await running.SetPausedAsync(gameSession.Id, true, start.AddMinutes(10), Token);
+        Assert.Equal(paused, await running.SetPausedAsync(gameSession.Id, true, start.AddMinutes(12), Token));
         await using (BoardgameTrackerDbContext reopened = database.CreateDbContext()) {
             GameSession loaded = await reopened.GameSessions.SingleAsync(Token);
             Assert.Equal(GameSessionStatus.Running, loaded.Status);
@@ -26,16 +26,16 @@ public sealed class RunningGameSessionUseCaseTests {
         }
 
         GameSessionTiming resumed = await new RunningGameSessionUseCase(database).SetPausedAsync(
-            session.Id, false, start.AddMinutes(25), Token);
+            gameSession.Id, false, start.AddMinutes(25), Token);
         Assert.Equal(TimeSpan.FromMinutes(15), resumed.PausedDuration);
-        Assert.Equal(resumed, await running.SetPausedAsync(session.Id, false, start.AddMinutes(28), Token));
-        await running.SetPausedAsync(session.Id, true, start.AddMinutes(30), Token);
+        Assert.Equal(resumed, await running.SetPausedAsync(gameSession.Id, false, start.AddMinutes(28), Token));
+        await running.SetPausedAsync(gameSession.Id, true, start.AddMinutes(30), Token);
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
-            running.SetPausedAsync(session.Id, false, start.AddMinutes(29), Token));
+            running.SetPausedAsync(gameSession.Id, false, start.AddMinutes(29), Token));
 
         DateTimeOffset end = start.AddMinutes(45);
-        await running.BeginScoringAsync(session.Id, end, Token);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => running.SetPausedAsync(session.Id, true, end, Token));
+        await running.BeginScoringAsync(gameSession.Id, end, Token);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => running.SetPausedAsync(gameSession.Id, true, end, Token));
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         GameSession scoring = await db.GameSessions.SingleAsync(Token);
         Assert.Null(scoring.PausedAt);

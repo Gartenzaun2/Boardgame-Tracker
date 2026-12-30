@@ -35,13 +35,13 @@ public sealed class StartArkNovaOpenSessionTests {
         Game otherGame = new("other-game", "other-game", "other-game", 1, 8);
         context.AddRange(player, group, otherGroup, game, otherGame, GroupGame.Create(group, game));
         var startedAt = DateTimeOffset.UtcNow;
-        GameSession session = new(sameGame ? game.Id : otherGame.Id,
+        GameSession gameSession = new(sameGame ? game.Id : otherGame.Id,
             sameGroup ? group.Id : otherGroup.Id, startedAt, [player.Id]);
         if (status != GameSessionStatus.Running)
-            session.BeginScoring(startedAt.AddMinutes(1));
+            gameSession.BeginScoring(startedAt.AddMinutes(1));
         if (status == GameSessionStatus.Completed)
-            session.Complete(startedAt.AddMinutes(2));
-        context.GameSessions.Add(session);
+            gameSession.Complete(startedAt.AddMinutes(2));
+        context.GameSessions.Add(gameSession);
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         context.ArkNovaZooPlans.AddRange(new ArkNovaZooPlan(1), new ArkNovaZooPlan(2));

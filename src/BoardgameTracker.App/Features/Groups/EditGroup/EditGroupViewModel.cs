@@ -74,7 +74,7 @@ public partial class EditGroupViewModel : ObservableObject {
     [ObservableProperty]
     public partial bool CanArchiveGroup { get; private set; }
 
-    public ObservableCollection<GroupMemberDraft> Players { get; } = [];
+    public ObservableCollection<GroupPlayerDraft> Players { get; } = [];
 
     [ObservableProperty]
     public partial EditGroupSubdialog ActiveSubdialog { get; private set; }
@@ -110,7 +110,7 @@ public partial class EditGroupViewModel : ObservableObject {
             HashSet<string> enabledGameKeys = (await _gamesQuery.ListEnabledAsync(cancellationToken)).Select(game => game.Game.Key).ToHashSet(StringComparer.Ordinal);
             GameSelections.Clear();
             foreach (EditGroupGame game in details.Games)
-                GameSelections.Add(new(game.Game.Id, game.Game.Name, game.IsAssigned, game.CanRemove, enabledGameKeys.Contains(game.Game.Key)));
+                GameSelections.Add(new(game.Game, game.IsAssigned, game.CanRemove, enabledGameKeys.Contains(game.Game.Key)));
             RefreshGameSelectionBindings();
 
             CanArchiveGroup = details.CanArchive;
@@ -118,10 +118,10 @@ public partial class EditGroupViewModel : ObservableObject {
             IsGroupArchived = details.Group.IsArchived;
 
             Players.Clear();
-            foreach (GroupPlayer player in details.Group.Players)
-                Players.Add(new GroupMemberDraft(player.PlayerId, player.Player.Name, player.Player.IsGuest));
+            foreach (GroupPlayer groupPlayer in details.Group.Players)
+                Players.Add(new GroupPlayerDraft(groupPlayer.Player));
 
-            GroupMemberDraft.RefreshPositionsAndMoveAvailability(Players);
+            GroupPlayerDraft.RefreshPositionsAndMoveAvailability(Players);
             IsSaveCompleted = false;
             GroupId = details.Group.Id;
         } catch (Exception exception) {
@@ -168,7 +168,7 @@ public partial class EditGroupViewModel : ObservableObject {
     }
 
     [RelayCommand]
-    private void MovePlayerUp(GroupMemberDraft? player) {
+    private void MovePlayerUp(GroupPlayerDraft? player) {
         if (!CanEdit || player == null)
             return;
 
@@ -177,11 +177,11 @@ public partial class EditGroupViewModel : ObservableObject {
             return;
 
         Players.Move(index, index - 1);
-        GroupMemberDraft.RefreshPositionsAndMoveAvailability(Players);
+        GroupPlayerDraft.RefreshPositionsAndMoveAvailability(Players);
     }
 
     [RelayCommand]
-    private void MovePlayerDown(GroupMemberDraft? player) {
+    private void MovePlayerDown(GroupPlayerDraft? player) {
         if (!CanEdit || player == null)
             return;
 
@@ -190,7 +190,7 @@ public partial class EditGroupViewModel : ObservableObject {
             return;
 
         Players.Move(index, index + 1);
-        GroupMemberDraft.RefreshPositionsAndMoveAvailability(Players);
+        GroupPlayerDraft.RefreshPositionsAndMoveAvailability(Players);
     }
 
     [RelayCommand(CanExecute = nameof(CanSave))]

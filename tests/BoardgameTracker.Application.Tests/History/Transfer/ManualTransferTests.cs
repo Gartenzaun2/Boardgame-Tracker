@@ -45,9 +45,9 @@ public sealed class ManualTransferTests {
 
         await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
             Assert.Equal(otherId, (await db.GameSessions.SingleAsync(Token)).Id);
-            Assert.False(await db.GameSessionPlayers.AnyAsync(row => row.GameSessionId == session.Id, Token));
-            Assert.False(await db.Set<ManualGameSession>().AnyAsync(row => row.GameSessionId == session.Id, Token));
-            Assert.False(await db.GameSessionPlayers.AnyAsync(row => row.GameSessionId == session.Id && row.Points != null, Token));
+            Assert.False(await db.GameSessionPlayers.AnyAsync(sessionPlayer => sessionPlayer.GameSessionId == session.Id, Token));
+            Assert.False(await db.Set<ManualGameSession>().AnyAsync(manualGameSession => manualGameSession.GameSessionId == session.Id, Token));
+            Assert.False(await db.GameSessionPlayers.AnyAsync(sessionPlayer => sessionPlayer.GameSessionId == session.Id && sessionPlayer.Points != null, Token));
             Assert.True(await db.Games.AnyAsync(game => game.Key == key, Token));
             Assert.True(await db.Groups.AnyAsync(group => group.Id == export.GameSessions[0].GroupId, Token));
             foreach (BgtPlayer player in export.Players)
@@ -195,15 +195,15 @@ public sealed class ManualTransferTests {
         HistoryTransferQuery query = new(store, Format);
         await store.CommitAsync(await query.AnalyzeAsync(stream, Token), Token);
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
-        GameSession[] sessions = await db.GameSessions.OrderBy(session => session.Id).ToArrayAsync(Token);
-        Assert.Equal(2, sessions.Length);
-        Assert.Equal([0, -5], sessions[0].Players.OrderBy(player => player.Placement).Select(player => player.Points));
-        Assert.All(sessions[1].Players, player => Assert.Null(player.Points));
+        GameSession[] gameSessions = await db.GameSessions.OrderBy(gameSession => gameSession.Id).ToArrayAsync(Token);
+        Assert.Equal(2, gameSessions.Length);
+        Assert.Equal([0, -5], gameSessions[0].Players.OrderBy(sessionPlayer => sessionPlayer.Placement).Select(sessionPlayer => sessionPlayer.Points));
+        Assert.All(gameSessions[1].Players, player => Assert.Null(player.Points));
         Assert.Empty(await db.GroupGamePlayerDefaults.ToArrayAsync(Token));
-        BgtFile export = await query.ExportAsync(sessions.Select(session => session.Id).ToArray(), "test", Token);
-        JsonElement manual = export.GameSessions.Single(session => session.Id == sessions[0].Id).Data;
+        BgtFile export = await query.ExportAsync(gameSessions.Select(gameSession => gameSession.Id).ToArray(), "test", Token);
+        JsonElement manual = export.GameSessions.Single(session => session.Id == gameSessions[0].Id).Data;
         Assert.Equal(12, manual.GetProperty("players").EnumerateArray().Single(player => player.GetProperty("points").GetInt32() == -5).GetProperty("color").GetInt32());
-        JsonElement zoo = export.GameSessions.Single(session => session.Id == sessions[1].Id).Data;
+        JsonElement zoo = export.GameSessions.Single(session => session.Id == gameSessions[1].Id).Data;
         Assert.All(zoo.GetProperty("players").EnumerateArray(), player => Assert.False(player.TryGetProperty("points", out _)));
     }
 
@@ -264,7 +264,7 @@ public sealed class ManualTransferTests {
         Assert.Equal(points ? ManualPointsMode.PerPlayer : ManualPointsMode.None, result.ScoringRulesSnapshot.PointsMode);
         Assert.Equal(expectedResult, result.ScoringRulesSnapshot.ResultMode);
         Assert.Equal(input.GameSessions[0].Players.Select(player => player.Placement), result.GetScoreInputs().Select(player => player.Placement));
-        Assert.Equal(input.GameSessions[0].EndedAt, result.Session.GetTiming().EndedAt);
+        Assert.Equal(input.GameSessions[0].EndedAt, result.GameSession.GetTiming().EndedAt);
         await using BoardgameTrackerDbContext db = target.CreateDbContext();
         Assert.Empty(await db.GroupGamePlayerDefaults.ToArrayAsync(Token));
         ImportPlan repeat = await AnalyzeAsync(target, output);
@@ -581,7 +581,7 @@ public sealed class ManualTransferTests {
             Assert.Empty(await verify.ManualGames.ToArrayAsync(Token));
             Assert.Empty(await verify.GameSessions.ToArrayAsync(Token));
             Assert.Empty(await verify.GameSessionPlayers.ToArrayAsync(Token));
-            Assert.Empty(await verify.GameSessionPlayers.Where(row => row.Color != null).ToArrayAsync(Token));
+            Assert.Empty(await verify.GameSessionPlayers.Where(sessionPlayer => sessionPlayer.Color != null).ToArrayAsync(Token));
             Assert.Equal(2, await verify.Players.CountAsync(Token));
             Assert.Single(await verify.Groups.ToArrayAsync(Token));
             await verify.Database.ExecuteSqlRawAsync("DROP TRIGGER RejectManualImport;", Token);

@@ -106,7 +106,7 @@ public partial class ArkNovaScoringPage : ContentPage, IQueryAttributable {
         _viewModel.IsSaving = true;
         try {
             if (_viewModel.Draft is { } draft) {
-                await _deletion.DeleteAsync(this, draft.Data.Session, _viewModel.MarkDeleted);
+                await _deletion.DeleteAsync(this, draft.Data.GameSession, _viewModel.MarkDeleted);
                 return;
             }
 

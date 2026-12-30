@@ -17,30 +17,30 @@ public sealed class ManualRunningGameSessionUseCase {
     public async Task<GameSessionTiming> BeginScoringAsync(Guid gameSessionId, DateTimeOffset endedAt, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        GameSession session = await GetOpenAsync(db, gameSessionId, cancellationToken);
-        if (session.Status == GameSessionStatus.Running) {
-            session.BeginScoring(endedAt);
+        GameSession gameSession = await GetOpenAsync(db, gameSessionId, cancellationToken);
+        if (gameSession.Status == GameSessionStatus.Running) {
+            gameSession.BeginScoring(endedAt);
             await db.SaveChangesAsync(cancellationToken);
         }
         await transaction.CommitAsync(cancellationToken);
-        return session.GetTiming();
+        return gameSession.GetTiming();
     }
 
     public async Task DiscardAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        GameSession session = await GetOpenAsync(db, gameSessionId, cancellationToken);
-        db.GameSessions.Remove(session);
+        GameSession gameSession = await GetOpenAsync(db, gameSessionId, cancellationToken);
+        db.GameSessions.Remove(gameSession);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 
     private static async Task<GameSession> GetOpenAsync(BoardgameTrackerDbContext db, Guid gameSessionId, CancellationToken token) {
-        GameSession session = await db.ManualGameSessions.AsTracking().IgnoreAutoIncludes()
-            .Where(detail => detail.GameSessionId == gameSessionId).Select(detail => detail.Session).SingleOrDefaultAsync(token)
+        GameSession gameSession = await db.ManualGameSessions.AsTracking().IgnoreAutoIncludes()
+            .Where(manualSession => manualSession.GameSessionId == gameSessionId).Select(manualSession => manualSession.GameSession).SingleOrDefaultAsync(token)
             ?? throw new InvalidOperationException("The manual session does not exist.");
-        if (session.Status is not (GameSessionStatus.Running or GameSessionStatus.Scoring))
+        if (gameSession.Status is not (GameSessionStatus.Running or GameSessionStatus.Scoring))
             throw new InvalidOperationException("Only an open manual session can be changed here.");
-        return session;
+        return gameSession;
     }
 }

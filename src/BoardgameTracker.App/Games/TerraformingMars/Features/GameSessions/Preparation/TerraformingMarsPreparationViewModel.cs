@@ -55,12 +55,12 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
     public bool HasLastGameSession => LastGameSessionId.HasValue;
 
     private TerraformingMarsPreparationData? _data;
-    private TerraformingMarsParticipantViewModel? _colorTarget;
+    private TerraformingMarsPreparationPlayerViewModel? _colorTarget;
 
     /// <summary>Keeps the started session ID so retrying navigation cannot create another session.</summary>
     private Guid? _startedSessionId;
 
-    public ObservableCollection<TerraformingMarsParticipantViewModel> Players { get; } = [];
+    public ObservableCollection<TerraformingMarsPreparationPlayerViewModel> Players { get; } = [];
     public string GameKey => _data?.Configuration.Key ?? string.Empty;
 
     [ObservableProperty]
@@ -116,17 +116,17 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
             GameName = data.Configuration.Name;
             BadgeText = data.Configuration.BadgeText;
             GroupName = data.Group.Name;
-            LastGameSessionId = data.LastGameSession?.Session?.Id;
-            LastDate = data.LastGameSession?.Session.StartedAt.ToLocalTime().ToString("g") ?? AppResources.NoPreviousGameSession;
+            LastGameSessionId = data.LastGameSession?.GameSession?.Id;
+            LastDate = data.LastGameSession?.GameSession.StartedAt.ToLocalTime().ToString("g") ?? AppResources.NoPreviousGameSession;
             LastSessionText = FormatLastSession(data.LastGameSession);
 
-            IReadOnlyList<GroupPlayer> orderedPlayers = data.OrderedPlayers;
-            Dictionary<Guid, PlayerColor> colorsByPlayerId = GamePlayerColorRules.AssignPreparationColors(orderedPlayers, data.DefaultColorsByPlayerId, TerraformingMarsPlayerColors.Rules.AllowedColors);
+            IReadOnlyList<GroupPlayer> orderedGroupPlayers = data.OrderedPlayers;
+            Dictionary<Guid, PlayerColor> colorsByPlayerId = GamePlayerColorRules.AssignPreparationColors(orderedGroupPlayers, data.DefaultColorsByPlayerId, TerraformingMarsPlayerColors.Rules.AllowedColors);
 
             Players.Clear();
-            foreach (GroupPlayer player in orderedPlayers) {
-                TerraformingMarsParticipantViewModel row = new(player.PlayerId, player.Player.Name) {
-                    Color = colorsByPlayerId[player.PlayerId]
+            foreach (GroupPlayer groupPlayer in orderedGroupPlayers) {
+                TerraformingMarsPreparationPlayerViewModel row = new(groupPlayer.Player) {
+                    Color = colorsByPlayerId[groupPlayer.PlayerId]
                 };
                 row.Actions = new(
                     new RelayCommand(() => Move(row, -1), () => row.CanMoveUp),
@@ -178,14 +178,14 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
             .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(item => item.Id.Value, StringComparer.Ordinal)
             .ToArray();
-        foreach (TerraformingMarsParticipantViewModel row in Players) {
+        foreach (TerraformingMarsPreparationPlayerViewModel row in Players) {
             row.CaptureCorporations = _settings.CaptureCorporations;
             row.Corporation = _corporations.SingleOrDefault(item => item.Id == row.Corporation?.Id);
         }
         OnPropertyChanged(nameof(CanStart));
     }
 
-    public TerraformingMarsCorporationChoice[] GetAvailableCorporations(TerraformingMarsParticipantViewModel player) {
+    public TerraformingMarsCorporationChoice[] GetAvailableCorporations(TerraformingMarsPreparationPlayerViewModel player) {
         if (!CanEdit || !player.CaptureCorporations || !Players.Contains(player))
             return [];
 
@@ -194,7 +194,7 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
     }
 
     /// <summary>Cancellation leaves the draft unchanged. Recheck eligibility after the modal dialog closes.</summary>
-    public void SelectCorporation(TerraformingMarsParticipantViewModel player, TerraformingMarsCorporationChoice? choice) {
+    public void SelectCorporation(TerraformingMarsPreparationPlayerViewModel player, TerraformingMarsCorporationChoice? choice) {
         if (choice == null || !GetAvailableCorporations(player).Contains(choice))
             return;
 
@@ -202,7 +202,7 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
         OnPropertyChanged(nameof(CanStart));
     }
 
-    public void Move(TerraformingMarsParticipantViewModel player, int direction) {
+    public void Move(TerraformingMarsPreparationPlayerViewModel player, int direction) {
         if (!CanEdit || !Players.Contains(player))
             return;
 
@@ -226,9 +226,9 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
         ReplacePlayers(StartingPlayerRotation.RotateToStart(Players.ToArray(), startIndex));
     }
 
-    private void ReplacePlayers(IReadOnlyList<TerraformingMarsParticipantViewModel> players) {
+    private void ReplacePlayers(IReadOnlyList<TerraformingMarsPreparationPlayerViewModel> players) {
         Players.Clear();
-        foreach (TerraformingMarsParticipantViewModel player in players)
+        foreach (TerraformingMarsPreparationPlayerViewModel player in players)
             Players.Add(player);
         RefreshPositionsAndMoveAvailability();
     }
@@ -244,7 +244,7 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
         OnPropertyChanged(nameof(CanStart));
     }
 
-    public void OpenColorPicker(TerraformingMarsParticipantViewModel? player) {
+    public void OpenColorPicker(TerraformingMarsPreparationPlayerViewModel? player) {
         if (!CanEdit || player == null || !Players.Contains(player))
             return;
 
@@ -261,7 +261,7 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
         if (!CanEdit || _colorTarget == null || !TerraformingMarsPlayerColors.Rules.Allows(color))
             return;
 
-        TerraformingMarsParticipantViewModel? owner = Players.FirstOrDefault(player => player != _colorTarget && player.Color == color);
+        TerraformingMarsPreparationPlayerViewModel? owner = Players.FirstOrDefault(player => player != _colorTarget && player.Color == color);
         PlayerColor? previous = _colorTarget.Color;
         _colorTarget.Color = color;
         if (owner != null)
@@ -297,16 +297,16 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
         }
     }
 
-    public static string FormatLastSession(TerraformingMarsGameSession? session) {
-        if (session == null)
+    public static string FormatLastSession(TerraformingMarsGameSession? terraformingMarsSession) {
+        if (terraformingMarsSession == null)
             return string.Empty;
 
-        static string Describe(GameSessionPlayer player)
-            => player.Points is int points ? $"{player.Player.Name} ({points})" : player.Player.Name;
+        static string Describe(GameSessionPlayer sessionPlayer)
+            => sessionPlayer.Points is int points ? $"{sessionPlayer.Player.Name} ({points})" : sessionPlayer.Player.Name;
 
-        return string.Join(" · ", session.Session.Players
-            .OrderBy(player => player.Placement)
-            .ThenBy(player => player.Player.Name)
-            .Select(player => $"{player.Placement}. {Describe(player)}"));
+        return string.Join(" · ", terraformingMarsSession.GameSession.Players
+            .OrderBy(sessionPlayer => sessionPlayer.Placement)
+            .ThenBy(sessionPlayer => sessionPlayer.Player.Name)
+            .Select(sessionPlayer => $"{sessionPlayer.Placement}. {Describe(sessionPlayer)}"));
     }
 }

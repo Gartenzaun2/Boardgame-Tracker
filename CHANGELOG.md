@@ -39,6 +39,16 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.29.1.0 – 2026-12-30
+
+- Gespeicherte Einzelwertungen, Fotowerte und Spezialkarten in Arche Nova
+  aktualisieren den Änderungszeitpunkt der Partie. Unveränderte Wertungen
+  behalten ihn in allen drei Modulen. Rückläufige Zeitpunkte werden abgewiesen.
+- Die Partieerstellung prüft die vollständige Gruppenbesetzung zentral.
+  Vorbereitungszeilen verwenden geladene Spieler und halten Auswahlen getrennt.
+- Die Spielmodule prüfen und übernehmen Wertungsentwürfe und historische
+  Ergebnisse in ihrer Domänenlogik.
+
 ## 0.29.0.1 – 2026-12-30
 
 - Alle Spielmodule wählen die letzte abgeschlossene Partie je Gruppe und Spiel

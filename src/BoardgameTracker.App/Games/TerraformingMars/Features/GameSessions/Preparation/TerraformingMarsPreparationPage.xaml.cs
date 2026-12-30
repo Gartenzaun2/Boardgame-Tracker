@@ -64,7 +64,7 @@ public partial class TerraformingMarsPreparationPage : ContentPage, IQueryAttrib
     }
 
     private async void OnCorporationClicked(object? sender, EventArgs e) {
-        if (_isNavigating || !_viewModel.CanEdit || sender is not Button { BindingContext: TerraformingMarsParticipantViewModel player })
+        if (_isNavigating || !_viewModel.CanEdit || sender is not Button { BindingContext: TerraformingMarsPreparationPlayerViewModel player })
             return;
 
         _isNavigating = true;

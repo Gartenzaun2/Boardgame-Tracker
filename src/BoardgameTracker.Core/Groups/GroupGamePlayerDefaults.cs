@@ -47,7 +47,7 @@ public sealed class GroupGamePlayerDefaults : Entity<(Guid GroupId, Guid GameId,
     /// <summary>Orders must cover the entire group. Colors may cover only some members.</summary>
     public static IReadOnlyList<GroupGamePlayerDefaults> Create(Group group, Guid gameId,
         IReadOnlyDictionary<Guid, PlayerColor> colors, IReadOnlyDictionary<Guid, int>? orders = null) {
-        HashSet<Guid> members = [.. group.Players.Select(member => member.PlayerId)];
+        HashSet<Guid> members = [.. group.Players.Select(groupPlayer => groupPlayer.PlayerId)];
         if (!members.IsSupersetOf(colors.Keys) || colors.Values.Distinct().Count() != colors.Count)
             throw new ArgumentException("Only distinct member colors are allowed.", nameof(colors));
         if (orders != null) {

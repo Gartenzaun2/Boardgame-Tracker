@@ -25,11 +25,10 @@ public sealed class StartManualGameSessionUseCase {
         await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         (ManualGame configuration, Group group) = await ManualPreparationQuery.LoadEligibleGameAndGroupAsync(db, command.GameKey, command.GroupId, trackChanges: true, cancellationToken);
 
-        Guid[] playerIds = [.. command.Players.Select(player => player.PlayerId)];
-        HashSet<Guid> distinctPlayerIds = [.. playerIds];
-        if (playerIds.Length != group.Players.Count || distinctPlayerIds.Count != playerIds.Length
-            || !distinctPlayerIds.SetEquals(group.Players.Select(player => player.PlayerId)))
-            throw new InvalidOperationException("Session participants must exactly match the complete group membership.");
+        Guid[] orderedPlayerIds = configuration.CapturePlayerOrder
+            ? command.Players.OrderBy(player => player.Order).Select(player => player.PlayerId).ToArray()
+            : command.Players.Select(player => player.PlayerId).ToArray();
+        GameSession gameSession = new(configuration.Game, group, command.StartedAt, orderedPlayerIds, recordStartingOrder: configuration.CapturePlayerOrder, preparation: command.Preparation);
 
         GameSession.ValidateStartingOrder(command.Players.Select(player => player.Order).ToArray());
         if (command.Players.Any(player => player.Order.HasValue != configuration.CapturePlayerOrder))
@@ -37,10 +36,6 @@ public sealed class StartManualGameSessionUseCase {
         if (command.Players.Any(player => player.Color.HasValue != configuration.CapturePlayerColors))
             throw new InvalidOperationException("Player colors no longer match the saved configuration.");
 
-        Guid[] orderedPlayerIds = configuration.CapturePlayerOrder
-            ? command.Players.OrderBy(player => player.Order).Select(player => player.PlayerId).ToArray()
-            : playerIds;
-        GameSession gameSession = new(configuration.Game, group, command.StartedAt, orderedPlayerIds, recordStartingOrder: configuration.CapturePlayerOrder, preparation: command.Preparation);
         db.GameSessions.Add(gameSession);
         db.ManualGameSessions.Add(new(gameSession, configuration));
 

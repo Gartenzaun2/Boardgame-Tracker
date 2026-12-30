@@ -48,12 +48,12 @@ public sealed class PhotoRecognitionTests {
     [Fact(DisplayName = "Photo proposals stay local until confirmation")]
     public async Task PhotoProposalsStayLocalUntilConfirmationAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
-        var session = await database.AddSessionAsync(scoring: true);
+        var gameSession = await database.AddSessionAsync(scoring: true);
         await using (var context = database.CreateDbContext()) {
-            ArkNovaGameSessionPlayer player = new(session.Id, database.First.Id, 1);
-            (await context.GameSessionPlayers.AsTracking().SingleAsync(row => row.GameSessionId == session.Id && row.PlayerId == database.First.Id, Token)).CaptureColor(PlayerColor.Red);
-            player.SetScoreValues(70, 20, 8);
-            context.Add(player);
+            ArkNovaGameSessionPlayer arkNovaSessionPlayer = new(gameSession.Id, database.First.Id, 1);
+            (await context.GameSessionPlayers.AsTracking().SingleAsync(sessionPlayer => sessionPlayer.GameSessionId == gameSession.Id && sessionPlayer.PlayerId == database.First.Id, Token)).CaptureColor(PlayerColor.Red);
+            arkNovaSessionPlayer.SetScoreValues(70, 20, 8);
+            context.Add(arkNovaSessionPlayer);
             await context.SaveChangesAsync(Token);
         }
         ArkNovaPhotoRecognitionResult result = await new ArkNovaPhotoRecognition(new Engine()).AnalyzeAsync(new byte[] { 1 }, Token);
@@ -65,7 +65,7 @@ public sealed class PhotoRecognitionTests {
             Assert.Equal(70, (await context.ArkNovaGameSessionPlayers.SingleAsync(Token)).Attractiveness);
         Assert.True(review.TryRead(out ArkNovaConfirmedPhotoScore? confirmed));
         ArkNovaScoringUseCase useCase = new(database);
-        await useCase.SaveConfirmedPhotoScoresAsync(session.Id, [confirmed!], Token);
+        await useCase.SaveConfirmedPhotoScoresAsync(gameSession.Id, [confirmed!], Token);
         await using (var context = database.CreateDbContext())
             Assert.Equal(67, (await context.ArkNovaGameSessionPlayers.SingleAsync(Token)).Attractiveness);
     }
@@ -73,22 +73,22 @@ public sealed class PhotoRecognitionTests {
     [Fact(DisplayName = "Invalid confirmed player rolls back the whole batch")]
     public async Task InvalidConfirmedPlayerRollsBackTheWholeBatchAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
-        var session = await database.AddSessionAsync(scoring: true);
+        var gameSession = await database.AddSessionAsync(scoring: true);
         await using (var context = database.CreateDbContext()) {
-            ArkNovaGameSessionPlayer first = new(session.Id, database.First.Id, 1);
-            (await context.GameSessionPlayers.AsTracking().SingleAsync(row => row.GameSessionId == session.Id && row.PlayerId == database.First.Id, Token)).CaptureColor(PlayerColor.Red);
-            ArkNovaGameSessionPlayer second = new(session.Id, database.Second.Id, 2);
-            (await context.GameSessionPlayers.AsTracking().SingleAsync(row => row.GameSessionId == session.Id && row.PlayerId == database.Second.Id, Token)).CaptureColor(PlayerColor.Blue);
-            first.SetScoreValues(70, 20, 8);
-            second.SetScoreValues(60, 19, 7);
-            context.AddRange(first, second);
+            ArkNovaGameSessionPlayer firstArkNovaSessionPlayer = new(gameSession.Id, database.First.Id, 1);
+            (await context.GameSessionPlayers.AsTracking().SingleAsync(sessionPlayer => sessionPlayer.GameSessionId == gameSession.Id && sessionPlayer.PlayerId == database.First.Id, Token)).CaptureColor(PlayerColor.Red);
+            ArkNovaGameSessionPlayer secondArkNovaSessionPlayer = new(gameSession.Id, database.Second.Id, 2);
+            (await context.GameSessionPlayers.AsTracking().SingleAsync(sessionPlayer => sessionPlayer.GameSessionId == gameSession.Id && sessionPlayer.PlayerId == database.Second.Id, Token)).CaptureColor(PlayerColor.Blue);
+            firstArkNovaSessionPlayer.SetScoreValues(70, 20, 8);
+            secondArkNovaSessionPlayer.SetScoreValues(60, 19, 7);
+            context.AddRange(firstArkNovaSessionPlayer, secondArkNovaSessionPlayer);
             await context.SaveChangesAsync(Token);
         }
         ArkNovaScoringUseCase useCase = new(database);
-        await Assert.ThrowsAnyAsync<ArgumentException>(() => useCase.SaveConfirmedPhotoScoresAsync(session.Id,
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => useCase.SaveConfirmedPhotoScoresAsync(gameSession.Id,
             [new(database.First.Id, 99, 20, 8), new(database.Second.Id, 60, 99, 7)], Token));
         await using var check = database.CreateDbContext();
-        Assert.Equal(70, (await check.ArkNovaGameSessionPlayers.SingleAsync(player => player.PlayerId == database.First.Id, Token)).Attractiveness);
+        Assert.Equal(70, (await check.ArkNovaGameSessionPlayers.SingleAsync(arkNovaSessionPlayer => arkNovaSessionPlayer.PlayerId == database.First.Id, Token)).Attractiveness);
     }
 
     [Theory(DisplayName = "Unknown confidence appears uncertain")]

@@ -85,7 +85,7 @@ public partial class TerraformingMarsRunningPage : ContentPage, IQueryAttributab
         _isTransitioning = true;
         try {
             if (await _viewModel.BeginScoringAsync())
-                await _sessionNavigation.ContinueAsync(_viewModel.SessionId);
+                await _sessionNavigation.ContinueAsync(_viewModel.GameSessionId);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not open Terraforming Mars scoring.");
             await AppDialogPage.ShowAsync(this, AppResources.Scoring,

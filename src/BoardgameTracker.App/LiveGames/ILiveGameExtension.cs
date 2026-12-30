@@ -10,7 +10,7 @@ public interface ILiveGameExtension {
     bool CanHandle(string gameKey);
 
     /// <returns>Null for the standard display, including when the session snapshot is obsolete.</returns>
-    Task<LiveGameContent?> GetContentAsync(RunningSession session);
+    Task<LiveGameContent?> GetContentAsync(RunningGameSession gameSession);
 
     /// <summary>Revalidates the persisted state and returns true only for an accepted change.</summary>
     Task<bool> HandleActionAsync(LiveGameReference reference);

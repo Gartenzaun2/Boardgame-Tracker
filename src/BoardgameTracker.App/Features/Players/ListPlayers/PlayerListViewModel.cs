@@ -161,7 +161,7 @@ public partial class PlayerListViewModel : ObservableObject {
                 IReadOnlyList<Group> groups = await _groupsQuery.ListAsync(IncludeArchivedGroups, cancellationToken);
                 Groups.Clear();
                 foreach (Group group in groups)
-                    Groups.Add(new(group.Id, group.Name, string.Join(" · ", group.Players.Select(groupPlayer => groupPlayer.Player.Name)), group.IsArchived));
+                    Groups.Add(new(group));
 
                 Players.Clear();
                 foreach (Player player in players)
@@ -184,4 +184,16 @@ public sealed record PlayerListRow(Player Player) {
     public string CreatedText => string.Format(AppResources.PlayerCreatedFormat, Player.CreatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture));
 }
 
-public sealed record GroupManagementRow(Guid Id, string Name, string PlayerNames, bool IsArchived);
+public sealed record GroupManagementRow {
+    private readonly Group _group;
+
+    public GroupManagementRow(Group group) {
+        _group = group;
+        PlayerNames = string.Join(" · ", group.Players.Select(groupPlayer => groupPlayer.Player.Name));
+    }
+
+    public Guid Id => _group.Id;
+    public string Name => _group.Name;
+    public string PlayerNames { get; }
+    public bool IsArchived => _group.IsArchived;
+}

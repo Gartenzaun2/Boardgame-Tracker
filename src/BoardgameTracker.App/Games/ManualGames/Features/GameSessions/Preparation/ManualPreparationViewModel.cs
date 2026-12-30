@@ -39,10 +39,10 @@ public partial class ManualPreparationViewModel : ObservableObject {
     public bool HasLastGameSession => LastGameSessionId.HasValue;
 
     private ManualPreparationData? _data;
-    private ManualParticipantViewModel? _colorTarget;
+    private ManualPreparationPlayerViewModel? _colorTarget;
     /// <summary>Keeps the started session ID so retrying navigation cannot create another session.</summary>
     private Guid? _startedSessionId;
-    public ObservableCollection<ManualParticipantViewModel> Players { get; } = [];
+    public ObservableCollection<ManualPreparationPlayerViewModel> Players { get; } = [];
     public string GameKey => _data?.Configuration.Game.Key ?? string.Empty;
     [ObservableProperty]
     public partial string GameName { get; private set; } = string.Empty;
@@ -96,25 +96,25 @@ public partial class ManualPreparationViewModel : ObservableObject {
             BadgeText = data.Configuration.Game.BadgeText;
             GroupName = data.Group.Name;
             CapturePlayerOrder = data.Configuration.CapturePlayerOrder;
-            LastGameSessionId = data.LastGameSession?.Session?.Id;
-            LastDate = data.LastGameSession?.Session.StartedAt.ToLocalTime().ToString("g") ?? AppResources.NoPreviousGameSession;
+            LastGameSessionId = data.LastGameSession?.GameSession?.Id;
+            LastDate = data.LastGameSession?.GameSession.StartedAt.ToLocalTime().ToString("g") ?? AppResources.NoPreviousGameSession;
             LastSessionText = FormatLastSession(data.LastGameSession);
             LastSessionHasWinners = HasWinnerResult(data.LastGameSession);
 
-            IReadOnlyList<GroupPlayer> orderedPlayers;
+            IReadOnlyList<GroupPlayer> orderedGroupPlayers;
             if (data.Configuration.CapturePlayerOrder)
-                orderedPlayers = data.OrderedPlayers;
+                orderedGroupPlayers = data.OrderedPlayers;
             else
-                orderedPlayers = [.. data.Group.Players.OrderBy(player => player.Player.Name, StringComparer.CurrentCulture)];
+                orderedGroupPlayers = [.. data.Group.Players.OrderBy(groupPlayer => groupPlayer.Player.Name, StringComparer.CurrentCulture)];
 
             Dictionary<Guid, PlayerColor> colorsByPlayerId = [];
             if (data.Configuration.CapturePlayerColors)
-                colorsByPlayerId = GamePlayerColorRules.AssignPreparationColors(orderedPlayers, data.DefaultColorsByPlayerId, Enum.GetValues<PlayerColor>());
+                colorsByPlayerId = GamePlayerColorRules.AssignPreparationColors(orderedGroupPlayers, data.DefaultColorsByPlayerId, Enum.GetValues<PlayerColor>());
 
             Players.Clear();
-            foreach (GroupPlayer player in orderedPlayers) {
-                ManualParticipantViewModel row = new(player.PlayerId, player.Player.Name) {
-                    Color = data.Configuration.CapturePlayerColors ? colorsByPlayerId[player.PlayerId] : null,
+            foreach (GroupPlayer groupPlayer in orderedGroupPlayers) {
+                ManualPreparationPlayerViewModel row = new(groupPlayer.Player) {
+                    Color = data.Configuration.CapturePlayerColors ? colorsByPlayerId[groupPlayer.PlayerId] : null,
                     CanChooseColor = data.Configuration.CapturePlayerColors
                 };
                 row.Actions = new(
@@ -133,7 +133,7 @@ public partial class ManualPreparationViewModel : ObservableObject {
         }
     }
 
-    public void Move(ManualParticipantViewModel player, int direction) {
+    public void Move(ManualPreparationPlayerViewModel player, int direction) {
         if (!CanInteract || !CapturePlayerOrder || !Players.Contains(player))
             return;
 
@@ -158,9 +158,9 @@ public partial class ManualPreparationViewModel : ObservableObject {
         ReplacePlayers(StartingPlayerRotation.RotateToStart(Players.ToArray(), startIndex));
     }
 
-    private void ReplacePlayers(IReadOnlyList<ManualParticipantViewModel> players) {
+    private void ReplacePlayers(IReadOnlyList<ManualPreparationPlayerViewModel> players) {
         Players.Clear();
-        foreach (ManualParticipantViewModel player in players)
+        foreach (ManualPreparationPlayerViewModel player in players)
             Players.Add(player);
         RefreshPositionsAndMoveAvailability();
     }
@@ -177,7 +177,7 @@ public partial class ManualPreparationViewModel : ObservableObject {
     }
 
     [RelayCommand]
-    public void OpenColorPicker(ManualParticipantViewModel player) {
+    public void OpenColorPicker(ManualPreparationPlayerViewModel player) {
         if (!CanInteract || !Players.Contains(player) || !player.CanChooseColor)
             return;
 
@@ -193,7 +193,7 @@ public partial class ManualPreparationViewModel : ObservableObject {
     public void SelectColor(PlayerColor color) {
         if (IsBusy || _colorTarget == null || !Enum.IsDefined(color))
             return;
-        ManualParticipantViewModel? owner = Players.FirstOrDefault(player => player != _colorTarget && player.Color == color);
+        ManualPreparationPlayerViewModel? owner = Players.FirstOrDefault(player => player != _colorTarget && player.Color == color);
         PlayerColor? previous = _colorTarget.Color;
         _colorTarget.Color = color;
         if (owner != null)
@@ -230,33 +230,33 @@ public partial class ManualPreparationViewModel : ObservableObject {
         }
     }
 
-    public static string FormatLastSession(ManualGameSession? session) {
-        if (session == null)
+    public static string FormatLastSession(ManualGameSession? manualGameSession) {
+        if (manualGameSession == null)
             return string.Empty;
 
-        static string Describe(GameSessionPlayer player)
-            => player.Points is int points ? $"{player.Player.Name} ({points})" : player.Player.Name;
+        static string Describe(GameSessionPlayer sessionPlayer)
+            => sessionPlayer.Points is int points ? $"{sessionPlayer.Player.Name} ({points})" : sessionPlayer.Player.Name;
 
-        IReadOnlyCollection<GameSessionPlayer> players = session.Session.Players;
-        if (HasWinnerResult(session))
-            return string.Join(" · ", players.Where(player => player.Placement == 1).Select(Describe));
-        if (players.Count > 0 && players.All(player => player.Placement.HasValue))
-            return string.Join(" · ", players.OrderBy(player => player.Placement).ThenBy(player => player.Player.Name)
-                .Select(player => $"{player.Placement}. {Describe(player)}"));
+        IReadOnlyCollection<GameSessionPlayer> sessionPlayers = manualGameSession.GameSession.Players;
+        if (HasWinnerResult(manualGameSession))
+            return string.Join(" · ", sessionPlayers.Where(sessionPlayer => sessionPlayer.Placement == 1).Select(Describe));
+        if (sessionPlayers.Count > 0 && sessionPlayers.All(sessionPlayer => sessionPlayer.Placement.HasValue))
+            return string.Join(" · ", sessionPlayers.OrderBy(sessionPlayer => sessionPlayer.Placement).ThenBy(sessionPlayer => sessionPlayer.Player.Name)
+                .Select(sessionPlayer => $"{sessionPlayer.Placement}. {Describe(sessionPlayer)}"));
 
-        string scores = string.Join(" · ", players.Where(player => player.Points != null).Select(Describe));
-        if (session.CooperativeWon is not bool won)
+        string scores = string.Join(" · ", sessionPlayers.Where(sessionPlayer => sessionPlayer.Points != null).Select(Describe));
+        if (manualGameSession.CooperativeWon is not bool won)
             return scores;
 
         string outcome = won ? AppResources.ManualTogetherWon : AppResources.ManualTogetherLost;
-        if (session.SharedPoints is int shared)
+        if (manualGameSession.SharedPoints is int shared)
             return $"{outcome} ({shared})";
         return scores.Length == 0 ? outcome : $"{outcome} · {scores}";
     }
 
-    public static bool HasWinnerResult(ManualGameSession? session)
-        => session != null
-        && session.Session.Players.Any(player => player.Placement == 1)
-        && !(session.Session.Players.All(player => player.Placement.HasValue)
-            && (session.ScoringRulesSnapshot.ResultMode == ManualResultMode.Placements || session.Session.Players.Any(player => player.Placement > 1)));
+    public static bool HasWinnerResult(ManualGameSession? manualGameSession)
+        => manualGameSession != null
+        && manualGameSession.GameSession.Players.Any(sessionPlayer => sessionPlayer.Placement == 1)
+        && !(manualGameSession.GameSession.Players.All(sessionPlayer => sessionPlayer.Placement.HasValue)
+            && (manualGameSession.ScoringRulesSnapshot.ResultMode == ManualResultMode.Placements || manualGameSession.GameSession.Players.Any(sessionPlayer => sessionPlayer.Placement > 1)));
 }

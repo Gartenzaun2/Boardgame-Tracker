@@ -467,7 +467,7 @@ public sealed class BoundaryElement {
 public sealed class BoundaryViewModel {
     public bool CanCreate => true;
     public string SelectedGameKey => "game";
-    public List<GameSelectionRow> Games { get; } = [new("game", "Game", false, true)];
+    public List<GameSelectionRow> Games { get; } = [new(new("game", "Game", "G", 1, 4), false, true)];
     public bool CanStart { get; set; } = true;
     public bool CanInteract => !IsBusy;
     public bool IsBusy { get; set; }

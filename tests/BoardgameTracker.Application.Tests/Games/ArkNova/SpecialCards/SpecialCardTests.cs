@@ -128,10 +128,10 @@ public sealed class SpecialCardTests {
     [Fact(DisplayName = "Failed card archival rolls back edits and keeps references")]
     public async Task FailedCardArchivalRollsBackEditsKeepsReferencesAsync() {
         await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
-        GameSession session = await database.AddSessionAsync(completed: true);
+        GameSession gameSession = await database.AddSessionAsync(completed: true);
         Guid id = ArkNovaSpecialCardDefaults.SunBear;
         await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
-            db.ArkNovaGameSessionSpecialCardAssignments.Add(new(session.Id, database.A.Id, id));
+            db.ArkNovaGameSessionSpecialCardAssignments.Add(new(gameSession.Id, database.A.Id, id));
             await db.SaveChangesAsync(Token);
             await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectCardArchive BEFORE UPDATE OF IsArchived ON ArkNovaSpecialCards WHEN NEW.IsArchived = 1 BEGIN SELECT RAISE(ABORT, 'test'); END;", Token);
         }
@@ -325,33 +325,33 @@ public sealed class SpecialCardTests {
     [Fact(DisplayName = "Players can share active cards but cannot add archived or unknown cards")]
     public async Task PlayersCanShareActiveCardsButCannotAddArchivedOrUnknownCardsAsync() {
         await using SpecialCardDatabase fixture = await SpecialCardDatabase.CreateAsync();
-        GameSession session = await fixture.AddSessionAsync(false);
+        GameSession gameSession = await fixture.AddSessionAsync(false);
         ArkNovaScoringUseCase scoring = new(fixture);
         Guid card = ArkNovaSpecialCardDefaults.SunBear;
-        await scoring.AssignSpecialCardAsync(session.Id, fixture.A.Id, card, Token);
-        await scoring.AssignSpecialCardAsync(session.Id, fixture.B.Id, card, Token);
-        await scoring.AssignSpecialCardAsync(session.Id, fixture.A.Id, card, Token);
-        Assert.Equal(2, (await fixture.Scoring.GetResultAsync(session.Id, Token))!.SpecialCards.Count);
+        await scoring.AssignSpecialCardAsync(gameSession.Id, fixture.A.Id, card, Token);
+        await scoring.AssignSpecialCardAsync(gameSession.Id, fixture.B.Id, card, Token);
+        await scoring.AssignSpecialCardAsync(gameSession.Id, fixture.A.Id, card, Token);
+        Assert.Equal(2, (await fixture.Scoring.GetResultAsync(gameSession.Id, Token))!.SpecialCards.Count);
         await fixture.Cards.SetArchivedAsync(card, true, Token);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => scoring.AssignSpecialCardAsync(session.Id, fixture.A.Id, card, Token));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => scoring.AssignSpecialCardAsync(session.Id, fixture.A.Id, Guid.NewGuid(), Token));
-        await scoring.RemoveSpecialCardAsync(session.Id, fixture.A.Id, card, Token);
-        Assert.Single((await fixture.Scoring.GetResultAsync(session.Id, Token))!.SpecialCards);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => scoring.AssignSpecialCardAsync(gameSession.Id, fixture.A.Id, card, Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => scoring.AssignSpecialCardAsync(gameSession.Id, fixture.A.Id, Guid.NewGuid(), Token));
+        await scoring.RemoveSpecialCardAsync(gameSession.Id, fixture.A.Id, card, Token);
+        Assert.Single((await fixture.Scoring.GetResultAsync(gameSession.Id, Token))!.SpecialCards);
     }
 
     [Fact(DisplayName = "History shows current card details and allows archived card removal")]
     public async Task HistoryShowsCurrentCardDetailsAllowsArchivedCardRemovalAsync() {
         await using SpecialCardDatabase fixture = await SpecialCardDatabase.CreateAsync();
-        GameSession session = await fixture.AddSessionAsync(true);
+        GameSession gameSession = await fixture.AddSessionAsync(true);
         Guid card = ArkNovaSpecialCardDefaults.SunBear;
         await using (BoardgameTrackerDbContext db = fixture.CreateDbContext()) {
-            db.Add(new ArkNovaGameSessionSpecialCardAssignment(session.Id, fixture.A.Id, card));
+            db.Add(new ArkNovaGameSessionSpecialCardAssignment(gameSession.Id, fixture.A.Id, card));
             await db.SaveChangesAsync(Token);
         }
         await fixture.Cards.SetArchivedAsync(card, true, Token);
         await fixture.Cards.UpdateAsync(card, "Bär", ArkNovaCardSymbol.Bear, ArkNovaCardSymbol.Bear, null, Token);
         ArkNovaHistoryCorrectionUseCase correction = new(fixture);
-        ArkNovaHistoryCorrectionDraft draft = new((await fixture.Scoring.GetResultAsync(session.Id, Token))!);
+        ArkNovaHistoryCorrectionDraft draft = new((await fixture.Scoring.GetResultAsync(gameSession.Id, Token))!);
         Assert.Contains(draft.Data.SpecialCards, candidate => candidate.SpecialCardId == card);
         ArkNovaSpecialCardData current = draft.Data.CardCatalog.Single(candidate => candidate.Card.Id == card);
         Assert.Equal("Bär", current.Name);
@@ -359,40 +359,40 @@ public sealed class SpecialCardTests {
         Assert.True(current.Card.IsArchived);
         Assert.Throws<InvalidOperationException>(() => draft.SetCard(fixture.B.Id, card, true));
         await correction.SaveCorrectionAsync(draft, correction.CreateCorrectionCompletionPlan(draft).DefaultPlacementsByPlayerId, Token);
-        draft = new((await fixture.Scoring.GetResultAsync(session.Id, Token))!);
+        draft = new((await fixture.Scoring.GetResultAsync(gameSession.Id, Token))!);
         Assert.Contains(draft.Data.SpecialCards, candidate => candidate.SpecialCardId == card);
         draft.SetCard(fixture.A.Id, card, false);
         Assert.Throws<InvalidOperationException>(() => draft.SetCard(fixture.A.Id, card, true));
         await correction.SaveCorrectionAsync(draft, correction.CreateCorrectionCompletionPlan(draft).DefaultPlacementsByPlayerId, Token);
-        Assert.Empty((await fixture.Scoring.GetResultAsync(session.Id, Token))!.SpecialCards);
-        Assert.Equal(GameSessionStatus.Completed, (await fixture.Scoring.GetResultAsync(session.Id, Token))!.Session.Status);
+        Assert.Empty((await fixture.Scoring.GetResultAsync(gameSession.Id, Token))!.SpecialCards);
+        Assert.Equal(GameSessionStatus.Completed, (await fixture.Scoring.GetResultAsync(gameSession.Id, Token))!.GameSession.Status);
     }
 
     [Fact(DisplayName = "Correction rechecks card availability at save time")]
     public async Task CorrectionRechecksCardAvailabilityAtSaveTimeAsync() {
         await using SpecialCardDatabase fixture = await SpecialCardDatabase.CreateAsync();
-        GameSession session = await fixture.AddSessionAsync(true);
+        GameSession gameSession = await fixture.AddSessionAsync(true);
         ArkNovaHistoryCorrectionUseCase correction = new(fixture);
-        ArkNovaHistoryCorrectionDraft draft = new((await fixture.Scoring.GetResultAsync(session.Id, Token))!);
+        ArkNovaHistoryCorrectionDraft draft = new((await fixture.Scoring.GetResultAsync(gameSession.Id, Token))!);
         draft.SetCard(fixture.A.Id, ArkNovaSpecialCardDefaults.SunBear, true);
         await fixture.Cards.SetArchivedAsync(ArkNovaSpecialCardDefaults.SunBear, true, Token);
         await Assert.ThrowsAsync<InvalidOperationException>(() => correction.SaveCorrectionAsync(draft, correction.CreateCorrectionCompletionPlan(draft).DefaultPlacementsByPlayerId, Token));
-        Assert.Empty((await fixture.Scoring.GetResultAsync(session.Id, Token))!.SpecialCards);
+        Assert.Empty((await fixture.Scoring.GetResultAsync(gameSession.Id, Token))!.SpecialCards);
     }
 
     [Fact(DisplayName = "Card deletion is restricted while game deletion removes assignments")]
     public async Task CardDeletionIsRestrictedWhileGameDeletionRemovesAssignmentsAsync() {
         await using SpecialCardDatabase fixture = await SpecialCardDatabase.CreateAsync();
-        GameSession session = await fixture.AddSessionAsync(true);
+        GameSession gameSession = await fixture.AddSessionAsync(true);
         await using (BoardgameTrackerDbContext db = fixture.CreateDbContext()) {
-            db.Add(new ArkNovaGameSessionSpecialCardAssignment(session.Id, fixture.A.Id, ArkNovaSpecialCardDefaults.SunBear));
+            db.Add(new ArkNovaGameSessionSpecialCardAssignment(gameSession.Id, fixture.A.Id, ArkNovaSpecialCardDefaults.SunBear));
             await db.SaveChangesAsync(Token);
             db.ChangeTracker.Clear(); // Exercise the SQLite FK, not EF's tracked-relationship guard.
             ArkNovaSpecialCard card = await db.ArkNovaSpecialCards.SingleAsync(candidate => candidate.Id == ArkNovaSpecialCardDefaults.SunBear, Token);
             db.Remove(card);
             await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Token));
         }
-        await new DeleteCompletedGameSessionUseCase(fixture).DeleteAsync(session.Id, ArkNovaGame.Key, Token);
+        await new DeleteCompletedGameSessionUseCase(fixture).DeleteAsync(gameSession.Id, ArkNovaGame.Key, Token);
         await using BoardgameTrackerDbContext check = fixture.CreateDbContext();
         Assert.Empty(await check.ArkNovaGameSessionSpecialCardAssignments.ToListAsync(Token));
         Assert.Equal(5, await check.ArkNovaSpecialCards.CountAsync(Token));
@@ -419,10 +419,10 @@ public sealed class SpecialCardTests {
     [Fact(DisplayName = "Repeated initialization preserves card edits and assignments")]
     public async Task RepeatedInitializationPreservesCardEditsAssignmentsAsync() {
         await using SpecialCardDatabase fixture = await SpecialCardDatabase.CreateAsync();
-        GameSession session = await fixture.AddSessionAsync(true);
+        GameSession gameSession = await fixture.AddSessionAsync(true);
         Guid cardId = ArkNovaSpecialCardDefaults.SunBear;
         await using (BoardgameTrackerDbContext db = fixture.CreateDbContext()) {
-            db.Add(new ArkNovaGameSessionSpecialCardAssignment(session.Id, fixture.A.Id, cardId));
+            db.Add(new ArkNovaGameSessionSpecialCardAssignment(gameSession.Id, fixture.A.Id, cardId));
             await db.SaveChangesAsync(Token);
         }
         await fixture.Cards.UpdateAsync(cardId, "Mein Bär", ArkNovaCardSymbol.Science, null, null, Token);
@@ -439,9 +439,9 @@ public sealed class SpecialCardTests {
         Assert.Equal("Mein Bär", edited.Name);
         Assert.Equal(ArkNovaCardSymbol.Science, edited.Card.Symbol1);
         Assert.True(edited.Card.IsArchived);
-        ArkNovaGameSessionResultData data = (await fixture.Scoring.GetResultAsync(session.Id, Token))!;
-        Assert.Equal(GameSessionStatus.Completed, data.Session.Status);
-        Assert.Equal(2, data.Session.Players.Count);
+        ArkNovaGameSessionResultData data = (await fixture.Scoring.GetResultAsync(gameSession.Id, Token))!;
+        Assert.Equal(GameSessionStatus.Completed, data.GameSession.Status);
+        Assert.Equal(2, data.GameSession.Players.Count);
         Assert.Equal(cardId, Assert.Single(data.SpecialCards).SpecialCardId);
     }
 }
@@ -484,22 +484,22 @@ internal sealed class SpecialCardDatabase : IDbContextFactory<BoardgameTrackerDb
 
     public async Task<GameSession> AddSessionAsync(bool completed) {
         DateTimeOffset start = new(2026, 10, 1, 12, 0, 0, TimeSpan.Zero);
-        GameSession session = new(_gameId, Group.Id, start, [A.Id, B.Id]);
-        session.BeginScoring(start.AddHours(1));
+        GameSession gameSession = new(_gameId, Group.Id, start, [A.Id, B.Id]);
+        gameSession.BeginScoring(start.AddHours(1));
         if (completed) {
-            session.Players.Single(participant => participant.PlayerId == A.Id).Placement = 1;
-            session.Players.Single(participant => participant.PlayerId == B.Id).Placement = 2;
-            session.Complete(start.AddHours(2));
+            gameSession.Players.Single(sessionPlayer => sessionPlayer.PlayerId == A.Id).Placement = 1;
+            gameSession.Players.Single(sessionPlayer => sessionPlayer.PlayerId == B.Id).Placement = 2;
+            gameSession.Complete(start.AddHours(2));
         }
-        ArkNovaGameSessionPlayer a = new(session.Id, A.Id, 1);
-        ArkNovaGameSessionPlayer b = new(session.Id, B.Id, 3);
-        a.SetScoreValues(90, 7, 10);
-        b.SetScoreValues(70, 7, 9);
+        ArkNovaGameSessionPlayer firstAnSessionPlayer = new(gameSession.Id, A.Id, 1);
+        ArkNovaGameSessionPlayer secondAnSessionPlayer = new(gameSession.Id, B.Id, 3);
+        firstAnSessionPlayer.SetScoreValues(90, 7, 10);
+        secondAnSessionPlayer.SetScoreValues(70, 7, 9);
         await using BoardgameTrackerDbContext db = CreateDbContext();
-        db.AddRange(session, a, b);
-        session.CaptureColors(new Dictionary<Guid, PlayerColor> { [A.Id] = PlayerColor.Blue, [B.Id] = PlayerColor.Red });
+        db.AddRange(gameSession, firstAnSessionPlayer, secondAnSessionPlayer);
+        gameSession.CaptureColors(new Dictionary<Guid, PlayerColor> { [A.Id] = PlayerColor.Blue, [B.Id] = PlayerColor.Red });
         await db.SaveChangesAsync(Token);
-        return session;
+        return gameSession;
     }
 
     public ValueTask DisposeAsync()

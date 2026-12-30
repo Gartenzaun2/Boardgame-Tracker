@@ -60,19 +60,19 @@ public sealed class ManualTransferSchema : IGameTransferSchema {
         ManualGame options = new(metadata, data.Options);
         if (data.Options.Normalize() != data.Options)
             throw new InvalidDataException("InvalidManualConfiguration");
-        foreach (BgtGameSession session in sessions) {
-            ManualTransferSession result = Read<ManualTransferSession>(session.Data);
+        foreach (BgtGameSession gameSession in sessions) {
+            ManualTransferSession result = Read<ManualTransferSession>(gameSession.Data);
             BgtFormat.CheckCollection(result.Players);
             BgtFormat.CheckIds(result.Players.Select(player => player.PlayerId));
-            if (result.Players.Length is < 1 or > 12 || !result.Players.Select(player => player.PlayerId).ToHashSet().SetEquals(session.Players.Select(player => player.PlayerId)))
+            if (result.Players.Length is < 1 or > 12 || !result.Players.Select(player => player.PlayerId).ToHashSet().SetEquals(gameSession.Players.Select(player => player.PlayerId)))
                 throw new InvalidDataException("InvalidManualParticipants");
             PlayerColor?[] colors = result.Players.Select(player => player.Color).ToArray();
             if (colors.Any(color => color.HasValue) && (colors.Any(color => color == null)
                 || colors.Distinct().Count() != colors.Length || colors.Any(color => !Enum.IsDefined(color!.Value))))
                 throw new InvalidDataException("InvalidManualColors");
-            ScoringRulesSnapshot snapshot = ImportedSnapshot(result, session.Players);
+            ScoringRulesSnapshot snapshot = ImportedSnapshot(result, gameSession.Players);
             ManualScoreInput[] values = result.Players.Select(player => new ManualScoreInput(player.PlayerId, player.Points,
-                session.Players.Single(participant => participant.PlayerId == player.PlayerId).Placement)).ToArray();
+                gameSession.Players.Single(sessionPlayer => sessionPlayer.PlayerId == player.PlayerId).Placement)).ToArray();
             ManualHistoricalResult.FromValues(values, snapshot, result.CooperativeWon, result.SharedPoints);
         }
     }

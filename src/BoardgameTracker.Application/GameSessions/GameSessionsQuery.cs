@@ -19,21 +19,21 @@ public sealed class GameSessionsQuery {
     }
 
     internal static Task<OpenGameSession?> GetOpenAsync(BoardgameTrackerDbContext dbContext, Guid gameSessionId, CancellationToken cancellationToken)
-        => ProjectOpen(dbContext.GameSessions.Where(session => session.Id == gameSessionId)).SingleOrDefaultAsync(cancellationToken);
+        => ProjectOpen(dbContext.GameSessions.Where(gameSession => gameSession.Id == gameSessionId)).SingleOrDefaultAsync(cancellationToken);
 
-    internal static IQueryable<OpenGameSession> ProjectOpen(IQueryable<GameSession> sessions)
-        => sessions.Where(session => GameSessionStatusSets.Open.Contains(session.Status))
-            .Select(session => new OpenGameSession(session.Id, session.Game.Key, session.Status, session.ModifiedAt));
+    internal static IQueryable<OpenGameSession> ProjectOpen(IQueryable<GameSession> gameSessions)
+        => gameSessions.Where(gameSession => GameSessionStatusSets.Open.Contains(gameSession.Status))
+            .Select(gameSession => new OpenGameSession(gameSession.Id, gameSession.Game.Key, gameSession.Status, gameSession.ModifiedAt));
 
-    public async Task<RunningSession?> GetRunningAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
+    public async Task<RunningGameSession?> GetRunningAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        return await (from session in db.GameSessions
-                      let game = session.Game
-                      let selectedGroup = session.Group
-                      where session.Id == gameSessionId && session.Status == GameSessionStatus.Running
-                      select new RunningSession(session.Id, game.Key, game.Name, game.BadgeText, selectedGroup.Name,
-                          new GameSessionTiming(session.StartedAt, session.EndedAt, session.PausedAt, session.PausedDuration, session.AdministrationDuration),
-                          session.ModifiedAt)).SingleOrDefaultAsync(cancellationToken);
+        return await (from gameSession in db.GameSessions
+                      let game = gameSession.Game
+                      let selectedGroup = gameSession.Group
+                      where gameSession.Id == gameSessionId && gameSession.Status == GameSessionStatus.Running
+                      select new RunningGameSession(gameSession.Id, game.Key, game.Name, game.BadgeText, selectedGroup.Name,
+                          new GameSessionTiming(gameSession.StartedAt, gameSession.EndedAt, gameSession.PausedAt, gameSession.PausedDuration, gameSession.AdministrationDuration),
+                          gameSession.ModifiedAt)).SingleOrDefaultAsync(cancellationToken);
     }
 }
 
@@ -47,5 +47,5 @@ public sealed record OpenGameSession(
     GameSessionStatus Status,
     DateTimeOffset ModifiedAt);
 
-public sealed record RunningSession(Guid Id, string GameKey, string GameName, string BadgeText,
+public sealed record RunningGameSession(Guid Id, string GameKey, string GameName, string BadgeText,
     string GroupName, GameSessionTiming Timing, DateTimeOffset ModifiedAt);

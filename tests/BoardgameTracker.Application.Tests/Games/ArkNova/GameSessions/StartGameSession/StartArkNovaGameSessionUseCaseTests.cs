@@ -18,14 +18,14 @@ public sealed class StartArkNovaGameSessionUseCaseTests {
         await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         Guid id = await new StartArkNovaGameSessionUseCase(database).StartAsync(Command(database), Token);
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
-        GameSession saved = await db.GameSessions.Include(session => session.Players).SingleAsync(Token);
+        GameSession saved = await db.GameSessions.Include(gameSession => gameSession.Players).SingleAsync(Token);
         Assert.Equal(id, saved.Id);
         Assert.Equal(database.Group.Id, saved.GroupId);
         Assert.Equal(database.GameId, saved.GameId);
         Assert.Equal(GameSessionStatus.Running, saved.Status);
-        Assert.Equal(new[] { database.First.Id, database.Second.Id }, saved.Players.OrderBy(player => player.Order).Select(player => player.PlayerId));
-        Assert.Equal(2, await db.ArkNovaGameSessionPlayers.CountAsync(player => player.GameSessionId == id, Token));
-        Assert.Equal(4, (await db.ArkNovaGameSessionPlayers.SingleAsync(player => player.PlayerId == database.Second.Id, Token)).SelectedZooPlanNumber);
+        Assert.Equal(new[] { database.First.Id, database.Second.Id }, saved.Players.OrderBy(sessionPlayer => sessionPlayer.Order).Select(sessionPlayer => sessionPlayer.PlayerId));
+        Assert.Equal(2, await db.ArkNovaGameSessionPlayers.CountAsync(anSessionPlayer => anSessionPlayer.GameSessionId == id, Token));
+        Assert.Equal(4, (await db.ArkNovaGameSessionPlayers.SingleAsync(anSessionPlayer => anSessionPlayer.PlayerId == database.Second.Id, Token)).SelectedZooPlanNumber);
     }
 
     public enum StartFailure {

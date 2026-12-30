@@ -60,15 +60,15 @@ public sealed class ManualHistoricalResultTests {
     [Fact(DisplayName = "Correction changes only the modification time of completed games")]
     public void CorrectionChangesOnlyModificationTimeCompletedGames() {
         DateTimeOffset start = DateTimeOffset.UtcNow.AddHours(-2);
-        GameSession session = new(Guid.NewGuid(), Guid.NewGuid(), start, [Guid.NewGuid()]);
-        Assert.Throws<InvalidOperationException>(() => session.RecordHistoricalCorrection(start));
-        session.BeginScoring(start.AddHours(1));
-        Assert.Throws<InvalidOperationException>(() => session.RecordHistoricalCorrection(start.AddHours(1)));
-        session.Complete(start.AddMinutes(90));
-        session.RecordHistoricalCorrection(start.AddHours(2));
-        Assert.Equal(GameSessionStatus.Completed, session.Status);
-        Assert.Equal(start, session.StartedAt);
-        Assert.Equal(start.AddHours(1), session.EndedAt);
-        Assert.Equal(start.AddHours(2), session.ModifiedAt);
+        GameSession gameSession = new(Guid.NewGuid(), Guid.NewGuid(), start, [Guid.NewGuid()]);
+        Assert.Throws<InvalidOperationException>(() => gameSession.RecordHistoricalCorrection(start));
+        gameSession.BeginScoring(start.AddHours(1));
+        Assert.Throws<InvalidOperationException>(() => gameSession.RecordHistoricalCorrection(start.AddHours(1)));
+        gameSession.Complete(start.AddMinutes(90));
+        gameSession.RecordHistoricalCorrection(start.AddHours(2));
+        Assert.Equal(GameSessionStatus.Completed, gameSession.Status);
+        Assert.Equal(start, gameSession.StartedAt);
+        Assert.Equal(start.AddHours(1), gameSession.EndedAt);
+        Assert.Equal(start.AddHours(2), gameSession.ModifiedAt);
     }
 }

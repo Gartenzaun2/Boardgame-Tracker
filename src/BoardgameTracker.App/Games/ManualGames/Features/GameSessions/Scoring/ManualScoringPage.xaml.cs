@@ -157,12 +157,12 @@ public partial class ManualScoringPage : ContentPage, IQueryAttributable {
         if (_isNavigating || !_viewModel.CanInteract)
             return;
         if (_isCorrection) {
-            if (!_viewModel.CanEdit || _viewModel.HistoricalSession is not { } session)
+            if (!_viewModel.CanEdit || _viewModel.HistoricalSession is not { } gameSession)
                 return;
 
             _viewModel.IsConfirming = true;
             try {
-                await _deletion.DeleteAsync(this, session, _viewModel.MarkDeleted);
+                await _deletion.DeleteAsync(this, gameSession, _viewModel.MarkDeleted);
             } finally {
                 _viewModel.IsConfirming = false;
             }

@@ -15,8 +15,8 @@ public sealed class EditGroupUseCaseTests {
         Group group = new("Alt", [first, second]);
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await using (BoardgameTrackerDbContext seed = database.CreateDbContext()) {
-            foreach (var member in group.Players)
-                seed.Players.Add(new Player(member.PlayerId.ToString(), false, member.PlayerId));
+            foreach (var groupPlayer in group.Players)
+                seed.Players.Add(new Player(groupPlayer.PlayerId.ToString(), false, groupPlayer.PlayerId));
             seed.Groups.Add(group);
             await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
@@ -30,8 +30,8 @@ public sealed class EditGroupUseCaseTests {
         Assert.Equal("Neu", group.Name);
         Assert.True(group.IsArchived);
         Assert.Equal(2, group.Players.Count);
-        Assert.Equal(1, group.Players.Single(player => player.PlayerId == second).DefaultOrder);
-        Assert.Equal(2, group.Players.Single(player => player.PlayerId == first).DefaultOrder);
+        Assert.Equal(1, group.Players.Single(groupPlayer => groupPlayer.PlayerId == second).DefaultOrder);
+        Assert.Equal(2, group.Players.Single(groupPlayer => groupPlayer.PlayerId == first).DefaultOrder);
     }
 
     [Fact(DisplayName = "Renaming leaves the group active")]
@@ -39,8 +39,8 @@ public sealed class EditGroupUseCaseTests {
         Group group = new("Einmalig", [Guid.NewGuid()]);
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await using (BoardgameTrackerDbContext seed = database.CreateDbContext()) {
-            foreach (var member in group.Players)
-                seed.Players.Add(new Player(member.PlayerId.ToString(), false, member.PlayerId));
+            foreach (var groupPlayer in group.Players)
+                seed.Players.Add(new Player(groupPlayer.PlayerId.ToString(), false, groupPlayer.PlayerId));
             seed.Groups.Add(group);
             await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
@@ -60,8 +60,8 @@ public sealed class EditGroupUseCaseTests {
         Group group = new("Stammgruppe", [Guid.NewGuid()]);
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await using (BoardgameTrackerDbContext seed = database.CreateDbContext()) {
-            foreach (var member in group.Players)
-                seed.Players.Add(new Player(member.PlayerId.ToString(), false, member.PlayerId));
+            foreach (var groupPlayer in group.Players)
+                seed.Players.Add(new Player(groupPlayer.PlayerId.ToString(), false, groupPlayer.PlayerId));
             seed.Groups.Add(group);
             await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
@@ -81,8 +81,8 @@ public sealed class EditGroupUseCaseTests {
         Group group = new("Freitagabend", [first, second]);
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await using (BoardgameTrackerDbContext seed = database.CreateDbContext()) {
-            foreach (var member in group.Players)
-                seed.Players.Add(new Player(member.PlayerId.ToString(), false, member.PlayerId));
+            foreach (var groupPlayer in group.Players)
+                seed.Players.Add(new Player(groupPlayer.PlayerId.ToString(), false, groupPlayer.PlayerId));
             seed.Groups.Add(group);
             await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }

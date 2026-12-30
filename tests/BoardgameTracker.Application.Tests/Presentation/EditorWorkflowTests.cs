@@ -102,7 +102,7 @@ public sealed class EditorWorkflowTests {
                 Assert.False(await player.SaveAsync(Token).WaitAsync(TimeSpan.FromSeconds(5), Token));
             await back.ExecuteAsync(null);
             if (kind == "group") {
-                GroupMemberDraft first = group.Players[0];
+                GroupPlayerDraft first = group.Players[0];
                 group.MovePlayerDownCommand.Execute(first);
                 group.AddGameCommand.Execute(group.GameSelections[0]);
                 group.ChooseGameCommand.Execute(null);
@@ -195,7 +195,7 @@ public sealed class EditorWorkflowTests {
         Assert.Equal(1, changes.Count(value => value == nameof(group.SelectedEnabledGames)));
         changes.Clear();
         group.AddGameCommand.Execute(game);
-        group.RemoveGameCommand.Execute(new GroupGameSelection(game.Id, game.Name, true));
+        group.RemoveGameCommand.Execute(new GroupGameSelection(game.Game, true));
         Assert.Empty(changes);
         group.RemoveGameCommand.Execute(game);
         Assert.Empty(group.SelectedEnabledGames);
@@ -218,7 +218,7 @@ public sealed class EditorWorkflowTests {
         saveStates.Clear();
         group.GroupName = "";
         group.GroupName = "Valid";
-        GroupMemberDraft first = group.Players[0];
+        GroupPlayerDraft first = group.Players[0];
         Assert.Equal(new[] { false, true }, saveStates);
         saveStates.Clear();
         group.MovePlayerDownCommand.Execute(first);

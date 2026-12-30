@@ -40,14 +40,14 @@ public sealed class ArkNovaScoringAndFilterTests {
     [Fact(DisplayName = "Deleted Ark Nova corrections remain locked when the page reappears")]
     public async Task DeletedCorrectionStaysLockedAsync() {
         await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
-        GameSession session = await database.AddSessionAsync(true);
+        GameSession gameSession = await database.AddSessionAsync(true);
         ArkNovaScoringViewModel editor = new(new(database), new(database), database.Scoring, new(database),
             new ScoringSettingsStub(), new(null!, null!), NullLogger<ArkNovaScoringViewModel>.Instance);
-        await editor.LoadAsync(session.Id, Token);
+        await editor.LoadAsync(gameSession.Id, Token);
         Assert.True(editor.CanComplete);
 
         editor.MarkDeleted();
-        await editor.LoadAsync(session.Id, Token);
+        await editor.LoadAsync(gameSession.Id, Token);
 
         Assert.True(editor.IsScoringContentEnabled);
         Assert.False(editor.CanEditScoring);
@@ -62,11 +62,11 @@ public sealed class ArkNovaScoringAndFilterTests {
     [Fact(DisplayName = "Tie resolution changes the save label when a correction draft arrives")]
     public async Task TieResolutionLabelsCorrectionAsync() {
         await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
-        GameSession session = await database.AddSessionAsync(true);
+        GameSession gameSession = await database.AddSessionAsync(true);
         ArkNovaTieResolutionViewModel ties = new(new(database), database.Scoring, new(database));
         Assert.Equal("Wertung speichern", ties.FinishText);
 
-        ties.Draft = new((await database.Scoring.GetResultAsync(session.Id, Token))!);
+        ties.Draft = new((await database.Scoring.GetResultAsync(gameSession.Id, Token))!);
 
         Assert.Equal("Korrektur speichern", ties.FinishText);
     }
@@ -76,12 +76,16 @@ public sealed class ArkNovaScoringAndFilterTests {
     [InlineData(true)]
     public async Task RetryingNavigationAfterScoringSkipsCompletedWriteAsync(bool historical) {
         await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
-        GameSession session = await database.AddSessionAsync(historical);
+        GameSession gameSession = await database.AddSessionAsync(historical);
         ArkNovaScoringViewModel vm = new(new(database), new(database), database.Scoring, new(database),
             new ScoringSettingsStub(), new(null!, null!), NullLogger<ArkNovaScoringViewModel>.Instance);
-        await vm.LoadAsync(session.Id, Token);
+        await vm.LoadAsync(gameSession.Id, Token);
         Assert.True(vm.CanComplete);
         Assert.Equal(historical, vm.IsHistorical);
+
+        // Exercise the retry after an actual correction. An unchanged draft needs no write.
+        if (historical)
+            vm.Draft!.SetScore(database.A.Id, 90, 7, 11);
 
         SaveProbe writes = new();
         database.SaveInterceptor = writes;
@@ -112,7 +116,7 @@ public sealed class ArkNovaScoringAndFilterTests {
         int writesAfterCompletion = writes.SaveCount;
         Assert.True(writesAfterCompletion > 0);
 
-        await vm.LoadAsync(session.Id, Token);
+        await vm.LoadAsync(gameSession.Id, Token);
         Assert.True(vm.CanComplete);
         Assert.Equal(historical, vm.IsHistorical);
         bool? retryHasTies = null;
@@ -126,7 +130,7 @@ public sealed class ArkNovaScoringAndFilterTests {
         Assert.Equal(2, attempts);
         Assert.Equal(writesAfterCompletion, writes.SaveCount);
         Assert.Null(vm.ErrorMessage);
-        Assert.Equal(GameSessionStatus.Completed, (await database.Scoring.GetResultAsync(session.Id, Token))!.Session.Status);
+        Assert.Equal(GameSessionStatus.Completed, (await database.Scoring.GetResultAsync(gameSession.Id, Token))!.GameSession.Status);
     }
 
     private sealed class ScoringSettingsStub : IArkNovaSettingsStore {

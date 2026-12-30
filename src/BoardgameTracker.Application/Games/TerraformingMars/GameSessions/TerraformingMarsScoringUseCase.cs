@@ -16,60 +16,51 @@ public sealed class TerraformingMarsScoringUseCase {
         _timeProvider = timeProvider;
     }
 
-    public Task<DateTimeOffset> SaveDraftAsync(Guid gameSessionId, DateTimeOffset expectedModifiedAt, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, CancellationToken cancellationToken = default)
-        => WriteAsync(gameSessionId, expectedModifiedAt, GameSessionStatus.Scoring, pointsByPlayerId, null, cancellationToken);
+    public Task<TerraformingMarsScoringSnapshot> SaveDraftAsync(TerraformingMarsScoringSnapshot expected, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, CancellationToken cancellationToken = default)
+        => WriteAsync(expected, GameSessionStatus.Scoring, pointsByPlayerId, null, cancellationToken);
 
-    public Task<DateTimeOffset> CompleteAsync(Guid gameSessionId, DateTimeOffset expectedModifiedAt, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, IReadOnlyDictionary<Guid, int> placementsByPlayerId, CancellationToken cancellationToken = default)
-        => WriteAsync(gameSessionId, expectedModifiedAt, GameSessionStatus.Scoring, pointsByPlayerId, placementsByPlayerId, cancellationToken);
+    public Task<TerraformingMarsScoringSnapshot> CompleteAsync(TerraformingMarsScoringSnapshot expected, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, IReadOnlyDictionary<Guid, int> placementsByPlayerId, CancellationToken cancellationToken = default)
+        => WriteAsync(expected, GameSessionStatus.Scoring, pointsByPlayerId, placementsByPlayerId, cancellationToken);
 
-    public Task<DateTimeOffset> CorrectAsync(Guid gameSessionId, DateTimeOffset expectedModifiedAt, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, IReadOnlyDictionary<Guid, int> placementsByPlayerId, CancellationToken cancellationToken = default)
-        => WriteAsync(gameSessionId, expectedModifiedAt, GameSessionStatus.Completed, pointsByPlayerId, placementsByPlayerId, cancellationToken);
+    public Task<TerraformingMarsScoringSnapshot> CorrectAsync(TerraformingMarsScoringSnapshot expected, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, IReadOnlyDictionary<Guid, int> placementsByPlayerId, CancellationToken cancellationToken = default)
+        => WriteAsync(expected, GameSessionStatus.Completed, pointsByPlayerId, placementsByPlayerId, cancellationToken);
 
-    /// <summary>Checks the loaded session and roster inside the transaction and returns the timestamp stored with the scores.</summary>
-    /// <remarks>
-    /// Missing placements identify a live draft. Final submissions require a complete ranking.
-    /// For historical edits, rebuild the tie plan from the stored result before replacing any points
-    /// so choices carried over from unchanged groups can be checked against the submitted ranks.
-    /// </remarks>
-    private async Task<DateTimeOffset> WriteAsync(Guid gameSessionId, DateTimeOffset expectedModifiedAt, GameSessionStatus status, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, IReadOnlyDictionary<Guid, int>? placementsByPlayerId, CancellationToken cancellationToken) {
+    /// <summary>Checks the loaded session and roster inside the transaction and returns the committed scoring state.</summary>
+    private async Task<TerraformingMarsScoringSnapshot> WriteAsync(TerraformingMarsScoringSnapshot expected, GameSessionStatus status, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, IReadOnlyDictionary<Guid, int>? placementsByPlayerId, CancellationToken cancellationToken) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        TerraformingMarsGameSession detail = await db.Set<TerraformingMarsGameSession>().AsTracking().IgnoreAutoIncludes()
-            .Include(item => item.Session).ThenInclude(session => session.Players)
-            .SingleAsync(item => item.GameSessionId == gameSessionId
-                && item.Players.Count == item.Session.Players.Count, cancellationToken);
-        GameSession session = detail.Session;
-        if (session.Status != status || session.ModifiedAt != expectedModifiedAt || !pointsByPlayerId.Keys.ToHashSet().SetEquals(session.Players.Select(player => player.PlayerId)))
+        TerraformingMarsGameSession tfmSession = await db.Set<TerraformingMarsGameSession>().AsTracking().IgnoreAutoIncludes()
+            .Include(tfmSession => tfmSession.GameSession).ThenInclude(gameSession => gameSession.Players)
+            .SingleAsync(tfmSession => tfmSession.GameSessionId == expected.GameSessionId
+                && tfmSession.Players.Count == tfmSession.GameSession.Players.Count, cancellationToken);
+        if (!expected.Matches(tfmSession.GameSession))
             throw new InvalidOperationException("Stale scoring draft.");
 
-        DateTimeOffset now = _timeProvider.GetUtcNow();
-        if (now < expectedModifiedAt)
-            throw new InvalidOperationException("Scoring timestamp precedes the loaded state.");
-        if (placementsByPlayerId == null) {
-            if (status != GameSessionStatus.Scoring)
-                throw new InvalidOperationException("History requires placements.");
-            session.RecordScoringUpdate(now);
-        } else {
-            Dictionary<Guid, int> scoresByPlayerId = pointsByPlayerId.ToDictionary(pair => pair.Key, pair => pair.Value ?? throw new InvalidOperationException("Missing points."));
-            PlacementRules.ValidateResolution(scoresByPlayerId, placementsByPlayerId);
-            if (status == GameSessionStatus.Completed) {
-                TerraformingMarsPlacements plan = TerraformingMarsPlacements.Create(session, scoresByPlayerId);
-                foreach (Guid playerId in scoresByPlayerId.Keys.Except(plan.Ties.SelectMany(block => block.PlayerIds)))
-                    if (placementsByPlayerId[playerId] != plan.PlacementsByPlayerId[playerId])
-                        throw new InvalidOperationException("An unaffected placement was changed.");
-                session.RecordHistoricalCorrection(now);
-            } else
-                session.Complete(now);
-        }
-
-        foreach (GameSessionPlayer player in session.Players) {
-            player.Points = pointsByPlayerId[player.PlayerId];
-            if (placementsByPlayerId != null)
-                player.Placement = placementsByPlayerId[player.PlayerId];
-        }
+        tfmSession.ApplyScoring(expected.ModifiedAt, status, pointsByPlayerId, placementsByPlayerId, _timeProvider.GetUtcNow());
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return now;
+        return new(tfmSession.GameSession);
     }
+}
+
+/// <summary>Two commits may share a clock tick. Compare the original scores and ranks as well
+/// as the timestamp so a second editor cannot silently overwrite the first one's tie decision.</summary>
+public sealed class TerraformingMarsScoringSnapshot {
+    private readonly Dictionary<Guid, (int? Points, int? Placement)> _resultsByPlayerId;
+
+    public TerraformingMarsScoringSnapshot(GameSession gameSession) {
+        GameSessionId = gameSession.Id;
+        ModifiedAt = gameSession.ModifiedAt;
+        _resultsByPlayerId = gameSession.Players.ToDictionary(sessionPlayer => sessionPlayer.PlayerId,
+            sessionPlayer => (sessionPlayer.Points, sessionPlayer.Placement));
+    }
+
+    public Guid GameSessionId { get; }
+    public DateTimeOffset ModifiedAt { get; }
+
+    internal bool Matches(GameSession gameSession)
+        => gameSession.Players.Count == _resultsByPlayerId.Count
+            && gameSession.Players.All(sessionPlayer => _resultsByPlayerId.TryGetValue(sessionPlayer.PlayerId, out var result)
+                && result == (sessionPlayer.Points, sessionPlayer.Placement));
 }

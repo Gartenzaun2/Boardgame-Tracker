@@ -68,7 +68,7 @@ public sealed class RunningGameSessionUseCase {
     private static async Task<GameSession> GetRunningGameSessionAsync(BoardgameTrackerDbContext db,
         Guid gameSessionId, CancellationToken cancellationToken) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
-        GameSession gameSession = await db.GameSessions.AsTracking().IgnoreAutoIncludes().SingleOrDefaultAsync(session => session.Id == gameSessionId, cancellationToken)
+        GameSession gameSession = await db.GameSessions.AsTracking().IgnoreAutoIncludes().SingleOrDefaultAsync(gameSession => gameSession.Id == gameSessionId, cancellationToken)
             ?? throw new InvalidOperationException("The game session does not exist.");
         if (gameSession.Status != GameSessionStatus.Running)
             throw new InvalidOperationException("Only a running game session can be changed here.");

@@ -68,25 +68,25 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject, IPlacemen
         try {
             ArkNovaGameSessionResultData gameSession = Draft?.Data ?? await _sessionQuery.GetResultAsync(gameSessionId, cancellationToken)
                 ?? throw new InvalidOperationException("The scoring GameSession does not exist.");
-            if (Draft == null && gameSession.Session.Status == GameSessionStatus.Completed)
+            if (Draft == null && gameSession.GameSession.Status == GameSessionStatus.Completed)
                 Draft = new(gameSession);
             ArkNovaGameSessionCompletionPlan plan;
             if (Draft != null)
                 plan = _historyCorrectionUseCase.CreateCorrectionCompletionPlan(Draft);
             else
-                plan = ArkNovaGameSessionCompletionPlan.CreateForScoring(gameSession.Session, gameSession.Players);
+                plan = ArkNovaGameSessionCompletionPlan.CreateForScoring(gameSession.GameSession, gameSession.Players);
 
-            GroupName = gameSession.Session.Group.Name;
+            GroupName = gameSession.GameSession.Group.Name;
             GameSessionId = gameSessionId;
             _scoresByPlayerId.Clear();
             _placementsByPlayerId.Clear();
             _namesByPlayerId.Clear();
             _colorsByPlayerId.Clear();
-            foreach (GameSessionPlayer player in gameSession.Session.Players) {
-                _scoresByPlayerId[player.PlayerId] = plan.ScoresByPlayerId[player.PlayerId];
-                _placementsByPlayerId[player.PlayerId] = plan.DefaultPlacementsByPlayerId[player.PlayerId];
-                _namesByPlayerId[player.PlayerId] = player.Player.Name;
-                _colorsByPlayerId[player.PlayerId] = player.Color!.Value;
+            foreach (GameSessionPlayer sessionPlayer in gameSession.GameSession.Players) {
+                _scoresByPlayerId[sessionPlayer.PlayerId] = plan.ScoresByPlayerId[sessionPlayer.PlayerId];
+                _placementsByPlayerId[sessionPlayer.PlayerId] = plan.DefaultPlacementsByPlayerId[sessionPlayer.PlayerId];
+                _namesByPlayerId[sessionPlayer.PlayerId] = sessionPlayer.Player.Name;
+                _colorsByPlayerId[sessionPlayer.PlayerId] = sessionPlayer.Color!.Value;
             }
 
             _tieBlocks = TieBlock.Create(_scoresByPlayerId, _placementsByPlayerId);

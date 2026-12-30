@@ -37,8 +37,8 @@ public sealed class EditGroupUseCase {
         group.SetDefaultOrder(command.OrderedPlayerIds);
 
         if (command.IsArchived) {
-            bool hasOpenSessions = await dbContext.GameSessions.AnyAsync(session => session.GroupId == group.Id
-                && GameSessionStatusSets.Open.Contains(session.Status), cancellationToken);
+            bool hasOpenSessions = await dbContext.GameSessions.AnyAsync(gameSession => gameSession.GroupId == group.Id
+                && GameSessionStatusSets.Open.Contains(gameSession.Status), cancellationToken);
             if (hasOpenSessions)
                 throw new InvalidOperationException("A group with an open game session cannot be archived.");
         }
@@ -46,8 +46,8 @@ public sealed class EditGroupUseCase {
         Game[] games = await GroupsQuery.LoadSelectedGamesAsync(dbContext, gameIds, cancellationToken);
         Guid[] assignedIds = await GroupsQuery.ListAssignedGameIdsAsync(dbContext, group.Id, cancellationToken);
         Guid[] removedIds = assignedIds.Except(gameIds).ToArray();
-        if (await dbContext.GameSessions.AnyAsync(session => session.GroupId == group.Id && removedIds.Contains(session.GameId)
-            && GameSessionStatusSets.Open.Contains(session.Status), cancellationToken))
+        if (await dbContext.GameSessions.AnyAsync(gameSession => gameSession.GroupId == group.Id && removedIds.Contains(gameSession.GameId)
+            && GameSessionStatusSets.Open.Contains(gameSession.Status), cancellationToken))
             throw new InvalidOperationException("A game assignment with an open game session cannot be removed.");
 
         await SaveGroupChangesAsync(dbContext, group, cancellationToken);
@@ -78,22 +78,22 @@ public sealed class EditGroupUseCase {
         int orderOffset = group.Players.Count + 1000;
 
         await dbContext.GroupPlayers
-            .Where(player => player.GroupId == group.Id)
+            .Where(groupPlayer => groupPlayer.GroupId == group.Id)
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(
-                    player => player.DefaultOrder,
-                    player => player.DefaultOrder + orderOffset),
+                    groupPlayer => groupPlayer.DefaultOrder,
+                    groupPlayer => groupPlayer.DefaultOrder + orderOffset),
                 cancellationToken);
 
-        foreach (GroupPlayer player in group.Players.OrderBy(player => player.DefaultOrder)) {
+        foreach (GroupPlayer groupPlayer in group.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder)) {
             int updatedPlayers = await dbContext.GroupPlayers
                 .Where(candidate =>
                     candidate.GroupId == group.Id
-                    && candidate.PlayerId == player.PlayerId)
+                    && candidate.PlayerId == groupPlayer.PlayerId)
                 .ExecuteUpdateAsync(
                     setters => setters.SetProperty(
                         candidate => candidate.DefaultOrder,
-                        player.DefaultOrder),
+                        groupPlayer.DefaultOrder),
                     cancellationToken);
 
             if (updatedPlayers != 1) {

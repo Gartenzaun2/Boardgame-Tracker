@@ -82,10 +82,10 @@ public sealed class PlayerManagementTests {
         Assert.False(player.IsGuest);
         Assert.Equal(createdAt, player.CreatedAt);
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
-        Assert.True(await db.GroupPlayers.AnyAsync(member => member.PlayerId == id, Token));
-        Assert.Equal(3, await db.GameSessionPlayers.CountAsync(member => member.PlayerId == id, Token));
+        Assert.True(await db.GroupPlayers.AnyAsync(groupPlayer => groupPlayer.PlayerId == id, Token));
+        Assert.Equal(3, await db.GameSessionPlayers.CountAsync(sessionPlayer => sessionPlayer.PlayerId == id, Token));
         var history = await new CompletedGameSessionsQuery(database).ListAsync(cancellationToken: Token);
-        Assert.Equal("New name", Assert.Single(history).Players.Single(member => member.PlayerId == id).Name);
+        Assert.Equal("New name", Assert.Single(history).Players.Single(sessionPlayer => sessionPlayer.PlayerId == id).Name);
         await database.Edit.UpdatePlayerAsync(id, player.Name, false, Token);
         Assert.False((await database.Query.GetAsync(id, Token))!.IsArchived);
     }
@@ -173,15 +173,15 @@ public sealed class PlayerManagementTests {
             ];
             foreach ((GameSessionStatus status, int day) in starts) {
                 DateTimeOffset start = new(2026, 10, day, 12, 0, 0, TimeSpan.Zero);
-                GameSession session = new(game.Id, group.Id, start, [database.Players[0].Id, database.Players[3].Id]);
+                GameSession gameSession = new(game.Id, group.Id, start, [database.Players[0].Id, database.Players[3].Id]);
                 if (status != GameSessionStatus.Running)
-                    session.BeginScoring(start.AddHours(1));
+                    gameSession.BeginScoring(start.AddHours(1));
                 if (status == GameSessionStatus.Completed) {
-                    foreach (GameSessionPlayer player in session.Players)
-                        player.Placement = 1;
-                    session.Complete(start.AddHours(2));
+                    foreach (GameSessionPlayer sessionPlayer in gameSession.Players)
+                        sessionPlayer.Placement = 1;
+                    gameSession.Complete(start.AddHours(2));
                 }
-                db.Add(session);
+                db.Add(gameSession);
             }
             await db.SaveChangesAsync(Token);
             return database;

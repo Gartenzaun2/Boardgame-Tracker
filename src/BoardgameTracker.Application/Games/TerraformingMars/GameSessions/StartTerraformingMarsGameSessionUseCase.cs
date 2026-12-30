@@ -33,11 +33,8 @@ public sealed class StartTerraformingMarsGameSessionUseCase {
         await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         (Game game, Group group) = await TerraformingMarsPreparationQuery.LoadEligibleGameAndGroupAsync(db, command.GameKey, command.GroupId, trackChanges: true, cancellationToken);
 
-        Guid[] playerIds = [.. command.Players.Select(player => player.PlayerId)];
-        HashSet<Guid> distinctPlayerIds = [.. playerIds];
-        if (playerIds.Length != group.Players.Count || distinctPlayerIds.Count != playerIds.Length
-            || !distinctPlayerIds.SetEquals(group.Players.Select(player => player.PlayerId)))
-            throw new InvalidOperationException("Session participants must exactly match the complete group membership.");
+        Guid[] orderedPlayerIds = [.. command.Players.OrderBy(player => player.Order).Select(player => player.PlayerId)];
+        GameSession gameSession = new(game, group, command.StartedAt, orderedPlayerIds, preparation: command.Preparation);
 
         GameSession.ValidateStartingOrder(command.Players.Select(player => player.Order).ToArray());
         if (command.Players.Any(player => player.Order == null || player.Color == null))
@@ -64,17 +61,15 @@ public sealed class StartTerraformingMarsGameSessionUseCase {
                 throw new InvalidOperationException("Selection is unavailable.");
         }
 
-        Guid[] orderedPlayerIds = [.. command.Players.OrderBy(player => player.Order).Select(player => player.PlayerId)];
-        GameSession gameSession = new(game, group, command.StartedAt, orderedPlayerIds, preparation: command.Preparation);
-        TerraformingMarsGameSession details = new(gameSession, plan, captureCorporations, captureGenerations, captureGenerations && _settings.Drafting);
+        TerraformingMarsGameSession tfmSession = new(gameSession, plan, captureCorporations, captureGenerations, captureGenerations && _settings.Drafting);
         Dictionary<Guid, TerraformingMarsStartingPlayer> choicesByPlayerId = command.Players.ToDictionary(player => player.PlayerId);
-        foreach (GameSessionPlayer participant in gameSession.Players) {
+        foreach (GameSessionPlayer sessionPlayer in gameSession.Players) {
             TerraformingMarsCorporation? corporation = null;
-            if (captureCorporations && choicesByPlayerId[participant.PlayerId].CorporationId is TerraformingMarsCorporationId corporationId)
+            if (captureCorporations && choicesByPlayerId[sessionPlayer.PlayerId].CorporationId is TerraformingMarsCorporationId corporationId)
                 corporation = corporationsById[corporationId];
-            details.CaptureCorporation(participant, corporation);
+            tfmSession.CaptureCorporation(sessionPlayer, corporation);
         }
-        db.Add(details);
+        db.Add(tfmSession);
 
         gameSession.CaptureColors(command.Players.ToDictionary(player => player.PlayerId, player => player.Color!.Value));
         await GroupGameDefaults.SaveAsync(db, gameSession, cancellationToken);

@@ -8,7 +8,7 @@ namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 // Live scoring and historical correction share the persisted result structure,
 // not the rules governing when that structure may be changed.
 public sealed record ArkNovaGameSessionResultData(
-    GameSession Session,
+    GameSession GameSession,
     IReadOnlyList<ArkNovaGameSessionPlayer> Players,
     IReadOnlyList<ArkNovaGameSessionSpecialCardAssignment> SpecialCards,
     IReadOnlyDictionary<int, string> ZooPlanNamesByNumber,

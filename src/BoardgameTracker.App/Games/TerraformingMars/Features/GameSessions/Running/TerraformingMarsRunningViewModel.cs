@@ -37,10 +37,10 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
     /// <summary>Coalesces live updates received while a session write or reload is in progress.</summary>
     private Guid? _pendingRefresh;
 
-    private TerraformingMarsGameSession? _data;
-    internal string? GameKey => _data?.Session.Game.Key;
-    public Guid SessionId => _data?.GameSessionId ?? Guid.Empty;
-    public ObservableCollection<TerraformingMarsParticipantViewModel> Players { get; } = [];
+    private TerraformingMarsGameSession? _tfmSession;
+    internal string? GameKey => _tfmSession?.GameSession.Game.Key;
+    public Guid GameSessionId => _tfmSession?.GameSessionId ?? Guid.Empty;
+    public ObservableCollection<TerraformingMarsRunningPlayerViewModel> Players { get; } = [];
 
     [ObservableProperty]
     public partial string GameName { get; private set; } = string.Empty;
@@ -64,8 +64,8 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
     [NotifyCanExecuteChangedFor(nameof(AdvanceCommand), nameof(CorrectCommand))]
     public partial bool IsConfirming { get; set; }
     public bool CanInteract => !IsBusy && !IsConfirming;
-    public bool CanEnd => CanInteract && _data != null;
-    public bool ShowEnd => _data != null;
+    public bool CanEnd => CanInteract && _tfmSession != null;
+    public bool ShowEnd => _tfmSession != null;
     public string EndText => IsScoring ? AppResources.ResumeScoring : AppResources.EndGame;
     public bool IsScoring => Timing?.EndedAt != null;
 
@@ -86,7 +86,7 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
             _pendingRefresh = gameSessionId;
             return;
         }
-        if (gameSessionId != SessionId || Timing is not { EndedAt: null })
+        if (gameSessionId != GameSessionId || Timing is not { EndedAt: null })
             return;
 
         _timingOnly = true;
@@ -105,7 +105,7 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
         try {
             while (_pendingRefresh is Guid gameSessionId) {
                 _pendingRefresh = null;
-                if (gameSessionId != SessionId)
+                if (gameSessionId != GameSessionId)
                     continue;
 
                 TerraformingMarsGameSession? latest = await _sessionQuery.GetAsync(gameSessionId);
@@ -127,8 +127,8 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
         IsBusy = true;
         ErrorMessage = null;
         try {
-            TerraformingMarsGameSession data = await _sessionQuery.GetAsync(gameSessionId, cancellationToken) ?? throw new InvalidOperationException("Terraforming Mars session not found.");
-            ApplySession(data);
+            TerraformingMarsGameSession tfmSession = await _sessionQuery.GetAsync(gameSessionId, cancellationToken) ?? throw new InvalidOperationException("Terraforming Mars session not found.");
+            ApplySession(tfmSession);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load Terraforming Mars session.");
             ErrorMessage = AppResources.MarsLoadFailed;
@@ -137,33 +137,31 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
         }
     }
 
-    private void ApplySession(TerraformingMarsGameSession data) {
-        if (!GameSessionStatusSets.Open.Contains(data.Session.Status))
+    private void ApplySession(TerraformingMarsGameSession tfmSession) {
+        if (!GameSessionStatusSets.Open.Contains(tfmSession.GameSession.Status))
             throw new InvalidOperationException("The session is not open.");
-        bool loadRoster = SessionId != data.GameSessionId;
-        _data = data;
-        Timing = data.Session.GetTiming();
-        GameName = data.Session.Game.Name;
-        BadgeText = data.Session.Game.BadgeText;
-        GroupName = data.Session.Group.Name;
+        bool loadRoster = GameSessionId != tfmSession.GameSessionId;
+        _tfmSession = tfmSession;
+        Timing = tfmSession.GameSession.GetTiming();
+        GameName = tfmSession.GameSession.Game.Name;
+        BadgeText = tfmSession.GameSession.Game.BadgeText;
+        GroupName = tfmSession.GameSession.Group.Name;
 
         if (loadRoster) {
             // Session loading includes the module participant and any recorded corporation.
             Players.Clear();
-            foreach (TerraformingMarsGameSessionPlayer player in data.Players.OrderBy(player => player.SessionPlayer.Order)) {
-                TerraformingMarsCorporation? corporation = player.Corporation;
-                Players.Add(new(player.PlayerId, player.SessionPlayer.Player.Name) {
-                    Position = player.SessionPlayer.Order,
-                    Color = player.SessionPlayer.Color,
+            foreach (TerraformingMarsGameSessionPlayer tfmSessionPlayer in tfmSession.Players.OrderBy(tfmSessionPlayer => tfmSessionPlayer.SessionPlayer.Order)) {
+                TerraformingMarsCorporation? corporation = tfmSessionPlayer.Corporation;
+                Players.Add(new(tfmSessionPlayer.SessionPlayer) {
                     Corporation = corporation == null ? null : new(corporation.Id, _content.Name(corporation))
                 });
             }
         }
-        Plan = data.Plan == null ? string.Empty : _content.Name(data.Plan);
-        ShowGenerations = data.CaptureGenerations == true && !IsScoring;
+        Plan = tfmSession.Plan == null ? string.Empty : _content.Name(tfmSession.Plan);
+        ShowGenerations = tfmSession.CaptureGenerations == true && !IsScoring;
         if (ShowGenerations) {
-            Generation = $"G{data.Generations.Count + 1}";
-            IReadOnlyList<string> route = data.GetRoute(Players.Select(player => player.Name).ToArray());
+            Generation = $"G{tfmSession.Generations.Count + 1}";
+            IReadOnlyList<string> route = tfmSession.GetRoute(Players.Select(player => player.Name).ToArray());
             Route = new(route, route.Count == 1 ? AppResources.MarsStart : AppResources.MarsDraft);
         }
         RefreshClock();
@@ -195,16 +193,16 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
 
     public string AdvanceText => RemainingSeconds > 0 ? string.Format(AppResources.MarsAdvanceCountdown, RemainingSeconds) : AppResources.MarsAdvance;
     private bool CanAdvance => CanInteract && ShowGenerations && RemainingSeconds == 0;
-    private bool CanCorrect => CanInteract && ShowGenerations && _data?.Generations.Count > 0;
+    private bool CanCorrect => CanInteract && ShowGenerations && _tfmSession?.Generations.Count > 0;
 
     /// <summary>Project the persisted wall-clock deadline, including during pauses and after a reload.</summary>
     public void RefreshClock() {
-        if (!ShowGenerations || _data == null || Timing is not { } timing)
+        if (!ShowGenerations || _tfmSession == null || Timing is not { } timing)
             return;
 
         DateTimeOffset currentTime = _timeProvider.GetUtcNow();
-        Duration = GameSessionDurationText.Format(_data.CurrentDuration(timing, currentTime));
-        RemainingSeconds = _data.LockedUntil is DateTimeOffset deadline && deadline > currentTime
+        Duration = GameSessionDurationText.Format(_tfmSession.CurrentDuration(timing, currentTime));
+        RemainingSeconds = _tfmSession.LockedUntil is DateTimeOffset deadline && deadline > currentTime
             ? (int)Math.Ceiling((deadline - currentTime).TotalSeconds) : 0;
     }
 
@@ -225,47 +223,47 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
     }
 
     private async Task ChangeGenerationAsync(bool correct) {
-        if (_data == null)
+        if (_tfmSession == null)
             return;
         _timingOnly = true;
         IsBusy = true;
         ErrorMessage = null;
         try {
             if (correct)
-                await _progressUseCase.CorrectAsync(SessionId, _data.Revision, _data.Session.ModifiedAt);
+                await _progressUseCase.CorrectAsync(GameSessionId, _tfmSession.Revision, _tfmSession.GameSession.ModifiedAt);
             else
-                await _progressUseCase.AdvanceAsync(SessionId, _data.Revision, _data.Session.ModifiedAt);
+                await _progressUseCase.AdvanceAsync(GameSessionId, _tfmSession.Revision, _tfmSession.GameSession.ModifiedAt);
             if (LiveGames != null)
                 await LiveGames.RefreshAsync();
         } catch (Exception exception) {
             _logger.LogError(exception, "Generation change failed.");
             ErrorMessage = AppResources.MarsChangeFailed;
         } finally {
-            _pendingRefresh = SessionId;
+            _pendingRefresh = GameSessionId;
             await ApplyPendingRefreshAndUnlockAsync();
         }
     }
 
     [RelayCommand]
     private async Task TogglePauseAsync() {
-        if (!CanInteract || _data == null || Timing is not { EndedAt: null } current)
+        if (!CanInteract || _tfmSession == null || Timing is not { EndedAt: null } current)
             return;
 
         _timingOnly = true;
         IsBusy = true;
         ErrorMessage = null;
         try {
-            PauseResult result = await _runningGameSessionUseCase.TrySetPausedAsync(SessionId, !current.IsPaused, current, _data.Session.ModifiedAt);
-            _pendingRefresh = SessionId;
+            PauseResult result = await _runningGameSessionUseCase.TrySetPausedAsync(GameSessionId, !current.IsPaused, current, _tfmSession.GameSession.ModifiedAt);
+            _pendingRefresh = GameSessionId;
             Timing = result.Timing;
             if (LiveGames != null && result.Changed) {
                 if (result.Timing.IsPaused)
                     await LiveGames.RefreshAsync();
                 else
-                    await LiveGames.SelectAsync(SessionId);
+                    await LiveGames.SelectAsync(GameSessionId);
             }
         } catch (Exception exception) {
-            _logger.LogError(exception, "Could not change the pause state of Terraforming Mars session {GameSessionId}.", SessionId);
+            _logger.LogError(exception, "Could not change the pause state of Terraforming Mars session {GameSessionId}.", GameSessionId);
             ErrorMessage = AppResources.ChangePauseFailed;
         } finally {
             await ApplyPendingRefreshAndUnlockAsync();
@@ -274,7 +272,7 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
 
     /// <returns>True when scoring is already active or has started; false when blocked or the transition fails.</returns>
     public async Task<bool> BeginScoringAsync(CancellationToken cancellationToken = default) {
-        if (!CanEnd || _data is not { } data)
+        if (!CanEnd || _tfmSession is not { } tfmSession)
             return false;
 
         if (IsScoring)
@@ -282,11 +280,11 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
         IsBusy = true;
         ErrorMessage = null;
         try {
-            GameSessionTiming timing = await _progressUseCase.BeginScoringAsync(SessionId, data.Revision, data.Session.ModifiedAt, cancellationToken);
+            GameSessionTiming timing = await _progressUseCase.BeginScoringAsync(GameSessionId, tfmSession.Revision, tfmSession.GameSession.ModifiedAt, cancellationToken);
             ShowGenerations = false;
-            _pendingRefresh = SessionId;
+            _pendingRefresh = GameSessionId;
             if (LiveGames != null)
-                await LiveGames.EndedAsync(SessionId);
+                await LiveGames.EndedAsync(GameSessionId);
             Timing = timing;
             OnPropertyChanged(nameof(IsScoring));
             OnPropertyChanged(nameof(EndText));
@@ -294,7 +292,7 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not end Terraforming Mars session.");
             ErrorMessage = AppResources.EndGameFailed;
-            _pendingRefresh = SessionId;
+            _pendingRefresh = GameSessionId;
             return false;
         } finally {
             await ApplyPendingRefreshAndUnlockAsync();
@@ -303,15 +301,15 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
 
     /// <returns>True after the confirmed session is discarded; false when cancelled, blocked, unavailable, or persistence fails.</returns>
     public async Task<bool> DiscardAsync(bool confirmed, CancellationToken cancellationToken = default) {
-        if (!confirmed || !CanInteract || _data == null)
+        if (!confirmed || !CanInteract || _tfmSession == null)
             return false;
         IsBusy = true;
         ErrorMessage = null;
         try {
-            await _progressUseCase.DiscardAsync(SessionId, _data.Revision, _data.Session.ModifiedAt, cancellationToken);
+            await _progressUseCase.DiscardAsync(GameSessionId, _tfmSession.Revision, _tfmSession.GameSession.ModifiedAt, cancellationToken);
             if (LiveGames != null)
-                await LiveGames.EndedAsync(SessionId);
-            _data = null;
+                await LiveGames.EndedAsync(GameSessionId);
+            _tfmSession = null;
             Timing = null;
             Players.Clear();
             OnPropertyChanged(nameof(ShowEnd));
@@ -319,7 +317,7 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
             OnPropertyChanged(nameof(EndText));
             return true;
         } catch (Exception exception) {
-            _pendingRefresh = SessionId;
+            _pendingRefresh = GameSessionId;
             _logger.LogError(exception, "Could not discard Terraforming Mars session.");
             ErrorMessage = AppResources.DiscardGameFailed;
             return false;
@@ -327,4 +325,9 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
             await ApplyPendingRefreshAndUnlockAsync();
         }
     }
+}
+
+public sealed class TerraformingMarsRunningPlayerViewModel(GameSessionPlayer sessionPlayer) : GameSessionPlayerViewModel(sessionPlayer) {
+    public TerraformingMarsCorporationChoice? Corporation { get; init; }
+    public bool HasCorporation => Corporation != null;
 }

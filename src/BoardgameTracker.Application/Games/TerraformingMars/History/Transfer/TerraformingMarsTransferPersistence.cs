@@ -25,13 +25,13 @@ public sealed class TerraformingMarsTransferPersistence(string planLabel = "Plan
     public async Task<JsonElement> ExportReferencesAsync(BoardgameTrackerDbContext db, Guid[] gameSessionIds, CancellationToken cancellationToken) {
         TerraformingMarsTransferMaterial[] plans = await db.Set<TerraformingMarsPlan>()
             .Where(plan => plan.UserName != null && db.Set<TerraformingMarsGameSession>()
-                .Any(detail => gameSessionIds.Contains(detail.GameSessionId) && detail.PlanId == plan.Id))
+                .Any(tfmSession => gameSessionIds.Contains(tfmSession.GameSessionId) && tfmSession.PlanId == plan.Id))
             .OrderBy(plan => plan.Id)
             .Select(plan => new TerraformingMarsTransferMaterial(Guid.Parse(plan.Id.Value), plan.UserName!, plan.IsArchived))
             .ToArrayAsync(cancellationToken);
         TerraformingMarsTransferMaterial[] corporations = await db.Set<TerraformingMarsCorporation>()
             .Where(corporation => corporation.UserName != null && db.Set<TerraformingMarsGameSessionPlayer>()
-                .Any(player => gameSessionIds.Contains(player.GameSessionId) && player.CorporationId == corporation.Id))
+                .Any(tfmSessionPlayer => gameSessionIds.Contains(tfmSessionPlayer.GameSessionId) && tfmSessionPlayer.CorporationId == corporation.Id))
             .OrderBy(corporation => corporation.Id)
             .Select(corporation => new TerraformingMarsTransferMaterial(Guid.Parse(corporation.Id.Value), corporation.UserName!, corporation.IsArchived))
             .ToArrayAsync(cancellationToken);
@@ -39,22 +39,22 @@ public sealed class TerraformingMarsTransferPersistence(string planLabel = "Plan
     }
 
     public async Task<IReadOnlyDictionary<Guid, JsonElement>> ExportGameSessionsAsync(BoardgameTrackerDbContext db, Guid[] gameSessionIds, CancellationToken cancellationToken) {
-        TerraformingMarsGameSession[] sessions = await db.Set<TerraformingMarsGameSession>().IgnoreAutoIncludes()
-            .Where(detail => gameSessionIds.Contains(detail.GameSessionId)).Include(detail => detail.Generations)
+        TerraformingMarsGameSession[] tfmSessions = await db.Set<TerraformingMarsGameSession>().IgnoreAutoIncludes()
+            .Where(tfmSession => gameSessionIds.Contains(tfmSession.GameSessionId)).Include(tfmSession => tfmSession.Generations)
             .ToArrayAsync(cancellationToken);
         // Export includes only completed sessions, where every module participant has points.
-        var participants = await db.Set<TerraformingMarsGameSessionPlayer>().Where(player => gameSessionIds.Contains(player.GameSessionId))
-            .Select(player => new {
-                player.GameSessionId,
-                Data = new TerraformingMarsTransferPlayer(player.PlayerId, player.SessionPlayer.Color,
-                    CorporationKey(player.CorporationId), player.SessionPlayer.Points!.Value)
+        var participants = await db.Set<TerraformingMarsGameSessionPlayer>().Where(tfmSessionPlayer => gameSessionIds.Contains(tfmSessionPlayer.GameSessionId))
+            .Select(tfmSessionPlayer => new {
+                tfmSessionPlayer.GameSessionId,
+                Data = new TerraformingMarsTransferPlayer(tfmSessionPlayer.PlayerId, tfmSessionPlayer.SessionPlayer.Color,
+                    CorporationKey(tfmSessionPlayer.CorporationId), tfmSessionPlayer.SessionPlayer.Points!.Value)
             }).ToArrayAsync(cancellationToken);
         ILookup<Guid, TerraformingMarsTransferPlayer> playersBySessionId = participants.ToLookup(item => item.GameSessionId, item => item.Data);
-        return sessions.ToDictionary(detail => detail.GameSessionId, detail => JsonSerializer.SerializeToElement(
-            new TerraformingMarsTransferSession(detail.PlanId?.Value, detail.CaptureCorporations, detail.CaptureGenerations, detail.Drafting,
-                detail.CaptureGenerations == true ? detail.Generations.OrderBy(segment => segment.Number)
+        return tfmSessions.ToDictionary(tfmSession => tfmSession.GameSessionId, tfmSession => JsonSerializer.SerializeToElement(
+            new TerraformingMarsTransferSession(tfmSession.PlanId?.Value, tfmSession.CaptureCorporations, tfmSession.CaptureGenerations, tfmSession.Drafting,
+                tfmSession.CaptureGenerations == true ? tfmSession.Generations.OrderBy(segment => segment.Number)
                     .Select(segment => segment.Duration.Ticks).ToArray() : null,
-                playersBySessionId[detail.GameSessionId].ToArray()), BgtFormat.JsonOptions));
+                playersBySessionId[tfmSession.GameSessionId].ToArray()), BgtFormat.JsonOptions));
     }
 
     private static string? CorporationKey(TerraformingMarsCorporationId? id)
@@ -70,20 +70,20 @@ public sealed class TerraformingMarsTransferPersistence(string planLabel = "Plan
         var (plans, corporations) = await MatchMaterialsAsync(db, game, gameSessions, cancellationToken);
         db.AddRange(plans.Missing);
         db.AddRange(corporations.Missing);
-        foreach (BgtGameSession session in gameSessions) {
-            TerraformingMarsTransferSession data = Read<TerraformingMarsTransferSession>(session.Data);
-            db.Add(TerraformingMarsGameSession.CreateHistorical(session.Id, ReadPlanId(data.PlanId), data.CaptureCorporations,
+        foreach (BgtGameSession gameSession in gameSessions) {
+            TerraformingMarsTransferSession data = Read<TerraformingMarsTransferSession>(gameSession.Data);
+            db.Add(TerraformingMarsGameSession.CreateHistorical(gameSession.Id, ReadPlanId(data.PlanId), data.CaptureCorporations,
                 data.CaptureGenerations, data.Drafting, data.GenerationDurationTicks));
-            GameSession target = sessionsById[session.Id];
+            GameSession importedGameSession = sessionsById[gameSession.Id];
             Dictionary<Guid, TerraformingMarsTransferPlayer> inputsByPlayerId = data.Players.ToDictionary(player => localPlayerIdsByImportedPlayerId[player.PlayerId]);
-            if (inputsByPlayerId.Count != target.Players.Count)
+            if (inputsByPlayerId.Count != importedGameSession.Players.Count)
                 throw new InvalidOperationException("Incomplete imported roster.");
-            target.CaptureColors(inputsByPlayerId.Where(pair => pair.Value.Color.HasValue)
+            importedGameSession.CaptureColors(inputsByPlayerId.Where(pair => pair.Value.Color.HasValue)
                 .ToDictionary(pair => pair.Key, pair => pair.Value.Color!.Value));
-            foreach (GameSessionPlayer participant in target.Players) {
-                TerraformingMarsTransferPlayer input = inputsByPlayerId[participant.PlayerId];
-                participant.Points = input.Points;
-                db.Add(TerraformingMarsGameSessionPlayer.CreateHistorical(participant, ReadCorporationId(input.CorporationId)));
+            foreach (GameSessionPlayer sessionPlayer in importedGameSession.Players) {
+                TerraformingMarsTransferPlayer input = inputsByPlayerId[sessionPlayer.PlayerId];
+                sessionPlayer.Points = input.Points;
+                db.Add(TerraformingMarsGameSessionPlayer.CreateHistorical(sessionPlayer, ReadCorporationId(input.CorporationId)));
             }
         }
     }
@@ -96,8 +96,8 @@ public sealed class TerraformingMarsTransferPersistence(string planLabel = "Plan
         TerraformingMarsTransferGame content = Read<TerraformingMarsTransferGame>(game.Data);
         HashSet<TerraformingMarsPlanId> usedPlans = [];
         HashSet<TerraformingMarsCorporationId> usedCorporations = [];
-        foreach (BgtGameSession session in sessions) {
-            TerraformingMarsTransferSession data = Read<TerraformingMarsTransferSession>(session.Data);
+        foreach (BgtGameSession gameSession in sessions) {
+            TerraformingMarsTransferSession data = Read<TerraformingMarsTransferSession>(gameSession.Data);
             if (ReadPlanId(data.PlanId) is TerraformingMarsPlanId planId)
                 usedPlans.Add(planId);
             foreach (TerraformingMarsTransferPlayer player in data.Players) {

@@ -120,17 +120,13 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
                 return;
             }
 
-            GameSessionId = data.Session.Id;
-            GroupName = data.Session.Group.Name;
-            Timing = data.Session.GetTiming();
+            GameSessionId = data.GameSession.Id;
+            GroupName = data.GameSession.Group.Name;
+            Timing = data.GameSession.GetTiming();
             Players.Clear();
 
-            foreach (ArkNovaGameSessionPlayer player in data.Players) {
-                Players.Add(new ArkNovaRunningPlayerViewModel(
-                    player.SessionPlayer.Player.Name,
-                    player.SessionPlayer.Order,
-                    player.SessionPlayer.Color!.Value,
-                    player.SelectedZooPlanNumber, data.ZooPlanNamesByNumber[player.SelectedZooPlanNumber]));
+            foreach (ArkNovaGameSessionPlayer anSessionPlayer in data.Players) {
+                Players.Add(new ArkNovaRunningPlayerViewModel(anSessionPlayer, data.ZooPlanNamesByNumber[anSessionPlayer.SelectedZooPlanNumber]));
             }
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load running Ark Nova GameSession {GameSessionId}.", gameSessionId);
@@ -221,33 +217,10 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
 /// <summary>
 /// Presentation projection for one player on the running GameSession screen.
 /// </summary>
-public sealed class ArkNovaRunningPlayerViewModel : IPlayerHeader {
-    public PreparationActions? Actions => null;
-    public bool HasColor => true;
-    public bool HasOrder => Position.HasValue;
-    public string PositionText => Position?.ToString() ?? string.Empty;
-    private readonly PlayerColor _color;
-
-    public ArkNovaRunningPlayerViewModel(string name, int? position, PlayerColor color, int zooPlanNumber, string zooPlanName) {
-        Name = name;
-        Position = position;
-        _color = color;
-        ZooPlanNumber = zooPlanNumber;
-        ZooPlanText = zooPlanName;
-        ZooPlanIconSource = ArkNovaZooPlanPresentation.GetIconSource(zooPlanNumber);
-    }
-
-    public string Name { get; }
-    public int? Position { get; }
-    public int ZooPlanNumber { get; }
+public sealed class ArkNovaRunningPlayerViewModel(ArkNovaGameSessionPlayer arkNovaSessionPlayer, string zooPlanName)
+    : GameSessionPlayerViewModel(arkNovaSessionPlayer.SessionPlayer) {
+    public int ZooPlanNumber => arkNovaSessionPlayer.SelectedZooPlanNumber;
     public string ZooPlanLabel => ArkNovaZooPlanPresentation.GetLabel(ZooPlanNumber);
-    public string ZooPlanText { get; }
-    public string ZooPlanIconSource { get; }
-
-    public Microsoft.Maui.Graphics.Color PlayerTextColor => PlayerColorPresentation.GetText(_color);
-
-    public string ColorName => PlayerColorPresentation.GetName(_color);
-
-    public Microsoft.Maui.Graphics.Color ColorBrush =>
-        PlayerColorPresentation.GetBackground(_color);
+    public string ZooPlanText => zooPlanName;
+    public string ZooPlanIconSource => ArkNovaZooPlanPresentation.GetIconSource(ZooPlanNumber);
 }

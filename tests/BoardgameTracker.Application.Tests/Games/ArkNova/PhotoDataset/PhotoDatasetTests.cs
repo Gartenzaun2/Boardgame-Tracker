@@ -72,39 +72,39 @@ public sealed class PhotoDatasetTests : IDisposable {
     [Fact(DisplayName = "Completion labels all retakes and corrections preserve those labels")]
     public async Task CompletionLabelsAllRetakesCorrectionsPreserveThoseLabelsAsync() {
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        var session = await db.AddSessionAsync(scoring: true);
+        var gameSession = await db.AddSessionAsync(scoring: true);
         await using (var context = db.CreateDbContext()) {
-            context.AddRange(new ArkNovaGameSessionPlayer(session.Id, db.First.Id, 1), new ArkNovaGameSessionPlayer(session.Id, db.Second.Id, 2));
-            (await context.GameSessionPlayers.AsTracking().SingleAsync(row => row.GameSessionId == session.Id && row.PlayerId == db.First.Id, Token)).CaptureColor(PlayerColor.Red);
-            (await context.GameSessionPlayers.AsTracking().SingleAsync(row => row.GameSessionId == session.Id && row.PlayerId == db.Second.Id, Token)).CaptureColor(PlayerColor.Blue);
+            context.AddRange(new ArkNovaGameSessionPlayer(gameSession.Id, db.First.Id, 1), new ArkNovaGameSessionPlayer(gameSession.Id, db.Second.Id, 2));
+            (await context.GameSessionPlayers.AsTracking().SingleAsync(sessionPlayer => sessionPlayer.GameSessionId == gameSession.Id && sessionPlayer.PlayerId == db.First.Id, Token)).CaptureColor(PlayerColor.Red);
+            (await context.GameSessionPlayers.AsTracking().SingleAsync(sessionPlayer => sessionPlayer.GameSessionId == gameSession.Id && sessionPlayer.PlayerId == db.Second.Id, Token)).CaptureColor(PlayerColor.Blue);
             await context.SaveChangesAsync(Token);
         }
         ArkNovaPhotoDataset dataset = Create();
         ArkNovaPhotoRecognitionResult prediction = await PredictionAsync();
-        await dataset.CaptureAsync(session.Id, "camera", [1], prediction, Token);
-        await dataset.CaptureAsync(session.Id, "camera", [2], prediction, Token);
+        await dataset.CaptureAsync(gameSession.Id, "camera", [1], prediction, Token);
+        await dataset.CaptureAsync(gameSession.Id, "camera", [2], prediction, Token);
         Guid otherSession = Guid.NewGuid();
         await dataset.CaptureAsync(otherSession, "library", [1], prediction, Token);
         ArkNovaScoringUseCase scoring = new(db, dataset);
-        await scoring.SaveConfirmedPhotoScoresAsync(session.Id,
+        await scoring.SaveConfirmedPhotoScoresAsync(gameSession.Id,
             [new(db.First.Id, 70, 20, 8), new(db.Second.Id, 60, 19, 7)], Token);
         await dataset.SetReviewStatusAsync((await ManifestAsync(dataset)).Samples[0].SampleId, "confirmed");
         Assert.All((await ManifestAsync(dataset)).Samples, sample => Assert.Null(sample.GroundTruth));
-        await Assert.ThrowsAsync<ArgumentException>(() => scoring.CompleteAsync(session.Id,
+        await Assert.ThrowsAsync<ArgumentException>(() => scoring.CompleteAsync(gameSession.Id,
             new Dictionary<Guid, int>(), DateTimeOffset.UtcNow, Token));
         Assert.All((await ManifestAsync(dataset)).Samples, sample => Assert.Null(sample.GroundTruth));
-        var plan = await new ArkNovaScoringQuery(db).PrepareCompletionAsync(session.Id, Token);
+        var plan = await new ArkNovaScoringQuery(db).PrepareCompletionAsync(gameSession.Id, Token);
         await dataset.SetEnabledAsync(false); // Retained samples must still receive labels when collection is off.
-        await scoring.CompleteAsync(session.Id, plan.DefaultPlacementsByPlayerId, DateTimeOffset.UtcNow, Token);
+        await scoring.CompleteAsync(gameSession.Id, plan.DefaultPlacementsByPlayerId, DateTimeOffset.UtcNow, Token);
         ArkNovaDatasetManifest completed = await ManifestAsync(dataset);
         Assert.Equal(2, completed.Samples.Count(sample => sample.GroundTruth != null));
         Assert.All(completed.Samples.Where(sample => sample.GroundTruth != null), sample =>
             Assert.Equal(70, sample.GroundTruth!.Single(score => score.Color == "red").Attractiveness));
         ArkNovaHistoryCorrectionUseCase correction = new(db);
-        var draft = new ArkNovaHistoryCorrectionDraft((await new ArkNovaSessionQuery(db, TestGameContent.Create()).GetResultAsync(session.Id, Token))!);
+        var draft = new ArkNovaHistoryCorrectionDraft((await new ArkNovaSessionQuery(db, TestGameContent.Create()).GetResultAsync(gameSession.Id, Token))!);
         draft.SetScore(db.First.Id, 90, 21, 9);
         await correction.SaveCorrectionAsync(draft, correction.CreateCorrectionCompletionPlan(draft).DefaultPlacementsByPlayerId, Token);
-        await dataset.FreezeGroundTruthAsync(session.Id, [new("red", 99, 30, 10)]);
+        await dataset.FreezeGroundTruthAsync(gameSession.Id, [new("red", 99, 30, 10)]);
         Assert.Equal(JsonSerializer.Serialize(completed), JsonSerializer.Serialize(await ManifestAsync(dataset)));
     }
 
@@ -153,25 +153,25 @@ public sealed class PhotoDatasetTests : IDisposable {
         Assert.Null(await broken.CaptureAsync(Guid.NewGuid(), "camera", [1], await PredictionAsync(), Token));
 
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        var session = await db.AddSessionAsync(scoring: true);
+        var gameSession = await db.AddSessionAsync(scoring: true);
         await using (var context = db.CreateDbContext()) {
-            ArkNovaGameSessionPlayer first = new(session.Id, db.First.Id, 1);
-            (await context.GameSessionPlayers.AsTracking().SingleAsync(row => row.GameSessionId == session.Id && row.PlayerId == db.First.Id, Token)).CaptureColor(PlayerColor.Red);
-            ArkNovaGameSessionPlayer second = new(session.Id, db.Second.Id, 2);
-            (await context.GameSessionPlayers.AsTracking().SingleAsync(row => row.GameSessionId == session.Id && row.PlayerId == db.Second.Id, Token)).CaptureColor(PlayerColor.Blue);
-            first.SetScoreValues(70, 20, null);
-            second.SetScoreValues(60, 19, null);
-            context.AddRange(first, second);
+            ArkNovaGameSessionPlayer firstAnSessionPlayer = new(gameSession.Id, db.First.Id, 1);
+            (await context.GameSessionPlayers.AsTracking().SingleAsync(sessionPlayer => sessionPlayer.GameSessionId == gameSession.Id && sessionPlayer.PlayerId == db.First.Id, Token)).CaptureColor(PlayerColor.Red);
+            ArkNovaGameSessionPlayer secondAnSessionPlayer = new(gameSession.Id, db.Second.Id, 2);
+            (await context.GameSessionPlayers.AsTracking().SingleAsync(sessionPlayer => sessionPlayer.GameSessionId == gameSession.Id && sessionPlayer.PlayerId == db.Second.Id, Token)).CaptureColor(PlayerColor.Blue);
+            firstAnSessionPlayer.SetScoreValues(70, 20, null);
+            secondAnSessionPlayer.SetScoreValues(60, 19, null);
+            context.AddRange(firstAnSessionPlayer, secondAnSessionPlayer);
             await context.SaveChangesAsync(Token);
         }
         // Malformed diagnostic metadata makes label association fail after the DB commit.
         await File.WriteAllTextAsync(Path.Combine(_directory, $"{Guid.NewGuid()}.json"), "invalid", Token);
         ArkNovaSessionQuery query = new(db, TestGameContent.Create());
         ArkNovaScoringUseCase scoring = new(db, dataset);
-        var plan = await new ArkNovaScoringQuery(db).PrepareCompletionAsync(session.Id, Token);
-        await scoring.CompleteAsync(session.Id, plan.DefaultPlacementsByPlayerId, DateTimeOffset.UtcNow, Token);
+        var plan = await new ArkNovaScoringQuery(db).PrepareCompletionAsync(gameSession.Id, Token);
+        await scoring.CompleteAsync(gameSession.Id, plan.DefaultPlacementsByPlayerId, DateTimeOffset.UtcNow, Token);
         Assert.Equal(BoardgameTracker.Core.GameSessions.GameSessionStatus.Completed,
-            (await query.GetResultAsync(session.Id, Token))!.Session.Status);
+            (await query.GetResultAsync(gameSession.Id, Token))!.GameSession.Status);
     }
 
     private static async Task<ArkNovaPhotoRecognitionResult> PredictionAsync()

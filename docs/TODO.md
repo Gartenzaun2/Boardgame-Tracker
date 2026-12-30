@@ -11,21 +11,6 @@ Diese Datei wird nicht bei normalen Aufgaben vorsorglich gelesen. Neue Einträge
 nur aufnehmen, wenn ein konkreter technischer Punkt bewusst offen bleibt.
 Erledigte Einträge entfernen; relevante Historie gehört in Git/CHANGELOG.
 
-## Domänenzustand und Schreibvorgänge
-
-- In den drei Vorbereitungen die Spielerzeilen gemäß
-  [Entity-Übergabe](ARCHITECTURE.md#entity-id-oder-einzelwert-übergeben)
-  auf geladene Spieler umstellen. Die erneute Prüfung im Start-Use-Case
-  erhalten und ihren Zweck dort nachvollziehbar erläutern.
-- Bei manuellen Spielen und Terraforming Mars prüfen, welche zusammengehörigen
-  Änderungen der Wertung noch im Use Case liegen. Fachliche Änderungen gemäß
-  [Domainmodellierung](ARCHITECTURE.md#6-domainmodellierung-und-composition)
-  im jeweiligen Spielmodul kapseln.
-- Schreibpfade aller Module gegen [ModifiedAt](DATA_MODEL.md#6-gamesession)
-  prüfen. Insbesondere gespeicherte Arche-Nova-Einzelwertungen, rückläufige
-  Zeitpunkte, unveränderte Eingaben, Rollback, historische Korrekturen,
-  Transfer und den Schutz vor veralteten Bearbeitungsständen testen.
-
 ## Temporäres SQLite-Upgrade für Partieteilnehmer und TFM-Material
 
 Die Entwicklungsinstallationen vor 0.28.9.4 benötigen noch das

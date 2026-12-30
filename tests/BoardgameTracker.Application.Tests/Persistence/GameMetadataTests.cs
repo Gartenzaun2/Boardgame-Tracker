@@ -19,7 +19,7 @@ public sealed class GameMetadataTests {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await new AddGroupGameUseCase(database)
             .AddGroupGameAsync(database.Group.Id, database.GameId, Token);
-        GameSession session = await database.AddSessionAsync();
+        GameSession gameSession = await database.AddSessionAsync();
         await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
             Game game = await db.Games.AsTracking().SingleAsync(Token);
             Assert.Equal(ArkNovaGame.Name, game.Name);
@@ -53,7 +53,7 @@ public sealed class GameMetadataTests {
         Assert.Equal(ArkNovaGame.MinPlayers, stored.MinPlayers);
         Assert.Equal(ArkNovaGame.MaxPlayers, stored.MaxPlayers);
         Assert.Equal(database.GameId, (await verify.GameSessions.SingleAsync(Token)).GameId);
-        Assert.Equal(session.Id, (await verify.GameSessions.SingleAsync(Token)).Id);
+        Assert.Equal(gameSession.Id, (await verify.GameSessions.SingleAsync(Token)).Id);
         Assert.Equal(database.GameId, (await verify.GroupGames.SingleAsync(Token)).GameId);
         Assert.Equal(2, await verify.Players.CountAsync(Token));
         Assert.Single(await verify.Groups.ToArrayAsync(Token));

@@ -47,7 +47,7 @@ public sealed class GroupGameUseCaseTests {
     public async Task RemoveProtectsOpenSessionsAndPreservesHistoryAsync(GameSessionStatus status) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await new AddGroupGameUseCase(database).AddGroupGameAsync(database.Group.Id, database.GameId, Token);
-        GameSession session = await AddSessionAsync(database, database.GameId, status);
+        GameSession gameSession = await AddSessionAsync(database, database.GameId, status);
         RemoveGroupGameUseCase useCase = new(database);
         if (status == GameSessionStatus.Completed)
             await useCase.RemoveGroupGameAsync(database.Group.Id, database.GameId, Token);
@@ -57,15 +57,15 @@ public sealed class GroupGameUseCaseTests {
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
         Assert.Equal(status != GameSessionStatus.Completed, await verify.GroupGames.AnyAsync(Token));
         GameSession persisted = await verify.GameSessions.Include(candidate => candidate.Players).SingleAsync(Token);
-        Assert.Equal(session.Id, persisted.Id);
-        Assert.Equal(session.GameId, persisted.GameId);
-        Assert.Equal(session.GroupId, persisted.GroupId);
-        Assert.Equal(session.Status, persisted.Status);
-        Assert.Equal(session.StartedAt, persisted.StartedAt);
-        Assert.Equal(session.EndedAt, persisted.EndedAt);
-        Assert.Equal(session.ModifiedAt, persisted.ModifiedAt);
-        Assert.Equal(session.Players.OrderBy(player => player.Order).Select(player => (player.PlayerId, player.Order, player.Placement)),
-            persisted.Players.OrderBy(player => player.Order).Select(player => (player.PlayerId, player.Order, player.Placement)));
+        Assert.Equal(gameSession.Id, persisted.Id);
+        Assert.Equal(gameSession.GameId, persisted.GameId);
+        Assert.Equal(gameSession.GroupId, persisted.GroupId);
+        Assert.Equal(gameSession.Status, persisted.Status);
+        Assert.Equal(gameSession.StartedAt, persisted.StartedAt);
+        Assert.Equal(gameSession.EndedAt, persisted.EndedAt);
+        Assert.Equal(gameSession.ModifiedAt, persisted.ModifiedAt);
+        Assert.Equal(gameSession.Players.OrderBy(sessionPlayer => sessionPlayer.Order).Select(sessionPlayer => (sessionPlayer.PlayerId, sessionPlayer.Order, sessionPlayer.Placement)),
+            persisted.Players.OrderBy(sessionPlayer => sessionPlayer.Order).Select(sessionPlayer => (sessionPlayer.PlayerId, sessionPlayer.Order, sessionPlayer.Placement)));
     }
 
     [Fact(DisplayName = "Removal affects only the specified game and group")]
@@ -142,19 +142,19 @@ public sealed class GroupGameUseCaseTests {
         bool allowed = status == GameSessionStatus.Completed;
         Assert.Equal(allowed ? "Changed" : details.Group.Name, group.Name);
         Assert.Equal(allowed, group.IsArchived);
-        Assert.Equal(allowed ? 2 : 1, group.Players.Single(player => player.PlayerId == database.First.Id).DefaultOrder);
-        Assert.Equal(allowed ? 1 : 2, group.Players.Single(player => player.PlayerId == database.Second.Id).DefaultOrder);
+        Assert.Equal(allowed ? 2 : 1, group.Players.Single(groupPlayer => groupPlayer.PlayerId == database.First.Id).DefaultOrder);
+        Assert.Equal(allowed ? 1 : 2, group.Players.Single(groupPlayer => groupPlayer.PlayerId == database.Second.Id).DefaultOrder);
     }
 
     private static async Task<GameSession> AddSessionAsync(SliceDatabase database, Guid gameId, GameSessionStatus status) {
-        GameSession session = new(gameId, database.Group.Id, DateTimeOffset.UtcNow.AddHours(-2), [database.First.Id, database.Second.Id]);
+        GameSession gameSession = new(gameId, database.Group.Id, DateTimeOffset.UtcNow.AddHours(-2), [database.First.Id, database.Second.Id]);
         if (status != GameSessionStatus.Running)
-            session.BeginScoring(session.StartedAt.AddHours(1));
+            gameSession.BeginScoring(gameSession.StartedAt.AddHours(1));
         if (status == GameSessionStatus.Completed)
-            session.Complete(session.StartedAt.AddHours(1));
+            gameSession.Complete(gameSession.StartedAt.AddHours(1));
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
-        db.GameSessions.Add(session);
+        db.GameSessions.Add(gameSession);
         await db.SaveChangesAsync(Token);
-        return session;
+        return gameSession;
     }
 }

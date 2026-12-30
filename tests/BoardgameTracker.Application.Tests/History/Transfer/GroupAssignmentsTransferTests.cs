@@ -77,9 +77,9 @@ public sealed class GroupAssignmentsTransferTests {
             if (hasAssignment) {
                 var game = await seed.Games.SingleAsync(game => game.Id == firstGame, Token);
                 seed.GroupGames.Add(GroupGame.Create(group, game));
-                foreach (GroupPlayer member in group.Players)
-                    seed.GroupGamePlayerDefaults.Add(new(group.Id, firstGame, member.PlayerId,
-                        (PlayerColor)member.DefaultOrder, member.DefaultOrder));
+                foreach (GroupPlayer groupPlayer in group.Players)
+                    seed.GroupGamePlayerDefaults.Add(new(group.Id, firstGame, groupPlayer.PlayerId,
+                        (PlayerColor)groupPlayer.DefaultOrder, groupPlayer.DefaultOrder));
             }
             await seed.SaveChangesAsync(Token);
         }
@@ -94,13 +94,13 @@ public sealed class GroupAssignmentsTransferTests {
         Assert.Equal(hasAssignment ? file.Players.Length : 0, defaults.Length);
         foreach (var row in defaults) {
             Assert.Equal(firstGame, row.GameId);
-            Assert.Equal(saved.Players.Single(member => member.PlayerId == row.PlayerId).DefaultOrder, row.Order);
+            Assert.Equal(saved.Players.Single(groupPlayer => groupPlayer.PlayerId == row.PlayerId).DefaultOrder, row.Order);
             Assert.Equal(row.Order, (int?)row.Color);
         }
         Assert.Equal(localGroupId, saved.Id);
         Assert.True(saved.IsArchived);
         Assert.Equal(file.Groups[0].Name, saved.Name);
-        Assert.Equal(file.Players.Reverse().Select(player => player.Id), saved.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId));
+        Assert.Equal(file.Players.Reverse().Select(player => player.Id), saved.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder).Select(groupPlayer => groupPlayer.PlayerId));
         Assert.Equal(3, await verify.GameSessions.CountAsync(Token));
     }
 
@@ -115,10 +115,10 @@ public sealed class GroupAssignmentsTransferTests {
             Player player = new("Known player");
             Group group = new("Known group", [player.Id]);
             Guid gameId = await seed.Games.Where(game => game.Key == "test-second").Select(game => game.Id).SingleAsync(Token);
-            GameSession session = new(gameId, group.Id, known.StartedAt, [player.Id], known.Id);
-            session.BeginScoring(known.EndedAt);
-            session.Complete(known.ModifiedAt);
-            seed.AddRange(player, group, session);
+            GameSession gameSession = new(gameId, group.Id, known.StartedAt, [player.Id], known.Id);
+            gameSession.BeginScoring(known.EndedAt);
+            gameSession.Complete(known.ModifiedAt);
+            seed.AddRange(player, group, gameSession);
             await seed.SaveChangesAsync(Token);
         }
         ImportPlan plan = ImportPlanner.Analyze(file, await database.Store.ReadSnapshotAsync(Token));
@@ -199,7 +199,7 @@ public sealed class GroupAssignmentsTransferTests {
         Assert.Single(await verify.Groups.ToArrayAsync(Token));
         Assert.Empty(await verify.GroupGames.ToArrayAsync(Token));
         Assert.Equal(file.GameSessions.Select(session => session.Id).Order(),
-            (await verify.GameSessions.Select(session => session.Id).ToArrayAsync(Token)).Order());
+            (await verify.GameSessions.Select(gameSession => gameSession.Id).ToArrayAsync(Token)).Order());
     }
 
     private static BgtFile CreateFile(bool legacyTemporary = false) {

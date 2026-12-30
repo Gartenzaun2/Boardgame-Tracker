@@ -60,10 +60,10 @@ public sealed class SessionTimeBreakdownTests {
 
     [Fact(DisplayName = "Mars preserves chronological generations including zero duration")]
     public void MarsOrdersKnownGenerations() {
-        TerraformingMarsGameSession session = TerraformingMarsGameSession.CreateHistorical(Guid.NewGuid(), null, false, true, true,
+        TerraformingMarsGameSession terraformingMarsSession = TerraformingMarsGameSession.CreateHistorical(Guid.NewGuid(), null, false, true, true,
             [0, TimeSpan.FromSeconds(30).Ticks, TimeSpan.FromSeconds(60).Ticks]);
         SessionTimeBreakdown result = Assert.IsType<SessionTimeBreakdown>(TerraformingMarsResultViewModel.CreateTimeBreakdown(
-            TimeSpan.FromSeconds(105), TimeSpan.FromSeconds(15), session.Generations.Reverse().ToArray()));
+            TimeSpan.FromSeconds(105), TimeSpan.FromSeconds(15), terraformingMarsSession.Generations.Reverse().ToArray()));
 
         Assert.Equal("Dauer: 1 Minute", result.Heading);
         Assert.Equal(new[] { "Verwaltungszeit", "Generation 1", "Generation 2", "Generation 3" },
@@ -89,11 +89,11 @@ public sealed class SessionTimeBreakdownTests {
     [InlineData(null)]
     [InlineData(0)]
     public void MarsHidesSingleGeneration(int? administrationMinutes) {
-        TerraformingMarsGameSession session = TerraformingMarsGameSession.CreateHistorical(Guid.NewGuid(), null, false, true, true, [0]);
+        TerraformingMarsGameSession terraformingMarsSession = TerraformingMarsGameSession.CreateHistorical(Guid.NewGuid(), null, false, true, true, [0]);
         TimeSpan? administration = administrationMinutes is int minutes ? TimeSpan.FromMinutes(minutes) : null;
 
         SessionTimeBreakdown result = Assert.IsType<SessionTimeBreakdown>(
-            TerraformingMarsResultViewModel.CreateTimeBreakdown(TimeSpan.Zero, administration, session.Generations));
+            TerraformingMarsResultViewModel.CreateTimeBreakdown(TimeSpan.Zero, administration, terraformingMarsSession.Generations));
 
         Assert.Equal("Generation 1", Assert.Single(result.Sections).Label);
         Assert.Equal(SessionTimeBreakdownLayout.Hidden, result.Layout);
@@ -102,11 +102,11 @@ public sealed class SessionTimeBreakdownTests {
     [Fact(DisplayName = "Ten generations retain both labels and distinct compact explanations")]
     public void MarsRetainsTenGenerations() {
         int[] generationMinutes = [8, 12, 15, 18, 22, 25, 20, 14, 10, 6];
-        TerraformingMarsGameSession session = TerraformingMarsGameSession.CreateHistorical(Guid.NewGuid(), null, false, true, true,
+        TerraformingMarsGameSession terraformingMarsSession = TerraformingMarsGameSession.CreateHistorical(Guid.NewGuid(), null, false, true, true,
             generationMinutes.Select(minutes => TimeSpan.FromMinutes(minutes).Ticks));
 
         SessionTimeBreakdown result = Assert.IsType<SessionTimeBreakdown>(TerraformingMarsResultViewModel.CreateTimeBreakdown(
-            TimeSpan.FromMinutes(160), TimeSpan.FromMinutes(10), session.Generations));
+            TimeSpan.FromMinutes(160), TimeSpan.FromMinutes(10), terraformingMarsSession.Generations));
 
         Assert.Equal(SessionTimeBreakdownLayout.CompactRows, result.Layout);
         Assert.Equal(new string?[] { null, "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G10" },

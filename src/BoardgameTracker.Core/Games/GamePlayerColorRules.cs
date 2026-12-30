@@ -17,21 +17,21 @@ public sealed class GamePlayerColorRules(string gameKey, IReadOnlyList<PlayerCol
     /// in palette order, so an earlier gap cannot take a later player's default.
     /// </summary>
     /// <exception cref="InvalidOperationException">The palette has too few distinct colors for the group.</exception>
-    public static Dictionary<Guid, PlayerColor> AssignPreparationColors(IReadOnlyList<GroupPlayer> orderedPlayers, IReadOnlyDictionary<Guid, PlayerColor> defaultColorsByPlayerId, IReadOnlyList<PlayerColor> allowedColors) {
+    public static Dictionary<Guid, PlayerColor> AssignPreparationColors(IReadOnlyList<GroupPlayer> orderedGroupPlayers, IReadOnlyDictionary<Guid, PlayerColor> defaultColorsByPlayerId, IReadOnlyList<PlayerColor> allowedColors) {
         Dictionary<Guid, PlayerColor> colorsByPlayerId = [];
         HashSet<PlayerColor> usedColors = [];
 
-        foreach (GroupPlayer player in orderedPlayers) {
-            if (!defaultColorsByPlayerId.TryGetValue(player.PlayerId, out PlayerColor color) || !allowedColors.Contains(color))
+        foreach (GroupPlayer groupPlayer in orderedGroupPlayers) {
+            if (!defaultColorsByPlayerId.TryGetValue(groupPlayer.PlayerId, out PlayerColor color) || !allowedColors.Contains(color))
                 continue;
 
             if (usedColors.Add(color))
-                colorsByPlayerId[player.PlayerId] = color;
+                colorsByPlayerId[groupPlayer.PlayerId] = color;
         }
 
-        foreach (GroupPlayer player in orderedPlayers.Where(player => !colorsByPlayerId.ContainsKey(player.PlayerId))) {
+        foreach (GroupPlayer groupPlayer in orderedGroupPlayers.Where(groupPlayer => !colorsByPlayerId.ContainsKey(groupPlayer.PlayerId))) {
             PlayerColor color = allowedColors.First(candidate => !usedColors.Contains(candidate));
-            colorsByPlayerId[player.PlayerId] = color;
+            colorsByPlayerId[groupPlayer.PlayerId] = color;
             usedColors.Add(color);
         }
 

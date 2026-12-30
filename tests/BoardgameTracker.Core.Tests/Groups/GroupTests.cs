@@ -27,7 +27,7 @@ public sealed class GroupTests {
         Group group = new("Freitagabend", [first, second]);
 
         Assert.Collection(
-            group.Players.OrderBy(player => player.DefaultOrder),
+            group.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder),
             player => {
                 Assert.Equal(first, player.PlayerId);
                 Assert.Equal(1, player.DefaultOrder);
@@ -75,7 +75,7 @@ public sealed class GroupTests {
 
         Assert.Throws<ArgumentException>(() => group.SetDefaultOrder(proposed));
 
-        Assert.Equal(ids[..2], group.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId));
-        Assert.Equal(new[] { 1, 2 }, group.Players.Select(player => player.DefaultOrder));
+        Assert.Equal(ids[..2], group.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder).Select(groupPlayer => groupPlayer.PlayerId));
+        Assert.Equal(new[] { 1, 2 }, group.Players.Select(groupPlayer => groupPlayer.DefaultOrder));
     }
 }

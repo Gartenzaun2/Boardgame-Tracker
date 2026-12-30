@@ -36,15 +36,15 @@ public sealed class ArkNovaTransferPersistence : IGameTransferPersistence {
     }
 
     public async Task<IReadOnlyDictionary<Guid, JsonElement>> ExportGameSessionsAsync(BoardgameTrackerDbContext db, Guid[] gameSessionIds, CancellationToken cancellationToken) {
-        var players = await db.ArkNovaGameSessionPlayers.Where(player => gameSessionIds.Contains(player.GameSessionId))
-            .Select(player => new {
-                player.GameSessionId,
-                player.PlayerId,
-                Color = player.SessionPlayer.Color!.Value,
-                player.SelectedZooPlanNumber,
-                player.Attractiveness,
-                player.Conservation,
-                player.Reputation
+        var players = await db.ArkNovaGameSessionPlayers.Where(anSessionPlayer => gameSessionIds.Contains(anSessionPlayer.GameSessionId))
+            .Select(anSessionPlayer => new {
+                anSessionPlayer.GameSessionId,
+                anSessionPlayer.PlayerId,
+                Color = anSessionPlayer.SessionPlayer.Color!.Value,
+                anSessionPlayer.SelectedZooPlanNumber,
+                anSessionPlayer.Attractiveness,
+                anSessionPlayer.Conservation,
+                anSessionPlayer.Reputation
             }).ToArrayAsync(cancellationToken);
         var assignments = await db.ArkNovaGameSessionSpecialCardAssignments.Where(assignment => gameSessionIds.Contains(assignment.GameSessionId))
             .Select(assignment => new { assignment.GameSessionId, assignment.PlayerId, assignment.SpecialCardId }).ToArrayAsync(cancellationToken);
@@ -108,15 +108,15 @@ public sealed class ArkNovaTransferPersistence : IGameTransferPersistence {
             if (inputsByPlayerId.Count != target.Players.Count)
                 throw new InvalidOperationException("Incomplete imported roster.");
             target.CaptureColors(inputsByPlayerId.ToDictionary(pair => pair.Key, pair => pair.Value.Color));
-            foreach (GameSessionPlayer participant in target.Players) {
-                ArkNovaTransferPlayer input = inputsByPlayerId[participant.PlayerId];
-                ArkNovaGameSessionPlayer player = new(participant, input.SelectedZooPlanNumber);
-                player.SetScoreValues(input.Attractiveness, input.Conservation, input.Reputation);
+            foreach (GameSessionPlayer sessionPlayer in target.Players) {
+                ArkNovaTransferPlayer input = inputsByPlayerId[sessionPlayer.PlayerId];
+                ArkNovaGameSessionPlayer anSessionPlayer = new(sessionPlayer, input.SelectedZooPlanNumber);
+                anSessionPlayer.SetScoreValues(input.Attractiveness, input.Conservation, input.Reputation);
                 if (!ArkNovaPlayerColors.Rules.Allows(input.Color))
                     throw new ArgumentOutOfRangeException(nameof(input.Color));
-                db.ArkNovaGameSessionPlayers.Add(player);
+                db.ArkNovaGameSessionPlayers.Add(anSessionPlayer);
                 foreach (Guid card in input.SpecialCardIds)
-                    db.ArkNovaGameSessionSpecialCardAssignments.Add(new(gameSession.Id, participant.PlayerId, card));
+                    db.ArkNovaGameSessionSpecialCardAssignments.Add(new(gameSession.Id, sessionPlayer.PlayerId, card));
             }
         }
     }

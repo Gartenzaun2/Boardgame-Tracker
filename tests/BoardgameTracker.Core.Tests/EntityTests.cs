@@ -30,9 +30,9 @@ public sealed class EntityTests {
         Guid session = Guid.NewGuid();
         Guid player = Guid.NewGuid();
         static GameSessionPlayer Participant(Guid id, Guid playerId, PlayerColor color) {
-            GameSessionPlayer participant = new(id, playerId, null);
-            participant.CaptureColor(color);
-            return participant;
+            GameSessionPlayer sessionPlayer = new(id, playerId, null);
+            sessionPlayer.CaptureColor(color);
+            return sessionPlayer;
         }
         Dictionary<GameSessionPlayer, int> values = new() {
             [Participant(session, player, PlayerColor.Blue)] = 1

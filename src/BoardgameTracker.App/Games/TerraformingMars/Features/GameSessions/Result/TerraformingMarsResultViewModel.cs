@@ -63,26 +63,23 @@ public partial class TerraformingMarsResultViewModel : ObservableObject {
         ErrorMessage = null;
         CanCorrect = false;
         try {
-            TerraformingMarsGameSession data = await _sessionQuery.GetAsync(gameSessionId, cancellationToken) ?? throw new InvalidOperationException("Terraforming Mars result not found.");
-            if (data.Session.Status != GameSessionStatus.Completed)
+            TerraformingMarsGameSession tfmSession = await _sessionQuery.GetAsync(gameSessionId, cancellationToken) ?? throw new InvalidOperationException("Terraforming Mars result not found.");
+            if (tfmSession.GameSession.Status != GameSessionStatus.Completed)
                 throw new InvalidOperationException("The session is not completed.");
-            GameName = data.Session.Game.Name;
-            BadgeText = data.Session.Game.BadgeText;
-            GroupName = data.Session.Group.Name;
-            GameSessionTiming timing = data.Session.GetTiming();
+            GameName = tfmSession.GameSession.Game.Name;
+            BadgeText = tfmSession.GameSession.Game.BadgeText;
+            GroupName = tfmSession.GameSession.Group.Name;
+            GameSessionTiming timing = tfmSession.GameSession.GetTiming();
             TimeSpan duration = timing.GetNetDuration(DateTimeOffset.UtcNow);
             string elapsed = GameSessionDurationText.Format(duration);
             Metadata = timing.StartedAt.ToLocalTime().ToString("g") + " · " + elapsed;
-            Order = new(data.Session.Players.OrderBy(player => player.Order).Select(player => (player.Order, player.Player.Name)));
-            Plan = data.Plan == null ? null : _content.Name(data.Plan);
-            TimeBreakdown = CreateTimeBreakdown(duration, timing.AdministrationDuration, data.Generations);
+            Order = new(tfmSession.GameSession.Players.OrderBy(sessionPlayer => sessionPlayer.Order).Select(sessionPlayer => (sessionPlayer.Order, sessionPlayer.Player.Name)));
+            Plan = tfmSession.Plan == null ? null : _content.Name(tfmSession.Plan);
+            TimeBreakdown = CreateTimeBreakdown(duration, timing.AdministrationDuration, tfmSession.Generations);
             Players.Clear();
-            foreach (TerraformingMarsGameSessionPlayer player in data.Players.OrderBy(player => player.SessionPlayer.Placement).ThenBy(player => player.SessionPlayer.Order))
-                Players.Add(new(player.PlayerId, player.SessionPlayer.Player.Name) {
-                    Color = player.SessionPlayer.Color,
-                    Points = player.SessionPlayer.Points,
-                    Placement = player.SessionPlayer.Placement,
-                    Corporation = player.Corporation is { } item ? new(item.Id, _content.Name(item)) : null
+            foreach (TerraformingMarsGameSessionPlayer tfmSessionPlayer in tfmSession.Players.OrderBy(tfmSessionPlayer => tfmSessionPlayer.SessionPlayer.Placement).ThenBy(tfmSessionPlayer => tfmSessionPlayer.SessionPlayer.Order))
+                Players.Add(new(tfmSessionPlayer.SessionPlayer) {
+                    Corporation = tfmSessionPlayer.Corporation is { } item ? new(item.Id, _content.Name(item)) : null
                 });
 
             CanCorrect = true;

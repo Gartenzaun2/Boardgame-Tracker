@@ -63,6 +63,12 @@ public sealed class GroupsQuery {
     /// and this game has no open game session for the group. Start requests track the roster in
     /// the caller's transaction. Historical game sessions are independent of current assignments.
     /// </summary>
+    /// <remarks>
+    /// Membership is fixed, but while preparation is open the group may be archived, the
+    /// assignment removed, player limits changed or another game session started. Repeat the
+    /// query inside the start transaction so validation and creation use the same current
+    /// state. Tracking also keeps existing players out of the inserts for the new graph.
+    /// </remarks>
     internal static async Task<Group?> FindEligibleForGameSessionStartAsync(BoardgameTrackerDbContext db, Game game, Guid groupId, bool trackChanges, CancellationToken cancellationToken) {
         IQueryable<Group> groups = ActiveAssignedGroupsWithOrderedPlayers(db, game.Id);
         if (trackChanges)
@@ -88,7 +94,7 @@ public sealed class GroupsQuery {
             throw new InvalidOperationException("The selected group is unavailable for this game.");
 
         OpenGameSession[] openGameSessions = await GameSessionsQuery.ProjectOpen(
-            db.GameSessions.Where(session => session.GroupId == groupId && session.Game.Key == gameKey))
+            db.GameSessions.Where(gameSession => gameSession.GroupId == groupId && gameSession.Game.Key == gameKey))
             .ToArrayAsync(cancellationToken);
         return openGameSessions.MaxBy(gameSession => gameSession.ModifiedAt);
     }
@@ -131,8 +137,8 @@ public sealed class GroupsQuery {
         EditGroupGame[] games = await db.Games.OrderBy(game => game.Key)
             .Select(game => new EditGroupGame(game,
                 db.GroupGames.Any(assignment => assignment.GroupId == groupId && assignment.GameId == game.Id),
-                !db.GameSessions.Any(session => session.GroupId == groupId && session.GameId == game.Id
-                    && GameSessionStatusSets.Open.Contains(session.Status))))
+                !db.GameSessions.Any(gameSession => gameSession.GroupId == groupId && gameSession.GameId == game.Id
+                    && GameSessionStatusSets.Open.Contains(gameSession.Status))))
             .ToArrayAsync(cancellationToken);
 
         EditGroupGame[] choices = [.. games.Where(game => game.IsAssigned || game.Game.SupportsPlayerCount(group.Players.Count))];

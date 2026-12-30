@@ -15,8 +15,8 @@ public sealed class CompletedGameSessionsQuery {
     internal static async Task<CompletedSessionStart?> FindLatestStartAsync(
         BoardgameTrackerDbContext db, Guid gameId, Guid groupId, CancellationToken cancellationToken) {
         CompletedSessionStart[] starts = await db.GameSessions
-            .Where(session => session.GameId == gameId && session.GroupId == groupId && session.Status == GameSessionStatus.Completed)
-            .Select(session => new CompletedSessionStart(session.Id, session.StartedAt))
+            .Where(gameSession => gameSession.GameId == gameId && gameSession.GroupId == groupId && gameSession.Status == GameSessionStatus.Completed)
+            .Select(gameSession => new CompletedSessionStart(gameSession.Id, gameSession.StartedAt))
             .ToArrayAsync(cancellationToken);
 
         // SQLite cannot order DateTimeOffset by instant. Compare only the projected starts in memory.

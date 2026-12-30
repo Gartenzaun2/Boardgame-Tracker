@@ -293,8 +293,8 @@ public sealed class GroupManagementViewModelTests {
         await vm.SaveCommand.ExecuteAsync(null);
         Assert.Equal(1, opened);
         Assert.Equal(count, vm.Duplicates.Count);
-        Assert.All(vm.Duplicates.Where(row => row.IsArchived), row => Assert.Equal("Ben · Anna", row.Members));
-        Assert.Equal("Anna · Ben", vm.Duplicates.Single(row => row.Id == db.Group.Id).Members);
+        Assert.All(vm.Duplicates.Where(row => row.IsArchived), row => Assert.Equal("Ben · Anna", row.PlayerNames));
+        Assert.Equal("Anna · Ben", vm.Duplicates.Single(row => row.Id == db.Group.Id).PlayerNames);
         Assert.Equal(vm.Duplicates.OrderBy(row => row.Name, StringComparer.Ordinal).Select(row => row.Id), vm.Duplicates.Select(row => row.Id));
         await vm.ReturnToDraftCommand.ExecuteAsync(null);
         await vm.LoadAsync(Token);
@@ -342,7 +342,7 @@ public sealed class GroupManagementViewModelTests {
         Group group = await verify.Groups.Include(group => group.Players).SingleAsync(group => group.Id == target.Id, Token);
         Assert.False(group.IsArchived);
         Assert.Equal("Target", group.Name);
-        Assert.Equal(db.Second.Id, group.Players.Single(player => player.DefaultOrder == 1).PlayerId);
+        Assert.Equal(db.Second.Id, group.Players.Single(groupPlayer => groupPlayer.DefaultOrder == 1).PlayerId);
         Assert.Equal(2, await verify.GroupGames.CountAsync(game => game.GroupId == target.Id, Token));
         Assert.Equal(PlayerColor.Blue, (await verify.GroupGamePlayerDefaults.SingleAsync(color =>
             color.GroupId == target.Id && color.GameId == other.Id && color.PlayerId == db.Second.Id, Token)).Color);
@@ -421,7 +421,7 @@ public sealed class GroupManagementViewModelTests {
         await using BoardgameTrackerDbContext verify = db.CreateDbContext();
         Assert.Empty(await verify.GroupGames.ToArrayAsync(Token));
         Assert.Equal("Edited", (await verify.Groups.SingleAsync(Token)).Name);
-        Assert.Equal(db.Second.Id, (await verify.GroupPlayers.SingleAsync(player => player.DefaultOrder == 1, Token)).PlayerId);
+        Assert.Equal(db.Second.Id, (await verify.GroupPlayers.SingleAsync(groupPlayer => groupPlayer.DefaultOrder == 1, Token)).PlayerId);
     }
 
     [Fact(DisplayName = "Editor rejects foreign game and player instances")]
@@ -431,10 +431,10 @@ public sealed class GroupManagementViewModelTests {
         EditGroupViewModel editor = new(new(db), new(db), new(db, new GameEnabledStoreFake()), new EditorNavigationFake(), NullLogger<EditGroupViewModel>.Instance);
         await editor.LoadAsync(db.Group.Id, Token);
         GroupGameSelection ownedGame = Assert.Single(editor.GameSelections);
-        GroupGameSelection foreignSelected = new(ownedGame.Id, ownedGame.Name, true);
-        GroupGameSelection foreignAvailable = new(ownedGame.Id, ownedGame.Name, false);
-        GroupMemberDraft firstPlayer = editor.Players[0];
-        GroupMemberDraft foreignPlayer = new(firstPlayer.PlayerId, firstPlayer.Name, firstPlayer.IsGuest);
+        GroupGameSelection foreignSelected = new(ownedGame.Game, true);
+        GroupGameSelection foreignAvailable = new(ownedGame.Game, false);
+        GroupPlayerDraft firstPlayer = editor.Players[0];
+        GroupPlayerDraft foreignPlayer = new(firstPlayer.ExistingPlayer!);
 
         editor.ChooseGameCommand.Execute(null);
         editor.AddGameCommand.Execute(foreignAvailable);

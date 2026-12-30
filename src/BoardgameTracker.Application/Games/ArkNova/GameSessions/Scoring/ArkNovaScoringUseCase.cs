@@ -1,9 +1,7 @@
-using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova;
 using BoardgameTracker.Core.Games.ArkNova.GameSessions.Scoring;
 using BoardgameTracker.Core.Games.ArkNova.GameSessions;
-using BoardgameTracker.Core.Players;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using BoardgameTracker.Application.Persistence;
@@ -14,11 +12,13 @@ namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.Scoring;
 /// <summary>Coordinates incremental scoring and completion; domain types protect scoring rules.</summary>
 public sealed class ArkNovaScoringUseCase {
     private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
+    private readonly TimeProvider _timeProvider;
     private readonly ArkNovaPhotoDataset? _photoDataset;
 
-    public ArkNovaScoringUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory, ArkNovaPhotoDataset? photoDataset = null) {
+    public ArkNovaScoringUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory, ArkNovaPhotoDataset? photoDataset = null, TimeProvider? timeProvider = null) {
         _contextFactory = contextFactory;
         _photoDataset = photoDataset;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public async Task SavePlayerScoreAsync(Guid gameSessionId, Guid playerId, int? attractiveness, int? conservation, int? reputation, CancellationToken cancellationToken = default) {
@@ -26,15 +26,15 @@ public sealed class ArkNovaScoringUseCase {
         ArgumentOutOfRangeException.ThrowIfEqual(playerId, Guid.Empty);
         await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        await LoadScoringSessionAsync(dbContext, gameSessionId, cancellationToken);
-        ArkNovaGameSessionPlayer? player = await dbContext.ArkNovaGameSessionPlayers.AsTracking()
-            .SingleOrDefaultAsync(player => player.GameSessionId == gameSessionId && player.PlayerId == playerId, cancellationToken);
+        GameSession gameSession = await LoadScoringSessionAsync(dbContext, gameSessionId, cancellationToken);
+        ArkNovaGameSessionPlayer? anSessionPlayer = await dbContext.ArkNovaGameSessionPlayers.AsTracking()
+            .SingleOrDefaultAsync(anSessionPlayer => anSessionPlayer.GameSessionId == gameSessionId && anSessionPlayer.PlayerId == playerId, cancellationToken);
 
-        if (player == null)
+        if (anSessionPlayer == null)
             throw new InvalidOperationException("The Ark Nova GameSession player does not exist.");
 
-        player.SetScoreValues(attractiveness, conservation, reputation);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        anSessionPlayer.SetScoreValues(attractiveness, conservation, reputation);
+        await SaveScoringChangesAsync(dbContext, gameSession, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 
@@ -47,15 +47,15 @@ public sealed class ArkNovaScoringUseCase {
             throw new ArgumentException("Confirmed photo scores must identify distinct players.", nameof(scores));
         await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        await LoadScoringSessionAsync(dbContext, gameSessionId, cancellationToken);
-        Guid[] ids = scores.Select(score => score.PlayerId).ToArray();
-        List<ArkNovaGameSessionPlayer> players = await dbContext.ArkNovaGameSessionPlayers.AsTracking()
-            .Where(player => player.GameSessionId == gameSessionId && ids.Contains(player.PlayerId)).ToListAsync(cancellationToken);
-        if (players.Count != scores.Count)
+        GameSession gameSession = await LoadScoringSessionAsync(dbContext, gameSessionId, cancellationToken);
+        Guid[] playerIds = scores.Select(score => score.PlayerId).ToArray();
+        List<ArkNovaGameSessionPlayer> anSessionPlayers = await dbContext.ArkNovaGameSessionPlayers.AsTracking()
+            .Where(anSessionPlayer => anSessionPlayer.GameSessionId == gameSessionId && playerIds.Contains(anSessionPlayer.PlayerId)).ToListAsync(cancellationToken);
+        if (anSessionPlayers.Count != scores.Count)
             throw new InvalidOperationException("A confirmed photo player no longer belongs to this GameSession.");
         foreach (ArkNovaConfirmedPhotoScore score in scores)
-            players.Single(player => player.PlayerId == score.PlayerId).SetScoreValues(score.Attractiveness, score.Conservation, score.Reputation);
-        await dbContext.SaveChangesAsync(cancellationToken);
+            anSessionPlayers.Single(anSessionPlayer => anSessionPlayer.PlayerId == score.PlayerId).SetScoreValues(score.Attractiveness, score.Conservation, score.Reputation);
+        await SaveScoringChangesAsync(dbContext, gameSession, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 
@@ -78,26 +78,18 @@ public sealed class ArkNovaScoringUseCase {
         // Scores, status and placements must describe the same protected database
         // state; a previously prepared UI plan is validated again here.
         await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        var (gameSession, players) = await ArkNovaSessionQuery.LoadAsync(dbContext, gameSessionId, GameSessionStatus.Scoring, trackChanges: true, cancellationToken)
+        var (gameSession, anSessionPlayers) = await ArkNovaSessionQuery.LoadAsync(dbContext, gameSessionId, GameSessionStatus.Scoring, trackChanges: true, cancellationToken)
             ?? throw new InvalidOperationException("Missing scoring session.");
-        if (gameSession.Players.Any(player => player.Color == null))
-            throw new InvalidOperationException("A color is required for every Ark Nova player.");
-        Dictionary<Guid, int> scoresByPlayerId = ArkNovaGameSessionCompletionPlan.CreateScores(players);
-        PlacementRules.ValidateResolution(scoresByPlayerId, placements);
-
-        foreach (GameSessionPlayer player in gameSession.Players)
-            player.Placement = placements[player.PlayerId];
-
-        gameSession.Complete(completedAt);
+        ArkNovaScoringRules.CompleteScoring(gameSession, anSessionPlayers, placements, completedAt);
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         // Only the real completion commit freezes labels, never review confirmation or historical corrections.
         if (_photoDataset == null)
             return;
 
-        ArkNovaDatasetScore[] recordedScores = players.Select(player =>
-            new ArkNovaDatasetScore(player.SessionPlayer.Color!.Value.ToString().ToLowerInvariant(),
-                player.Attractiveness, player.Conservation, player.Reputation)).ToArray();
+        ArkNovaDatasetScore[] recordedScores = anSessionPlayers.Select(anSessionPlayer =>
+            new ArkNovaDatasetScore(anSessionPlayer.SessionPlayer.Color!.Value.ToString().ToLowerInvariant(),
+                anSessionPlayer.Attractiveness, anSessionPlayer.Conservation, anSessionPlayer.Reputation)).ToArray();
         await _photoDataset.FreezeGroundTruthAsync(gameSessionId, recordedScores);
     }
 
@@ -110,11 +102,21 @@ public sealed class ArkNovaScoringUseCase {
         await transaction.CommitAsync(cancellationToken);
     }
 
+    // Each context tracks only this scoring operation. Detect changes after applying all
+    // confirmed scores so the entire photo and its game session share one timestamp.
+    private async Task SaveScoringChangesAsync(BoardgameTrackerDbContext dbContext, GameSession gameSession, CancellationToken cancellationToken) {
+        if (!dbContext.ChangeTracker.HasChanges())
+            return;
+
+        gameSession.RecordScoringUpdate(_timeProvider.GetUtcNow());
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
     private static async Task<GameSession> LoadScoringSessionAsync(BoardgameTrackerDbContext dbContext, Guid gameSessionId,
         CancellationToken cancellationToken) {
-        IQueryable<GameSession> sessions = dbContext.GameSessions.AsTracking().IgnoreAutoIncludes();
-        GameSession? gameSession = await sessions.SingleOrDefaultAsync(session => session.Id == gameSessionId
-            && session.Game.Key == ArkNovaGame.Key, cancellationToken);
+        IQueryable<GameSession> gameSessions = dbContext.GameSessions.AsTracking().IgnoreAutoIncludes();
+        GameSession? gameSession = await gameSessions.SingleOrDefaultAsync(gameSession => gameSession.Id == gameSessionId
+            && gameSession.Game.Key == ArkNovaGame.Key, cancellationToken);
         if (gameSession == null || gameSession.Status != GameSessionStatus.Scoring)
             throw new InvalidOperationException("Only a GameSession in scoring can be changed here.");
         return gameSession;
@@ -131,9 +133,9 @@ public sealed class ArkNovaScoringUseCase {
         await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
         await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        await LoadScoringSessionAsync(dbContext, assignment.GameSessionId, cancellationToken);
-        bool playerExists = await dbContext.ArkNovaGameSessionPlayers.AnyAsync(player => player.GameSessionId == assignment.GameSessionId
-            && player.PlayerId == assignment.PlayerId && player.SessionPlayer.Color != null, cancellationToken);
+        GameSession gameSession = await LoadScoringSessionAsync(dbContext, assignment.GameSessionId, cancellationToken);
+        bool playerExists = await dbContext.ArkNovaGameSessionPlayers.AnyAsync(anSessionPlayer => anSessionPlayer.GameSessionId == assignment.GameSessionId
+            && anSessionPlayer.PlayerId == assignment.PlayerId && anSessionPlayer.SessionPlayer.Color != null, cancellationToken);
         if (!playerExists)
             throw new InvalidOperationException("Only active cards may be assigned to an existing player.");
         if (!await dbContext.ArkNovaSpecialCards.AnyAsync(card => card.Id == assignment.SpecialCardId && !card.IsArchived, cancellationToken))
@@ -146,7 +148,7 @@ public sealed class ArkNovaScoringUseCase {
 
         if (!exists) {
             dbContext.ArkNovaGameSessionSpecialCardAssignments.Add(assignment);
-            await dbContext.SaveChangesAsync(cancellationToken);
+            await SaveScoringChangesAsync(dbContext, gameSession, cancellationToken);
         }
         await transaction.CommitAsync(cancellationToken);
     }
@@ -154,7 +156,7 @@ public sealed class ArkNovaScoringUseCase {
     private async Task DeleteSpecialCardAssignmentAsync(Guid gameSessionId, Guid playerId, Guid specialCardId, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        await LoadScoringSessionAsync(dbContext, gameSessionId, cancellationToken);
+        GameSession gameSession = await LoadScoringSessionAsync(dbContext, gameSessionId, cancellationToken);
 
         ArkNovaGameSessionSpecialCardAssignment? assignment = await dbContext.ArkNovaGameSessionSpecialCardAssignments.AsTracking()
             .SingleOrDefaultAsync(
@@ -163,7 +165,7 @@ public sealed class ArkNovaScoringUseCase {
 
         if (assignment != null) {
             dbContext.ArkNovaGameSessionSpecialCardAssignments.Remove(assignment);
-            await dbContext.SaveChangesAsync(cancellationToken);
+            await SaveScoringChangesAsync(dbContext, gameSession, cancellationToken);
         }
         await transaction.CommitAsync(cancellationToken);
     }

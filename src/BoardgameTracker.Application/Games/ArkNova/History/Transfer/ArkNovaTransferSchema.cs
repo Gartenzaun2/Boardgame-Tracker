@@ -86,9 +86,9 @@ public sealed class ArkNovaTransferSchema : IGameTransferSchema {
             foreach (ArkNovaTransferPlayer player in data.Players) {
                 if (!ArkNovaPlayerColors.Rules.Allows(player.Color))
                     throw new ArgumentOutOfRangeException(nameof(player.Color));
-                ArkNovaGameSessionPlayer domain = new(gameSession.Id, player.PlayerId,
+                ArkNovaGameSessionPlayer anSessionPlayer = new(gameSession.Id, player.PlayerId,
                     player.SelectedZooPlanNumber);
-                domain.SetScoreValues(player.Attractiveness, player.Conservation, player.Reputation);
+                anSessionPlayer.SetScoreValues(player.Attractiveness, player.Conservation, player.Reputation);
                 BgtFormat.CheckIds(player.SpecialCardIds);
                 if (player.SpecialCardIds.Any(id => !cards.Contains(id)))
                     throw new InvalidDataException("MissingSpecialCard");

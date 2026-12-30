@@ -15,16 +15,16 @@ public sealed record TerraformingMarsPlacements(Dictionary<Guid, int> Placements
     /// the leader below both of them, their block now starts at 1. The player previously assigned
     /// rank 3 keeps the offset of one and moves to rank 2.
     /// </example>
-    public static TerraformingMarsPlacements Create(GameSession session, IReadOnlyDictionary<Guid, int> scoresByPlayerId) {
+    public static TerraformingMarsPlacements Create(GameSession gameSession, IReadOnlyDictionary<Guid, int> scoresByPlayerId) {
         Dictionary<Guid, int> placementsByPlayerId = PlacementRules.CreateDefaultPlacements(scoresByPlayerId);
         IReadOnlyList<TieBlock> blocks = TieBlock.Create(scoresByPlayerId, placementsByPlayerId);
-        if (session.Status != GameSessionStatus.Completed)
+        if (gameSession.Status != GameSessionStatus.Completed)
             return new(placementsByPlayerId, blocks);
 
         // Completed sessions have a score and placement for every participant.
-        Dictionary<Guid, int> previousScoresByPlayerId = session.Players.ToDictionary(player => player.PlayerId, player => player.Points!.Value);
+        Dictionary<Guid, int> previousScoresByPlayerId = gameSession.Players.ToDictionary(sessionPlayer => sessionPlayer.PlayerId, sessionPlayer => sessionPlayer.Points!.Value);
         ILookup<int, Guid> playerIdsByScore = previousScoresByPlayerId.ToLookup(score => score.Value, score => score.Key);
-        Dictionary<Guid, int> previousPlacementsByPlayerId = session.Players.ToDictionary(player => player.PlayerId, player => player.Placement!.Value);
+        Dictionary<Guid, int> previousPlacementsByPlayerId = gameSession.Players.ToDictionary(sessionPlayer => sessionPlayer.PlayerId, sessionPlayer => sessionPlayer.Placement!.Value);
         Dictionary<Guid, int> defaultPlacementsByPlayerId = PlacementRules.CreateDefaultPlacements(previousScoresByPlayerId);
         List<TieBlock> affected = [];
         foreach (TieBlock block in blocks) {

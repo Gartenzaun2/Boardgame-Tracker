@@ -9,9 +9,9 @@ public sealed class TerraformingMarsGameSessionPlayer : Entity<(Guid GameSession
 
     private TerraformingMarsGameSessionPlayer() { }
 
-    internal TerraformingMarsGameSessionPlayer(GameSessionPlayer participant, TerraformingMarsCorporation? corporation)
-        : this(participant.GameSessionId, participant.PlayerId, corporation?.Id) {
-        SessionPlayer = participant;
+    internal TerraformingMarsGameSessionPlayer(GameSessionPlayer sessionPlayer, TerraformingMarsCorporation? corporation)
+        : this(sessionPlayer.GameSessionId, sessionPlayer.PlayerId, corporation?.Id) {
+        SessionPlayer = sessionPlayer;
         Corporation = corporation;
     }
 
@@ -38,6 +38,6 @@ public sealed class TerraformingMarsGameSessionPlayer : Entity<(Guid GameSession
     /// <summary>Loaded by default. The shared participant owns points and placement.</summary>
     public GameSessionPlayer SessionPlayer { get; private set; } = null!;
 
-    public static TerraformingMarsGameSessionPlayer CreateHistorical(GameSessionPlayer participant, TerraformingMarsCorporationId? corporationId)
-        => new(participant.GameSessionId, participant.PlayerId, corporationId) { SessionPlayer = participant };
+    public static TerraformingMarsGameSessionPlayer CreateHistorical(GameSessionPlayer sessionPlayer, TerraformingMarsCorporationId? corporationId)
+        => new(sessionPlayer.GameSessionId, sessionPlayer.PlayerId, corporationId) { SessionPlayer = sessionPlayer };
 }

@@ -54,13 +54,13 @@ internal sealed class SliceDatabase : IDbContextFactory<BoardgameTrackerDbContex
     }
 
     public async Task<GameSession> AddSessionAsync(bool scoring = false) {
-        GameSession session = new(GameId, Group.Id, DateTimeOffset.UtcNow.AddHours(-2), [First.Id, Second.Id]);
+        GameSession gameSession = new(GameId, Group.Id, DateTimeOffset.UtcNow.AddHours(-2), [First.Id, Second.Id]);
         if (scoring)
-            session.BeginScoring(session.StartedAt.AddHours(1));
+            gameSession.BeginScoring(gameSession.StartedAt.AddHours(1));
         await using BoardgameTrackerDbContext db = CreateDbContext();
-        db.GameSessions.Add(session);
+        db.GameSessions.Add(gameSession);
         await db.SaveChangesAsync(Token);
-        return session;
+        return gameSession;
     }
 
     public ValueTask DisposeAsync()

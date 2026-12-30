@@ -34,24 +34,24 @@ public sealed class GroupsQueryTests {
         CancellationToken token = TestContext.Current.CancellationToken;
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         await new AddGroupGameUseCase(database).AddGroupGameAsync(database.Group.Id, database.GameId, token);
-        GameSession session = await database.AddSessionAsync();
+        GameSession gameSession = await database.AddSessionAsync();
         GroupsQuery query = new(database);
         RunningGameSessionUseCase lifecycle = new(database);
 
         GroupGameSessionOverview running = Assert.Single(await query.ListAssignedByGameAsync(database.GameId, token));
-        Assert.Equal(session.Id, running.OpenGameSessionId);
-        Assert.Equal(session.StartedAt, running.LastStartedAt);
+        Assert.Equal(gameSession.Id, running.OpenGameSessionId);
+        Assert.Equal(gameSession.StartedAt, running.LastStartedAt);
         Assert.False(running.IsOpenGameSessionPaused);
-        await lifecycle.SetPausedAsync(session.Id, true, session.StartedAt.AddMinutes(10), token);
+        await lifecycle.SetPausedAsync(gameSession.Id, true, gameSession.StartedAt.AddMinutes(10), token);
         GroupGameSessionOverview paused = Assert.Single(await query.ListAssignedByGameAsync(database.GameId, token));
-        Assert.Equal(session.Id, paused.OpenGameSessionId);
+        Assert.Equal(gameSession.Id, paused.OpenGameSessionId);
         Assert.Equal(GameSessionStatus.Running, paused.OpenGameSessionStatus);
         Assert.True(paused.IsOpenGameSessionPaused);
-        Assert.Equal(session.StartedAt, paused.LastStartedAt);
+        Assert.Equal(gameSession.StartedAt, paused.LastStartedAt);
 
-        await lifecycle.SetPausedAsync(session.Id, false, session.StartedAt.AddMinutes(20), token);
+        await lifecycle.SetPausedAsync(gameSession.Id, false, gameSession.StartedAt.AddMinutes(20), token);
         GroupGameSessionOverview resumed = Assert.Single(await query.ListAssignedByGameAsync(database.GameId, token));
-        Assert.Equal(session.Id, resumed.OpenGameSessionId);
+        Assert.Equal(gameSession.Id, resumed.OpenGameSessionId);
         Assert.Equal(GameSessionStatus.Running, resumed.OpenGameSessionStatus);
         Assert.False(resumed.IsOpenGameSessionPaused);
     }

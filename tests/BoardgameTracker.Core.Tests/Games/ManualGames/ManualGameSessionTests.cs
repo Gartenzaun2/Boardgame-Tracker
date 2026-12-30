@@ -14,15 +14,15 @@ public sealed class ManualGameSessionTests {
         Player player = new("One");
         Group group = new("Group", [player]);
         GameSession source = new(game, group, DateTimeOffset.UtcNow, [player.Id]);
-        ManualGameSession session = new(source, config);
-        Assert.Same(source, session.Session);
+        ManualGameSession manualSession = new(source, config);
+        Assert.Same(source, manualSession.GameSession);
         Assert.Same(player, Assert.Single(group.Players).Player);
         Assert.Same(player, Assert.Single(source.Players).Player);
         config.SetConfiguration(new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual));
-        Assert.Equal(source.Id, session.GameSessionId);
-        Assert.Equal(new ScoringRulesSnapshot(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, true, ManualPointsResultMode.Lowest), session.ScoringRulesSnapshot);
+        Assert.Equal(source.Id, manualSession.GameSessionId);
+        Assert.Equal(new ScoringRulesSnapshot(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, true, ManualPointsResultMode.Lowest), manualSession.ScoringRulesSnapshot);
         Assert.DoesNotContain(typeof(ScoringRulesSnapshot).GetProperties(), property => property.Name.Contains("Color") || property.Name.Contains("Order"));
-        Assert.Throws<ArgumentOutOfRangeException>(() => ManualGameSession.CreateFromImportedResult(Guid.Empty, session.ScoringRulesSnapshot));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ManualGameSession.CreateFromImportedResult(Guid.Empty, manualSession.ScoringRulesSnapshot));
     }
 
     [Theory(DisplayName = "Historical points remain nullable integers under changed rules")]
@@ -31,7 +31,7 @@ public sealed class ManualGameSessionTests {
     [InlineData(-2)]
     [InlineData(100)]
     public void HistoricalPointsRemainNullableIntegersUnderChangedRules(int? points) {
-        GameSessionPlayer player = new(Guid.NewGuid(), Guid.NewGuid(), null) { Points = points };
-        Assert.Equal(points, player.Points);
+        GameSessionPlayer sessionPlayer = new(Guid.NewGuid(), Guid.NewGuid(), null) { Points = points };
+        Assert.Equal(points, sessionPlayer.Points);
     }
 }

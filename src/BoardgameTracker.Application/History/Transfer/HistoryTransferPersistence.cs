@@ -50,8 +50,8 @@ public sealed class HistoryTransferPersistence {
             .Select(player => new LocalPlayer(player.Id, player.Name)).ToArrayAsync(cancellationToken);
         var groups = await db.Groups.OrderBy(group => group.Id)
             .Select(group => new { group.Id, group.Name }).ToArrayAsync(cancellationToken);
-        var groupPlayers = await db.GroupPlayers.OrderBy(player => player.PlayerId)
-            .Select(player => new { player.GroupId, player.PlayerId }).ToArrayAsync(cancellationToken);
+        var groupPlayers = await db.GroupPlayers.OrderBy(groupPlayer => groupPlayer.PlayerId)
+            .Select(groupPlayer => new { groupPlayer.GroupId, groupPlayer.PlayerId }).ToArrayAsync(cancellationToken);
         Guid[] gameSessionIds = await db.GameSessions.OrderBy(gameSession => gameSession.Id).Select(gameSession => gameSession.Id).ToArrayAsync(cancellationToken);
         Dictionary<string, JsonElement> moduleStateByGameKey = [];
         foreach (IGameTransferPersistence module in _transferModules.OrderBy(module => module.GameKey, StringComparer.Ordinal))
@@ -74,14 +74,14 @@ public sealed class HistoryTransferPersistence {
         Guid[] gameIds = gameSessions.Select(gameSession => gameSession.GameId).Distinct().ToArray();
         var groups = await db.Groups.Where(group => groupIds.Contains(group.Id))
             .Select(group => new { group.Id, group.Name, group.IsArchived }).ToArrayAsync(cancellationToken);
-        var groupPlayers = await db.GroupPlayers.Where(player => groupIds.Contains(player.GroupId))
-            .Select(player => new { player.GroupId, player.PlayerId, player.DefaultOrder }).ToArrayAsync(cancellationToken);
+        var groupPlayers = await db.GroupPlayers.Where(groupPlayer => groupIds.Contains(groupPlayer.GroupId))
+            .Select(groupPlayer => new { groupPlayer.GroupId, groupPlayer.PlayerId, groupPlayer.DefaultOrder }).ToArrayAsync(cancellationToken);
         Guid[] playerIds = groupPlayers.Select(player => player.PlayerId).Distinct().ToArray();
         BgtPlayer[] players = await db.Players.Where(player => playerIds.Contains(player.Id))
             .Select(player => new BgtPlayer(player.Id, player.Name, player.IsGuest, player.IsArchived, player.CreatedAt)).ToArrayAsync(cancellationToken);
         var gameData = await db.Games.Where(game => gameIds.Contains(game.Id)).Select(game => new { game.Id, game.Key }).ToArrayAsync(cancellationToken);
-        var gameSessionPlayers = await db.GameSessionPlayers.Where(player => selectedGameSessionIds.Contains(player.GameSessionId))
-            .Select(player => new { player.GameSessionId, player.PlayerId, player.Order, player.Placement }).ToArrayAsync(cancellationToken);
+        var gameSessionPlayers = await db.GameSessionPlayers.Where(sessionPlayer => selectedGameSessionIds.Contains(sessionPlayer.GameSessionId))
+            .Select(sessionPlayer => new { sessionPlayer.GameSessionId, sessionPlayer.PlayerId, sessionPlayer.Order, sessionPlayer.Placement }).ToArrayAsync(cancellationToken);
         var sessionsByGameId = gameSessions.ToLookup(gameSession => gameSession.GameId);
         var playersBySessionId = gameSessionPlayers.ToLookup(player => player.GameSessionId);
         var playersByGroupId = groupPlayers.ToLookup(player => player.GroupId);

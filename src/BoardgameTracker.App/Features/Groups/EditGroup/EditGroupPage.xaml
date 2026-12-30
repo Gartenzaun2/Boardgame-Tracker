@@ -59,7 +59,7 @@
                         </HorizontalStackLayout>
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Players}">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="models:GroupMemberDraft">
+                                <DataTemplate x:DataType="models:GroupPlayerDraft">
                                     <Border Margin="0,4" Padding="12" Style="{StaticResource CardBorder}">
                                         <VerticalStackLayout Spacing="8">
                                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">

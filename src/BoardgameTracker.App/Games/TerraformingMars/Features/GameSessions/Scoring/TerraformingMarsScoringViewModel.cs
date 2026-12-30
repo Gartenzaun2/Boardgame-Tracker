@@ -26,9 +26,9 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
 
     /// <summary>Serializes draft writes with completion and discard so the revision belongs to the last successful write.</summary>
     private readonly SemaphoreSlim _writes = new(1);
-    private TerraformingMarsGameSession? _gameSession;
+    private TerraformingMarsGameSession? _tfmSession;
     /// <summary>Holds the session timestamp read on load or returned by the last draft write for detecting conflicting edits.</summary>
-    private DateTimeOffset _expectedModifiedAt;
+    private TerraformingMarsScoringSnapshot _savedScores = null!;
 
     /// <summary>Retains the current choices only until the user returns to the points step.</summary>
     private TerraformingMarsPlacements? _plan;
@@ -40,11 +40,11 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
     public ObservableCollection<PlacementGroupViewModel> PlacementGroups { get; } = [];
     public string GameName => TerraformingMarsGame.Name;
     public string BadgeText => TerraformingMarsGame.BadgeText;
-    public string GroupName => _gameSession?.Session.Group.Name ?? string.Empty;
-    public bool IsCorrection => _gameSession?.Session.Status == GameSessionStatus.Completed;
+    public string GroupName => _tfmSession?.GameSession.Group.Name ?? string.Empty;
+    public bool IsCorrection => _tfmSession?.GameSession.Status == GameSessionStatus.Completed;
     public string Title => IsCorrection ? AppResources.EditResult : AppResources.Scoring;
     public string SecondaryText => IsCorrection ? AppResources.DeleteGameSession : AppResources.Discard;
-    internal GameSession? HistoricalSession => IsCorrection ? _gameSession?.Session : null;
+    internal GameSession? HistoricalSession => IsCorrection ? _tfmSession?.GameSession : null;
     public string PrimaryText => IsCorrection ? AppResources.SaveCorrection : AppResources.CompleteScoring;
     public bool CanInteract => !IsBusy && !IsConfirming;
 
@@ -56,8 +56,8 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
     public void MarkDeleted()
         => IsDeleted = true;
 
-    public bool CanEdit => !IsDeleted && _gameSession != null && !_isSaveCompleted;
-    public bool CanSubmit => !IsDeleted && CanInteract && _gameSession != null && Players.All(player => player.Points.HasValue);
+    public bool CanEdit => !IsDeleted && _tfmSession != null && !_isSaveCompleted;
+    public bool CanSubmit => !IsDeleted && CanInteract && _tfmSession != null && Players.All(player => player.Points.HasValue);
     public bool ShowPlayerPoints => !Resolving;
 
     [ObservableProperty]
@@ -76,25 +76,24 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
     public partial string? ErrorMessage { get; private set; }
 
     public async Task LoadAsync(Guid gameSessionId, bool correction) {
-        if (IsBusy || _gameSession != null)
+        if (IsBusy || _tfmSession != null)
             return;
 
         IsBusy = true;
         ErrorMessage = null;
         try {
-            TerraformingMarsGameSession data = await _sessionQuery.GetAsync(gameSessionId) ?? throw new InvalidOperationException();
-            if (data.Session.Status != (correction ? GameSessionStatus.Completed : GameSessionStatus.Scoring))
+            TerraformingMarsGameSession tfmSession = await _sessionQuery.GetAsync(gameSessionId) ?? throw new InvalidOperationException();
+            if (tfmSession.GameSession.Status != (correction ? GameSessionStatus.Completed : GameSessionStatus.Scoring))
                 throw new InvalidOperationException("Unexpected scoring state.");
 
-            _expectedModifiedAt = data.Session.ModifiedAt;
+            _savedScores = new(tfmSession.GameSession);
             Players.Clear();
             // The session query includes one module row for every participant.
-            foreach (GameSessionPlayer player in data.Session.Players.OrderBy(player => player.Order))
-                Players.Add(new(player.PlayerId, player.Player.Name) {
-                    PointsText = player.Points?.ToString() ?? string.Empty,
-                    Color = player.Color
+            foreach (GameSessionPlayer sessionPlayer in tfmSession.GameSession.Players.OrderBy(sessionPlayer => sessionPlayer.Order))
+                Players.Add(new(sessionPlayer) {
+                    PointsText = sessionPlayer.Points?.ToString() ?? string.Empty
                 });
-            _gameSession = data;
+            _tfmSession = tfmSession;
             OnPropertyChanged(nameof(CanEdit));
             OnPropertyChanged(nameof(GroupName));
             OnPropertyChanged(nameof(IsCorrection));
@@ -113,18 +112,18 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
 
     /// <summary>Writes current live points using the session timestamp available after acquiring the write gate.</summary>
     /// <remarks>
-    /// If B arrives while A is saving, B reads both the points and the updated timestamp after A releases
+    /// If B arrives while A is saving, B reads both the points and the updated snapshot after A releases
     /// the gate. If submission completed first, the second completion check skips the draft entirely.
     /// </remarks>
     /// <returns>False only when writing a live draft failed. Historical edits remain local until submission.</returns>
     public async Task<bool> SaveDraftAsync() {
         OnPropertyChanged(nameof(CanSubmit));
-        if (_gameSession == null || IsCorrection || _isSaveCompleted)
+        if (_tfmSession == null || IsCorrection || _isSaveCompleted)
             return true;
         await _writes.WaitAsync();
         try {
             if (!_isSaveCompleted)
-                _expectedModifiedAt = await _scoringUseCase.SaveDraftAsync(_gameSession.GameSessionId, _expectedModifiedAt, GetPointsByPlayerId());
+                _savedScores = await _scoringUseCase.SaveDraftAsync(_savedScores, GetPointsByPlayerId());
             ErrorMessage = null;
             return true;
         } catch (Exception exception) {
@@ -141,7 +140,7 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
     /// or failed submission.</returns>
     /// <returns>True when the result is saved and navigation can proceed, including a navigation retry.</returns>
     public async Task<bool> SubmitAsync() {
-        if (!CanSubmit || _gameSession == null)
+        if (!CanSubmit || _tfmSession == null)
             return false;
 
         if (_isSaveCompleted)
@@ -154,7 +153,7 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
             Dictionary<Guid, int?> pointsByPlayerId = GetPointsByPlayerId();
             // A retry after a failed write may contain edited scores. Keep choices only on the tie screen.
             if (!Resolving)
-                _plan = TerraformingMarsPlacements.Create(_gameSession.Session, pointsByPlayerId.ToDictionary(score => score.Key, score => score.Value!.Value));
+                _plan = TerraformingMarsPlacements.Create(_tfmSession.GameSession, pointsByPlayerId.ToDictionary(score => score.Key, score => score.Value!.Value));
             TerraformingMarsPlacements plan = _plan ?? throw new InvalidOperationException("Missing scoring plan.");
             if (!Resolving && plan.Ties.Count > 0) {
                 Resolving = true;
@@ -162,9 +161,9 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
                 return false;
             }
             if (IsCorrection)
-                await _scoringUseCase.CorrectAsync(_gameSession.GameSessionId, _expectedModifiedAt, pointsByPlayerId, plan.PlacementsByPlayerId);
+                await _scoringUseCase.CorrectAsync(_savedScores, pointsByPlayerId, plan.PlacementsByPlayerId);
             else
-                await _scoringUseCase.CompleteAsync(_gameSession.GameSessionId, _expectedModifiedAt, pointsByPlayerId, plan.PlacementsByPlayerId);
+                await _scoringUseCase.CompleteAsync(_savedScores, pointsByPlayerId, plan.PlacementsByPlayerId);
             _isSaveCompleted = true;
             OnPropertyChanged(nameof(CanEdit));
             return true;
@@ -209,12 +208,12 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
     }
 
     public async Task<bool> DiscardAsync() {
-        if (_isSaveCompleted || _gameSession == null || IsCorrection || !CanInteract)
+        if (_isSaveCompleted || _tfmSession == null || IsCorrection || !CanInteract)
             return false;
         IsBusy = true;
         await _writes.WaitAsync();
         try {
-            await _runningGameSessionUseCase.DiscardAsync(_gameSession.GameSessionId, _gameSession.Revision, _expectedModifiedAt);
+            await _runningGameSessionUseCase.DiscardAsync(_tfmSession.GameSessionId, _tfmSession.Revision, _savedScores.ModifiedAt);
             return true;
         } catch (Exception exception) {
             ReportScoringError(exception);

@@ -34,7 +34,7 @@ internal sealed class GameSessionPlayerConfiguration : IEntityTypeConfiguration<
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(player => new { player.GameSessionId, player.Color }).IsUnique();
+        builder.HasIndex(sessionPlayer => new { sessionPlayer.GameSessionId, sessionPlayer.Color }).IsUnique();
         builder.HasIndex(gameSessionPlayer => new { gameSessionPlayer.GameSessionId, gameSessionPlayer.Order }).IsUnique();
     }
 }

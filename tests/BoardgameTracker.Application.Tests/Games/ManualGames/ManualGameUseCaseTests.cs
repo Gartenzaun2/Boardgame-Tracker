@@ -174,12 +174,12 @@ public sealed class ManualGameUseCaseTests {
         string key;
         await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             key = (await seed.Games.SingleAsync(game => game.Id == id, Token)).Key;
-            GameSession session = new(id, db.Group.Id, DateTimeOffset.UtcNow, [db.First.Id, db.Second.Id]);
+            GameSession gameSession = new(id, db.Group.Id, DateTimeOffset.UtcNow, [db.First.Id, db.Second.Id]);
             if (status != GameSessionStatus.Running)
-                session.BeginScoring(session.StartedAt);
+                gameSession.BeginScoring(gameSession.StartedAt);
             if (status == GameSessionStatus.Completed)
-                session.Complete(session.StartedAt);
-            seed.GameSessions.Add(session);
+                gameSession.Complete(gameSession.StartedAt);
+            seed.GameSessions.Add(gameSession);
             await seed.SaveChangesAsync(Token);
         }
         Assert.True((await new ManualGameQuery(db, store).GetEditDetailsAsync(key, Token))!.HasGameSessions);

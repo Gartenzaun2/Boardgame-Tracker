@@ -143,7 +143,7 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
                 return;
             }
 
-            if (data.Session.Status == GameSessionStatus.Completed) {
+            if (data.GameSession.Status == GameSessionStatus.Completed) {
                 if (Draft?.Saved == true)
                     Draft = null;
 
@@ -154,21 +154,21 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
                 };
             }
 
-            Mode = data.Session.Status == GameSessionStatus.Completed ? ArkNovaScoringMode.HistoryCorrection : ArkNovaScoringMode.Live;
+            Mode = data.GameSession.Status == GameSessionStatus.Completed ? ArkNovaScoringMode.HistoryCorrection : ArkNovaScoringMode.Live;
             ArkNovaSettings settings = _settingsStore.Get();
-            GameSessionId = data.Session.Id;
-            GroupName = data.Session.Group.Name;
-            DateText = data.Session.GetTiming().StartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
+            GameSessionId = data.GameSession.Id;
+            GroupName = data.GameSession.Group.Name;
+            DateText = data.GameSession.GetTiming().StartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
             _cardCatalog = data.CardCatalog;
 
             Players.Clear();
-            foreach (ArkNovaGameSessionPlayer player in Draft?.PlayersByPlacement().AsEnumerable() ?? data.Players) {
-                ArkNovaSpecialCardData[] cards = data.GetSpecialCardsForPlayer(player.PlayerId);
+            foreach (ArkNovaGameSessionPlayer anSessionPlayer in Draft?.PlayersByPlacement().AsEnumerable() ?? data.Players) {
+                ArkNovaSpecialCardData[] cards = data.GetSpecialCardsForPlayer(anSessionPlayer.PlayerId);
                 Players.Add(new ArkNovaScoringPlayerViewModel(
-                    player,
+                    anSessionPlayer,
                     cards,
                     settings.ScoringDisplayMode,
-                    settings.CaptureReputation, data.ZooPlanNamesByNumber[player.SelectedZooPlanNumber]));
+                    settings.CaptureReputation, data.ZooPlanNamesByNumber[anSessionPlayer.SelectedZooPlanNumber]));
             }
 
             OnPropertyChanged(nameof(CanComplete));
@@ -335,16 +335,16 @@ public enum ArkNovaScoringSubdialog {
 public sealed class ArkNovaScoringPlayerViewModel {
     private readonly ArkNovaScoringDisplayMode _displayMode;
 
-    public ArkNovaScoringPlayerViewModel(ArkNovaGameSessionPlayer data, IReadOnlyList<ArkNovaSpecialCardData> specialCards, ArkNovaScoringDisplayMode displayMode, bool showReputation, string zooPlanName) {
-        PlayerId = data.PlayerId;
-        Name = data.SessionPlayer.Player.Name;
-        PlacementText = data.SessionPlayer.Placement is int placement ? $"{placement}." : string.Empty;
-        Color = data.SessionPlayer.Color!.Value;
-        ZooPlanNumber = data.SelectedZooPlanNumber;
+    public ArkNovaScoringPlayerViewModel(ArkNovaGameSessionPlayer arkNovaSessionPlayer, IReadOnlyList<ArkNovaSpecialCardData> specialCards, ArkNovaScoringDisplayMode displayMode, bool showReputation, string zooPlanName) {
+        PlayerId = arkNovaSessionPlayer.PlayerId;
+        Name = arkNovaSessionPlayer.SessionPlayer.Player.Name;
+        PlacementText = arkNovaSessionPlayer.SessionPlayer.Placement is int placement ? $"{placement}." : string.Empty;
+        Color = arkNovaSessionPlayer.SessionPlayer.Color!.Value;
+        ZooPlanNumber = arkNovaSessionPlayer.SelectedZooPlanNumber;
         ZooPlanText = zooPlanName;
-        Attractiveness = data.Attractiveness;
-        Conservation = data.Conservation;
-        Reputation = data.Reputation;
+        Attractiveness = arkNovaSessionPlayer.Attractiveness;
+        Conservation = arkNovaSessionPlayer.Conservation;
+        Reputation = arkNovaSessionPlayer.Reputation;
         SpecialCards = specialCards;
         ShowReputation = showReputation;
         _displayMode = displayMode;

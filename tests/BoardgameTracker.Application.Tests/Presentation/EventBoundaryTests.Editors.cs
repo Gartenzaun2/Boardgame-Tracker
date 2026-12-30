@@ -85,7 +85,7 @@ public sealed partial class EventBoundaryTests {
             Assert.False(editor.SaveCommand.CanExecute(null));
             await using BoardgameTrackerDbContext saved = db.CreateDbContext();
             Assert.Equal("Updated group", (await saved.Groups.SingleAsync(EditorToken)).Name);
-            Assert.Equal(db.Second.Id, (await saved.GroupPlayers.SingleAsync(player => player.DefaultOrder == 1, EditorToken)).PlayerId);
+            Assert.Equal(db.Second.Id, (await saved.GroupPlayers.SingleAsync(groupPlayer => groupPlayer.DefaultOrder == 1, EditorToken)).PlayerId);
             await saved.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectRepeatedGroupWrite BEFORE UPDATE ON GroupPlayers BEGIN SELECT RAISE(ABORT, 'unexpected repeated write'); END;", EditorToken);
             await editor.SaveCommand.ExecuteAsync(null);
             await editor.GoBackCommand.ExecuteAsync(null);

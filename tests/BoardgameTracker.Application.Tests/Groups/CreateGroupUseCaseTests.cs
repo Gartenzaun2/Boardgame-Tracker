@@ -31,7 +31,7 @@ public sealed class CreateGroupUseCaseTests {
         Assert.True(guest.IsGuest);
         Assert.Equal(3, await db.Players.CountAsync(Token));
         Assert.Collection(
-            savedGroup.Players.OrderBy(player => player.DefaultOrder),
+            savedGroup.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder),
             first => Assert.Equal(existingPlayerId, first.PlayerId),
             second => Assert.Equal(guest.Id, second.PlayerId));
     }

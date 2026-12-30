@@ -34,7 +34,7 @@ public sealed class ArkNovaPreparationQuery {
             return null;
 
         ArkNovaLastGameSession? lastGameSessionData = null;
-        var (orderedPlayers, colorsByPlayerId) = await GroupGameDefaults.LoadAsync(db, group, game.Id, cancellationToken);
+        var (orderedGroupPlayers, colorsByPlayerId) = await GroupGameDefaults.LoadAsync(db, group, game.Id, cancellationToken);
 
         CompletedSessionStart? lastGameSession = await CompletedGameSessionsQuery.FindLatestStartAsync(db, game.Id, groupId, cancellationToken);
         if (lastGameSession != null) {
@@ -55,7 +55,7 @@ public sealed class ArkNovaPreparationQuery {
         }
 
         IReadOnlyDictionary<int, string> zooPlanNames = await _content.ReadZooPlanNamesAsync(db, cancellationToken);
-        return new(group, orderedPlayers, colorsByPlayerId, lastGameSessionData, zooPlanNames);
+        return new(group, orderedGroupPlayers, colorsByPlayerId, lastGameSessionData, zooPlanNames);
     }
 }
 

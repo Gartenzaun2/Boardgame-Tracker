@@ -25,6 +25,18 @@ public sealed class ManualScoringNavigationCollection;
 
 [Collection("Manual scoring navigation")]
 public sealed class ManualScoringTests {
+    [Fact(DisplayName = "Saving an empty manual draft preserves the start of scoring")]
+    public async Task UnchangedDraftAsync() {
+        await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.Cooperative, ManualPointsMode.Shared));
+        ManualGameSession before = (await fixture.Query.GetAsync(fixture.Id, Token))!;
+
+        await fixture.Draft.SaveDraftAsync(fixture.Id, before.GetScoreInputs(), Token);
+
+        ManualGameSession after = (await fixture.Query.GetAsync(fixture.Id, Token))!;
+        Assert.Equal(before.GameSession.ModifiedAt, after.GameSession.ModifiedAt);
+        Assert.Equal(before.GetScoreInputs(), after.GetScoreInputs());
+    }
+
     [Theory(DisplayName = "Cooperative results survive resume and correction after removing the assignment")]
     [InlineData(ManualPointsMode.None, false)]
     [InlineData(ManualPointsMode.None, true)]
@@ -55,7 +67,7 @@ public sealed class ManualScoringTests {
         await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext())
             Assert.Equal(1, await db.GroupGames.ExecuteDeleteAsync(Token));
         ManualGameSession completed = (await fixture.Query.GetAsync(fixture.Id, Token))!;
-        Assert.Equal(GameSessionStatus.Completed, completed.Session.Status);
+        Assert.Equal(GameSessionStatus.Completed, completed.GameSession.Status);
         Assert.Equal(ManualResultMode.Cooperative, completed.ScoringRulesSnapshot.ResultMode);
         Assert.Equal(mode, completed.ScoringRulesSnapshot.PointsMode);
         Assert.Equal(won, completed.CooperativeWon);
@@ -76,10 +88,10 @@ public sealed class ManualScoringTests {
         Assert.Equal(!won, corrected.CooperativeWon);
         Assert.Equal(mode == ManualPointsMode.Shared ? 0 : (int?)null, corrected.SharedPoints);
         Assert.Equal(completed.GameSessionId, corrected.GameSessionId);
-        Assert.Equal(completed.Session.Game, corrected.Session.Game);
-        Assert.Equal(completed.Session.Group, corrected.Session.Group);
-        Assert.Equal(completed.Session.Status, corrected.Session.Status);
-        Assert.Equal(completed.Session.GetTiming(), corrected.Session.GetTiming());
+        Assert.Equal(completed.GameSession.Game, corrected.GameSession.Game);
+        Assert.Equal(completed.GameSession.Group, corrected.GameSession.Group);
+        Assert.Equal(completed.GameSession.Status, corrected.GameSession.Status);
+        Assert.Equal(completed.GameSession.GetTiming(), corrected.GameSession.GetTiming());
         Assert.Equal(completed.ScoringRulesSnapshot, corrected.ScoringRulesSnapshot);
         Assert.All(corrected.GetScoreInputs(), value => {
             Assert.Null(value.Placement);
@@ -95,7 +107,7 @@ public sealed class ManualScoringTests {
             Assert.False(player.HasPlacement);
         });
         await using BoardgameTrackerDbContext verify = fixture.Database.CreateDbContext();
-        Assert.Equal(mode == ManualPointsMode.PerPlayer ? 2 : 0, await verify.GameSessionPlayers.Where(row => row.Points != null).CountAsync(Token));
+        Assert.Equal(mode == ManualPointsMode.PerPlayer ? 2 : 0, await verify.GameSessionPlayers.Where(sessionPlayer => sessionPlayer.Points != null).CountAsync(Token));
     }
 
     [Theory(DisplayName = "Shared cooperative points distinguish missing values from zero")]
@@ -118,7 +130,7 @@ public sealed class ManualScoringTests {
             Assert.Equal(int.Parse(text), (await fixture.Query.GetAsync(fixture.Id, Token))!.SharedPoints);
         } else {
             Assert.Null(await model.SubmitAsync(Token));
-            Assert.Equal(GameSessionStatus.Scoring, (await fixture.Query.GetAsync(fixture.Id, Token))!.Session.Status);
+            Assert.Equal(GameSessionStatus.Scoring, (await fixture.Query.GetAsync(fixture.Id, Token))!.GameSession.Status);
         }
     }
 
@@ -133,7 +145,7 @@ public sealed class ManualScoringTests {
         Assert.True(model.CanSubmit);
         Assert.Equal(ManualSubmitResult.Completed, await model.SubmitAsync(Token));
         ManualGameSession saved = (await fixture.Query.GetAsync(fixture.Id, Token))!;
-        Assert.Equal(GameSessionStatus.Completed, saved.Session.Status);
+        Assert.Equal(GameSessionStatus.Completed, saved.GameSession.Status);
         Assert.Equal(new int?[] { 1, 3, 3, 4 }, fixture.Players.Select(id => saved.GetScoreInputs().Single(player => player.PlayerId == id).Placement));
         Assert.Equal(new int?[] { 100, 80, 80, 60 }, fixture.Players.Select(id => saved.GetScoreInputs().Single(player => player.PlayerId == id).Points));
     }
@@ -222,7 +234,7 @@ public sealed class ManualScoringTests {
             await using BoardgameTrackerDbContext context = db.CreateDbContext();
             string key = (await context.Games.SingleAsync(value => value.Id == game, Token)).Key;
             ManualPreparationData prep = await new ManualPreparationQuery(db).GetAsync(key, group, Token);
-            ManualStartingPlayer[] players = prep.Group.Players.Select((player, index) => new ManualStartingPlayer(player.PlayerId,
+            ManualStartingPlayer[] players = prep.Group.Players.Select((groupPlayer, index) => new ManualStartingPlayer(groupPlayer.PlayerId,
                 options.CapturePlayerOrder ? index + 1 : null, options.CapturePlayerColors ? (PlayerColor)(index + 1) : null)).ToArray();
             Guid id = await new StartManualGameSessionUseCase(db).StartAsync(new(key, group, DateTimeOffset.UtcNow.AddHours(-2), players), Token);
             await new ManualRunningGameSessionUseCase(db).BeginScoringAsync(id, DateTimeOffset.UtcNow.AddHours(-1), Token);
@@ -254,9 +266,9 @@ public sealed class ManualScoringTests {
         Assert.Equal(ManualSubmitResult.Completed, await resumed.SubmitAsync(Token));
         ManualGameSession after = (await fixture.Query.GetAsync(fixture.Id, Token))!;
         Assert.Equal(before.ScoringRulesSnapshot, after.ScoringRulesSnapshot);
-        Assert.Equal(before.OrderedParticipants(), after.OrderedParticipants());
-        Assert.Equal(before.Session.GetTiming().EndedAt, after.Session.GetTiming().EndedAt);
-        Assert.Equal(GameSessionStatus.Completed, after.Session.Status);
+        Assert.Equal(before.OrderedSessionPlayers(), after.OrderedSessionPlayers());
+        Assert.Equal(before.GameSession.GetTiming().EndedAt, after.GameSession.GetTiming().EndedAt);
+        Assert.Equal(GameSessionStatus.Completed, after.GameSession.Status);
         Assert.Equal(new int?[] { 1, 2 }, after.GetScoreInputs().Select(player => player.Placement));
     }
 
@@ -278,7 +290,7 @@ public sealed class ManualScoringTests {
         Assert.Equal(valid, model.CanSubmit);
         if (!valid)
             Assert.Null(await model.SubmitAsync(Token));
-        Assert.Equal(GameSessionStatus.Scoring, (await fixture.Query.GetAsync(fixture.Id, Token))!.Session.Status);
+        Assert.Equal(GameSessionStatus.Scoring, (await fixture.Query.GetAsync(fixture.Id, Token))!.GameSession.Status);
     }
 
     [Fact(DisplayName = "Changing points invalidates restored tie decisions")]
@@ -385,10 +397,10 @@ public sealed class ManualScoringTests {
         ManualGameSession failed = (await fixture.Query.GetAsync(fixture.Id, Token))!;
         Assert.Equal(before.GetScoreInputs(), failed.GetScoreInputs());
         Assert.Equal(before.GameSessionId, failed.GameSessionId);
-        Assert.Equal(before.Session.Game, failed.Session.Game);
-        Assert.Equal(before.Session.Group, failed.Session.Group);
-        Assert.Equal(before.Session.Status, failed.Session.Status);
-        Assert.Equal(before.Session.GetTiming(), failed.Session.GetTiming());
+        Assert.Equal(before.GameSession.Game, failed.GameSession.Game);
+        Assert.Equal(before.GameSession.Group, failed.GameSession.Group);
+        Assert.Equal(before.GameSession.Status, failed.GameSession.Status);
+        Assert.Equal(before.GameSession.GetTiming(), failed.GameSession.GetTiming());
         Assert.Equal(before.ScoringRulesSnapshot, failed.ScoringRulesSnapshot);
         await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext())
             await db.Database.ExecuteSqlRawAsync("DROP TRIGGER RejectCompletion;", Token);
@@ -398,12 +410,12 @@ public sealed class ManualScoringTests {
         ManualGameSession retried = (await fixture.Query.GetAsync(fixture.Id, Token))!;
         Assert.Equal(completed.GetScoreInputs(), retried.GetScoreInputs());
         Assert.Equal(completed.GameSessionId, retried.GameSessionId);
-        Assert.Equal(completed.Session.Game, retried.Session.Game);
-        Assert.Equal(completed.Session.Group, retried.Session.Group);
-        Assert.Equal(completed.Session.Status, retried.Session.Status);
-        Assert.Equal(completed.Session.GetTiming(), retried.Session.GetTiming());
+        Assert.Equal(completed.GameSession.Game, retried.GameSession.Game);
+        Assert.Equal(completed.GameSession.Group, retried.GameSession.Group);
+        Assert.Equal(completed.GameSession.Status, retried.GameSession.Status);
+        Assert.Equal(completed.GameSession.GetTiming(), retried.GameSession.GetTiming());
         Assert.Equal(completed.ScoringRulesSnapshot, retried.ScoringRulesSnapshot);
-        Assert.Equal(before.Session.GetTiming().EndedAt, retried.Session.GetTiming().EndedAt);
+        Assert.Equal(before.GameSession.GetTiming().EndedAt, retried.GameSession.GetTiming().EndedAt);
         await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Draft.SaveDraftAsync(fixture.Id, final, Token));
     }
 
@@ -429,9 +441,9 @@ public sealed class ManualScoringTests {
         Assert.Null(await fixture.Query.GetAsync(fixture.Id, Token));
         await using BoardgameTrackerDbContext db = fixture.Database.CreateDbContext();
         Assert.Empty(await db.GameSessionPlayers.ToArrayAsync(Token));
-        Assert.Empty(await db.GameSessionPlayers.Where(row => row.Color != null).ToArrayAsync(Token));
+        Assert.Empty(await db.GameSessionPlayers.Where(sessionPlayer => sessionPlayer.Color != null).ToArrayAsync(Token));
         Assert.Empty(await db.ManualGameSessions.ToArrayAsync(Token));
-        Assert.Empty(await db.GameSessionPlayers.Where(row => row.Points != null).ToArrayAsync(Token));
+        Assert.Empty(await db.GameSessionPlayers.Where(sessionPlayer => sessionPlayer.Points != null).ToArrayAsync(Token));
         Assert.Equal(2, await db.GroupGamePlayerDefaults.CountAsync(Token));
         Assert.Single(await db.ManualGames.ToArrayAsync(Token));
         Assert.Equal(2, await db.Groups.CountAsync(Token));
@@ -481,7 +493,7 @@ public sealed class ManualScoringTests {
             Assert.Null(player.Color);
         });
         await using BoardgameTrackerDbContext db = fixture.Database.CreateDbContext();
-        Assert.Empty(await db.GameSessionPlayers.Where(row => row.Points != null).ToArrayAsync(Token));
+        Assert.Empty(await db.GameSessionPlayers.Where(sessionPlayer => sessionPlayer.Points != null).ToArrayAsync(Token));
         Assert.Single(await new BoardgameTracker.Application.History.CompletedGameSessionsQuery(fixture.Database).ListAsync(cancellationToken: Token));
     }
 

@@ -29,18 +29,18 @@ internal sealed class ArkNovaGameSessionPlayerConfiguration : IEntityTypeConfigu
                     "Reputation IS NULL OR (Reputation >= 1 AND Reputation <= 15)");
             });
 
-        builder.HasKey(player => new { player.GameSessionId, player.PlayerId });
-        builder.Property(player => player.SelectedZooPlanNumber).IsRequired();
+        builder.HasKey(anSessionPlayer => new { anSessionPlayer.GameSessionId, anSessionPlayer.PlayerId });
+        builder.Property(anSessionPlayer => anSessionPlayer.SelectedZooPlanNumber).IsRequired();
 
-        builder.Navigation(player => player.SessionPlayer).AutoInclude();
-        builder.HasOne(player => player.SessionPlayer).WithOne()
-            .HasForeignKey<ArkNovaGameSessionPlayer>(player => new { player.GameSessionId, player.PlayerId })
+        builder.Navigation(anSessionPlayer => anSessionPlayer.SessionPlayer).AutoInclude();
+        builder.HasOne(anSessionPlayer => anSessionPlayer.SessionPlayer).WithOne()
+            .HasForeignKey<ArkNovaGameSessionPlayer>(anSessionPlayer => new { anSessionPlayer.GameSessionId, anSessionPlayer.PlayerId })
             .IsRequired()
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasOne<ArkNovaZooPlan>()
             .WithMany()
-            .HasForeignKey(player => player.SelectedZooPlanNumber)
+            .HasForeignKey(anSessionPlayer => anSessionPlayer.SelectedZooPlanNumber)
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
     }

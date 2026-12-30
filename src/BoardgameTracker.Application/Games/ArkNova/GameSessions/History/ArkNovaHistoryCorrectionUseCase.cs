@@ -18,17 +18,17 @@ public sealed class ArkNovaHistoryCorrectionUseCase {
     }
 
     public ArkNovaGameSessionCompletionPlan CreateCorrectionCompletionPlan(ArkNovaHistoryCorrectionDraft draft) {
-        if (draft.Data.Session.Status != GameSessionStatus.Completed)
+        if (draft.Data.GameSession.Status != GameSessionStatus.Completed)
             throw new InvalidOperationException("Not completed.");
 
-        Dictionary<Guid, int> scoresByPlayerId = ArkNovaGameSessionCompletionPlan.CreateScores(draft.Data.Players);
+        Dictionary<Guid, int> scoresByPlayerId = ArkNovaScoringRules.CreateScores(draft.Data.Players);
         IReadOnlyDictionary<Guid, int> defaultPlacementsByPlayerId = PlacementRules.CreateDefaultPlacements(scoresByPlayerId);
         bool scoresUnchanged = draft.OriginalScoresByPlayerId.All(pair => scoresByPlayerId[pair.Key] == pair.Value);
 
         // Renaming a player or changing reputation/cards must not discard a saved tie decision.
         // Only changed calculated scores require new default placements.
         if (scoresUnchanged) {
-            Dictionary<Guid, int> savedPlacementsByPlayerId = draft.Data.Session.Players.ToDictionary(participant => participant.PlayerId, participant => participant.Placement ?? 0);
+            Dictionary<Guid, int> savedPlacementsByPlayerId = draft.Data.GameSession.Players.ToDictionary(sessionPlayer => sessionPlayer.PlayerId, sessionPlayer => sessionPlayer.Placement ?? 0);
             PlacementRules.ValidateResolution(scoresByPlayerId, savedPlacementsByPlayerId);
             return new(scoresByPlayerId, savedPlacementsByPlayerId, false);
         }
@@ -48,30 +48,39 @@ public sealed class ArkNovaHistoryCorrectionUseCase {
     private async Task PersistCorrectionAsync(ArkNovaGameSessionResultData resultData, IReadOnlyDictionary<Guid, int> placements, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        var (gameSession, players) = await ArkNovaSessionQuery.LoadAsync(dbContext, resultData.Session.Id, GameSessionStatus.Completed, trackChanges: true, cancellationToken)
+        var (gameSession, anSessionPlayers) = await ArkNovaSessionQuery.LoadAsync(dbContext, resultData.GameSession.Id, GameSessionStatus.Completed, trackChanges: true, cancellationToken)
             ?? throw new InvalidOperationException("Only completed Ark Nova sessions can be corrected.");
-        if (!gameSession.Players.Select(participant => participant.PlayerId).ToHashSet().SetEquals(resultData.Session.Players.Select(participant => participant.PlayerId)))
+        if (!gameSession.Players.Select(sessionPlayer => sessionPlayer.PlayerId).ToHashSet().SetEquals(resultData.GameSession.Players.Select(sessionPlayer => sessionPlayer.PlayerId)))
             throw new InvalidOperationException("Participants cannot change.");
-        foreach (ArkNovaGameSessionPlayer player in players) {
-            ArkNovaGameSessionPlayer values = resultData.Players.Single(participant => participant == player);
-            player.SetScoreValues(values.Attractiveness, values.Conservation, values.Reputation);
-            player.SessionPlayer.Placement = placements[player.PlayerId];
+        foreach (ArkNovaGameSessionPlayer anSessionPlayer in anSessionPlayers) {
+            ArkNovaGameSessionPlayer editedAnSessionPlayer = resultData.Players.Single(candidate => candidate == anSessionPlayer);
+            anSessionPlayer.SetScoreValues(editedAnSessionPlayer.Attractiveness, editedAnSessionPlayer.Conservation, editedAnSessionPlayer.Reputation);
+            anSessionPlayer.SessionPlayer.Placement = placements[anSessionPlayer.PlayerId];
         }
         ArkNovaGameSessionSpecialCardAssignment[] existingCards = await dbContext.ArkNovaGameSessionSpecialCardAssignments
             .Where(assignment => assignment.GameSessionId == gameSession.Id).ToArrayAsync(cancellationToken);
-        Guid[] requestedCards = resultData.SpecialCards.Select(assignment => assignment.SpecialCardId).Distinct().ToArray();
-        HashSet<Guid> activeCards = [];
-        if (requestedCards.Length > 0)
-            activeCards = (await dbContext.ArkNovaSpecialCards.Where(card => requestedCards.Contains(card.Id) && !card.IsArchived)
+        Guid[] requestedCardIds = resultData.SpecialCards.Select(assignment => assignment.SpecialCardId).Distinct().ToArray();
+        HashSet<Guid> activeCardIds = [];
+        if (requestedCardIds.Length > 0)
+            activeCardIds = (await dbContext.ArkNovaSpecialCards.Where(card => requestedCardIds.Contains(card.Id) && !card.IsArchived)
                 .Select(card => card.Id).ToArrayAsync(cancellationToken)).ToHashSet();
         foreach (ArkNovaGameSessionSpecialCardAssignment assignment in resultData.SpecialCards) {
-            bool active = activeCards.Contains(assignment.SpecialCardId);
+            bool active = activeCardIds.Contains(assignment.SpecialCardId);
             bool retained = existingCards.Contains(assignment);
             if (!active && !retained)
                 throw new InvalidOperationException("Archived cards cannot be newly assigned.");
         }
-        await dbContext.ArkNovaGameSessionSpecialCardAssignments.Where(assignment => assignment.GameSessionId == gameSession.Id).ExecuteDeleteAsync(cancellationToken);
-        dbContext.ArkNovaGameSessionSpecialCardAssignments.AddRange(resultData.SpecialCards.Select(assignment => new ArkNovaGameSessionSpecialCardAssignment(gameSession.Id, assignment.PlayerId, assignment.SpecialCardId)));
+        // ExecuteDelete bypasses tracking. Compare the assignment keys before replacing
+        // the set so an unchanged correction does not manufacture a modification.
+        if (!existingCards.ToHashSet().SetEquals(resultData.SpecialCards)) {
+            await dbContext.ArkNovaGameSessionSpecialCardAssignments.Where(assignment => assignment.GameSessionId == gameSession.Id)
+                .ExecuteDeleteAsync(cancellationToken);
+            dbContext.ArkNovaGameSessionSpecialCardAssignments.AddRange(resultData.SpecialCards.Select(assignment =>
+                new ArkNovaGameSessionSpecialCardAssignment(gameSession.Id, assignment.PlayerId, assignment.SpecialCardId)));
+        } else if (!dbContext.ChangeTracker.HasChanges())
+            return;
+
+
         gameSession.RecordHistoricalCorrection(DateTimeOffset.UtcNow);
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

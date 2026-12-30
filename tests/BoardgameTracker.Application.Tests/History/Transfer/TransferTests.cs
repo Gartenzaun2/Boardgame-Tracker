@@ -349,7 +349,7 @@ public sealed class TransferTests {
         await using (BoardgameTrackerDbContext db = source.CreateDbContext()) {
             db.ArkNovaSpecialCards.Add(new(foreignCard, ArkNovaCardSymbol.Africa));
             db.ArkNovaUserContent.Add(new(ArkNovaUserContent.SpecialCard, foreignCard.ToString(), "Card"));
-            Guid player = await db.GameSessionPlayers.Select(player => player.PlayerId).FirstAsync(Token);
+            Guid player = await db.GameSessionPlayers.Select(sessionPlayer => sessionPlayer.PlayerId).FirstAsync(Token);
             db.ArkNovaGameSessionSpecialCardAssignments.Add(new(id, player, foreignCard));
             await db.SaveChangesAsync(Token);
         }
@@ -450,7 +450,7 @@ public sealed class TransferTests {
             db.ArkNovaSpecialCards.AddRange(ArkNovaSpecialCardDefaults.Create());
             db.ArkNovaUserContent.Add(new("special-card", eagle.ToString(), "My eagle"));
             db.ArkNovaUserContent.Add(new("special-card", ArkNovaSpecialCardDefaults.AsianElephant.ToString(), "Unreferenced"));
-            Guid playerId = await db.GameSessionPlayers.Select(player => player.PlayerId).FirstAsync(Token);
+            Guid playerId = await db.GameSessionPlayers.Select(sessionPlayer => sessionPlayer.PlayerId).FirstAsync(Token);
             db.ArkNovaGameSessionSpecialCardAssignments.AddRange(new(sessionId, playerId, eagle), new(sessionId, playerId, bear));
             await db.SaveChangesAsync(Token);
         }
@@ -548,8 +548,8 @@ public sealed class TransferTests {
         Assert.Equal(new[] { 2, 4 }, ArkNovaTransferSchema.Read<ArkNovaTransferGameSession>(exported.GameSessions[0].Data)
             .Players.Select(player => player.SelectedZooPlanNumber).Order());
         await using BoardgameTrackerDbContext db = target.CreateDbContext();
-        Assert.Equal(new[] { 2, 4 }, await db.ArkNovaGameSessionPlayers.OrderBy(player => player.SelectedZooPlanNumber)
-            .Select(player => player.SelectedZooPlanNumber).ToArrayAsync(Token));
+        Assert.Equal(new[] { 2, 4 }, await db.ArkNovaGameSessionPlayers.OrderBy(arkNovaSessionPlayer => arkNovaSessionPlayer.SelectedZooPlanNumber)
+            .Select(arkNovaSessionPlayer => arkNovaSessionPlayer.SelectedZooPlanNumber).ToArrayAsync(Token));
         Assert.All(await db.ArkNovaGameSessionPlayers.ToArrayAsync(Token), player => {
             Assert.Equal(70, player.Attractiveness);
             Assert.Equal(20, player.Conservation);
@@ -600,7 +600,7 @@ public sealed class TransferTests {
         Guid id = await source.SeedAsync();
         await using (BoardgameTrackerDbContext db = source.CreateDbContext()) {
             await db.ArkNovaGameSessionPlayers.ExecuteUpdateAsync(setters => setters
-                .SetProperty(player => player.SelectedZooPlanNumber, number), Token);
+                .SetProperty(arkNovaSessionPlayer => arkNovaSessionPlayer.SelectedZooPlanNumber, number), Token);
         }
         BgtFile file = await source.Store.ExportAsync([id], "test", Token);
         Format.Validate(file);
@@ -633,7 +633,7 @@ public sealed class TransferTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => Format.Validate(file));
         await using BoardgameTrackerDbContext db = source.CreateDbContext();
         await Assert.ThrowsAsync<SqliteException>(() => db.ArkNovaGameSessionPlayers.ExecuteUpdateAsync(
-            setters => setters.SetProperty(player => player.SelectedZooPlanNumber, number), Token));
+            setters => setters.SetProperty(arkNovaSessionPlayer => arkNovaSessionPlayer.SelectedZooPlanNumber, number), Token));
     }
 
     [Fact(DisplayName = "Schema 3 rejects obsolete plan options")]
@@ -676,17 +676,17 @@ public sealed class TransferTests {
                 gameSession.SetPaused(false, start.AddMinutes(1) + paused);
             }
             gameSession.BeginScoring(start.AddHours(1));
-            foreach (GameSessionPlayer player in gameSession.Players)
-                player.Placement = 1;
+            foreach (GameSessionPlayer sessionPlayer in gameSession.Players)
+                sessionPlayer.Placement = 1;
             gameSession.Complete(start.AddHours(1));
             db.AddRange(first, second, group, gameSession);
             int index = 0;
-            foreach (GameSessionPlayer player in gameSession.Players) {
+            foreach (GameSessionPlayer sessionPlayer in gameSession.Players) {
                 int option = index++ * 2 + 1;
-                BoardgameTracker.Core.Games.ArkNova.GameSessions.ArkNovaGameSessionPlayer detail = new(gameSession.Id, player.PlayerId, option);
-                gameSession.Players.Single(row => row.PlayerId == player.PlayerId).CaptureColor(index == 1 ? PlayerColor.Blue : PlayerColor.Red);
-                detail.SetScoreValues(70, 20, null);
-                db.ArkNovaGameSessionPlayers.Add(detail);
+                BoardgameTracker.Core.Games.ArkNova.GameSessions.ArkNovaGameSessionPlayer arkNovaSessionPlayer = new(gameSession.Id, sessionPlayer.PlayerId, option);
+                gameSession.Players.Single(candidate => candidate.PlayerId == sessionPlayer.PlayerId).CaptureColor(index == 1 ? PlayerColor.Blue : PlayerColor.Red);
+                arkNovaSessionPlayer.SetScoreValues(70, 20, null);
+                db.ArkNovaGameSessionPlayers.Add(arkNovaSessionPlayer);
             }
             await db.SaveChangesAsync(Token);
             return gameSession.Id;

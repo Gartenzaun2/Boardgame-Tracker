@@ -22,8 +22,8 @@ public sealed class GroupManagementTests {
         Guid id = await useCase.CreateGroupAsync(new("Created", [new(database.First.Id, "Ignored draft name", false), new(null, "Guest", true)], gameIds), Token);
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
         Group saved = await verify.Groups.Include(group => group.Players).SingleAsync(group => group.Id == id, Token);
-        Assert.Equal(database.First.Id, saved.Players.Single(player => player.DefaultOrder == 1).PlayerId);
-        Guid newPlayerId = saved.Players.Single(member => member.DefaultOrder == 2).PlayerId;
+        Assert.Equal(database.First.Id, saved.Players.Single(groupPlayer => groupPlayer.DefaultOrder == 1).PlayerId);
+        Guid newPlayerId = saved.Players.Single(groupPlayer => groupPlayer.DefaultOrder == 2).PlayerId;
         Assert.True((await verify.Players.SingleAsync(player => player.Id == newPlayerId, Token)).IsGuest);
         Assert.Equal(3, await verify.Players.CountAsync(Token));
         Assert.Equal(withGames ? 2 : 0, await verify.GroupGames.CountAsync(assignment => assignment.GroupId == id, Token));
@@ -77,7 +77,7 @@ public sealed class GroupManagementTests {
         Assert.Contains(matches, group => group.Id == database.Group.Id && !group.IsArchived);
         Group archived = Assert.Single(matches, group => group.Id == duplicate.Id);
         Assert.True(archived.IsArchived);
-        Assert.Equal(new[] { database.Second.Id, database.First.Id }, archived.Players.OrderBy(member => member.DefaultOrder).Select(member => member.PlayerId).ToArray());
+        Assert.Equal(new[] { database.Second.Id, database.First.Id }, archived.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder).Select(groupPlayer => groupPlayer.PlayerId).ToArray());
         Assert.Empty(await query.FindByExactMembershipAsync([new(null, database.Second.Name, false), new(database.First.Id, database.First.Name, false)], Token));
         Assert.Empty(await query.FindByExactMembershipAsync([new(database.First.Id, "Ignored", false), new(Guid.NewGuid(), "Other", false)], Token));
     }
@@ -109,7 +109,7 @@ public sealed class GroupManagementTests {
         Assert.Equal(database.Group.Id, saved.Id);
         Assert.Equal(database.Group.Name, saved.Name);
         Assert.False(saved.IsArchived);
-        Assert.Equal(new[] { database.First.Id, database.Second.Id }, saved.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId));
+        Assert.Equal(new[] { database.First.Id, database.Second.Id }, saved.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder).Select(groupPlayer => groupPlayer.PlayerId));
         Assert.Equal(2, await verify.Players.CountAsync(Token));
         Guid[] assigned = await verify.GroupGames.Select(assignment => assignment.GameId).ToArrayAsync(Token);
         Assert.True(assigned.ToHashSet().SetEquals([database.GameId, other.Id]));
@@ -146,9 +146,9 @@ public sealed class GroupManagementTests {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
         Game other = await AddGameAsync(database);
         await new AddGroupGameUseCase(database).AddGroupGameAsync(database.Group.Id, database.GameId, Token);
-        GameSession session = await database.AddSessionAsync(scoring: true);
+        GameSession gameSession = await database.AddSessionAsync(scoring: true);
         await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
-            (await db.GameSessions.AsTracking().SingleAsync(Token)).Complete(session.EndedAt!.Value);
+            (await db.GameSessions.AsTracking().SingleAsync(Token)).Complete(gameSession.EndedAt!.Value);
             await db.SaveChangesAsync(Token);
         }
         await new EditGroupUseCase(database).UpdateGroupAsync(new(database.Group.Id, "Edited", true,
@@ -158,12 +158,12 @@ public sealed class GroupManagementTests {
         Group saved = await verify.Groups.Include(group => group.Players).SingleAsync(Token);
         Assert.Equal("Edited", saved.Name);
         Assert.True(saved.IsArchived);
-        Assert.Equal(database.Second.Id, saved.Players.Single(player => player.DefaultOrder == 1).PlayerId);
+        Assert.Equal(database.Second.Id, saved.Players.Single(groupPlayer => groupPlayer.DefaultOrder == 1).PlayerId);
         GameSession historical = await verify.GameSessions.Include(game => game.Players).SingleAsync(Token);
         Assert.Equal(database.GameId, historical.GameId);
         Assert.Equal(database.Group.Id, historical.GroupId);
         Assert.Equal(GameSessionStatus.Completed, historical.Status);
-        Assert.Equal(database.First.Id, historical.Players.Single(player => player.Order == 1).PlayerId);
+        Assert.Equal(database.First.Id, historical.Players.Single(sessionPlayer => sessionPlayer.Order == 1).PlayerId);
     }
 
     [Theory(DisplayName = "Editing rechecks open games and rolls back on conflict")]
@@ -184,7 +184,7 @@ public sealed class GroupManagementTests {
         EditGroupDetails after = (await new GroupsQuery(database).GetEditDetailsAsync(database.Group.Id, Token))!;
         Assert.Equal(before.Group.Name, after.Group.Name);
         Assert.False(after.Group.IsArchived);
-        Assert.Equal(before.Group.Players.OrderBy(member => member.DefaultOrder).ToArray(), after.Group.Players.OrderBy(member => member.DefaultOrder).ToArray());
+        Assert.Equal(before.Group.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder).ToArray(), after.Group.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder).ToArray());
         Assert.False(after.CanArchive);
         Assert.Contains(after.Games, game => game.Game.Id == database.GameId && game.IsAssigned && !game.CanRemove);
         Assert.Contains(after.Games, game => game.Game.Id == other.Id && !game.IsAssigned && game.CanRemove);
@@ -203,7 +203,7 @@ public sealed class GroupManagementTests {
         Group group = await verify.Groups.Include(group => group.Players).SingleAsync(Token);
         Assert.Equal(database.Group.Name, group.Name);
         Assert.False(group.IsArchived);
-        Assert.Equal(database.First.Id, group.Players.Single(player => player.DefaultOrder == 1).PlayerId);
+        Assert.Equal(database.First.Id, group.Players.Single(groupPlayer => groupPlayer.DefaultOrder == 1).PlayerId);
         Assert.Equal(database.GameId, (await verify.GroupGames.SingleAsync(Token)).GameId);
     }
 
@@ -220,7 +220,7 @@ public sealed class GroupManagementTests {
         EditGroupDetails group = (await new GroupsQuery(database).GetEditDetailsAsync(database.Group.Id, Token))!;
         Assert.Equal(database.Group.Name, group.Group.Name);
         Assert.False(group.Group.IsArchived);
-        Assert.Equal(database.First.Id, group.Group.Players.OrderBy(member => member.DefaultOrder).ToArray()[0].PlayerId);
+        Assert.Equal(database.First.Id, group.Group.Players.OrderBy(groupPlayer => groupPlayer.DefaultOrder).ToArray()[0].PlayerId);
     }
 
     private static async Task<Game> AddGameAsync(SliceDatabase database) {

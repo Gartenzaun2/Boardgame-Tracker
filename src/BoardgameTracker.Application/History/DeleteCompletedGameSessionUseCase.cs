@@ -15,7 +15,7 @@ public sealed class DeleteCompletedGameSessionUseCase {
     public async Task DeleteAsync(Guid gameSessionId, string gameKey, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         int deleted = await db.GameSessions
-            .Where(session => session.Id == gameSessionId && session.Game.Key == gameKey && session.Status == GameSessionStatus.Completed)
+            .Where(gameSession => gameSession.Id == gameSessionId && gameSession.Game.Key == gameKey && gameSession.Status == GameSessionStatus.Completed)
             .ExecuteDeleteAsync(cancellationToken);
         if (deleted != 1)
             throw new InvalidOperationException("The completed session is no longer available.");

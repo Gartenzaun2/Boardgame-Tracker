@@ -78,7 +78,7 @@ public partial class ManualRunningPage : ContentPage, IQueryAttributable {
         _isTransitioning = true;
         try {
             if (await _viewModel.BeginScoringAsync())
-                await _navigation.ContinueAsync(_viewModel.SessionId);
+                await _navigation.ContinueAsync(_viewModel.GameSessionId);
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not open manual scoring.");
             await AppDialogPage.ShowAsync(this, AppResources.Scoring,

@@ -204,7 +204,7 @@ public partial class GroupListViewModel : ObservableObject {
                 EmptyMessage = AppResources.NoGroupsForGame;
 
             SetGroups(rows.Select(CreateRow).ToArray(), available.Select(group =>
-                new AvailableGroupRow(group.Id, group.Name, string.Join(" · ", group.Players.Select(groupPlayer => groupPlayer.Player.Name)))).ToArray());
+                new AvailableGroupRow(group)).ToArray());
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load groups for game.");
             if (!IsObsolete())
@@ -219,9 +219,7 @@ public partial class GroupListViewModel : ObservableObject {
             lastStartedText = string.Format(CultureInfo.CurrentCulture, AppResources.LastPlayedFormat, localStart);
         }
 
-        string playerNames = string.Join(" · ", row.Group.Players.Select(groupPlayer => groupPlayer.Player.Name));
-        return new(row.Group.Id, row.Group.Name, playerNames, lastStartedText,
-            row.OpenGameSessionId, row.OpenGameSessionStatus, row.IsOpenGameSessionPaused);
+        return new(row, lastStartedText);
     }
 
     private void SetGroups(IReadOnlyList<GroupListItemViewModel> assigned, IReadOnlyList<AvailableGroupRow> available) {
@@ -384,9 +382,35 @@ public partial class GroupListViewModel : ObservableObject {
         => IsNavigating = false;
 }
 
-public sealed record AvailableGroupRow(Guid Id, string Name, string PlayerNames);
-public sealed record GroupListItemViewModel(Guid Id, string Name, string PlayerNames, string LastStartedText,
-    Guid? OpenGameSessionId, GameSessionStatus? OpenGameSessionStatus, bool IsOpenGameSessionPaused) {
+public sealed record AvailableGroupRow {
+    private readonly Group _group;
+
+    public AvailableGroupRow(Group group) {
+        _group = group;
+        PlayerNames = string.Join(" · ", group.Players.Select(groupPlayer => groupPlayer.Player.Name));
+    }
+
+    public Guid Id => _group.Id;
+    public string Name => _group.Name;
+    public string PlayerNames { get; }
+}
+
+public sealed record GroupListItemViewModel {
+    private readonly GroupGameSessionOverview _row;
+
+    public GroupListItemViewModel(GroupGameSessionOverview row, string lastStartedText) {
+        _row = row;
+        LastStartedText = lastStartedText;
+        PlayerNames = string.Join(" · ", row.Group.Players.Select(groupPlayer => groupPlayer.Player.Name));
+    }
+
+    public Guid Id => _row.Group.Id;
+    public string Name => _row.Group.Name;
+    public string PlayerNames { get; }
+    public string LastStartedText { get; }
+    public Guid? OpenGameSessionId => _row.OpenGameSessionId;
+    public GameSessionStatus? OpenGameSessionStatus => _row.OpenGameSessionStatus;
+    public bool IsOpenGameSessionPaused => _row.IsOpenGameSessionPaused;
     public bool HasOpenGameSession => OpenGameSessionId.HasValue;
     public bool HasLastStartedAt => !string.IsNullOrWhiteSpace(LastStartedText);
 }

@@ -138,20 +138,20 @@ public sealed class ExportDestinationTests {
             SliceDatabase database = await SliceDatabase.CreateAsync();
             List<Guid> ids = [];
             for (int index = 0; index < 2; index++) {
-                GameSession session = await database.AddSessionAsync(scoring: true);
+                GameSession gameSession = await database.AddSessionAsync(scoring: true);
                 await using BoardgameTrackerDbContext db = database.CreateDbContext();
-                session = await db.GameSessions.AsTracking().SingleAsync(candidate => candidate.Id == session.Id, TestContext.Current.CancellationToken);
-                foreach (GameSessionPlayer player in session.Players) {
-                    player.Placement = 1;
-                    int plan = player.PlayerId == database.First.Id ? 1 : 3;
-                    ArkNovaGameSessionPlayer values = new(session.Id, player.PlayerId, plan);
-                    session.Players.Single(row => row.PlayerId == player.PlayerId).CaptureColor(plan == 1 ? PlayerColor.Blue : PlayerColor.Red);
-                    values.SetScoreValues(70, 20, null);
-                    db.ArkNovaGameSessionPlayers.Add(values);
+                gameSession = await db.GameSessions.AsTracking().SingleAsync(candidate => candidate.Id == gameSession.Id, TestContext.Current.CancellationToken);
+                foreach (GameSessionPlayer sessionPlayer in gameSession.Players) {
+                    sessionPlayer.Placement = 1;
+                    int plan = sessionPlayer.PlayerId == database.First.Id ? 1 : 3;
+                    ArkNovaGameSessionPlayer editedArkNovaSessionPlayer = new(gameSession.Id, sessionPlayer.PlayerId, plan);
+                    gameSession.Players.Single(candidate => candidate.PlayerId == sessionPlayer.PlayerId).CaptureColor(plan == 1 ? PlayerColor.Blue : PlayerColor.Red);
+                    editedArkNovaSessionPlayer.SetScoreValues(70, 20, null);
+                    db.ArkNovaGameSessionPlayers.Add(editedArkNovaSessionPlayer);
                 }
-                session.Complete(DateTimeOffset.UtcNow);
+                gameSession.Complete(DateTimeOffset.UtcNow);
                 await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-                ids.Add(session.Id);
+                ids.Add(gameSession.Id);
             }
             return new(database) { Ids = ids.ToArray() };
         }
