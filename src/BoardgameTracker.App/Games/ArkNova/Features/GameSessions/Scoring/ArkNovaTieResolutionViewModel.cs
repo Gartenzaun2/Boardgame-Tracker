@@ -73,7 +73,7 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject, IPlacemen
             if (Draft != null)
                 plan = _historyCorrectionUseCase.CreateCorrectionCompletionPlan(Draft);
             else
-                plan = ArkNovaGameSessionCompletionPlan.CreateForScoring(gameSession.Session);
+                plan = ArkNovaGameSessionCompletionPlan.CreateForScoring(gameSession.Session, gameSession.Players);
 
             GroupName = gameSession.Session.Group.Name;
             GameSessionId = gameSessionId;
@@ -85,7 +85,7 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject, IPlacemen
                 _scoresByPlayerId[player.PlayerId] = plan.ScoresByPlayerId[player.PlayerId];
                 _placementsByPlayerId[player.PlayerId] = plan.DefaultPlacementsByPlayerId[player.PlayerId];
                 _namesByPlayerId[player.PlayerId] = player.Player.Name;
-                _colorsByPlayerId[player.PlayerId] = player.ColorSnapshot!.Color;
+                _colorsByPlayerId[player.PlayerId] = player.Color!.Value;
             }
 
             _tieBlocks = TieBlock.Create(_scoresByPlayerId, _placementsByPlayerId);

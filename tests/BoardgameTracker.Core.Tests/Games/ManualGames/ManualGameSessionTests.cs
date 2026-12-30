@@ -31,7 +31,7 @@ public sealed class ManualGameSessionTests {
     [InlineData(-2)]
     [InlineData(100)]
     public void HistoricalPointsRemainNullableIntegersUnderChangedRules(int? points) {
-        ManualGameSessionPlayer player = new(Guid.NewGuid(), Guid.NewGuid(), points);
+        GameSessionPlayer player = new(Guid.NewGuid(), Guid.NewGuid(), null) { Points = points };
         Assert.Equal(points, player.Points);
     }
 }

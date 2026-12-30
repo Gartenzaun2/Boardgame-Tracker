@@ -17,9 +17,8 @@ public sealed class ManualHistoryCorrectionUseCase {
     public async Task SaveCorrectionAsync(Guid gameSessionId, IReadOnlyList<ManualScoreInput> values, CancellationToken cancellationToken = default, bool? cooperativeWon = null, int? sharedPoints = null) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        ManualGameSession context = await ManualScoringUseCase.LoadAsync(db, gameSessionId, cancellationToken);
-        string key = await db.Games.Where(game => game.Id == context.Session.GameId).Select(game => game.Key).SingleAsync(cancellationToken);
-        if (context.Session.Status != GameSessionStatus.Completed || !ManualGame.MatchesKey(key))
+        ManualGameSession context = await ManualScoringUseCase.LoadAsync(db, gameSessionId, cancellationToken, includeGame: true);
+        if (context.Session.Status != GameSessionStatus.Completed || !ManualGame.MatchesKey(context.Session.Game.Key))
             throw new InvalidOperationException("Only completed ManualGames sessions can be corrected.");
         ManualHistoricalResult form = ManualHistoricalResult.FromValues(ManualScoringUseCase.ReadValues(context), context.ScoringRulesSnapshot, context.CooperativeWon, context.SharedPoints);
         if (values.Count != context.Session.Players.Count
@@ -30,7 +29,7 @@ public sealed class ManualHistoryCorrectionUseCase {
         foreach (ManualScoreInput value in values) {
             GameSessionPlayer participant = context.Session.Players.Single(player => player.PlayerId == value.PlayerId);
             if (form.HasPoints)
-                participant.Manual!.Points = value.Points;
+                participant.Points = value.Points;
             if (form.Placements != ManualHistoricalPlacements.None)
                 participant.Placement = value.Placement;
         }

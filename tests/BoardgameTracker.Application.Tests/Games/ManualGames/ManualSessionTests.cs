@@ -100,9 +100,10 @@ public sealed class ManualSessionTests {
         await using Fixture fixture = await Fixture.CreateAsync(order, colors);
         SliceDatabase database = fixture.Database;
         await using (BoardgameTrackerDbContext seed = database.CreateDbContext()) {
-            seed.GroupGamePlayerColors.AddRange(new(fixture.GroupId, fixture.GameId, database.First.Id, PlayerColor.Red),
-                new(fixture.GroupId, fixture.GameId, database.Second.Id, PlayerColor.Black),
-                new(fixture.GroupId, database.GameId, database.First.Id, PlayerColor.Green));
+            seed.GroupGames.Add(GroupGame.Create(database.Group, await seed.Games.SingleAsync(game => game.Id == database.GameId, Token)));
+            seed.GroupGamePlayerDefaults.AddRange(new(fixture.GroupId, fixture.GameId, database.First.Id, PlayerColor.Red, 1),
+                new(fixture.GroupId, fixture.GameId, database.Second.Id, PlayerColor.Black, 2),
+                new(fixture.GroupId, database.GameId, database.First.Id, PlayerColor.Yellow));
             await seed.SaveChangesAsync(Token);
         }
         StartManualGameSessionCommand command = await fixture.CommandAsync();
@@ -117,15 +118,19 @@ public sealed class ManualSessionTests {
         Assert.Equal(order ? command.Players.Select(player => player.PlayerId) : new[] { database.First.Id, database.Second.Id },
             order ? session.Players.OrderBy(player => player.Order).Select(player => player.PlayerId)
                 : await verify.GroupPlayers.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId).ToArrayAsync(Token));
+        Assert.Equal([database.First.Id, database.Second.Id], await verify.GroupPlayers.OrderBy(player => player.DefaultOrder)
+            .Select(player => player.PlayerId).ToArrayAsync(Token));
+        Assert.Equal([1, 2], await verify.GroupGamePlayerDefaults.Where(row => row.GameId == fixture.GameId)
+            .OrderBy(row => row.Order).Select(row => row.Order).ToArrayAsync(Token));
         if (!order)
             Assert.All(session.Players, player => Assert.Null(player.Order));
         ManualGameSession detail = await verify.ManualGameSessions.SingleAsync(Token);
         Assert.Equal(id, detail.GameSessionId);
         Assert.Equal(new ScoringRulesSnapshot(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, true, ManualPointsResultMode.Lowest), detail.ScoringRulesSnapshot);
-        Assert.Equal(colors ? 2 : 0, await verify.GameSessionPlayerColors.CountAsync(Token));
-        var defaults = await verify.GroupGamePlayerColors.Where(color => color.GameId == fixture.GameId).ToDictionaryAsync(color => color.PlayerId, color => color.DefaultColor, Token);
+        Assert.Equal(colors ? 2 : 0, await verify.GameSessionPlayers.Where(row => row.Color != null).CountAsync(Token));
+        var defaults = await verify.GroupGamePlayerDefaults.Where(color => color.GameId == fixture.GameId).ToDictionaryAsync(color => color.PlayerId, color => color.Color, Token);
         Assert.Equal(colors ? command.Players.Single(player => player.PlayerId == database.First.Id).Color : PlayerColor.Red, defaults[database.First.Id]);
-        Assert.Equal(PlayerColor.Green, (await verify.GroupGamePlayerColors.SingleAsync(color => color.GameId == database.GameId, Token)).DefaultColor);
+        Assert.Equal(PlayerColor.Yellow, (await verify.GroupGamePlayerDefaults.SingleAsync(color => color.GameId == database.GameId, Token)).Color);
         (await verify.ManualGames.AsTracking().SingleAsync(Token)).SetConfiguration(new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual));
         await verify.SaveChangesAsync(Token);
         ManualGameSession resumed = (await fixture.Running.GetAsync(id, Token))!;
@@ -134,8 +139,52 @@ public sealed class ManualSessionTests {
         Assert.Equal(fixture.GameId, resumed.Session.Game.Id);
         Assert.Equal(fixture.GroupId, resumed.Session.Group.Id);
         Assert.All(resumed.Session.Players, participant => Assert.Equal(participant.PlayerId, participant.Player.Id));
-        Assert.Equal(colors, resumed.OrderedParticipants().All(player => player.ColorSnapshot != null));
+        Assert.Equal(colors, resumed.OrderedParticipants().All(player => player.Color != null));
         Assert.Equal(order, resumed.OrderedParticipants().All(player => player.Order.HasValue));
+
+        await new ManualRunningGameSessionUseCase(database).DiscardAsync(id, Token);
+        var prepared = await fixture.Query.GetAsync(fixture.Key, fixture.GroupId, Token);
+        Assert.Equal(order ? new[] { database.Second.Id, database.First.Id } : [database.First.Id, database.Second.Id],
+            prepared.OrderedPlayers.Select(player => player.PlayerId));
+        Assert.Equal(defaults[database.First.Id], prepared.DefaultColorsByPlayerId[database.First.Id]);
+    }
+
+    [Fact(DisplayName = "Group edits and other assignments keep independent orders and colors")]
+    public async Task IsolateDefaultsAcrossGroupsAndGamesAsync() {
+        await using Fixture fixture = await Fixture.CreateAsync();
+        SliceDatabase database = fixture.Database;
+        Guid first = database.First.Id;
+        Guid second = database.Second.Id;
+        Guid other = await new ManualGameUseCase(database, new GameEnabledStoreFake()).SaveAsync(
+            new(null, "Other", "O", 1, 12, new(CapturePlayerOrder: true, CapturePlayerColors: true)), Token);
+        await new AddGroupGameUseCase(database).AddGroupGameAsync(fixture.GroupId, other, Token);
+        Group another = new("Another", [first, second]);
+        await using BoardgameTrackerDbContext db = database.CreateDbContext();
+        db.Groups.Add(another);
+        db.GroupGames.Add(GroupGame.Create(another, await db.Games.SingleAsync(game => game.Id == fixture.GameId, Token)));
+        await db.SaveChangesAsync(Token);
+
+        StartManualGameSessionCommand command = await fixture.CommandAsync();
+        Guid id = await fixture.Start.StartAsync(command, Token);
+        await new ManualRunningGameSessionUseCase(database).DiscardAsync(id, Token);
+        Guid otherId = await fixture.Start.StartAsync(command with {
+            GroupId = another.Id,
+            Players = [new(second, 1, PlayerColor.Gray), new(first, 2, PlayerColor.Green)]
+        }, Token);
+        await new ManualRunningGameSessionUseCase(database).DiscardAsync(otherId, Token);
+        await new EditGroupUseCase(database).UpdateGroupAsync(new(fixture.GroupId, "Edited", false,
+            [second, first], [fixture.GameId, other]), Token);
+
+        var original = await fixture.Query.GetAsync(fixture.Key, fixture.GroupId, Token);
+        Assert.Equal([first, second], original.OrderedPlayers.Select(member => member.PlayerId));
+        Assert.Equal(PlayerColor.Blue, original.DefaultColorsByPlayerId[first]);
+        var independent = await fixture.Query.GetAsync(fixture.Key, another.Id, Token);
+        Assert.Equal([second, first], independent.OrderedPlayers.Select(member => member.PlayerId));
+        Assert.Equal(PlayerColor.Green, independent.DefaultColorsByPlayerId[first]);
+        string otherKey = await db.Games.Where(game => game.Id == other).Select(game => game.Key).SingleAsync(Token);
+        var fallback = await fixture.Query.GetAsync(otherKey, fixture.GroupId, Token);
+        Assert.Equal([second, first], fallback.OrderedPlayers.Select(member => member.PlayerId));
+        Assert.Empty(fallback.DefaultColorsByPlayerId);
     }
 
     public enum StartFailure {
@@ -190,7 +239,7 @@ public sealed class ManualSessionTests {
         await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Start.StartAsync(command, Token));
         await using BoardgameTrackerDbContext verify = fixture.Database.CreateDbContext();
         Assert.Empty(await verify.ManualGameSessions.ToArrayAsync(Token));
-        Assert.Empty(await verify.GameSessionPlayerColors.ToArrayAsync(Token));
+        Assert.Empty(await verify.GameSessionPlayers.Where(row => row.Color != null).ToArrayAsync(Token));
     }
 
     [Theory(DisplayName = "Invalid draft start writes no session or defaults")]
@@ -224,7 +273,7 @@ public sealed class ManualSessionTests {
         await using BoardgameTrackerDbContext verify = fixture.Database.CreateDbContext();
         Assert.Empty(await verify.GameSessions.ToArrayAsync(Token));
         Assert.Empty(await verify.ManualGameSessions.ToArrayAsync(Token));
-        Assert.Empty(await verify.GroupGamePlayerColors.ToArrayAsync(Token));
+        Assert.Empty(await verify.GroupGamePlayerDefaults.ToArrayAsync(Token));
         Assert.Equal(new[] { fixture.Database.First.Id, fixture.Database.Second.Id },
             await verify.GroupPlayers.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId).ToArrayAsync(Token));
     }
@@ -233,7 +282,7 @@ public sealed class ManualSessionTests {
     public async Task FailedStartsRestoreDefaultsRollBackSnapshotsAsync() {
         await using Fixture fixture = await Fixture.CreateAsync();
         await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext()) {
-            db.GroupGamePlayerColors.Add(new(fixture.GroupId, fixture.GameId, fixture.Database.First.Id, PlayerColor.Gray));
+            db.GroupGamePlayerDefaults.Add(new(fixture.GroupId, fixture.GameId, fixture.Database.First.Id, PlayerColor.Gray));
             await db.SaveChangesAsync(Token);
             await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectManualSession BEFORE INSERT ON ManualGameSessions BEGIN SELECT RAISE(ABORT, 'test'); END;", Token);
         }
@@ -254,8 +303,8 @@ public sealed class ManualSessionTests {
         Assert.Empty(await verify.GameSessions.ToArrayAsync(Token));
         Assert.Empty(await verify.GameSessionPlayers.ToArrayAsync(Token));
         Assert.Empty(await verify.ManualGameSessions.ToArrayAsync(Token));
-        Assert.Empty(await verify.GameSessionPlayerColors.ToArrayAsync(Token));
-        Assert.Equal(PlayerColor.Gray, (await verify.GroupGamePlayerColors.SingleAsync(Token)).DefaultColor);
+        Assert.Empty(await verify.GameSessionPlayers.Where(row => row.Color != null).ToArrayAsync(Token));
+        Assert.Equal(PlayerColor.Gray, (await verify.GroupGamePlayerDefaults.SingleAsync(Token)).Color);
         Assert.Equal(fixture.Database.First.Id, (await verify.GroupPlayers.SingleAsync(player => player.DefaultOrder == 1, Token)).PlayerId);
     }
 
@@ -263,7 +312,7 @@ public sealed class ManualSessionTests {
     public async Task PreparationEditsRemainLocalUntilStartAsync() {
         await using Fixture fixture = await Fixture.CreateAsync();
         await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext()) {
-            db.GroupGamePlayerColors.Add(new(fixture.GroupId, fixture.GameId, fixture.Database.Second.Id, PlayerColor.Blue));
+            db.GroupGamePlayerDefaults.Add(new(fixture.GroupId, fixture.GameId, fixture.Database.Second.Id, PlayerColor.Blue));
             await db.SaveChangesAsync(Token);
         }
         ManualPreparationViewModel draft = fixture.ViewModel();
@@ -294,7 +343,7 @@ public sealed class ManualSessionTests {
         Assert.True(draft.CanStart);
         await using BoardgameTrackerDbContext verify = fixture.Database.CreateDbContext();
         Assert.Empty(await verify.GameSessions.ToArrayAsync(Token));
-        Assert.Equal(PlayerColor.Blue, (await verify.GroupGamePlayerColors.SingleAsync(Token)).DefaultColor);
+        Assert.Equal(PlayerColor.Blue, (await verify.GroupGamePlayerDefaults.SingleAsync(Token)).Color);
         Assert.Equal(fixture.Database.First.Id, (await verify.GroupPlayers.SingleAsync(player => player.DefaultOrder == 1, Token)).PlayerId);
     }
 
@@ -351,7 +400,7 @@ public sealed class ManualSessionTests {
         Assert.NotNull(id);
         ManualGameSession data = (await fixture.Running.GetAsync(id.Value, Token))!;
         Assert.Equal(Enumerable.Range(1, 12).Select(index => (int?)index), data.OrderedParticipants().Select(player => player.Order));
-        Assert.Equal(12, data.OrderedParticipants().Select(player => player.ColorSnapshot?.Color).Distinct().Count());
+        Assert.Equal(12, data.OrderedParticipants().Select(player => player.Color).Distinct().Count());
     }
 
     [Theory(DisplayName = "The preview follows historical individual scoring modes")]
@@ -480,8 +529,8 @@ public sealed class ManualSessionTests {
         ManualGameSession history = new(session, config);
         history.SetResult(won, sharedPoints);
         db.AddRange(session, history);
-        db.ManualGameSessionPlayers.AddRange(results.Where(result => result.Points.HasValue)
-            .Select(result => new ManualGameSessionPlayer(session.Id, result.PlayerId, result.Points)));
+        foreach (var result in results)
+            session.Players.Single(player => player.PlayerId == result.PlayerId).Points = result.Points;
 
         // Current settings deliberately differ from the stored result snapshot.
         config.SetConfiguration(options.ResultMode == ManualResultMode.None
@@ -602,7 +651,7 @@ public sealed class ManualSessionTests {
         Assert.Equal(original.ScoringRulesSnapshot, scoring.ScoringRulesSnapshot);
         Assert.Equal(original.OrderedParticipants(), scoring.OrderedParticipants());
         await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext()) {
-            db.ManualGameSessionPlayers.Add(new(id, fixture.Database.First.Id));
+            (await db.GameSessionPlayers.AsTracking().SingleAsync(player => player.GameSessionId == id && player.PlayerId == fixture.Database.First.Id, Token)).Points = 0;
             await db.SaveChangesAsync(Token);
         }
         Assert.True(await running.DiscardAsync(true, Token));
@@ -611,10 +660,10 @@ public sealed class ManualSessionTests {
         Assert.Null(await new GroupsQuery(fixture.Database).FindLatestOpenGameSessionForAssignedGroupAsync(fixture.Key, fixture.GroupId, Token));
         await using BoardgameTrackerDbContext verify = fixture.Database.CreateDbContext();
         Assert.Empty(await verify.GameSessionPlayers.ToArrayAsync(Token));
-        Assert.Empty(await verify.GameSessionPlayerColors.ToArrayAsync(Token));
+        Assert.Empty(await verify.GameSessionPlayers.Where(row => row.Color != null).ToArrayAsync(Token));
         Assert.Empty(await verify.ManualGameSessions.ToArrayAsync(Token));
-        Assert.Empty(await verify.ManualGameSessionPlayers.ToArrayAsync(Token));
-        Assert.Equal(2, await verify.GroupGamePlayerColors.CountAsync(Token));
+        Assert.Empty(await verify.GameSessionPlayers.Where(row => row.Points != null).ToArrayAsync(Token));
+        Assert.Equal(2, await verify.GroupGamePlayerDefaults.CountAsync(Token));
         Assert.Single(await verify.ManualGames.ToArrayAsync(Token));
         Assert.Single(await verify.Groups.ToArrayAsync(Token));
         Assert.Equal(2, await verify.Players.CountAsync(Token));

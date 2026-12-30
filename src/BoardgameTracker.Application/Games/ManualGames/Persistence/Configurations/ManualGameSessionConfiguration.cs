@@ -16,13 +16,3 @@ internal sealed class ManualGameSessionConfiguration : IEntityTypeConfiguration<
         });
     }
 }
-
-internal sealed class ManualGameSessionPlayerConfiguration : IEntityTypeConfiguration<ManualGameSessionPlayer> {
-    public void Configure(EntityTypeBuilder<ManualGameSessionPlayer> builder) {
-        builder.ToTable("ManualGameSessionPlayers");
-        builder.HasKey(player => new { player.GameSessionId, player.PlayerId });
-        builder.HasOne<GameSessionPlayer>().WithOne(participant => participant.Manual).HasForeignKey<ManualGameSessionPlayer>(player => new { player.GameSessionId, player.PlayerId })
-            .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne<ManualGameSession>().WithMany().HasForeignKey(player => player.GameSessionId).OnDelete(DeleteBehavior.Cascade);
-    }
-}

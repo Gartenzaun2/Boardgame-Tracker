@@ -132,7 +132,7 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
                 return;
             }
 
-            GroupPlayer[] orderedPlayers = data.Group.Players.ToArray();
+            IReadOnlyList<GroupPlayer> orderedPlayers = data.OrderedPlayers;
             Dictionary<Guid, PlayerColor> colorsByPlayerId = GamePlayerColorRules.AssignPreparationColors(orderedPlayers, data.DefaultColorsByPlayerId, AllColors);
 
             for (int index = 0; index < data.Group.Players.Count; index++) {

@@ -285,7 +285,7 @@ public sealed class TieResolutionTests {
         ArkNovaGameSessionResultData saved = (await database.Scoring.GetAsync(database.Session.Id, Token))!;
         Assert.Equal(GameSessionStatus.Completed, saved.Session.Status);
         Assert.Equal(expected, saved.Session.Players.OrderBy(player => player.Order).Select(player => player.Placement));
-        Assert.Equal(new int?[] { 100, 90, 90, 80 }, saved.Session.Players.OrderBy(player => player.Order).Select(player => player.ArkNova!.Attractiveness));
+        Assert.Equal(new int?[] { 100, 90, 90, 80 }, saved.Players.OrderBy(player => player.SessionPlayer.Order).Select(player => player.Attractiveness));
         IReadOnlyList<HistoryGameSession> history = await new CompletedGameSessionsQuery(database).ListAsync(cancellationToken: Token);
         Assert.Equal(database.Players[3 - playerIndex].Id, Assert.Single(history).Players[1].PlayerId);
     }
@@ -310,7 +310,7 @@ public sealed class TieResolutionTests {
         ArkNovaHistoryCorrectionDraft reopened = await new ArkNovaHistoryCorrectionQuery(database.Scoring).LoadCorrectionDraftAsync(database.Session.Id, Token);
         Assert.True(draft.Saved);
         Assert.Equal(GameSessionStatus.Completed, reopened.Data.Session.Status);
-        Assert.Equal(new int?[] { 1, 2, 3, 4 }, reopened.PlayersByPlacement().Select(player => player.Placement));
+        Assert.Equal(new int?[] { 1, 2, 3, 4 }, reopened.PlayersByPlacement().Select(player => player.SessionPlayer.Placement));
         Assert.Equal(database.Players[2].Id, reopened.PlayersByPlacement().ElementAt(1).PlayerId);
         Assert.Equal(database.Players[3].Id, reopened.PlayersByPlacement().ElementAt(3).PlayerId);
     }
@@ -397,7 +397,7 @@ public sealed class TieResolutionTests {
             scores ??= [100, 90, 90, 80];
             for (int index = 0; index < database.Players.Length; index++) {
                 ArkNovaGameSessionPlayer player = new(database.Session.Id, database.Players[index].Id, index * 2 + 1);
-                context.GameSessionPlayerColors.Add(new(database.Session.Id, database.Players[index].Id, (PlayerColor)(index + 1)));
+                database.Session.Players.Single(row => row.PlayerId == database.Players[index].Id).CaptureColor((PlayerColor)(index + 1));
                 player.SetScoreValues(scores[index], 7, null);
                 context.Add(player);
             }

@@ -5,19 +5,18 @@ using BoardgameTracker.Core.Players;
 namespace BoardgameTracker.Core.Tests.GameSessions;
 
 public sealed class OptionalSnapshotsTests {
-    [Theory(DisplayName = "Starting order updates group default only when recorded")]
+    [Theory(DisplayName = "Starting order leaves group default unchanged")]
     [InlineData(true)]
     [InlineData(false)]
-    public void StartingOrderUpdatesGroupDefaultOnlyWhenRecorded(bool recordStartingOrder) {
+    public void StartingOrderLeavesGroupDefaultUnchanged(bool recordStartingOrder) {
         Guid first = Guid.NewGuid();
         Guid second = Guid.NewGuid();
         Group group = new("Group", [first, second]);
         GameSession session = new(Guid.NewGuid(), group.Id, DateTimeOffset.UtcNow,
             [second, first], recordStartingOrder: recordStartingOrder);
         GameSession.ValidateStartingOrder(session.Players.Select(player => player.Order).ToArray());
-        group.ApplyStartingOrder(session);
         Assert.Equal(recordStartingOrder, session.HasStartingOrder);
-        Assert.Equal(recordStartingOrder ? new[] { second, first } : new[] { first, second },
+        Assert.Equal(new[] { first, second },
             group.Players.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId));
         Assert.Equal(recordStartingOrder ? new int?[] { 1, 2 } : new int?[] { null, null },
             session.Players.Select(player => player.Order));
@@ -39,17 +38,19 @@ public sealed class OptionalSnapshotsTests {
         Group group = new("Group", [first, second]);
         Guid gameId = Guid.NewGuid();
         GameSession session = new(gameId, group.Id, DateTimeOffset.UtcNow, [first, second]);
-        Assert.Throws<ArgumentException>(() => GroupGamePlayerColor.Create(group, gameId,
+        Assert.Throws<ArgumentException>(() => GroupGamePlayerDefaults.Create(group, gameId,
             new Dictionary<Guid, PlayerColor> { [Guid.NewGuid()] = PlayerColor.Blue }));
-        Assert.Throws<ArgumentException>(() => GameSessionPlayerColor.Create(session,
-            new Dictionary<Guid, PlayerColor> { [Guid.NewGuid()] = PlayerColor.Blue }));
+        Assert.Throws<ArgumentException>(() => session.CaptureColors(new Dictionary<Guid, PlayerColor> { [Guid.NewGuid()] = PlayerColor.Blue }));
         Dictionary<Guid, PlayerColor> duplicate = new() { [first] = PlayerColor.Blue, [second] = PlayerColor.Blue };
-        Assert.Throws<ArgumentException>(() => GroupGamePlayerColor.Create(group, gameId, duplicate));
-        Assert.Throws<ArgumentException>(() => GameSessionPlayerColor.Create(session, duplicate));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new GroupGamePlayerColor(group.Id, gameId, first, (PlayerColor)0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new GameSessionPlayerColor(session.Id, first, (PlayerColor)13));
-        Assert.Empty(GroupGamePlayerColor.Create(group, gameId, new Dictionary<Guid, PlayerColor>()));
-        Assert.Empty(GameSessionPlayerColor.Create(session, new Dictionary<Guid, PlayerColor>()));
+        Assert.Throws<ArgumentException>(() => GroupGamePlayerDefaults.Create(group, gameId, duplicate));
+        Assert.Throws<ArgumentException>(() => session.CaptureColors(duplicate));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new GroupGamePlayerDefaults(group.Id, gameId, first, (PlayerColor)0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => session.Players.First().CaptureColor((PlayerColor)13));
+        Assert.Empty(GroupGamePlayerDefaults.Create(group, gameId, new Dictionary<Guid, PlayerColor>()));
+        session.CaptureColors(new Dictionary<Guid, PlayerColor>());
+        Assert.All(session.Players, player => Assert.Null(player.Color));
+        Assert.Throws<ArgumentException>(() => GroupGamePlayerDefaults.Create(group, gameId,
+            new Dictionary<Guid, PlayerColor>(), new Dictionary<Guid, int> { [first] = 1 }));
     }
 
     [Fact(DisplayName = "Colors keep all twelve numeric identities and historical values")]
@@ -60,9 +61,10 @@ public sealed class OptionalSnapshotsTests {
         Assert.Equal(Enumerable.Range(1, 12), colors.Select(color => (int)color));
         foreach (PlayerColor color in colors) {
             Guid playerId = Guid.NewGuid();
-            GroupGamePlayerColor defaults = new(Guid.NewGuid(), Guid.NewGuid(), playerId, color);
-            GameSessionPlayerColor historical = new(Guid.NewGuid(), playerId, color);
-            defaults.DefaultColor = color == PlayerColor.Blue ? PlayerColor.Red : PlayerColor.Blue;
+            GroupGamePlayerDefaults defaults = new(Guid.NewGuid(), Guid.NewGuid(), playerId, color);
+            GameSessionPlayer historical = new(Guid.NewGuid(), playerId, null);
+            historical.CaptureColor(color);
+            defaults.Color = color == PlayerColor.Blue ? PlayerColor.Red : PlayerColor.Blue;
             Assert.Equal(color, historical.Color);
         }
     }

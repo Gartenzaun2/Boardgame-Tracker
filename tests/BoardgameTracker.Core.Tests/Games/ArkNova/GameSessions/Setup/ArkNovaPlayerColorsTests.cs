@@ -31,7 +31,7 @@ public sealed class ArkNovaPlayerColorsTests {
     public void ArkNovaColorsKeepPersistedNumericMeaning(PlayerColor color, int stored) {
         Assert.Equal(stored, (int)color);
         Assert.True(ArkNovaPlayerColors.Rules.Allows(color));
-        GroupGamePlayerColor group = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), color);
-        Assert.Equal(color, group.DefaultColor);
+        GroupGamePlayerDefaults group = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), color);
+        Assert.Equal(color, group.Color);
     }
 }

@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Games.ArkNova.GameSessions;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using BoardgameTracker.App.Presentation.Controls;
@@ -112,11 +113,11 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
     public async Task LoadAsync(Guid gameSessionId, Guid playerId, CancellationToken cancellationToken = default) {
         _isLoading = true;
         try {
-            GameSessionPlayer? player;
+            ArkNovaGameSessionPlayer? player;
             if (Draft == null)
                 player = await _scoringQuery.GetScoringPlayerAsync(gameSessionId, playerId, cancellationToken);
             else
-                player = Draft.Data.Session.Players.SingleOrDefault(gameSessionPlayer => gameSessionPlayer.PlayerId == playerId);
+                player = Draft.Data.Players.SingleOrDefault(gameSessionPlayer => gameSessionPlayer.PlayerId == playerId);
             if (player == null)
                 throw new InvalidOperationException("The scoring player does not exist.");
 
@@ -124,10 +125,10 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
             _displayMode = settings.ScoringDisplayMode;
             GameSessionId = gameSessionId;
             PlayerId = playerId;
-            Name = player.Player.Name;
-            AttractivenessText = player.ArkNova!.Attractiveness?.ToString() ?? string.Empty;
-            ConservationText = player.ArkNova!.Conservation?.ToString() ?? string.Empty;
-            ReputationText = player.ArkNova!.Reputation?.ToString() ?? string.Empty;
+            Name = player.SessionPlayer.Player.Name;
+            AttractivenessText = player.Attractiveness?.ToString() ?? string.Empty;
+            ConservationText = player.Conservation?.ToString() ?? string.Empty;
+            ReputationText = player.Reputation?.ToString() ?? string.Empty;
             IsReputationVisible = settings.CaptureReputation;
             RefreshCalculatedScore();
         } finally {

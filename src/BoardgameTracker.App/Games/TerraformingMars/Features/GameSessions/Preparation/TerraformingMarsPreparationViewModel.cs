@@ -120,7 +120,7 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
             LastDate = data.LastGameSession?.Session.StartedAt.ToLocalTime().ToString("g") ?? AppResources.NoPreviousGameSession;
             LastSessionText = FormatLastSession(data.LastGameSession);
 
-            GroupPlayer[] orderedPlayers = [.. data.Group.Players.OrderBy(player => player.DefaultOrder)];
+            IReadOnlyList<GroupPlayer> orderedPlayers = data.OrderedPlayers;
             Dictionary<Guid, PlayerColor> colorsByPlayerId = GamePlayerColorRules.AssignPreparationColors(orderedPlayers, data.DefaultColorsByPlayerId, TerraformingMarsPlayerColors.Rules.AllowedColors);
 
             Players.Clear();
@@ -302,7 +302,7 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
             return string.Empty;
 
         static string Describe(GameSessionPlayer player)
-            => player.TerraformingMars?.Points is int points ? $"{player.Player.Name} ({points})" : player.Player.Name;
+            => player.Points is int points ? $"{player.Player.Name} ({points})" : player.Player.Name;
 
         return string.Join(" · ", session.Session.Players
             .OrderBy(player => player.Placement)

@@ -47,7 +47,7 @@ public sealed class ManualTransferTests {
             Assert.Equal(otherId, (await db.GameSessions.SingleAsync(Token)).Id);
             Assert.False(await db.GameSessionPlayers.AnyAsync(row => row.GameSessionId == session.Id, Token));
             Assert.False(await db.Set<ManualGameSession>().AnyAsync(row => row.GameSessionId == session.Id, Token));
-            Assert.False(await db.Set<ManualGameSessionPlayer>().AnyAsync(row => row.GameSessionId == session.Id, Token));
+            Assert.False(await db.GameSessionPlayers.AnyAsync(row => row.GameSessionId == session.Id && row.Points != null, Token));
             Assert.True(await db.Games.AnyAsync(game => game.Key == key, Token));
             Assert.True(await db.Groups.AnyAsync(group => group.Id == export.GameSessions[0].GroupId, Token));
             foreach (BgtPlayer player in export.Players)
@@ -135,6 +135,78 @@ public sealed class ManualTransferTests {
         Assert.Equal(GameSessionStatus.Completed, (await verify.GameSessions.SingleAsync(Token)).Status);
     }
 
+    [Fact(DisplayName = "Independent v3 payloads preserve historical colors and direct versus calculated scores")]
+    public async Task ImportLegacyParticipantsAsync() {
+        using MemoryStream stream = new("""
+            {
+              "formatVersion": 3, "appVersion": "0.28.9.3", "exportedAtUtc": "2026-12-20T14:00:00Z",
+              "games": [{
+                "id": "10000000-0000-0000-0000-000000000001", "key": "manual:10000000-0000-0000-0000-000000000001", "schemaVersion": 1,
+                "data": {"name":"Legacy","badgeText":"M","minPlayers":1,"maxPlayers":12,
+                  "resultMode":"none","pointsMode":"none","allowNegativePoints":false,"allowTies":false,
+                  "pointsResultMode":"manual","capturePlayerOrder":false,"capturePlayerColors":false}
+              },{
+                "id":"10000000-0000-0000-0000-000000000002","key":"ark-nova","schemaVersion":3,"data":{"specialCards":[]}
+              }],
+              "players": [
+                {"id": "20000000-0000-0000-0000-000000000001", "name": "One", "isGuest": false, "isArchived": false, "createdAt": "2026-12-10T00:00:00Z"},
+                {"id": "20000000-0000-0000-0000-000000000002", "name": "Two", "isGuest": false, "isArchived": false, "createdAt": "2026-12-10T00:00:00Z"}
+              ],
+              "groups": [{
+                "id": "30000000-0000-0000-0000-000000000001", "name": "History", "isTemporary": false, "isArchived": false,
+                "groupPlayers": [
+                  {"playerId": "20000000-0000-0000-0000-000000000001", "defaultOrder": 1},
+                  {"playerId": "20000000-0000-0000-0000-000000000002", "defaultOrder": 2}
+                ]
+              }],
+              "gameSessions": [{
+                "id": "40000000-0000-0000-0000-000000000001", "gameId": "10000000-0000-0000-0000-000000000001",
+                "groupId": "30000000-0000-0000-0000-000000000001", "startedAt": "2026-12-12T10:00:00Z",
+                "endedAt": "2026-12-12T12:00:00Z", "modifiedAt": "2026-12-12T12:00:00Z",
+                "pausedDurationTicks": 0, "administrationDurationTicks": null,
+                "players": [
+                  {"playerId": "20000000-0000-0000-0000-000000000001", "order": null, "placement": 1},
+                  {"playerId": "20000000-0000-0000-0000-000000000002", "order": null, "placement": 2}
+                ],
+                "data":{"resultMode":"placements","pointsMode":"perPlayer","cooperativeWon":null,"sharedPoints":null,"players":[
+                  {"playerId":"20000000-0000-0000-0000-000000000002","points":-5,"color":12},
+                  {"playerId":"20000000-0000-0000-0000-000000000001","points":0,"color":6}
+                ]}
+              },{
+                "id": "40000000-0000-0000-0000-000000000002", "gameId": "10000000-0000-0000-0000-000000000002",
+                "groupId": "30000000-0000-0000-0000-000000000001", "startedAt": "2026-12-12T10:00:00Z",
+                "endedAt": "2026-12-12T12:00:00Z", "modifiedAt": "2026-12-12T12:00:00Z",
+                "pausedDurationTicks": 0, "administrationDurationTicks": null,
+                "players": [
+                  {"playerId": "20000000-0000-0000-0000-000000000001", "order": null, "placement": 1},
+                  {"playerId": "20000000-0000-0000-0000-000000000002", "order": null, "placement": 2}
+                ],
+                "data":{"players":[
+                  {"playerId":"20000000-0000-0000-0000-000000000001","color":3,"selectedZooPlanNumber":1,
+                   "attractiveness":80,"conservation":20,"reputation":null,"specialCardIds":[]},
+                  {"playerId":"20000000-0000-0000-0000-000000000002","color":1,"selectedZooPlanNumber":2,
+                   "attractiveness":70,"conservation":20,"reputation":4,"specialCardIds":[]}
+                ]}
+              }]
+            }
+            """u8.ToArray());
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        HistoryTransferPersistence store = Store(database);
+        HistoryTransferQuery query = new(store, Format);
+        await store.CommitAsync(await query.AnalyzeAsync(stream, Token), Token);
+        await using BoardgameTrackerDbContext db = database.CreateDbContext();
+        GameSession[] sessions = await db.GameSessions.OrderBy(session => session.Id).ToArrayAsync(Token);
+        Assert.Equal(2, sessions.Length);
+        Assert.Equal([0, -5], sessions[0].Players.OrderBy(player => player.Placement).Select(player => player.Points));
+        Assert.All(sessions[1].Players, player => Assert.Null(player.Points));
+        Assert.Empty(await db.GroupGamePlayerDefaults.ToArrayAsync(Token));
+        BgtFile export = await query.ExportAsync(sessions.Select(session => session.Id).ToArray(), "test", Token);
+        JsonElement manual = export.GameSessions.Single(session => session.Id == sessions[0].Id).Data;
+        Assert.Equal(12, manual.GetProperty("players").EnumerateArray().Single(player => player.GetProperty("points").GetInt32() == -5).GetProperty("color").GetInt32());
+        JsonElement zoo = export.GameSessions.Single(session => session.Id == sessions[1].Id).Data;
+        Assert.All(zoo.GetProperty("players").EnumerateArray(), player => Assert.False(player.TryGetProperty("points", out _)));
+    }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private static BgtFormat Format => new([new ArkNovaTransferSchema(), new ManualTransferSchema()]);
     private static HistoryTransferPersistence Store(SliceDatabase db)
@@ -194,7 +266,7 @@ public sealed class ManualTransferTests {
         Assert.Equal(input.GameSessions[0].Players.Select(player => player.Placement), result.GetScoreInputs().Select(player => player.Placement));
         Assert.Equal(input.GameSessions[0].EndedAt, result.Session.GetTiming().EndedAt);
         await using BoardgameTrackerDbContext db = target.CreateDbContext();
-        Assert.Empty(await db.GroupGamePlayerColors.ToArrayAsync(Token));
+        Assert.Empty(await db.GroupGamePlayerDefaults.ToArrayAsync(Token));
         ImportPlan repeat = await AnalyzeAsync(target, output);
         Assert.Empty(repeat.Games);
         Assert.Empty(repeat.GameConflicts);
@@ -509,7 +581,7 @@ public sealed class ManualTransferTests {
             Assert.Empty(await verify.ManualGames.ToArrayAsync(Token));
             Assert.Empty(await verify.GameSessions.ToArrayAsync(Token));
             Assert.Empty(await verify.GameSessionPlayers.ToArrayAsync(Token));
-            Assert.Empty(await verify.GameSessionPlayerColors.ToArrayAsync(Token));
+            Assert.Empty(await verify.GameSessionPlayers.Where(row => row.Color != null).ToArrayAsync(Token));
             Assert.Equal(2, await verify.Players.CountAsync(Token));
             Assert.Single(await verify.Groups.ToArrayAsync(Token));
             await verify.Database.ExecuteSqlRawAsync("DROP TRIGGER RejectManualImport;", Token);
@@ -599,7 +671,7 @@ public sealed class ManualTransferTests {
         await transfer.CommitAsync(plan, Token);
         await using BoardgameTrackerDbContext verify = db.CreateDbContext();
         Assert.Empty(await verify.GroupGames.Where(assignment => assignment.GameId == game).ToArrayAsync(Token));
-        Assert.Empty(await verify.GroupGamePlayerColors.ToArrayAsync(Token));
+        Assert.Empty(await verify.GroupGamePlayerDefaults.ToArrayAsync(Token));
         Assert.Equal(2, await verify.Players.CountAsync(Token));
         Assert.Single(await verify.Groups.ToArrayAsync(Token));
     }

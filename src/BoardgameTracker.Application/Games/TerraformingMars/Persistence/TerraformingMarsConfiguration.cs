@@ -49,11 +49,13 @@ internal sealed class TerraformingMarsConfiguration : IEntityTypeConfiguration<T
         builder.Property(player => player.CorporationId).HasConversion(CorporationIdConverter);
         builder.HasIndex(player => player.CorporationId);
 
-        builder.HasOne<GameSessionPlayer>().WithOne(player => player.TerraformingMars)
+        builder.Navigation(player => player.SessionPlayer).AutoInclude();
+        builder.HasOne(player => player.SessionPlayer).WithOne()
             .HasForeignKey<TerraformingMarsGameSessionPlayer>(player => new { player.GameSessionId, player.PlayerId })
             .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne<TerraformingMarsGameSession>().WithMany().HasForeignKey(player => player.GameSessionId)
+        builder.HasOne<TerraformingMarsGameSession>().WithMany(detail => detail.Players).HasForeignKey(player => player.GameSessionId)
             .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(player => player.Corporation).AutoInclude();
         builder.HasOne(player => player.Corporation).WithMany().HasForeignKey(player => player.CorporationId)
             .OnDelete(DeleteBehavior.Restrict);
     }

@@ -36,15 +36,11 @@ public sealed class ArkNovaTransferPersistence : IGameTransferPersistence {
     }
 
     public async Task<IReadOnlyDictionary<Guid, JsonElement>> ExportGameSessionsAsync(BoardgameTrackerDbContext db, Guid[] gameSessionIds, CancellationToken cancellationToken) {
-        var players = await (from participant in db.GameSessionPlayers
-            let player = participant.ArkNova
-            let color = participant.ColorSnapshot
-            where player != null && color != null && gameSessionIds.Contains(player.GameSessionId)
-            select new { player!.GameSessionId, player!.PlayerId, color!.Color, player!.SelectedZooPlanNumber, player!.Attractiveness, player!.Conservation, player!.Reputation })
+        var players = await db.ArkNovaGameSessionPlayers.Where(player => gameSessionIds.Contains(player.GameSessionId))
             .Select(player => new {
                 player.GameSessionId,
                 player.PlayerId,
-                player.Color,
+                Color = player.SessionPlayer.Color!.Value,
                 player.SelectedZooPlanNumber,
                 player.Attractiveness,
                 player.Conservation,
@@ -80,7 +76,7 @@ public sealed class ArkNovaTransferPersistence : IGameTransferPersistence {
     }
 
     public async Task ImportAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions,
-        IReadOnlyDictionary<Guid, Guid> localPlayerIdsByImportedPlayerId, CancellationToken cancellationToken) {
+        IReadOnlyDictionary<Guid, GameSession> sessionsById, IReadOnlyDictionary<Guid, Guid> localPlayerIdsByImportedPlayerId, CancellationToken cancellationToken) {
         ArkNovaTransferReferences references = ArkNovaTransferSchema.Read<ArkNovaTransferReferences>(game.Data);
         HashSet<Guid> needed = gameSessions.SelectMany(gameSession => ArkNovaTransferSchema.ReadGameSession(game.SchemaVersion, gameSession.Data).Players)
             .SelectMany(player => player.SpecialCardIds).ToHashSet();
@@ -99,16 +95,21 @@ public sealed class ArkNovaTransferPersistence : IGameTransferPersistence {
                 db.ArkNovaUserContent.Add(new(ArkNovaUserContent.SpecialCard, input.Id.ToString(), input.UserName));
         }
         foreach (BgtGameSession gameSession in gameSessions) {
-            foreach (ArkNovaTransferPlayer input in ArkNovaTransferSchema.ReadGameSession(game.SchemaVersion, gameSession.Data).Players) {
-                Guid playerId = localPlayerIdsByImportedPlayerId[input.PlayerId];
-                ArkNovaGameSessionPlayer player = new(gameSession.Id, playerId, input.SelectedZooPlanNumber);
+            GameSession target = sessionsById[gameSession.Id];
+            var inputsByPlayerId = ArkNovaTransferSchema.ReadGameSession(game.SchemaVersion, gameSession.Data).Players
+                .ToDictionary(input => localPlayerIdsByImportedPlayerId[input.PlayerId]);
+            if (inputsByPlayerId.Count != target.Players.Count)
+                throw new InvalidOperationException("Incomplete imported roster.");
+            target.CaptureColors(inputsByPlayerId.ToDictionary(pair => pair.Key, pair => pair.Value.Color));
+            foreach (GameSessionPlayer participant in target.Players) {
+                ArkNovaTransferPlayer input = inputsByPlayerId[participant.PlayerId];
+                ArkNovaGameSessionPlayer player = new(participant, input.SelectedZooPlanNumber);
                 player.SetScoreValues(input.Attractiveness, input.Conservation, input.Reputation);
                 if (!ArkNovaPlayerColors.Rules.Allows(input.Color))
                     throw new ArgumentOutOfRangeException(nameof(input.Color));
-                db.GameSessionPlayerColors.Add(new(gameSession.Id, playerId, input.Color));
                 db.ArkNovaGameSessionPlayers.Add(player);
                 foreach (Guid card in input.SpecialCardIds)
-                    db.ArkNovaGameSessionSpecialCardAssignments.Add(new(gameSession.Id, playerId, card));
+                    db.ArkNovaGameSessionSpecialCardAssignments.Add(new(gameSession.Id, participant.PlayerId, card));
             }
         }
     }

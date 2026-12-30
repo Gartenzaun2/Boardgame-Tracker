@@ -77,6 +77,9 @@ public sealed class GroupAssignmentsTransferTests {
             if (hasAssignment) {
                 var game = await seed.Games.SingleAsync(game => game.Id == firstGame, Token);
                 seed.GroupGames.Add(GroupGame.Create(group, game));
+                foreach (GroupPlayer member in group.Players)
+                    seed.GroupGamePlayerDefaults.Add(new(group.Id, firstGame, member.PlayerId,
+                        (PlayerColor)member.DefaultOrder, member.DefaultOrder));
             }
             await seed.SaveChangesAsync(Token);
         }
@@ -87,6 +90,13 @@ public sealed class GroupAssignmentsTransferTests {
         Guid[] assignedGames = await verify.GroupGames.Select(assignment => assignment.GameId).ToArrayAsync(Token);
         Assert.Equal(hasAssignment ? new[] { firstGame } : Array.Empty<Guid>(), assignedGames);
         Group saved = await verify.Groups.Include(group => group.Players).SingleAsync(Token);
+        var defaults = await verify.GroupGamePlayerDefaults.OrderBy(row => row.Order).ToArrayAsync(Token);
+        Assert.Equal(hasAssignment ? file.Players.Length : 0, defaults.Length);
+        foreach (var row in defaults) {
+            Assert.Equal(firstGame, row.GameId);
+            Assert.Equal(saved.Players.Single(member => member.PlayerId == row.PlayerId).DefaultOrder, row.Order);
+            Assert.Equal(row.Order, (int?)row.Color);
+        }
         Assert.Equal(localGroupId, saved.Id);
         Assert.True(saved.IsArchived);
         Assert.Equal(file.Groups[0].Name, saved.Name);
@@ -245,7 +255,7 @@ public sealed class GroupAssignmentsTransferTests {
             => Task.FromResult<TransferReferenceCount[]>([]);
 
         public async Task ImportAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions,
-            IReadOnlyDictionary<Guid, Guid> players, CancellationToken cancellationToken) {
+            IReadOnlyDictionary<Guid, GameSession> sessionsById, IReadOnlyDictionary<Guid, Guid> players, CancellationToken cancellationToken) {
             if (failImport) {
                 await db.SaveChangesAsync(cancellationToken);
                 Assert.NotEmpty(await db.GroupGames.AsNoTracking().ToArrayAsync(cancellationToken));

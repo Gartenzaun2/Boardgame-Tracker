@@ -26,9 +26,12 @@ public sealed class ManualScoringUseCase {
         await transaction.CommitAsync(cancellationToken);
     }
 
-    internal static async Task<ManualGameSession> LoadAsync(BoardgameTrackerDbContext db, Guid gameSessionId, CancellationToken token) {
-        return await db.ManualGameSessions.AsTracking().IgnoreAutoIncludes()
-            .Include(detail => detail.Session).ThenInclude(session => session.Players).ThenInclude(player => player.Manual)
+    internal static async Task<ManualGameSession> LoadAsync(BoardgameTrackerDbContext db, Guid gameSessionId, CancellationToken token, bool includeGame = false) {
+        IQueryable<ManualGameSession> query = db.ManualGameSessions.AsTracking().IgnoreAutoIncludes();
+        if (includeGame)
+            query = query.Include(detail => detail.Session).ThenInclude(session => session.Game);
+        return await query
+            .Include(detail => detail.Session).ThenInclude(session => session.Players)
             .SingleOrDefaultAsync(detail => detail.GameSessionId == gameSessionId, token)
             ?? throw new InvalidOperationException("Manual session not found.");
     }
@@ -38,7 +41,7 @@ public sealed class ManualScoringUseCase {
         if (input.Count != context.Session.Players.Count
             || !input.Select(player => player.PlayerId).ToHashSet().SetEquals(context.Session.Players.Select(player => player.PlayerId)))
             throw new ArgumentException("The draft must contain exactly the persisted participants.", nameof(input));
-        bool changedPoints = input.Any(value => value.Points != context.Session.Players.Single(participant => participant.PlayerId == value.PlayerId).Manual?.Points);
+        bool changedPoints = input.Any(value => value.Points != context.Session.Players.Single(participant => participant.PlayerId == value.PlayerId).Points);
         ManualScoreInput[] values;
         if (context.ScoringRulesSnapshot.PointsResultMode != ManualPointsResultMode.Manual && changedPoints)
             values = input.Select(player => player with { Placement = null }).ToArray();
@@ -50,11 +53,11 @@ public sealed class ManualScoringUseCase {
         foreach (ManualScoreInput value in values) {
             GameSessionPlayer participant = context.Session.Players.Single(player => player.PlayerId == value.PlayerId);
             participant.Placement = value.Placement;
-            participant.SetManualPoints(value.Points);
+            participant.Points = value.Points;
         }
     }
 
     internal static ManualScoreInput[] ReadValues(ManualGameSession context)
         => context.Session.Players.Select(player =>
-        new ManualScoreInput(player.PlayerId, player.Manual?.Points, player.Placement)).ToArray();
+        new ManualScoreInput(player.PlayerId, player.Points, player.Placement)).ToArray();
 }

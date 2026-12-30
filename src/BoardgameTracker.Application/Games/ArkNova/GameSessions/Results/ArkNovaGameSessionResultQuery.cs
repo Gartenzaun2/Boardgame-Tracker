@@ -30,19 +30,14 @@ public sealed class ArkNovaGameSessionResultQuery {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
         await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        GameSession? session = await dbContext.GameSessions
-            .Include(gameSession => gameSession.Players
-                .OrderBy(player => player.Order)
-                .ThenBy(player => player.Player.Name))
-            .ThenInclude(player => player.ArkNova)
-            .SingleOrDefaultAsync(gameSession => gameSession.Id == gameSessionId && gameSession.Game.Key == ArkNovaGame.Key, cancellationToken);
-        if (session == null)
+        var result = await ArkNovaSessionQuery.LoadAsync(dbContext, gameSessionId, null, trackChanges: false, cancellationToken);
+        if (result == null)
             return null;
 
         ArkNovaGameSessionSpecialCardAssignment[] assignments = await dbContext.ArkNovaGameSessionSpecialCardAssignments
             .Where(card => card.GameSessionId == gameSessionId).ToArrayAsync(cancellationToken);
         IReadOnlyDictionary<int, string> zooPlanNamesByNumber = await _content.ReadZooPlanNamesAsync(dbContext, cancellationToken);
         IReadOnlyList<ArkNovaSpecialCardData> cardCatalog = await _content.ReadCardCatalogAsync(dbContext, true, cancellationToken);
-        return new(session, assignments, zooPlanNamesByNumber, cardCatalog);
+        return new(result.Value.Session, result.Value.Players, assignments, zooPlanNamesByNumber, cardCatalog);
     }
 }

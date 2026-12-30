@@ -1,5 +1,4 @@
 using System.Data.Common;
-using BoardgameTracker.App.Games.TerraformingMars.Persistence;
 using BoardgameTracker.App.Persistence.SQLite;
 using BoardgameTracker.Application.Games.TerraformingMars.Content;
 using BoardgameTracker.Application.Games.TerraformingMars.GameSessions;
@@ -12,9 +11,9 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
-namespace BoardgameTracker.Application.Tests.Games.TerraformingMars;
+namespace BoardgameTracker.Application.Tests.Persistence;
 
-public sealed class TerraformingMarsMaterialUpgradeTests : IDisposable {
+public sealed class ParticipantUpgradeTests : IDisposable {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("tfm-upgrade-");
     private string DatabasePath => Path.Combine(_directory.FullName, "test.db");
@@ -32,7 +31,7 @@ public sealed class TerraformingMarsMaterialUpgradeTests : IDisposable {
         }
 
         public Task InitializeAsync()
-            => new DatabaseInitializer(this, [new TerraformingMarsMaterialUpgrade(),
+            => new DatabaseInitializer(this, [new ParticipantUpgrade(),
                 new TerraformingMarsReferenceDataSeeder(TerraformingMarsCatalog.LoadBuiltIn())]).InitializeAsync(Token);
     }
 
@@ -73,11 +72,13 @@ public sealed class TerraformingMarsMaterialUpgradeTests : IDisposable {
         Assert.Equal(2, completed.Session.Players.Count);
         GameSessionPlayer first = completed.Session.Players.Single(player => player.PlayerId == Guid.Parse(FirstId));
         Assert.Equal(1, first.Placement);
-        Assert.Equal(78, first.TerraformingMars?.Points);
-        Assert.Equal(UserKey, first.TerraformingMars?.CorporationId?.Value);
-        Assert.Equal("My company", first.TerraformingMars?.Corporation?.UserName);
-        Assert.False(first.TerraformingMars?.Corporation?.IsArchived);
-        Assert.Equal("ecoline", completed.Session.Players.Single(player => player.Order == 2).TerraformingMars?.Corporation?.Id.Value);
+        Assert.Equal(78, first.Points);
+        TerraformingMarsGameSessionPlayer row = completed.Players.Single(player => player.PlayerId == first.PlayerId);
+        Assert.Same(first, row.SessionPlayer);
+        Assert.Equal(UserKey, row.CorporationId?.Value);
+        Assert.Equal("My company", row.Corporation?.UserName);
+        Assert.False(row.Corporation?.IsArchived);
+        Assert.Equal("ecoline", completed.Players.Single(player => player.SessionPlayer.Order == 2).Corporation?.Id.Value);
 
         TerraformingMarsGameSession? running = await query.GetAsync(Guid.Parse(RunningId), Token);
         Assert.NotNull(running);
@@ -85,9 +86,9 @@ public sealed class TerraformingMarsMaterialUpgradeTests : IDisposable {
         Assert.Equal("hellas", running.Plan?.Id.Value);
         Assert.Equal(3, running.Revision);
         Assert.Equal(new DateTimeOffset(2026, 12, 13, 12, 0, 5, TimeSpan.Zero), running.LockedUntil);
-        Assert.Equal(PlayerColor.Green, running.Session.Players.Single(player => player.Order == 1).ColorSnapshot?.Color);
+        Assert.Equal(PlayerColor.Green, running.Session.Players.Single(player => player.Order == 1).Color);
         Assert.False(running.CaptureCorporations);
-        Assert.All(running.Session.Players, player => Assert.Null(player.TerraformingMars!.CorporationId));
+        Assert.All(running.Players, player => Assert.Null(player.CorporationId));
 
         TerraformingMarsGameSession? historical = await query.GetAsync(Guid.Parse(HistoricalId), Token);
         Assert.NotNull(historical);
@@ -95,9 +96,26 @@ public sealed class TerraformingMarsMaterialUpgradeTests : IDisposable {
         Assert.Null(historical.Plan);
         Assert.Null(historical.CaptureCorporations);
         Assert.Null(historical.Session.AdministrationDuration);
-        Assert.Null(historical.Session.Players.Single(player => player.Placement == 2).TerraformingMars!.Corporation);
+        Assert.Null(historical.Players.Single(player => player.SessionPlayer.Placement == 2).Corporation);
 
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
+        GameSession manual = await verify.GameSessions.SingleAsync(session => session.Id == Guid.Parse(ManualId), Token);
+        Assert.Equal([0, -8], manual.Players.OrderBy(player => player.PlayerId).Select(player => player.Points));
+        Assert.All(manual.Players, player => Assert.Null(player.Color));
+        var zoo = await verify.ArkNovaGameSessionPlayers.OrderBy(player => player.PlayerId).ToArrayAsync(Token);
+        Assert.Equal(2, zoo.Length);
+        Assert.Equal(77, zoo[0].Attractiveness);
+        Assert.Equal(12, zoo[0].Conservation);
+        Assert.Equal(4, zoo[0].Reputation);
+        Assert.Equal(PlayerColor.Black, zoo[0].SessionPlayer.Color);
+        Assert.Null(zoo[1].Attractiveness);
+        Assert.All(zoo, player => Assert.Null(player.SessionPlayer.Points));
+        Assert.Equal(Guid.Parse(FirstId), (await verify.ArkNovaGameSessionSpecialCardAssignments.SingleAsync(Token)).PlayerId);
+        var defaults = await verify.GroupGamePlayerDefaults.SingleAsync(Token);
+        Assert.Null(defaults.Order);
+        Assert.Equal(PlayerColor.Green, defaults.Color);
+        Assert.Equal(Guid.Parse(SecondId), defaults.PlayerId);
+        Assert.Equal(Guid.Parse(FirstId), (await verify.GroupPlayers.SingleAsync(player => player.DefaultOrder == 1, Token)).PlayerId);
         Assert.Equal(8, await verify.Set<TerraformingMarsPlan>().CountAsync(Token));
         Assert.Equal(49, await verify.Set<TerraformingMarsCorporation>().CountAsync(Token));
         Assert.Equal("Local zoo", await verify.Database.SqlQueryRaw<string>("SELECT Name AS Value FROM ArkNovaUserContent").SingleAsync(Token));
@@ -128,6 +146,20 @@ public sealed class TerraformingMarsMaterialUpgradeTests : IDisposable {
         await AssertLegacyDataAsync(database);
     }
 
+    [Theory(DisplayName = "Orphaned defaults and incomplete participants stop before replacement")]
+    [InlineData("DELETE FROM GroupGames")]
+    [InlineData("DELETE FROM ArkNovaGameSessionPlayers")]
+    [InlineData("UPDATE GroupGamePlayerColors SET DefaultColor = 12")]
+    public async Task RefuseAmbiguousDataAsync(string mutation) {
+        Database database = new(DatabasePath);
+        await CreateLegacyDatabaseAsync(database);
+        await using (BoardgameTrackerDbContext db = database.CreateDbContext())
+            await db.Database.ExecuteSqlRawAsync(mutation, Token);
+        await Assert.ThrowsAsync<InvalidOperationException>(database.InitializeAsync);
+        Assert.Empty(_directory.GetFiles("*.before-*.db"));
+        await AssertLegacyDataAsync(database);
+    }
+
     [Fact(DisplayName = "A failure after copying and dropping old tables rolls back data and DDL")]
     public async Task RollBackUpgradeAsync() {
         Database database = new(DatabasePath);
@@ -152,6 +184,9 @@ public sealed class TerraformingMarsMaterialUpgradeTests : IDisposable {
 
     private static async Task AssertLegacyDataAsync(Database database) {
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
+        Assert.Equal(-8, await db.Database.SqlQueryRaw<int>("SELECT min(Points) AS Value FROM ManualGameSessionPlayers").SingleAsync(Token));
+        Assert.Equal(4, await db.Database.SqlQueryRaw<int>("SELECT count(*) AS Value FROM GameSessionPlayerColors").SingleAsync(Token));
+        Assert.Equal(1, await db.Database.SqlQueryRaw<int>("SELECT count(*) AS Value FROM GroupGamePlayerColors").SingleAsync(Token));
         Assert.Equal(4, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM TerraformingMarsMaterials").SingleAsync(Token));
         Assert.Equal("My plan", await db.Database.SqlQueryRaw<string>("SELECT UserName AS Value FROM TerraformingMarsMaterials WHERE Kind = 0 AND IsArchived = 1").SingleAsync(Token));
         Assert.Equal(6, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM TerraformingMarsGameSessionPlayers WHERE CorporationKind = 1").SingleAsync(Token));
@@ -167,11 +202,15 @@ public sealed class TerraformingMarsMaterialUpgradeTests : IDisposable {
     private const string CompletedId = "40000000-0000-0000-0000-000000000001";
     private const string RunningId = "40000000-0000-0000-0000-000000000002";
     private const string HistoricalId = "40000000-0000-0000-0000-000000000003";
+    private const string ManualId = "40000000-0000-0000-0000-000000000004";
+    private const string ZooId = "40000000-0000-0000-0000-000000000005";
+    private const string ManualGameId = "10000000-0000-0000-0000-000000000002";
+    private const string ZooGameId = "10000000-0000-0000-0000-000000000003";
     private const string UserKey = "abcdefab-0000-0000-0000-000000000001";
 
     private static async Task CreateLegacyDatabaseAsync(Database database) {
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
-        await using Stream resource = typeof(TerraformingMarsMaterialUpgradeTests).Assembly.GetManifestResourceStream("TerraformingMars.LegacySchema.sql")
+        await using Stream resource = typeof(ParticipantUpgradeTests).Assembly.GetManifestResourceStream("Persistence.LegacySchema.sql")
             ?? throw new InvalidOperationException("Missing legacy DDL.");
         using StreamReader reader = new(resource);
         await db.Database.ExecuteSqlRawAsync(await reader.ReadToEndAsync(Token), Token);
@@ -183,6 +222,22 @@ public sealed class TerraformingMarsMaterialUpgradeTests : IDisposable {
             INSERT INTO GroupGames VALUES ('{GroupId}', '{GameId}');
             INSERT INTO ArkNovaZooPlans VALUES (1);
             INSERT INTO ArkNovaUserContent VALUES ('zoo-plan', '1', 'Local zoo');
+            INSERT INTO GroupGamePlayerColors VALUES ('{GroupId}', '{GameId}', '{SecondId}', 5);
+            INSERT INTO Games VALUES ('{ManualGameId}', 'manual:{ManualGameId}', 'Manual', 'M', 1, 12),
+                ('{ZooGameId}', 'ark-nova', 'Arche Nova', 'AN', 1, 4);
+            INSERT INTO ManualGames VALUES ('{ManualGameId}', 0, 0, 0, 0, 0, 0, 0);
+            INSERT INTO GameSessions VALUES
+                ('{ManualId}', '{ManualGameId}', '{GroupId}', 3, '2026-12-10 10:00:00+00:00', '2026-12-10 11:00:00+00:00', '2026-12-10 11:00:00+00:00', NULL, NULL, 0),
+                ('{ZooId}', '{ZooGameId}', '{GroupId}', 2, '2026-12-09 10:00:00+00:00', '2026-12-09 11:00:00+00:00', '2026-12-09 11:00:00+00:00', NULL, 0, 0);
+            INSERT INTO GameSessionPlayers VALUES
+                ('{ManualId}', '{FirstId}', NULL, NULL), ('{ManualId}', '{SecondId}', NULL, NULL),
+                ('{ZooId}', '{FirstId}', 2, NULL), ('{ZooId}', '{SecondId}', 1, NULL);
+            INSERT INTO ManualGameSessions VALUES ('{ManualId}', NULL, NULL, 1, 0, 1, 0, 0);
+            INSERT INTO ManualGameSessionPlayers VALUES ('{ManualId}', '{FirstId}', 0), ('{ManualId}', '{SecondId}', -8);
+            INSERT INTO GameSessionPlayerColors VALUES ('{ZooId}', '{SecondId}', 3), ('{ZooId}', '{FirstId}', 4);
+            INSERT INTO ArkNovaGameSessionPlayers VALUES ('{ZooId}', '{FirstId}', 1, 77, 12, 4), ('{ZooId}', '{SecondId}', 1, NULL, NULL, NULL);
+            INSERT INTO ArkNovaSpecialCards VALUES ('{ZooId}', 1, NULL, NULL, 1);
+            INSERT INTO ArkNovaGameSessionSpecialCardAssignments VALUES ('{ZooId}', '{FirstId}', '{ZooId}');
             INSERT INTO TerraformingMarsMaterials VALUES
                 (0, 'hellas', NULL, 0), (1, 'ecoline', NULL, 0), (0, '{UserKey}', 'My plan', 1), (1, '{UserKey}', 'My company', 0);
             INSERT INTO GameSessions VALUES

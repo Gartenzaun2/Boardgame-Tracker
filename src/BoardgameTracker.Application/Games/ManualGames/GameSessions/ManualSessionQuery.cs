@@ -16,7 +16,7 @@ public sealed class ManualSessionQuery {
     public async Task<ManualGameSession?> GetAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         return await db.ManualGameSessions
-            .Include(row => row.Session).ThenInclude(session => session.Players).ThenInclude(player => player.Manual)
+            .Include(row => row.Session)
             .SingleOrDefaultAsync(row => row.GameSessionId == gameSessionId, cancellationToken);
     }
 }

@@ -23,19 +23,13 @@ public sealed class ArkNovaRunningGameSessionQuery {
     public async Task<ArkNovaRunningGameSessionData?> GetAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
         await using BoardgameTrackerDbContext dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        GameSession? session = await dbContext.GameSessions
-            .Include(gameSession => gameSession.Players
-                .OrderBy(player => player.Order)
-                .ThenBy(player => player.Player.Name))
-            .ThenInclude(player => player.ArkNova)
-            .SingleOrDefaultAsync(gameSession => gameSession.Id == gameSessionId && gameSession.Status == GameSessionStatus.Running
-                && gameSession.Game.Key == ArkNovaGame.Key, cancellationToken);
-        if (session == null)
+        var result = await ArkNovaSessionQuery.LoadAsync(dbContext, gameSessionId, GameSessionStatus.Running, trackChanges: false, cancellationToken);
+        if (result == null)
             return null;
 
         IReadOnlyDictionary<int, string> zooPlanNamesByNumber = await _content.ReadZooPlanNamesAsync(dbContext, cancellationToken);
-        return new(session, zooPlanNamesByNumber);
+        return new(result.Value.Session, result.Value.Players, zooPlanNamesByNumber);
     }
 }
 
-public sealed record ArkNovaRunningGameSessionData(GameSession Session, IReadOnlyDictionary<int, string> ZooPlanNamesByNumber);
+public sealed record ArkNovaRunningGameSessionData(GameSession Session, IReadOnlyList<ArkNovaGameSessionPlayer> Players, IReadOnlyDictionary<int, string> ZooPlanNamesByNumber);

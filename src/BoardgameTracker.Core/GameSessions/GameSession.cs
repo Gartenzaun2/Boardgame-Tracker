@@ -104,6 +104,21 @@ public sealed class GameSession : Entity<Guid> {
     /// <summary>Loaded by default. Order by the recorded position for display.</summary>
     public IReadOnlyCollection<GameSessionPlayer> Players => _players;
 
+    public void CaptureColors(IReadOnlyDictionary<Guid, PlayerColor> colors) {
+        ArgumentNullException.ThrowIfNull(colors);
+        if (_players.Any(player => player.Color.HasValue))
+            throw new InvalidOperationException("Historical colors have already been recorded.");
+        if (colors.Values.Any(color => !Enum.IsDefined(color)))
+            throw new ArgumentOutOfRangeException(nameof(colors));
+        if (colors.Keys.Any(id => !_players.Any(player => player.PlayerId == id)))
+            throw new ArgumentException("Only session participants may receive colors.", nameof(colors));
+        if (colors.Values.Distinct().Count() != colors.Count)
+            throw new ArgumentException("Session colors must be unique.", nameof(colors));
+        foreach (GameSessionPlayer player in _players)
+            if (colors.TryGetValue(player.PlayerId, out PlayerColor color))
+                player.CaptureColor(color);
+    }
+
     public bool HasStartingOrder => _players.Count > 0 && _players.All(player => player.Order.HasValue);
 
     public GameSessionTiming GetTiming()

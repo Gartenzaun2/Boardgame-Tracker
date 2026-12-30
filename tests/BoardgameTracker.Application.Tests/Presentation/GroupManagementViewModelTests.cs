@@ -318,7 +318,7 @@ public sealed class GroupManagementViewModelTests {
         await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             seed.AddRange(target, other);
             seed.GroupGames.Add(GroupGame.Create(target, other));
-            seed.GroupGamePlayerColors.Add(new(target.Id, other.Id, db.Second.Id, PlayerColor.Blue));
+            seed.GroupGamePlayerDefaults.Add(new(target.Id, other.Id, db.Second.Id, PlayerColor.Blue));
             await seed.SaveChangesAsync(Token);
         }
         EditorNavigationFake navigation = new();
@@ -344,8 +344,8 @@ public sealed class GroupManagementViewModelTests {
         Assert.Equal("Target", group.Name);
         Assert.Equal(db.Second.Id, group.Players.Single(player => player.DefaultOrder == 1).PlayerId);
         Assert.Equal(2, await verify.GroupGames.CountAsync(game => game.GroupId == target.Id, Token));
-        Assert.Equal(PlayerColor.Blue, (await verify.GroupGamePlayerColors.SingleAsync(color =>
-            color.GroupId == target.Id && color.GameId == other.Id && color.PlayerId == db.Second.Id, Token)).DefaultColor);
+        Assert.Equal(PlayerColor.Blue, (await verify.GroupGamePlayerDefaults.SingleAsync(color =>
+            color.GroupId == target.Id && color.GameId == other.Id && color.PlayerId == db.Second.Id, Token)).Color);
         Assert.Equal(2, await verify.Groups.CountAsync(Token));
         Assert.Equal(2, await verify.Players.CountAsync(Token));
     }

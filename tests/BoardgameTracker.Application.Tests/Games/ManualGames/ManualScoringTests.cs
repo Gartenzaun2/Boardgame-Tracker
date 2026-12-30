@@ -95,7 +95,7 @@ public sealed class ManualScoringTests {
             Assert.False(player.HasPlacement);
         });
         await using BoardgameTrackerDbContext verify = fixture.Database.CreateDbContext();
-        Assert.Equal(mode == ManualPointsMode.PerPlayer ? 2 : 0, await verify.ManualGameSessionPlayers.CountAsync(Token));
+        Assert.Equal(mode == ManualPointsMode.PerPlayer ? 2 : 0, await verify.GameSessionPlayers.Where(row => row.Points != null).CountAsync(Token));
     }
 
     [Theory(DisplayName = "Shared cooperative points distinguish missing values from zero")]
@@ -429,10 +429,10 @@ public sealed class ManualScoringTests {
         Assert.Null(await fixture.Query.GetAsync(fixture.Id, Token));
         await using BoardgameTrackerDbContext db = fixture.Database.CreateDbContext();
         Assert.Empty(await db.GameSessionPlayers.ToArrayAsync(Token));
-        Assert.Empty(await db.GameSessionPlayerColors.ToArrayAsync(Token));
+        Assert.Empty(await db.GameSessionPlayers.Where(row => row.Color != null).ToArrayAsync(Token));
         Assert.Empty(await db.ManualGameSessions.ToArrayAsync(Token));
-        Assert.Empty(await db.ManualGameSessionPlayers.ToArrayAsync(Token));
-        Assert.Equal(2, await db.GroupGamePlayerColors.CountAsync(Token));
+        Assert.Empty(await db.GameSessionPlayers.Where(row => row.Points != null).ToArrayAsync(Token));
+        Assert.Equal(2, await db.GroupGamePlayerDefaults.CountAsync(Token));
         Assert.Single(await db.ManualGames.ToArrayAsync(Token));
         Assert.Equal(2, await db.Groups.CountAsync(Token));
         Assert.Equal(4, await db.Players.CountAsync(Token));
@@ -481,7 +481,7 @@ public sealed class ManualScoringTests {
             Assert.Null(player.Color);
         });
         await using BoardgameTrackerDbContext db = fixture.Database.CreateDbContext();
-        Assert.Empty(await db.ManualGameSessionPlayers.ToArrayAsync(Token));
+        Assert.Empty(await db.GameSessionPlayers.Where(row => row.Points != null).ToArrayAsync(Token));
         Assert.Single(await new BoardgameTracker.Application.History.CompletedGameSessionsQuery(fixture.Database).ListAsync(cancellationToken: Token));
     }
 

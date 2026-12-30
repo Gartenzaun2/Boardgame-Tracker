@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Games.ArkNova.GameSessions;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using BoardgameTracker.Application.Games.ArkNova.SpecialCards;
 using BoardgameTracker.Core.GameSessions;
@@ -160,13 +161,13 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
             _cardCatalog = data.CardCatalog;
 
             Players.Clear();
-            foreach (GameSessionPlayer player in Draft?.PlayersByPlacement().AsEnumerable() ?? data.Session.Players) {
+            foreach (ArkNovaGameSessionPlayer player in Draft?.PlayersByPlacement().AsEnumerable() ?? data.Players) {
                 ArkNovaSpecialCardData[] cards = data.GetSpecialCardsForPlayer(player.PlayerId);
                 Players.Add(new ArkNovaScoringPlayerViewModel(
                     player,
                     cards,
                     settings.ScoringDisplayMode,
-                    settings.CaptureReputation, data.ZooPlanNamesByNumber[player.ArkNova!.SelectedZooPlanNumber]));
+                    settings.CaptureReputation, data.ZooPlanNamesByNumber[player.SelectedZooPlanNumber]));
             }
 
             OnPropertyChanged(nameof(CanComplete));
@@ -333,16 +334,16 @@ public enum ArkNovaScoringSubdialog {
 public sealed class ArkNovaScoringPlayerViewModel {
     private readonly ArkNovaScoringDisplayMode _displayMode;
 
-    public ArkNovaScoringPlayerViewModel(GameSessionPlayer data, IReadOnlyList<ArkNovaSpecialCardData> specialCards, ArkNovaScoringDisplayMode displayMode, bool showReputation, string zooPlanName) {
+    public ArkNovaScoringPlayerViewModel(ArkNovaGameSessionPlayer data, IReadOnlyList<ArkNovaSpecialCardData> specialCards, ArkNovaScoringDisplayMode displayMode, bool showReputation, string zooPlanName) {
         PlayerId = data.PlayerId;
-        Name = data.Player.Name;
-        PlacementText = data.Placement is int placement ? $"{placement}." : string.Empty;
-        Color = data.ColorSnapshot!.Color;
-        ZooPlanNumber = data.ArkNova!.SelectedZooPlanNumber;
+        Name = data.SessionPlayer.Player.Name;
+        PlacementText = data.SessionPlayer.Placement is int placement ? $"{placement}." : string.Empty;
+        Color = data.SessionPlayer.Color!.Value;
+        ZooPlanNumber = data.SelectedZooPlanNumber;
         ZooPlanText = zooPlanName;
-        Attractiveness = data.ArkNova!.Attractiveness;
-        Conservation = data.ArkNova!.Conservation;
-        Reputation = data.ArkNova!.Reputation;
+        Attractiveness = data.Attractiveness;
+        Conservation = data.Conservation;
+        Reputation = data.Reputation;
         SpecialCards = specialCards;
         ShowReputation = showReputation;
         _displayMode = displayMode;

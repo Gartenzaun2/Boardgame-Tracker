@@ -11,48 +11,21 @@ Diese Datei wird nicht bei normalen Aufgaben vorsorglich gelesen. Neue Einträge
 nur aufnehmen, wenn ein konkreter technischer Punkt bewusst offen bleibt.
 Erledigte Einträge entfernen; relevante Historie gehört in Git/CHANGELOG.
 
-## Gemeinsame Partieteilnehmer und spielbezogene Gruppenvorgaben
+## Temporäres SQLite-Upgrade für Partieteilnehmer und TFM-Material
 
-Den Stand 0.28.9.4 auf das [Datenmodell](DATA_MODEL.md) und die
-[Vorbereitungsregeln](PRODUCT_SPEC.md) umstellen.
-
-- Spielabhängige Partial-Member von gemeinsamen Entities in die zuständigen
-  Module verlagern. Navigationen, EF-Mappings und Ladepfade einschließlich
-  Wertung, Zwischenständen, Historie, Korrektur und Transfer anpassen.
-- Historische Farben aus `GameSessionPlayerColor` und Einzelpunkte aus
-  `ManualGameSessionPlayer` und `TerraformingMarsGameSessionPlayer` anhand
-  beider Schlüsselteile übernehmen. `null`, Nullpunkte und negative Werte
-  unterscheiden. Die TFM-Zusätze samt Corporation erhalten. Erst nach
-  geprüfter Übernahme entfallende Tabellen und Spalten entfernen.
-- Übergangsvorschlag für Bestandsdaten vor Umsetzung bestätigen. Die bisherige
-  Gruppenreihenfolge als Ausgangsreihenfolge erhalten. Aus ihr lässt sich
-  keine verlässliche Reihenfolge je Spiel rekonstruieren. Bestehende Farben
-  aus `GroupGamePlayerColor` für gültige Zuordnungen übernehmen. Verwaiste
-  Vorgaben vorab erkennen und die Behandlung klären. Bei unklarer Zuordnung
-  kontrolliert abbrechen. Keine gelöschten Spielzuordnungen wieder anlegen.
-- Den vollständigen Schemavergleich des TFM-Upgrades berücksichtigen. Solange
-  der unten genannte Übergang benötigt wird, sowohl den Bestand mit gemeinsamer
-  TFM-Materialtabelle als auch den getrennten Stand 0.28.9.4 absichern.
-  Sicherung, Wiederherstellung und Gerätefreigabe gemäß [SETUP.md](../SETUP.md).
-- Mit SQLite Neuinstallation, unterstützte Upgrades, Fremdschlüssel,
-  Rollback und erneuten Start prüfen. Zwei Spiele derselben Gruppe, teilweise
-  deaktivierte Erfassung, Positions- und Farbtausch, fehlgeschlagenen Start
-  und Entfernen mit erneuter Zuordnung testen. Historische Ergebnisse und
-  bestehende v3-Dateien aller Module vor und nach dem Übergang abgleichen.
-
-## Terraforming Mars – temporäres SQLite-Upgrade
-
-Die Entwicklungsinstallationen mit gemeinsamer Materialtabelle benötigen noch
-das [Upgrade ab 0.28.9.4](../SETUP.md#temporäres-tfm-upgrade-ab-02894).
-Nach separater Gerätefreigabe je Installation den Sicherungszugriff, das Update
-über den Bestand und den erneuten Start prüfen. Eigene und archivierte Inhalte,
-Planaktivierung, laufende und abgeschlossene Partien samt Zeiten und Ergebnissen
-sowie Daten anderer Module abgleichen.
+Die Entwicklungsinstallationen vor 0.28.9.4 benötigen noch das
+[gemeinsame Upgrade](../SETUP.md#temporäres-sqlite-upgrade-ab-02900).
+Nach separater Gerätefreigabe je Installation Sicherungszugriff und
+Wiederherstellung, Update über den Bestand sowie erneuten Start prüfen.
+Bei verwaisten Vorgaben die Behandlung vor dem Update klären.
+Ausgangsreihenfolge und Farbvorgaben, laufende und abgeschlossene Partien,
+Zeiten, Zwischenstände, historische Ergebnisse aller drei Module, eigene und
+archivierte Inhalte sowie Katalogaktivierungen abgleichen.
 
 Bei der nächsten Schemaänderung den Restbedarf prüfen. Sobald keine relevante
-Installation den Übergang mehr benötigt, `TerraformingMarsMaterialUpgrade`,
-Registrierung, spezifische Tests samt altem SQL-Schema und Projektverweisen
-sowie die temporären Setup-Hinweise entfernen. Sicherungsdateien erhalten.
+Installation den Übergang mehr benötigt, `ParticipantUpgrade`, Registrierung,
+spezifische Tests samt altem SQL-Schema und dessen Projekteintrag sowie die
+temporären Setup-Hinweise entfernen. Sicherungsdateien erhalten.
 
 ## Partieansichten – ausstehende Plattformnachweise
 

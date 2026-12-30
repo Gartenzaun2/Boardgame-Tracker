@@ -29,11 +29,16 @@ public sealed class EntityTests {
     public void CompositeKeyUsesEveryComponentAndIgnoresColor() {
         Guid session = Guid.NewGuid();
         Guid player = Guid.NewGuid();
-        Dictionary<GameSessionPlayerColor, int> values = new() {
-            [new(session, player, PlayerColor.Blue)] = 1
+        static GameSessionPlayer Participant(Guid id, Guid playerId, PlayerColor color) {
+            GameSessionPlayer participant = new(id, playerId, null);
+            participant.CaptureColor(color);
+            return participant;
+        }
+        Dictionary<GameSessionPlayer, int> values = new() {
+            [Participant(session, player, PlayerColor.Blue)] = 1
         };
-        Assert.Equal(1, values[new(session, player, PlayerColor.Red)]);
-        Assert.False(values.ContainsKey(new(Guid.NewGuid(), player, PlayerColor.Blue)));
-        Assert.False(values.ContainsKey(new(session, Guid.NewGuid(), PlayerColor.Blue)));
+        Assert.Equal(1, values[Participant(session, player, PlayerColor.Red)]);
+        Assert.False(values.ContainsKey(Participant(Guid.NewGuid(), player, PlayerColor.Blue)));
+        Assert.False(values.ContainsKey(Participant(session, Guid.NewGuid(), PlayerColor.Blue)));
     }
 }

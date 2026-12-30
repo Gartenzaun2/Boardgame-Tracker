@@ -145,7 +145,7 @@ public sealed class ExportDestinationTests {
                     player.Placement = 1;
                     int plan = player.PlayerId == database.First.Id ? 1 : 3;
                     ArkNovaGameSessionPlayer values = new(session.Id, player.PlayerId, plan);
-                    db.GameSessionPlayerColors.Add(new(session.Id, player.PlayerId, plan == 1 ? PlayerColor.Blue : PlayerColor.Red));
+                    session.Players.Single(row => row.PlayerId == player.PlayerId).CaptureColor(plan == 1 ? PlayerColor.Blue : PlayerColor.Red);
                     values.SetScoreValues(70, 20, null);
                     db.ArkNovaGameSessionPlayers.Add(values);
                 }

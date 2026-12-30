@@ -5,7 +5,7 @@ namespace BoardgameTracker.Core.GameSessions;
 /// <summary>
 /// Represents one participant snapshot inside a GameSession aggregate, including order and optional final placement.
 /// </summary>
-public sealed partial class GameSessionPlayer : Entity<(Guid GameSessionId, Guid PlayerId)> {
+public sealed class GameSessionPlayer : Entity<(Guid GameSessionId, Guid PlayerId)> {
     protected override (Guid GameSessionId, Guid PlayerId)? Identity
         => GameSessionId != Guid.Empty && PlayerId != Guid.Empty ? (GameSessionId, PlayerId) : null;
 
@@ -28,9 +28,6 @@ public sealed partial class GameSessionPlayer : Entity<(Guid GameSessionId, Guid
     /// <summary>Loaded by default.</summary>
     public Player Player { get; private set; } = null!;
 
-    /// <summary>Loaded by default.</summary>
-    public GameSessionPlayerColor? ColorSnapshot { get; private set; }
-
     public Guid GameSessionId { get; private set; }
 
     public Guid PlayerId { get; private set; }
@@ -47,6 +44,16 @@ public sealed partial class GameSessionPlayer : Entity<(Guid GameSessionId, Guid
         }
     }
 
-    internal GameSessionPlayerColor CaptureColor(PlayerColor color)
-        => ColorSnapshot = new(GameSessionId, PlayerId, color);
+    public PlayerColor? Color { get; private set; }
+
+    /// <summary>Directly recorded points. Calculated scores stay with the game's scoring rules.</summary>
+    public int? Points { get; set; }
+
+    internal void CaptureColor(PlayerColor color) {
+        if (!Enum.IsDefined(color))
+            throw new ArgumentOutOfRangeException(nameof(color));
+        if (Color.HasValue)
+            throw new InvalidOperationException("The historical color has already been recorded.");
+        Color = color;
+    }
 }

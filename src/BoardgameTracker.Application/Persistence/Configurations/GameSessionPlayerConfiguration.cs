@@ -13,12 +13,12 @@ internal sealed class GameSessionPlayerConfiguration : IEntityTypeConfiguration<
         builder.ToTable(
             "GameSessionPlayers",
             table => {
+                table.HasCheckConstraint("CK_GameSessionPlayers_Color", "Color BETWEEN 1 AND 12");
                 table.HasCheckConstraint("CK_GameSessionPlayers_Order_Positive", "\"Order\" IS NULL OR \"Order\" > 0");
                 table.HasCheckConstraint("CK_GameSessionPlayers_Placement_Positive", "Placement IS NULL OR Placement > 0");
             });
 
         builder.HasKey(gameSessionPlayer => new { gameSessionPlayer.GameSessionId, gameSessionPlayer.PlayerId });
-        builder.Navigation(gameSessionPlayer => gameSessionPlayer.ColorSnapshot).AutoInclude();
         builder.Navigation(gameSessionPlayer => gameSessionPlayer.Player).AutoInclude();
         builder.Property(gameSessionPlayer => gameSessionPlayer.Order).IsRequired(false);
 
@@ -34,6 +34,7 @@ internal sealed class GameSessionPlayerConfiguration : IEntityTypeConfiguration<
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasIndex(player => new { player.GameSessionId, player.Color }).IsUnique();
         builder.HasIndex(gameSessionPlayer => new { gameSessionPlayer.GameSessionId, gameSessionPlayer.Order }).IsUnique();
     }
 }

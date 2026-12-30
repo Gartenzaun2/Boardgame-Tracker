@@ -1,4 +1,3 @@
-using BoardgameTracker.App.Games.TerraformingMars.Persistence;
 using BoardgameTracker.App.Resources.Localization;
 using BoardgameTracker.App.Games.TerraformingMars.Features.GameSessions.Preparation;
 using BoardgameTracker.App.Games.TerraformingMars.Features.GameSessions.Scoring;
@@ -27,7 +26,6 @@ public static class TerraformingMarsServiceCollectionExtensions {
         services.AddSingleton<TerraformingMarsContent>();
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ITerraformingMarsSettings, MauiTerraformingMarsSettings>();
-        services.AddSingleton<IDatabaseInitializationStep, TerraformingMarsMaterialUpgrade>();
         services.AddSingleton<IDatabaseInitializationStep, TerraformingMarsReferenceDataSeeder>();
         // The host retains this extension. Its stateless dependencies create a new context per operation.
         services.AddSingleton<ILiveGameExtension, TerraformingMarsLiveGameExtension>();

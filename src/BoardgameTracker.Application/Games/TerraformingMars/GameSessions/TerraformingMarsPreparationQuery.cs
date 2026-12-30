@@ -21,9 +21,7 @@ public sealed class TerraformingMarsPreparationQuery {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         (Game configuration, Group group) = await LoadEligibleGameAndGroupAsync(db, gameKey, groupId, trackChanges: false, cancellationToken);
 
-        Dictionary<Guid, PlayerColor> colorsByPlayerId = await db.GroupGamePlayerColors
-            .Where(color => color.GroupId == groupId && color.GameId == configuration.Id)
-            .ToDictionaryAsync(color => color.PlayerId, color => color.DefaultColor, cancellationToken);
+        var (orderedPlayers, colorsByPlayerId) = await GroupGameDefaults.LoadAsync(db, group, configuration.Id, cancellationToken);
 
         // SQLite cannot order DateTimeOffset values by instant. Compare the projected starts in memory.
         (Guid GameSessionId, DateTimeOffset StartedAt)[] completedSessions = await db.GameSessions
@@ -40,10 +38,9 @@ public sealed class TerraformingMarsPreparationQuery {
         if (lastGameSessionId.HasValue)
             lastGameSession = await db.Set<TerraformingMarsGameSession>().IgnoreAutoIncludes()
                 .Include(detail => detail.Session).ThenInclude(gameSession => gameSession.Players).ThenInclude(player => player.Player)
-                .Include(detail => detail.Session).ThenInclude(gameSession => gameSession.Players).ThenInclude(player => player.TerraformingMars)
                 .SingleAsync(detail => detail.GameSessionId == lastGameSessionId.Value, cancellationToken);
 
-        return new(configuration, group, colorsByPlayerId, lastGameSession);
+        return new(configuration, group, orderedPlayers, colorsByPlayerId, lastGameSession);
     }
 
     /// <summary>Loads the current game metadata and eligible roster together. Throws if either is unavailable.</summary>
@@ -62,4 +59,4 @@ public sealed class TerraformingMarsPreparationQuery {
 }
 
 /// <summary>LastGameSession is the most recently started completed game session for this game and group.</summary>
-public sealed record TerraformingMarsPreparationData(Game Configuration, Group Group, IReadOnlyDictionary<Guid, PlayerColor> DefaultColorsByPlayerId, TerraformingMarsGameSession? LastGameSession);
+public sealed record TerraformingMarsPreparationData(Game Configuration, Group Group, IReadOnlyList<GroupPlayer> OrderedPlayers, IReadOnlyDictionary<Guid, PlayerColor> DefaultColorsByPlayerId, TerraformingMarsGameSession? LastGameSession);

@@ -40,18 +40,19 @@ public sealed class TerraformingMarsGameSessionTests {
 
         TerraformingMarsGameSession details = new(session, plan, true, true, false);
         GameSessionPlayer participant = session.Players.Single(player => player.PlayerId == first.Id);
-        participant.CaptureTerraformingMarsCorporation(corporation);
+        details.CaptureCorporation(participant, corporation);
 
         Assert.Same(session, details.Session);
         Assert.Equal(session.Id, details.GameSessionId);
         Assert.Same(plan, details.Plan);
         Assert.Equal(plan.Id, details.PlanId);
-        Assert.NotNull(participant.TerraformingMars);
-        Assert.Equal(first.Id, participant.TerraformingMars.PlayerId);
-        Assert.Equal(session.Id, participant.TerraformingMars.GameSessionId);
-        Assert.Same(corporation, participant.TerraformingMars.Corporation);
-        Assert.Equal(corporation.Id, participant.TerraformingMars.CorporationId);
-        Assert.Throws<InvalidOperationException>(() => participant.CaptureTerraformingMarsCorporation(null));
-        Assert.Same(corporation, participant.TerraformingMars.Corporation);
+        TerraformingMarsGameSessionPlayer row = Assert.Single(details.Players);
+        Assert.Same(participant, row.SessionPlayer);
+        Assert.Equal(first.Id, row.PlayerId);
+        Assert.Equal(session.Id, row.GameSessionId);
+        Assert.Same(corporation, row.Corporation);
+        Assert.Equal(corporation.Id, row.CorporationId);
+        Assert.Throws<InvalidOperationException>(() => details.CaptureCorporation(participant, null));
+        Assert.Same(corporation, row.Corporation);
     }
 }

@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova.GameSessions.Scoring;
 
 namespace BoardgameTracker.Core.Games.ArkNova.GameSessions;
@@ -11,6 +12,13 @@ public sealed class ArkNovaGameSessionPlayer : Entity<(Guid GameSessionId, Guid 
         => GameSessionId != Guid.Empty && PlayerId != Guid.Empty ? (GameSessionId, PlayerId) : null;
 
     private ArkNovaGameSessionPlayer() { }
+
+    public ArkNovaGameSessionPlayer(GameSessionPlayer participant, int selectedZooPlanNumber)
+        : this(participant.GameSessionId, participant.PlayerId, selectedZooPlanNumber)
+        => SessionPlayer = participant;
+
+    /// <summary>Loaded by default along with the participant's player.</summary>
+    public GameSessionPlayer SessionPlayer { get; private set; } = null!;
 
     public ArkNovaGameSessionPlayer(Guid gameSessionId, Guid playerId, int selectedZooPlanNumber) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);

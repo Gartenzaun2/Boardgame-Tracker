@@ -684,7 +684,7 @@ public sealed class TransferTests {
             foreach (GameSessionPlayer player in gameSession.Players) {
                 int option = index++ * 2 + 1;
                 BoardgameTracker.Core.Games.ArkNova.GameSessions.ArkNovaGameSessionPlayer detail = new(gameSession.Id, player.PlayerId, option);
-                db.GameSessionPlayerColors.Add(new(gameSession.Id, player.PlayerId, index == 1 ? PlayerColor.Blue : PlayerColor.Red));
+                gameSession.Players.Single(row => row.PlayerId == player.PlayerId).CaptureColor(index == 1 ? PlayerColor.Blue : PlayerColor.Red);
                 detail.SetScoreValues(70, 20, null);
                 db.ArkNovaGameSessionPlayers.Add(detail);
             }

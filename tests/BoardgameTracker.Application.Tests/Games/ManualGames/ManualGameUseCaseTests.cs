@@ -232,7 +232,7 @@ public sealed class ManualGameUseCaseTests {
         string key;
         await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             key = (await seed.Games.SingleAsync(game => game.Id == id, Token)).Key;
-            seed.GroupGamePlayerColors.AddRange(new(db.Group.Id, id, db.First.Id, PlayerColor.Blue),
+            seed.GroupGamePlayerDefaults.AddRange(new(db.Group.Id, id, db.First.Id, PlayerColor.Blue),
                 new(db.Group.Id, db.GameId, db.First.Id, PlayerColor.Blue));
             await seed.SaveChangesAsync(Token);
         }
@@ -244,7 +244,7 @@ public sealed class ManualGameUseCaseTests {
         Assert.Empty(await verify.ManualGames.ToArrayAsync(Token));
         Assert.Equal(db.GameId, (await verify.Games.SingleAsync(Token)).Id);
         Assert.Equal(db.GameId, (await verify.GroupGames.SingleAsync(Token)).GameId);
-        Assert.Equal(db.GameId, (await verify.GroupGamePlayerColors.SingleAsync(Token)).GameId);
+        Assert.Equal(db.GameId, (await verify.GroupGamePlayerDefaults.SingleAsync(Token)).GameId);
         Assert.Equal(2, await verify.Players.CountAsync(Token));
         Assert.Single(await verify.Groups.ToArrayAsync(Token));
         await Assert.ThrowsAsync<ManualGameValidationException>(() => useCase.DeleteAsync(db.GameId, Token));
@@ -262,7 +262,7 @@ public sealed class ManualGameUseCaseTests {
         string key;
         await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             key = (await seed.Games.SingleAsync(game => game.Id == id, Token)).Key;
-            seed.GroupGamePlayerColors.Add(new(db.Group.Id, id, db.First.Id, PlayerColor.Blue));
+            seed.GroupGamePlayerDefaults.Add(new(db.Group.Id, id, db.First.Id, PlayerColor.Blue));
             await seed.SaveChangesAsync(Token);
             if (failure == "database")
                 await seed.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectDelete BEFORE DELETE ON Games BEGIN SELECT RAISE(ABORT, 'test'); END;", Token);
@@ -279,7 +279,7 @@ public sealed class ManualGameUseCaseTests {
         await using BoardgameTrackerDbContext verify = db.CreateDbContext();
         Assert.Single(await verify.ManualGames.ToArrayAsync(Token));
         Assert.Single(await verify.GroupGames.Where(assignment => assignment.GameId == id).ToArrayAsync(Token));
-        Assert.Single(await verify.GroupGamePlayerColors.Where(color => color.GameId == id).ToArrayAsync(Token));
+        Assert.Single(await verify.GroupGamePlayerDefaults.Where(color => color.GameId == id).ToArrayAsync(Token));
     }
 
     [Theory(DisplayName = "Preference cleanup cannot undo committed deletion")]
@@ -294,7 +294,7 @@ public sealed class ManualGameUseCaseTests {
         string key;
         await using (BoardgameTrackerDbContext seed = db.CreateDbContext()) {
             key = (await seed.Games.SingleAsync(game => game.Id == id, Token)).Key;
-            seed.GroupGamePlayerColors.Add(new(db.Group.Id, id, db.First.Id, PlayerColor.Blue));
+            seed.GroupGamePlayerDefaults.Add(new(db.Group.Id, id, db.First.Id, PlayerColor.Blue));
             await seed.SaveChangesAsync(Token);
         }
         store.SetEnabled(key, false);
@@ -305,7 +305,7 @@ public sealed class ManualGameUseCaseTests {
             Assert.False(committed.Games.Any(game => game.Id == id));
             Assert.Empty(committed.ManualGames);
             Assert.Empty(committed.GroupGames.Where(assignment => assignment.GameId == id));
-            Assert.Empty(committed.GroupGamePlayerColors.Where(color => color.GameId == id));
+            Assert.Empty(committed.GroupGamePlayerDefaults.Where(color => color.GameId == id));
         };
         store.FailNextRemoval = cleanupFails;
         if (cleanupFails) {
@@ -321,7 +321,7 @@ public sealed class ManualGameUseCaseTests {
         Assert.False(await verify.Games.AnyAsync(game => game.Id == id, Token));
         Assert.Empty(await verify.ManualGames.ToArrayAsync(Token));
         Assert.Empty(await verify.GroupGames.Where(assignment => assignment.GameId == id).ToArrayAsync(Token));
-        Assert.Empty(await verify.GroupGamePlayerColors.Where(color => color.GameId == id).ToArrayAsync(Token));
+        Assert.Empty(await verify.GroupGamePlayerDefaults.Where(color => color.GameId == id).ToArrayAsync(Token));
         Assert.Single(await verify.Groups.ToArrayAsync(Token));
         Assert.Equal(2, await verify.Players.CountAsync(Token));
     }

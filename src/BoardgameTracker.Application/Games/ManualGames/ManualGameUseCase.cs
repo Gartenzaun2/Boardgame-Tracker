@@ -64,7 +64,6 @@ public sealed class ManualGameUseCase {
             if (await db.GameSessions.AnyAsync(session => session.GameId == gameId, cancellationToken))
                 throw new ManualGameValidationException(ManualGameError.HasSessions);
             gameKey = game.Key;
-            await db.GroupGamePlayerColors.Where(color => color.GameId == gameId).ExecuteDeleteAsync(cancellationToken);
             await db.GroupGames.Where(assignment => assignment.GameId == gameId).ExecuteDeleteAsync(cancellationToken);
             db.Games.Remove(game);
             await db.SaveChangesAsync(cancellationToken);

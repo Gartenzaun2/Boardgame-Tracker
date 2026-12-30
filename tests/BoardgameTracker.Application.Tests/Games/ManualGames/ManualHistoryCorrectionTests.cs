@@ -62,9 +62,9 @@ public sealed class ManualHistoryCorrectionTests {
             for (int index = 0; index < players.Length; index++) {
                 session.Players.Single(player => player.PlayerId == players[index]).Placement = placements[index];
                 if (points[index].HasValue)
-                    db.ManualGameSessionPlayers.Add(new(session.Id, players[index], points[index]));
-                db.GameSessionPlayerColors.Add(new(session.Id, players[index], (PlayerColor)(index + 1)));
-                db.GroupGamePlayerColors.Add(new(groupId, gameId, players[index], (PlayerColor)(index + 1)));
+                    session.Players.Single(player => player.PlayerId == players[index]).Points = points[index];
+                session.Players.Single(row => row.PlayerId == players[index]).CaptureColor((PlayerColor)(index + 1));
+                db.GroupGamePlayerDefaults.Add(new(groupId, gameId, players[index], (PlayerColor)(index + 1)));
             }
             await db.SaveChangesAsync(Token);
             return new(database, session.Id, gameId, key, groupId, players);
@@ -109,7 +109,7 @@ public sealed class ManualHistoryCorrectionTests {
         Assert.Equal(fixture.GameId, session.GameId);
         Assert.Equal(fixture.GroupId, session.GroupId);
         Assert.True(session.ModifiedAt > originalModifiedAt);
-        Assert.Equal(4, await verify.GroupGamePlayerColors.CountAsync(Token));
+        Assert.Equal(4, await verify.GroupGamePlayerDefaults.CountAsync(Token));
         ManualResultViewModel result = fixture.Result();
         await result.LoadAsync(fixture.Id, Token);
         Assert.True(result.CanCorrect);
@@ -117,7 +117,7 @@ public sealed class ManualHistoryCorrectionTests {
         if (points)
             Assert.Contains(result.Players, player => player.Points == 0 && player.HasPoints);
         var last = (await new ManualPreparationQuery(fixture.Database).GetAsync(fixture.Key, fixture.GroupId, Token)).LastGameSession!;
-        Assert.All(last.Session.Players, player => Assert.Equal(values.Single(value => value.PlayerId == player.PlayerId).Points, player.Manual?.Points));
+        Assert.All(last.Session.Players, player => Assert.Equal(values.Single(value => value.PlayerId == player.PlayerId).Points, player.Points));
         var history = Assert.Single(await new BoardgameTracker.Application.History.CompletedGameSessionsQuery(fixture.Database).ListAsync(cancellationToken: Token));
         Assert.All(history.Players, player => Assert.Equal(values.Single(value => value.PlayerId == player.PlayerId).Placement, player.Placement));
     }
@@ -354,7 +354,7 @@ public sealed class ManualHistoryCorrectionTests {
         Assert.Equal(fixture.Id, editor.HistoricalSession?.Id);
         await Assert.ThrowsAsync<ArgumentException>(() => fixture.Correction.SaveCorrectionAsync(fixture.Id, fixture.Values([0, 1], [1, null]), Token));
         await using BoardgameTrackerDbContext db = fixture.Database.CreateDbContext();
-        Assert.Empty(await db.ManualGameSessionPlayers.ToArrayAsync(Token));
+        Assert.Empty(await db.GameSessionPlayers.Where(row => row.Points != null).ToArrayAsync(Token));
     }
 
     [Fact(DisplayName = "Failed corrections preserve the draft and roll back all writes")]
@@ -369,7 +369,8 @@ public sealed class ManualHistoryCorrectionTests {
             other.BeginScoring(other.StartedAt.AddHours(1));
             other.Complete(other.StartedAt.AddHours(2));
             db.AddRange(other, new ManualGameSession(other, await db.ManualGames.SingleAsync(Token)));
-            db.ManualGameSessionPlayers.AddRange(fixture.Players.Select(playerId => new ManualGameSessionPlayer(other.Id, playerId, 123)));
+            foreach (GameSessionPlayer participant in other.Players)
+                participant.Points = 123;
             await db.SaveChangesAsync(Token);
             otherId = other.Id;
             await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectCorrection BEFORE UPDATE ON GameSessions BEGIN SELECT RAISE(ABORT, 'test'); END;", Token);

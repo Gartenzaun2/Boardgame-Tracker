@@ -57,7 +57,7 @@ public sealed class HistoryTests {
         draft.SetCard(fixture.B.Id, ArkNovaSpecialCardDefaults.SunBear, true);
         draft.SetCard(fixture.A.Id, ArkNovaSpecialCardDefaults.AfricanElephant, false);
         ArkNovaHistoryCorrectionDraft before = await new ArkNovaHistoryCorrectionQuery(new(fixture, TestGameContent.Create())).LoadCorrectionDraftAsync(fixture.Completed.Id, Token);
-        Assert.Equal(70, before.Data.Session.Players.Single(participant => participant.PlayerId == fixture.A.Id).ArkNova!.Attractiveness);
+        Assert.Equal(70, before.Data.Players.Single(participant => participant.PlayerId == fixture.A.Id).Attractiveness);
         Assert.Contains(before.Data.SpecialCards, assignment => assignment.SpecialCardId == ArkNovaSpecialCardDefaults.AfricanElephant);
         ArkNovaGameSessionCompletionPlan plan = useCase.CreateCorrectionCompletionPlan(draft);
         Assert.True(plan.HasTies);
@@ -72,8 +72,8 @@ public sealed class HistoryTests {
         Assert.Null(saved.Data.Session.GetTiming().PausedAt);
         Assert.Contains(saved.Data.SpecialCards, assignment => assignment.PlayerId == fixture.B.Id && assignment.SpecialCardId == ArkNovaSpecialCardDefaults.SunBear);
         Assert.DoesNotContain(saved.Data.SpecialCards, assignment => assignment.SpecialCardId == ArkNovaSpecialCardDefaults.AfricanElephant);
-        Assert.Equal(PlayerColor.Blue, saved.Data.Session.Players.Single(participant => participant.PlayerId == fixture.A.Id).ColorSnapshot!.Color);
-        Assert.Equal(1, saved.Data.Session.Players.Single(participant => participant.PlayerId == fixture.A.Id).ArkNova!.SelectedZooPlanNumber);
+        Assert.Equal(PlayerColor.Blue, saved.Data.Session.Players.Single(participant => participant.PlayerId == fixture.A.Id).Color!.Value);
+        Assert.Equal(1, saved.Data.Players.Single(participant => participant.PlayerId == fixture.A.Id).SelectedZooPlanNumber);
         Assert.False(useCase.CreateCorrectionCompletionPlan(saved).HasTies); // Existing resolved tie preserved.
         saved.SetScore(fixture.A.Id, 90, 7, null);
         ArkNovaGameSessionCompletionPlan noTie = useCase.CreateCorrectionCompletionPlan(saved);
@@ -139,10 +139,10 @@ public sealed class HistoryTests {
             await using BoardgameTrackerDbContext db = CreateDbContext();
             db.Add(session);
             ArkNovaGameSessionPlayer a = new(session.Id, A.Id, 1);
-            db.GameSessionPlayerColors.Add(new(session.Id, A.Id, PlayerColor.Blue));
+            session.Players.Single(row => row.PlayerId == A.Id).CaptureColor(PlayerColor.Blue);
             a.SetScoreValues(70, 7, null);
             ArkNovaGameSessionPlayer b = new(session.Id, B.Id, 3);
-            db.GameSessionPlayerColors.Add(new(session.Id, B.Id, PlayerColor.Red));
+            session.Players.Single(row => row.PlayerId == B.Id).CaptureColor(PlayerColor.Red);
             b.SetScoreValues(80, 7, null);
             db.AddRange(a, b, new ArkNovaGameSessionSpecialCardAssignment(session.Id, A.Id, ArkNovaSpecialCardDefaults.AfricanElephant));
             await db.SaveChangesAsync(cancellationToken);

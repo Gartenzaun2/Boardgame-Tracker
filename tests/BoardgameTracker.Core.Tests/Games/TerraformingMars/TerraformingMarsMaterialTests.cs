@@ -67,7 +67,7 @@ public sealed class TerraformingMarsMaterialTests {
         Assert.Throws<ArgumentException>(() => TerraformingMarsPlan.CreateBuiltIn(default));
         Assert.Throws<ArgumentException>(() => TerraformingMarsCorporation.CreateBuiltIn(default));
         Assert.Throws<ArgumentException>(() => TerraformingMarsGameSession.CreateHistorical(Guid.NewGuid(), default(TerraformingMarsPlanId), null, null, null));
-        Assert.Throws<ArgumentException>(() => TerraformingMarsGameSessionPlayer.CreateHistorical(Guid.NewGuid(), Guid.NewGuid(), default(TerraformingMarsCorporationId), 0));
+        Assert.Throws<ArgumentException>(() => TerraformingMarsGameSessionPlayer.CreateHistorical(new(Guid.NewGuid(), Guid.NewGuid(), null), default(TerraformingMarsCorporationId)));
 
         // Invoke the private materialization constructor before EF supplies the key.
         TerraformingMarsPlan first = (TerraformingMarsPlan)Activator.CreateInstance(typeof(TerraformingMarsPlan), nonPublic: true)!;

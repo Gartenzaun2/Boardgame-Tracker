@@ -49,40 +49,17 @@ public sealed class StartArkNovaGameSessionUseCase {
         GameSession gameSession = new(game, group, command.StartedAt, playerIds, preparation: command.Preparation);
 
         Dictionary<Guid, int> zooPlanNumbersByPlayerId = command.Players.ToDictionary(player => player.PlayerId, player => player.SelectedZooPlanNumber!.Value);
-        foreach (GameSessionPlayer gameSessionPlayer in gameSession.Players)
-            gameSessionPlayer.SelectZooPlan(zooPlanNumbersByPlayerId[gameSessionPlayer.PlayerId]);
+        foreach (GameSessionPlayer participant in gameSession.Players)
+            db.ArkNovaGameSessionPlayers.Add(new(participant, zooPlanNumbersByPlayerId[participant.PlayerId]));
 
-        await SaveDefaultsAsync(db, command, gameSession, cancellationToken);
-        db.GameSessionPlayerColors.AddRange(GameSessionPlayerColor.Create(gameSession,
-            command.Players.ToDictionary(player => player.PlayerId, player => player.Color)));
-
+        gameSession.CaptureColors(command.Players.ToDictionary(player => player.PlayerId, player => player.Color));
+        await GroupGameDefaults.SaveAsync(db, gameSession, cancellationToken);
         db.GameSessions.Add(gameSession);
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return gameSession.Id;
-    }
-
-    private static async Task SaveDefaultsAsync(BoardgameTrackerDbContext db, StartArkNovaGameSessionCommand command, GameSession gameSession, CancellationToken cancellationToken) {
-        Group group = gameSession.Group;
-        if (gameSession.HasStartingOrder) {
-            // Free the unique order index before applying a permutation.
-            await db.GroupPlayers.Where(player => player.GroupId == group.Id)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(
-                    player => player.DefaultOrder, player => player.DefaultOrder + 1000), cancellationToken);
-            foreach (GameSessionPlayer player in gameSession.Players)
-                await db.GroupPlayers.Where(candidate => candidate.GroupId == group.Id && candidate.PlayerId == player.PlayerId)
-                    .ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.DefaultOrder, player.Order!.Value), cancellationToken);
-        }
-
-        // Replacing the optional rows permits full color swaps without invalid temporary colors.
-        // Deletion and insertion are protected by the same transaction as the session snapshots.
-        IReadOnlyList<GroupGamePlayerColor> colors = GroupGamePlayerColor.Create(group, gameSession.GameId,
-            command.Players.ToDictionary(player => player.PlayerId, player => player.Color));
-        await db.GroupGamePlayerColors.Where(color => color.GroupId == group.Id && color.GameId == gameSession.GameId)
-            .ExecuteDeleteAsync(cancellationToken);
-        db.GroupGamePlayerColors.AddRange(colors);
     }
 }
 

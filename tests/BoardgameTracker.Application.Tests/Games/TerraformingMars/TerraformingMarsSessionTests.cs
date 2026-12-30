@@ -141,7 +141,7 @@ public sealed class TerraformingMarsSessionTests {
         await Assert.ThrowsAsync<InvalidDataException>(() => StartAsync(database, "ecoline"));
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         Assert.Empty(await db.GameSessions.ToArrayAsync(Token));
-        Assert.Empty(await db.GroupGamePlayerColors.ToArrayAsync(Token));
+        Assert.Empty(await db.GroupGamePlayerDefaults.ToArrayAsync(Token));
     }
 
     [Fact(DisplayName = "Disabled tracking suppresses selections and drafting despite later preference changes")]
@@ -155,8 +155,23 @@ public sealed class TerraformingMarsSessionTests {
         TerraformingMarsGameSession detail = (await new TerraformingMarsSessionQuery(database).GetAsync(gameSessionId, Token))!;
         Assert.False(detail.Drafting);
         Assert.False(detail.CaptureCorporations);
-        Assert.All(detail.Session.Players, player => Assert.Null(player.TerraformingMars!.CorporationId));
+        Assert.Equal(2, detail.Players.Count);
+        Assert.All(detail.Players, player => {
+            Assert.Null(player.CorporationId);
+            Assert.Same(detail.Session.Players.Single(member => member.PlayerId == player.PlayerId), player.SessionPlayer);
+            Assert.Equal(player.PlayerId, player.SessionPlayer.Player.Id);
+        });
         Assert.False(await new TerraformingMarsRunningGameSessionUseCase(database, _clock).AdvanceAsync(gameSessionId, 0, _clock.Now, Token));
+    }
+
+    [Fact(DisplayName = "A missing corporation row cannot shorten the shared roster")]
+    public async Task RejectIncompleteParticipantsAsync() {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        Guid id = await StartAsync(database);
+        await using BoardgameTrackerDbContext db = database.CreateDbContext();
+        await db.Set<TerraformingMarsGameSessionPlayer>().Where(player => player.PlayerId == database.Second.Id).ExecuteDeleteAsync(Token);
+        Assert.Equal(2, await db.GameSessionPlayers.CountAsync(Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new TerraformingMarsSessionQuery(database).GetAsync(id, Token));
     }
 
     [Fact(DisplayName = "App and widget share a durable lock, correction revision and one final boundary")]
@@ -279,8 +294,8 @@ public sealed class TerraformingMarsSessionTests {
         TerraformingMarsGameSession restored = (await new TerraformingMarsSessionQuery(target).GetAsync(gameSessionId, Token))!;
         Assert.Equal(13, Assert.Single(restored.Generations).Duration.Ticks);
         Assert.Equal("hellas", restored.PlanId?.Value);
-        Assert.Equal(5, restored.Session.Players.Single(player => player.Placement == 1).TerraformingMars!.Points);
-        Assert.Equal(0, restored.Session.Players.Single(player => player.Placement == 2).TerraformingMars!.Points);
+        Assert.Equal(5, restored.Session.Players.Single(player => player.Placement == 1).Points);
+        Assert.Equal(0, restored.Session.Players.Single(player => player.Placement == 2).Points);
     }
 
     [Fact(DisplayName = "Repeated initialization keeps the game identity, built-in materials and archived user plans")]
@@ -336,7 +351,7 @@ public sealed class TerraformingMarsSessionTests {
         Assert.NotNull(saved);
         Assert.Equal(plan.Id, saved.PlanId);
         Assert.Equal("Updated", saved.Plan?.UserName);
-        TerraformingMarsGameSessionPlayer? player = saved.Session.Players.Single(item => item.PlayerId == database.First.Id).TerraformingMars;
+        TerraformingMarsGameSessionPlayer? player = saved.Players.Single(item => item.PlayerId == database.First.Id);
         Assert.NotNull(player);
         Assert.Equal(corporation.Id, player.CorporationId);
         Assert.Equal("Restored", player.Corporation?.UserName);

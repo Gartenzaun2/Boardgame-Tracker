@@ -39,6 +39,18 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.29.0.0 – 2026-12-30
+
+- Jede Gruppe merkt sich Reihenfolge und Farben getrennt je Spiel. Der Start
+  lässt die allgemeine Ausgangsreihenfolge und deaktivierte Vorgaben unverändert.
+  Das Entfernen der Spielzuordnung löscht die zugehörigen Vorgaben.
+- Partieteilnehmer speichern historische Farben und direkt erfasste Einzelpunkte.
+  Spielzusätze verweisen auf Partie oder Teilnehmer. Arche Nova berechnet Punkte
+  weiter aus den Rohwerten. Das `.bgt`-Format v3 und die Spielschemas bleiben erhalten.
+- Ein gemeinsames temporäres SQLite-Upgrade übernimmt nach geprüfter Sicherung
+  den Stand vor 0.28.9.4 einschließlich der TFM-Materialtrennung. Das nicht
+  ausgerollte Zwischenschema 0.28.9.4 wird nicht migriert.
+
 ## 0.28.9.4 – 2026-12-29
 
 - Terraforming Mars verwendet eigene Entities, typisierte Schlüssel und Tabellen

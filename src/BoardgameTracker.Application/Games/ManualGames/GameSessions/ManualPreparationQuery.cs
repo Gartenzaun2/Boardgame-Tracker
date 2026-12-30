@@ -20,9 +20,7 @@ public sealed class ManualPreparationQuery {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         (ManualGame configuration, Group group) = await LoadEligibleGameAndGroupAsync(db, gameKey, groupId, trackChanges: false, cancellationToken);
 
-        Dictionary<Guid, PlayerColor> colorsByPlayerId = await db.GroupGamePlayerColors
-            .Where(color => color.GroupId == groupId && color.GameId == configuration.GameId)
-            .ToDictionaryAsync(color => color.PlayerId, color => color.DefaultColor, cancellationToken);
+        var (orderedPlayers, colorsByPlayerId) = await GroupGameDefaults.LoadAsync(db, group, configuration.GameId, cancellationToken);
 
         // SQLite cannot order DateTimeOffset values by instant. Compare the projected starts in memory.
         var completed = await db.GameSessions
@@ -34,10 +32,9 @@ public sealed class ManualPreparationQuery {
         if (last != null)
             lastGameSession = await db.ManualGameSessions.IgnoreAutoIncludes()
                 .Include(detail => detail.Session).ThenInclude(gameSession => gameSession.Players).ThenInclude(player => player.Player)
-                .Include(detail => detail.Session).ThenInclude(gameSession => gameSession.Players).ThenInclude(player => player.Manual)
                 .SingleAsync(detail => detail.GameSessionId == last.Id, cancellationToken);
 
-        return new(configuration, group, colorsByPlayerId, lastGameSession);
+        return new(configuration, group, orderedPlayers, colorsByPlayerId, lastGameSession);
     }
 
     /// <summary>Loads the current manual rules and eligible roster together. Throws if either is unavailable.</summary>
@@ -57,5 +54,5 @@ public sealed class ManualPreparationQuery {
 }
 
 /// <summary>LastGameSession is the most recently started completed game session for this game and group.</summary>
-public sealed record ManualPreparationData(ManualGame Configuration, Group Group,
+public sealed record ManualPreparationData(ManualGame Configuration, Group Group, IReadOnlyList<GroupPlayer> OrderedPlayers,
     IReadOnlyDictionary<Guid, PlayerColor> DefaultColorsByPlayerId, ManualGameSession? LastGameSession);

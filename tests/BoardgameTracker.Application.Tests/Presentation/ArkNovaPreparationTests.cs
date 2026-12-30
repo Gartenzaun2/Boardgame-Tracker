@@ -87,9 +87,9 @@ public sealed class ArkNovaPreparationTests {
             session.Players.Single(player => player.PlayerId == database.Second.Id).Placement = 2;
             session.BeginScoring(DateTimeOffset.UtcNow.AddHours(-1));
             session.Complete(DateTimeOffset.UtcNow);
-            var colors = await db.GroupGamePlayerColors.AsTracking().ToArrayAsync(Token);
-            colors.Single(player => player.PlayerId == database.First.Id).DefaultColor = PlayerColor.Yellow;
-            db.GroupGamePlayerColors.Remove(colors.Single(player => player.PlayerId == database.Second.Id));
+            var colors = await db.GroupGamePlayerDefaults.AsTracking().ToArrayAsync(Token);
+            colors.Single(player => player.PlayerId == database.First.Id).Color = PlayerColor.Yellow;
+            db.GroupGamePlayerDefaults.Remove(colors.Single(player => player.PlayerId == database.Second.Id));
             await db.SaveChangesAsync(Token);
         }
         ArkNovaPreparationViewModel vm = Create(database);
@@ -126,11 +126,11 @@ public sealed class ArkNovaPreparationTests {
     public async Task FillingMissingColorsProtectsLaterValidDefaultsAsync(bool invalid) {
         await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
-            db.GroupGamePlayerColors.Add(new(database.Group.Id, database.GameId, database.Second.Id, PlayerColor.Blue));
+            db.GroupGamePlayerDefaults.Add(new(database.Group.Id, database.GameId, database.Second.Id, PlayerColor.Blue));
             if (invalid) {
-                db.GroupGamePlayerColors.Add(new(database.Group.Id, database.GameId, database.First.Id, PlayerColor.Red));
+                db.GroupGamePlayerDefaults.Add(new(database.Group.Id, database.GameId, database.First.Id, PlayerColor.Red));
                 await db.SaveChangesAsync(Token);
-                await db.Database.ExecuteSqlRawAsync("UPDATE GroupGamePlayerColors SET DefaultColor = 5 WHERE PlayerId = {0}", [database.First.Id], Token);
+                await db.Database.ExecuteSqlRawAsync("UPDATE GroupGamePlayerDefaults SET Color = 5 WHERE PlayerId = {0}", [database.First.Id], Token);
             } else
                 await db.SaveChangesAsync(Token);
         }
@@ -177,7 +177,7 @@ public sealed class ArkNovaPreparationTests {
         Assert.Equal(new[] { PlayerColor.Blue, PlayerColor.Yellow }, reopened.Players.Select(player => player.Color));
         Assert.All(reopened.Players, player => Assert.False(player.HasZooPlans));
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
-        Assert.Empty(await db.GroupGamePlayerColors.ToArrayAsync(Token));
+        Assert.Empty(await db.GroupGamePlayerDefaults.ToArrayAsync(Token));
         Assert.Empty(await db.GameSessions.ToArrayAsync(Token));
         Assert.Equal(new[] { database.First.Id, database.Second.Id }, await db.GroupPlayers.OrderBy(player => player.DefaultOrder).Select(player => player.PlayerId).ToArrayAsync(Token));
     }
@@ -308,8 +308,8 @@ public sealed class ArkNovaPreparationTests {
         Assert.False(vm.HasError);
         ArkNovaRunningGameSessionData? running = await new ArkNovaRunningGameSessionQuery(database, TestGameContent.Create())
             .GetAsync(id.Value, Token);
-        Assert.All(running!.Session.Players, player => Assert.Equal(number, player.ArkNova!.SelectedZooPlanNumber));
-        Assert.All(running.Session.Players, player => Assert.DoesNotContain("[missing:", running.ZooPlanNamesByNumber[player.ArkNova!.SelectedZooPlanNumber]));
+        Assert.All(running!.Players, player => Assert.Equal(number, player.SelectedZooPlanNumber));
+        Assert.All(running.Players, player => Assert.DoesNotContain("[missing:", running.ZooPlanNamesByNumber[player.SelectedZooPlanNumber]));
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         Assert.All(await db.ArkNovaGameSessionPlayers.ToArrayAsync(Token), player => Assert.Equal(number, player.SelectedZooPlanNumber));
         await using var command = db.Database.GetDbConnection().CreateCommand();

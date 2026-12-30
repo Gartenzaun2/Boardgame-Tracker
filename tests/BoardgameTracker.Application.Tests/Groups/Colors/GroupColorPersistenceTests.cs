@@ -56,7 +56,7 @@ public sealed class GroupColorPersistenceTests {
     public async Task GeneralEditsSkipReadingReplacingGameDefaultsAsync() {
         await using Fixture fixture = await Fixture.CreateAsync();
         await using (BoardgameTrackerDbContext db = fixture.CreateDbContext())
-            await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectColorInsert BEFORE INSERT ON GroupGamePlayerColors BEGIN SELECT RAISE(ABORT, 'unexpected color write'); END;", Token);
+            await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectColorInsert BEFORE INSERT ON GroupGamePlayerDefaults BEGIN SELECT RAISE(ABORT, 'unexpected color write'); END;", Token);
         await fixture.UseCase.UpdateGroupAsync(fixture.Command(), Token);
         await fixture.AssertColorsAsync();
         Assert.Equal("Neu", (await fixture.Query.GetEditDetailsAsync(fixture.Group.Id, Token))!.Group.Name);
@@ -66,7 +66,7 @@ public sealed class GroupColorPersistenceTests {
     public async Task FailedColorInsertsRollBackDefaultsAsync() {
         await using Fixture fixture = await Fixture.CreateAsync();
         await using (BoardgameTrackerDbContext db = fixture.CreateDbContext())
-            await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectColorInsert BEFORE INSERT ON GroupGamePlayerColors BEGIN SELECT RAISE(ABORT, 'test'); END;", Token);
+            await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectColorInsert BEFORE INSERT ON GroupGamePlayerDefaults BEGIN SELECT RAISE(ABORT, 'test'); END;", Token);
         await Assert.ThrowsAsync<DbUpdateException>(() => fixture.ReplaceColorsAsync(fixture.Colors()));
         await fixture.AssertOriginalAsync();
     }
@@ -75,11 +75,11 @@ public sealed class GroupColorPersistenceTests {
     public async Task LoadingMembersCreatesNoMissingGameDefaultsAsync() {
         await using Fixture fixture = await Fixture.CreateAsync();
         await using (BoardgameTrackerDbContext db = fixture.CreateDbContext())
-            await db.GroupGamePlayerColors.ExecuteDeleteAsync(Token);
+            await db.GroupGamePlayerDefaults.ExecuteDeleteAsync(Token);
         EditGroupDetails result = (await fixture.Query.GetEditDetailsAsync(fixture.Group.Id, Token))!;
         Assert.Equal(2, result.Group.Players.Count);
         await using BoardgameTrackerDbContext verify = fixture.CreateDbContext();
-        Assert.Empty(await verify.GroupGamePlayerColors.ToArrayAsync(Token));
+        Assert.Empty(await verify.GroupGamePlayerDefaults.ToArrayAsync(Token));
     }
 
     [Fact(DisplayName = "Creating a group accepts mixed players without writing defaults")]
@@ -92,7 +92,7 @@ public sealed class GroupColorPersistenceTests {
         Assert.Equal(fixture.First.Id, result.Group.Players.OrderBy(member => member.DefaultOrder).ToArray()[1].PlayerId);
         await fixture.AssertColorsAsync();
         await using BoardgameTrackerDbContext verify = fixture.CreateDbContext();
-        Assert.Empty(await verify.GroupGamePlayerColors.Where(player => player.GroupId == id).ToArrayAsync(Token));
+        Assert.Empty(await verify.GroupGamePlayerDefaults.Where(player => player.GroupId == id).ToArrayAsync(Token));
     }
 
     [Fact(DisplayName = "Membership failure rolls back the group and new player")]
@@ -159,15 +159,15 @@ public sealed class GroupColorPersistenceTests {
             fixture.Group = new("Alt", [fixture.First.Id, fixture.Second.Id]);
             await using BoardgameTrackerDbContext db = fixture.CreateDbContext();
             await db.Database.EnsureCreatedAsync(Token);
-            db.AddRange(fixture.First, fixture.Second, fixture.Group, fixture.Game,
-                new GroupGamePlayerColor(fixture.Group.Id, fixture.Game.Id, fixture.First.Id, PlayerColor.Blue),
-                new GroupGamePlayerColor(fixture.Group.Id, fixture.Game.Id, fixture.Second.Id, PlayerColor.Red));
+            db.AddRange(fixture.First, fixture.Second, fixture.Group, fixture.Game, GroupGame.Create(fixture.Group, fixture.Game),
+                new GroupGamePlayerDefaults(fixture.Group.Id, fixture.Game.Id, fixture.First.Id, PlayerColor.Blue),
+                new GroupGamePlayerDefaults(fixture.Group.Id, fixture.Game.Id, fixture.Second.Id, PlayerColor.Red));
             await db.SaveChangesAsync(Token);
             return fixture;
         }
 
         public EditGroupCommand Command()
-            => new(Group.Id, "Neu", true, [Second.Id, First.Id], []);
+            => new(Group.Id, "Neu", true, [Second.Id, First.Id], [Game.Id]);
 
         public Dictionary<Guid, PlayerColor?> Colors()
             => new() { [First.Id] = PlayerColor.Blue, [Second.Id] = PlayerColor.Red };
@@ -176,17 +176,17 @@ public sealed class GroupColorPersistenceTests {
             await using BoardgameTrackerDbContext db = CreateDbContext();
             await using var transaction = await db.Database.BeginTransactionAsync(Token);
             ArkNovaPlayerColors.Rules.Validate(colors.Values);
-            await db.GroupGamePlayerColors.Where(color => color.GroupId == Group.Id && color.GameId == Game.Id).ExecuteDeleteAsync(Token);
-            db.GroupGamePlayerColors.AddRange(colors.Where(pair => pair.Value.HasValue)
-                .Select(pair => new GroupGamePlayerColor(Group.Id, Game.Id, pair.Key, pair.Value!.Value)));
+            await db.GroupGamePlayerDefaults.Where(color => color.GroupId == Group.Id && color.GameId == Game.Id).ExecuteDeleteAsync(Token);
+            db.GroupGamePlayerDefaults.AddRange(colors.Where(pair => pair.Value.HasValue)
+                .Select(pair => new GroupGamePlayerDefaults(Group.Id, Game.Id, pair.Key, pair.Value!.Value)));
             await db.SaveChangesAsync(Token);
             await transaction.CommitAsync(Token);
         }
 
         public async Task AssertColorsAsync() {
             await using BoardgameTrackerDbContext db = CreateDbContext();
-            var colors = await db.GroupGamePlayerColors.Where(color => color.GroupId == Group.Id && color.GameId == Game.Id)
-                .ToDictionaryAsync(color => color.PlayerId, color => color.DefaultColor, Token);
+            var colors = await db.GroupGamePlayerDefaults.Where(color => color.GroupId == Group.Id && color.GameId == Game.Id)
+                .ToDictionaryAsync(color => color.PlayerId, color => color.Color, Token);
             Assert.Equal(2, colors.Count);
             Assert.Equal(PlayerColor.Blue, colors[First.Id]);
             Assert.Equal(PlayerColor.Red, colors[Second.Id]);

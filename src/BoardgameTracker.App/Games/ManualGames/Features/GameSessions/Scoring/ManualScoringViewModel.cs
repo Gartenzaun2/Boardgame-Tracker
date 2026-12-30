@@ -219,7 +219,7 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
                 Players.Clear();
                 foreach (GameSessionPlayer player in _data.OrderedParticipants()) {
                     Players.Add(new(player.PlayerId, player.Player.Name) {
-                        Color = player.ColorSnapshot?.Color, PointsText = player.Manual?.Points?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+                        Color = player.Color, PointsText = player.Points?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
                         Placement = player.Placement, AllowNegativePoints = Rules.AllowNegativePoints
                     });
                 }

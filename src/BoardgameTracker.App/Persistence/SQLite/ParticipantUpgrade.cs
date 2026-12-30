@@ -1,25 +1,23 @@
 using System.Text.RegularExpressions;
-using BoardgameTracker.App.Persistence.SQLite;
 using BoardgameTracker.Application.Persistence;
-using BoardgameTracker.Core.Games.TerraformingMars;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
-namespace BoardgameTracker.App.Games.TerraformingMars.Persistence;
+namespace BoardgameTracker.App.Persistence.SQLite;
 
-/// <summary>Temporarily upgrades the shared material table before any reference data is seeded.</summary>
+/// <summary>Temporarily upgrades participant snapshots, defaults and Mars materials before any reference data is seeded.</summary>
 /// <remarks>
 /// EnsureCreated has already created a fresh schema or left an existing database untouched.
 /// SQLite's immediate transaction holds the writer lock from recognition through backup and
 /// verification. Disposing it on any failure rolls back both DDL and data changes.
 /// </remarks>
-public sealed class TerraformingMarsMaterialUpgrade : IDatabaseInitializationStep {
+public sealed class ParticipantUpgrade : IDatabaseInitializationStep {
     public async Task ExecuteAsync(BoardgameTrackerDbContext dbContext, CancellationToken cancellationToken = default) {
         string[] current = Statements(dbContext.Database.GenerateCreateScript());
-        string[] module = current.Where(IsModuleStatement).ToArray();
-        if (module.Count(sql => sql.StartsWith("CREATE TABLE", StringComparison.Ordinal)) != 5)
-            throw new InvalidOperationException("Unexpected Terraforming Mars model.");
+        string[] replacements = current.Where(IsReplacement).ToArray();
+        if (replacements.Count(IsTable) != 9)
+            throw new InvalidOperationException("Unexpected participant model.");
 
         await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         SqliteConnection connection = (SqliteConnection)dbContext.Database.GetDbConnection();
@@ -30,44 +28,76 @@ public sealed class TerraformingMarsMaterialUpgrade : IDatabaseInitializationSte
             return;
         }
 
-        IEnumerable<string> legacy = current.Except(module).Concat(Statements(LegacyModule));
+        // The two Ark Nova tables keep their schema. Only their foreign key targets
+        // change temporarily when the shared participant table is renamed.
+        IEnumerable<string> legacy = current.Where(sql => !IsReplacement(sql) || TableName(sql).StartsWith("ArkNova", StringComparison.Ordinal))
+            .Concat(Statements(LegacyTables));
         if (!actual.SetEquals(legacy.Select(Normalize)))
             throw new InvalidOperationException("Unsupported or incomplete SQLite schema.");
 
         await CheckIntegrityAsync(connection, writer, cancellationToken);
+        await VerifyParticipantsAsync(connection, writer, cancellationToken);
         await VerifyMaterialsAsync(connection, writer, cancellationToken);
         await CreateVerifiedBackupAsync(connection, writer, actual, cancellationToken);
 
-        // Renaming the parent also redirects its generation FK. Keep all old children until
-        // their replacements have been populated, then drop them before their parents.
+        // Renaming a parent redirects its foreign keys. Rebuild both Ark Nova children too,
+        // keeping their original rows until all copies are checked. Index names remain taken
+        // until the original tables are dropped, so create replacement indexes last.
         await dbContext.Database.ExecuteSqlRawAsync("""
+            ALTER TABLE GameSessionPlayers RENAME TO OldParticipants;
+            ALTER TABLE ArkNovaGameSessionPlayers RENAME TO OldZooPlayers;
+            ALTER TABLE ArkNovaGameSessionSpecialCardAssignments RENAME TO OldAssignments;
             ALTER TABLE TerraformingMarsGameSessions RENAME TO OldMarsSessions;
             ALTER TABLE TerraformingMarsGameSessionPlayers RENAME TO OldMarsPlayers;
             ALTER TABLE TerraformingMarsGenerations RENAME TO OldMarsGenerations;
             """, cancellationToken);
-        foreach (string statement in module)
+        foreach (string statement in replacements.Where(IsTable))
             await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
 
         await dbContext.Database.ExecuteSqlRawAsync("""
+            INSERT INTO GameSessionPlayers (GameSessionId, PlayerId, "Order", Placement, Color, Points)
+                SELECT p.GameSessionId, p.PlayerId, p."Order", p.Placement, c.Color, coalesce(m.Points, t.Points)
+                FROM OldParticipants p
+                LEFT JOIN GameSessionPlayerColors c USING (GameSessionId, PlayerId)
+                LEFT JOIN ManualGameSessionPlayers m USING (GameSessionId, PlayerId)
+                LEFT JOIN OldMarsPlayers t USING (GameSessionId, PlayerId);
+            INSERT INTO GroupGamePlayerDefaults (GroupId, GameId, PlayerId, Color)
+                SELECT GroupId, GameId, PlayerId, DefaultColor FROM GroupGamePlayerColors;
+            INSERT INTO ArkNovaGameSessionPlayers (GameSessionId, PlayerId, SelectedZooPlanNumber, Attractiveness, Conservation, Reputation)
+                SELECT GameSessionId, PlayerId, SelectedZooPlanNumber, Attractiveness, Conservation, Reputation FROM OldZooPlayers;
+            INSERT INTO ArkNovaGameSessionSpecialCardAssignments (GameSessionId, PlayerId, SpecialCardId)
+                SELECT GameSessionId, PlayerId, SpecialCardId FROM OldAssignments;
             INSERT INTO TerraformingMarsPlans (Id, UserName, IsArchived)
                 SELECT Id, UserName, IsArchived FROM TerraformingMarsMaterials WHERE Kind = 0;
             INSERT INTO TerraformingMarsCorporations (Id, UserName, IsArchived)
                 SELECT Id, UserName, IsArchived FROM TerraformingMarsMaterials WHERE Kind = 1;
             INSERT INTO TerraformingMarsGameSessions (GameSessionId, PlanId, CaptureCorporations, CaptureGenerations, Drafting, Revision, LockedUntil)
                 SELECT GameSessionId, PlanId, CaptureCorporations, CaptureGenerations, Drafting, Revision, LockedUntil FROM OldMarsSessions;
-            INSERT INTO TerraformingMarsGameSessionPlayers (GameSessionId, PlayerId, CorporationId, Points)
-                SELECT GameSessionId, PlayerId, CorporationId, Points FROM OldMarsPlayers;
+            INSERT INTO TerraformingMarsGameSessionPlayers (GameSessionId, PlayerId, CorporationId)
+                SELECT GameSessionId, PlayerId, CorporationId FROM OldMarsPlayers;
             INSERT INTO TerraformingMarsGenerations (GameSessionId, Number, Duration)
                 SELECT GameSessionId, Number, Duration FROM OldMarsGenerations;
+            """, cancellationToken);
+
+        await VerifyCopiesAsync(connection, writer, cancellationToken);
+        await dbContext.Database.ExecuteSqlRawAsync("""
+            DROP TABLE OldAssignments;
+            DROP TABLE OldZooPlayers;
+            DROP TABLE GameSessionPlayerColors;
+            DROP TABLE ManualGameSessionPlayers;
+            DROP TABLE GroupGamePlayerColors;
             DROP TABLE OldMarsGenerations;
             DROP TABLE OldMarsPlayers;
             DROP TABLE OldMarsSessions;
             DROP TABLE TerraformingMarsMaterials;
+            DROP TABLE OldParticipants;
             """, cancellationToken);
+        foreach (string statement in replacements.Where(sql => !IsTable(sql)))
+            await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
 
         HashSet<string> upgraded = await ReadSchemaAsync(connection, writer, cancellationToken);
         if (!upgraded.SetEquals(current.Select(Normalize)))
-            throw new InvalidOperationException("Unexpected schema after the material upgrade.");
+            throw new InvalidOperationException("Unexpected schema after the participant upgrade.");
         await CheckIntegrityAsync(connection, writer, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
@@ -75,9 +105,82 @@ public sealed class TerraformingMarsMaterialUpgrade : IDatabaseInitializationSte
     private static string[] Statements(string script)
         => script.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-    private static bool IsModuleStatement(string sql)
-        => sql.StartsWith("CREATE TABLE \"TerraformingMars", StringComparison.Ordinal)
-            || sql.Contains(" ON \"TerraformingMars", StringComparison.Ordinal);
+    private static bool IsTable(string sql)
+        => sql.StartsWith("CREATE TABLE", StringComparison.Ordinal);
+
+    private static string TableName(string sql)
+        => sql.Split('"')[IsTable(sql) ? 1 : 3];
+
+    private static bool IsReplacement(string sql) {
+        string table = TableName(sql);
+        return table.StartsWith("TerraformingMars", StringComparison.Ordinal)
+            || table is "GameSessionPlayers" or "GroupGamePlayerDefaults"
+                or "ArkNovaGameSessionPlayers" or "ArkNovaGameSessionSpecialCardAssignments";
+    }
+
+    // The old color table referenced Games directly. Removing an assignment could therefore
+    // leave a real preference behind. Neither dropping it nor recreating the assignment is safe.
+    private static async Task VerifyParticipantsAsync(SqliteConnection connection, SqliteTransaction writer, CancellationToken token) {
+        using SqliteCommand defaults = new("""
+            SELECT 1 FROM GroupGamePlayerColors d JOIN Games g ON g.Id = d.GameId
+            LEFT JOIN GroupGames a USING (GroupId, GameId)
+            WHERE a.GameId IS NULL OR (g.Key = 'ark-nova' AND d.DefaultColor > 4)
+                OR (g.Key = 'terraforming-mars' AND d.DefaultColor > 5)
+            LIMIT 1
+            """, connection, writer);
+        if (await defaults.ExecuteScalarAsync(token) != null)
+            throw new InvalidOperationException("Orphaned or invalid game defaults require a decision before upgrading.");
+
+        using SqliteCommand participants = new("""
+            SELECT 1 FROM GameSessions s JOIN Games g ON g.Id = s.GameId
+            LEFT JOIN GameSessionPlayers p ON p.GameSessionId = s.Id
+            LEFT JOIN ArkNovaGameSessionPlayers a USING (GameSessionId, PlayerId)
+            LEFT JOIN TerraformingMarsGameSessionPlayers t USING (GameSessionId, PlayerId)
+            LEFT JOIN TerraformingMarsGameSessions ts USING (GameSessionId)
+            LEFT JOIN ManualGameSessions m USING (GameSessionId)
+            LEFT JOIN GameSessionPlayerColors c USING (GameSessionId, PlayerId)
+            WHERE p.PlayerId IS NULL OR (g.Key = 'ark-nova') <> (a.PlayerId IS NOT NULL)
+                OR (g.Key = 'terraforming-mars') <> (t.PlayerId IS NOT NULL)
+                OR (g.Key = 'terraforming-mars') <> (ts.GameSessionId IS NOT NULL)
+                OR (g.Key GLOB 'manual:*') <> (m.GameSessionId IS NOT NULL)
+                OR (a.PlayerId IS NOT NULL AND (c.Color IS NULL OR c.Color > 4))
+                OR (t.PlayerId IS NOT NULL AND c.Color > 5)
+            LIMIT 1
+            """, connection, writer);
+        if (await participants.ExecuteScalarAsync(token) != null)
+            throw new InvalidOperationException("Incomplete or ambiguous legacy participant data.");
+    }
+
+    private static async Task VerifyCopiesAsync(SqliteConnection connection, SqliteTransaction writer, CancellationToken token) {
+        using SqliteCommand command = new("""
+            SELECT 1 WHERE
+                (SELECT count(*) FROM OldParticipants) <> (SELECT count(*) FROM GameSessionPlayers)
+                OR EXISTS (SELECT GameSessionId, PlayerId, "Order", Placement FROM OldParticipants
+                    EXCEPT SELECT GameSessionId, PlayerId, "Order", Placement FROM GameSessionPlayers)
+                OR EXISTS (SELECT GameSessionId, PlayerId, Color FROM GameSessionPlayerColors
+                    EXCEPT SELECT GameSessionId, PlayerId, Color FROM GameSessionPlayers)
+                OR EXISTS (SELECT GameSessionId, PlayerId, Points FROM ManualGameSessionPlayers
+                    EXCEPT SELECT GameSessionId, PlayerId, Points FROM GameSessionPlayers)
+                OR EXISTS (SELECT GameSessionId, PlayerId, Points, CorporationId FROM OldMarsPlayers
+                    EXCEPT SELECT GameSessionId, PlayerId, Points, CorporationId
+                        FROM GameSessionPlayers JOIN TerraformingMarsGameSessionPlayers USING (GameSessionId, PlayerId))
+                OR EXISTS (SELECT GroupId, GameId, PlayerId, DefaultColor FROM GroupGamePlayerColors
+                    EXCEPT SELECT GroupId, GameId, PlayerId, Color FROM GroupGamePlayerDefaults WHERE "Order" IS NULL)
+                OR EXISTS (SELECT GameSessionId, PlayerId, SelectedZooPlanNumber, Attractiveness, Conservation, Reputation FROM OldZooPlayers
+                    EXCEPT SELECT GameSessionId, PlayerId, SelectedZooPlanNumber, Attractiveness, Conservation, Reputation FROM ArkNovaGameSessionPlayers)
+                OR EXISTS (SELECT GameSessionId, PlayerId, SpecialCardId FROM OldAssignments
+                    EXCEPT SELECT GameSessionId, PlayerId, SpecialCardId FROM ArkNovaGameSessionSpecialCardAssignments)
+                OR EXISTS (SELECT Kind, Id, UserName, IsArchived FROM TerraformingMarsMaterials
+                    EXCEPT SELECT 0, Id, UserName, IsArchived FROM TerraformingMarsPlans
+                    EXCEPT SELECT 1, Id, UserName, IsArchived FROM TerraformingMarsCorporations)
+                OR EXISTS (SELECT GameSessionId, Number, Duration FROM OldMarsGenerations
+                    EXCEPT SELECT GameSessionId, Number, Duration FROM TerraformingMarsGenerations)
+                OR EXISTS (SELECT GameSessionId, PlanId, CaptureCorporations, CaptureGenerations, Drafting, Revision, LockedUntil FROM OldMarsSessions
+                    EXCEPT SELECT GameSessionId, PlanId, CaptureCorporations, CaptureGenerations, Drafting, Revision, LockedUntil FROM TerraformingMarsGameSessions)
+            """, connection, writer);
+        if (await command.ExecuteScalarAsync(token) != null)
+            throw new InvalidOperationException("Participant data differs after copying.");
+    }
 
     private static async Task<HashSet<string>> ReadSchemaAsync(SqliteConnection connection, SqliteTransaction? transaction, CancellationToken token) {
         using SqliteCommand command = new("SELECT sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*' AND sql IS NOT NULL", connection, transaction);
@@ -121,7 +224,8 @@ public sealed class TerraformingMarsMaterialUpgrade : IDatabaseInitializationSte
         return prefix + string.Join(", ", clauses.Order(StringComparer.Ordinal)) + statement[end..];
     }
 
-    /// <summary>Rejects unmapped kinds and noncanonical keys before splitting rows by kind.</summary>
+    // Freeze the source format alongside its DDL. Later changes to catalog keys or name
+    // limits must not change which 0.28.9.3 databases can be upgraded.
     private static async Task VerifyMaterialsAsync(SqliteConnection connection, SqliteTransaction writer, CancellationToken token) {
         using SqliteCommand command = new("SELECT Kind, Id, UserName, IsArchived FROM TerraformingMarsMaterials", connection, writer);
         using SqliteDataReader reader = await command.ExecuteReaderAsync(token);
@@ -132,9 +236,9 @@ public sealed class TerraformingMarsMaterialUpgrade : IDatabaseInitializationSte
                 throw new InvalidOperationException("Unsupported material kind or archive status.");
 
             if (Guid.TryParse(key, out Guid id)) {
-                if (id == Guid.Empty || id.ToString("D") != key || !TerraformingMarsMaterialRules.IsValidName(name))
+                if (id == Guid.Empty || id.ToString("D") != key || name?.Trim().Length is not (> 0 and <= 120))
                     throw new InvalidOperationException("Invalid user material.");
-            } else if (name != null || reader.GetBoolean(3) || !TerraformingMarsMaterialRules.IsCatalogKey(key)) {
+            } else if (name != null || reader.GetBoolean(3) || !Regex.IsMatch(key, @"\A[a-z0-9]+(?:-[a-z0-9]+)*\z")) {
                 throw new InvalidOperationException("Invalid catalog material.");
             }
         }
@@ -152,9 +256,9 @@ public sealed class TerraformingMarsMaterialUpgrade : IDatabaseInitializationSte
     private static async Task CreateVerifiedBackupAsync(SqliteConnection connection, SqliteTransaction writer, HashSet<string> schema, CancellationToken token) {
         string path = connection.DataSource;
         if (!Path.IsPathFullyQualified(path) || !File.Exists(path))
-            throw new InvalidOperationException("The material upgrade requires a durable SQLite backup.");
+            throw new InvalidOperationException("The participant upgrade requires a durable SQLite backup.");
 
-        string backupPath = $"{path}.before-tfm-0.28.9.4-{Guid.NewGuid():N}.db";
+        string backupPath = $"{path}.before-0.29.0.0-{Guid.NewGuid():N}.db";
         using (FileStream reserved = new(backupPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
         SqliteConnectionStringBuilder sourceOptions = new(connection.ConnectionString) { Mode = SqliteOpenMode.ReadOnly, Pooling = false };
         SqliteConnectionStringBuilder backupOptions = new() { DataSource = backupPath, Pooling = false, ForeignKeys = true };
@@ -197,9 +301,62 @@ public sealed class TerraformingMarsMaterialUpgrade : IDatabaseInitializationSte
         }
     }
 
-    // Frozen module DDL from the last shared-table model. Other tables and indexes must
+    // Frozen DDL from the last shared-table model. Other tables and indexes must
     // match the host model, so a partially applied or unknown upgrade cannot be guessed.
-    private const string LegacyModule = """
+    private const string LegacyTables = """
+        CREATE TABLE "GameSessionPlayers" (
+            "GameSessionId" TEXT NOT NULL,
+            "PlayerId" TEXT NOT NULL,
+            "Order" INTEGER NULL,
+            "Placement" INTEGER NULL,
+            CONSTRAINT "PK_GameSessionPlayers" PRIMARY KEY ("GameSessionId", "PlayerId"),
+            CONSTRAINT "CK_GameSessionPlayers_Order_Positive" CHECK ("Order" IS NULL OR "Order" > 0),
+            CONSTRAINT "CK_GameSessionPlayers_Placement_Positive" CHECK (Placement IS NULL OR Placement > 0),
+            CONSTRAINT "FK_GameSessionPlayers_GameSessions_GameSessionId" FOREIGN KEY ("GameSessionId") REFERENCES "GameSessions" ("Id") ON DELETE CASCADE,
+            CONSTRAINT "FK_GameSessionPlayers_Players_PlayerId" FOREIGN KEY ("PlayerId") REFERENCES "Players" ("Id") ON DELETE RESTRICT
+        );
+
+        CREATE TABLE "GroupGamePlayerColors" (
+            "GroupId" TEXT NOT NULL,
+            "GameId" TEXT NOT NULL,
+            "PlayerId" TEXT NOT NULL,
+            "DefaultColor" INTEGER NOT NULL,
+            CONSTRAINT "PK_GroupGamePlayerColors" PRIMARY KEY ("GroupId", "GameId", "PlayerId"),
+            CONSTRAINT "CK_GroupGamePlayerColors_Color" CHECK (DefaultColor BETWEEN 1 AND 12),
+            CONSTRAINT "FK_GroupGamePlayerColors_Games_GameId" FOREIGN KEY ("GameId") REFERENCES "Games" ("Id") ON DELETE RESTRICT,
+            CONSTRAINT "FK_GroupGamePlayerColors_GroupPlayers_GroupId_PlayerId" FOREIGN KEY ("GroupId", "PlayerId") REFERENCES "GroupPlayers" ("GroupId", "PlayerId") ON DELETE CASCADE
+        );
+
+        CREATE TABLE "GameSessionPlayerColors" (
+            "GameSessionId" TEXT NOT NULL,
+            "PlayerId" TEXT NOT NULL,
+            "Color" INTEGER NOT NULL,
+            CONSTRAINT "PK_GameSessionPlayerColors" PRIMARY KEY ("GameSessionId", "PlayerId"),
+            CONSTRAINT "CK_GameSessionPlayerColors_Color" CHECK (Color BETWEEN 1 AND 12),
+            CONSTRAINT "FK_GameSessionPlayerColors_GameSessionPlayers_GameSessionId_PlayerId" FOREIGN KEY ("GameSessionId", "PlayerId") REFERENCES "GameSessionPlayers" ("GameSessionId", "PlayerId") ON DELETE CASCADE
+        );
+
+        CREATE TABLE "ManualGameSessionPlayers" (
+            "GameSessionId" TEXT NOT NULL,
+            "PlayerId" TEXT NOT NULL,
+            "Points" INTEGER NULL,
+            CONSTRAINT "PK_ManualGameSessionPlayers" PRIMARY KEY ("GameSessionId", "PlayerId"),
+            CONSTRAINT "FK_ManualGameSessionPlayers_GameSessionPlayers_GameSessionId_PlayerId" FOREIGN KEY ("GameSessionId", "PlayerId") REFERENCES "GameSessionPlayers" ("GameSessionId", "PlayerId") ON DELETE CASCADE,
+            CONSTRAINT "FK_ManualGameSessionPlayers_ManualGameSessions_GameSessionId" FOREIGN KEY ("GameSessionId") REFERENCES "ManualGameSessions" ("GameSessionId") ON DELETE CASCADE
+        );
+
+        CREATE UNIQUE INDEX "IX_GameSessionPlayerColors_GameSessionId_Color" ON "GameSessionPlayerColors" ("GameSessionId", "Color");
+
+        CREATE UNIQUE INDEX "IX_GameSessionPlayers_GameSessionId_Order" ON "GameSessionPlayers" ("GameSessionId", "Order");
+
+        CREATE INDEX "IX_GameSessionPlayers_PlayerId" ON "GameSessionPlayers" ("PlayerId");
+
+        CREATE INDEX "IX_GroupGamePlayerColors_GameId" ON "GroupGamePlayerColors" ("GameId");
+
+        CREATE UNIQUE INDEX "IX_GroupGamePlayerColors_GroupId_GameId_DefaultColor" ON "GroupGamePlayerColors" ("GroupId", "GameId", "DefaultColor");
+
+        CREATE INDEX "IX_GroupGamePlayerColors_GroupId_PlayerId" ON "GroupGamePlayerColors" ("GroupId", "PlayerId");
+
         CREATE TABLE "TerraformingMarsMaterials" (
             "Kind" INTEGER NOT NULL,
             "Id" TEXT NOT NULL,

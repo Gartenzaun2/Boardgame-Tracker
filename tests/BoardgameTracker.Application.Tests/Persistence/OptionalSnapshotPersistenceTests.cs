@@ -13,7 +13,7 @@ public sealed class OptionalSnapshotPersistenceTests {
 
     [Fact(DisplayName = "Navigation mappings preserve SQLite columns and primary keys")]
     public async Task NavigationMappingsPreserveSQLiteColumnsPrimaryKeysAsync() {
-        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
 
         // SQLite pk gives the one-based position in a composite primary key.
@@ -22,29 +22,30 @@ public sealed class OptionalSnapshotPersistenceTests {
                                                   ',' ORDER BY c.name) AS Value
             FROM sqlite_master AS t JOIN pragma_table_info(t.name) AS c
             WHERE t.type = 'table' AND t.name IN ('GroupPlayers', 'GameSessions', 'GameSessionPlayers',
-                  'ArkNovaGameSessionPlayers', 'ManualGameSessions', 'ManualGameSessionPlayers')
+                  'ArkNovaGameSessionPlayers', 'ManualGameSessions', 'GroupGamePlayerDefaults', 'TerraformingMarsGameSessionPlayers')
             GROUP BY t.name ORDER BY t.name
             """).ToArrayAsync(Token);
 
         Assert.Equal([
             "ArkNovaGameSessionPlayers:Attractiveness,Conservation,GameSessionId#1,PlayerId#2,Reputation,SelectedZooPlanNumber",
-            "GameSessionPlayers:GameSessionId#1,Order,Placement,PlayerId#2",
+            "GameSessionPlayers:Color,GameSessionId#1,Order,Placement,PlayerId#2,Points",
             "GameSessions:AdministrationDuration,EndedAt,GameId,GroupId,Id#1,ModifiedAt,PausedAt,PausedDuration,StartedAt,Status",
+            "GroupGamePlayerDefaults:Color,GameId#2,GroupId#1,Order,PlayerId#3",
             "GroupPlayers:DefaultOrder,GroupId#1,PlayerId#2",
-            "ManualGameSessionPlayers:GameSessionId#1,PlayerId#2,Points",
             "ManualGameSessions:CooperativeWon,GameSessionId#1,ScoringRulesSnapshot_AllowNegativePoints," +
                 "ScoringRulesSnapshot_AllowTies,ScoringRulesSnapshot_PointsMode,ScoringRulesSnapshot_PointsResultMode," +
-                "ScoringRulesSnapshot_ResultMode,SharedPoints"
+                "ScoringRulesSnapshot_ResultMode,SharedPoints",
+            "TerraformingMarsGameSessionPlayers:CorporationId,GameSessionId#1,PlayerId#2"
         ], tables);
     }
 
     [Fact(DisplayName = "Game graphs share references and only tracked changes persist")]
     public async Task GameGraphsShareReferencesOnlyTrackedChangesPersistAsync() {
-        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         GameSession first = await database.AddSessionAsync();
         await database.AddSessionAsync();
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
-        db.GameSessionPlayerColors.Add(new(first.Id, database.First.Id, PlayerColor.Blue));
+        (await db.GameSessionPlayers.AsTracking().SingleAsync(row => row.GameSessionId == first.Id && row.PlayerId == database.First.Id, Token)).CaptureColor(PlayerColor.Blue);
         await db.SaveChangesAsync(Token);
         db.ChangeTracker.Clear();
 
@@ -57,8 +58,8 @@ public sealed class OptionalSnapshotPersistenceTests {
         GameSessionPlayer[] shared = sessions.Select(session => session.Players.Single(player => player.PlayerId == database.First.Id)).ToArray();
         Assert.Equal(database.First, shared[0].Player);
         Assert.Same(shared[0].Player, shared[1].Player);
-        Assert.Equal(PlayerColor.Blue, shared.Single(player => player.GameSessionId == first.Id).ColorSnapshot!.Color);
-        Assert.Null(shared.Single(player => player.GameSessionId != first.Id).ColorSnapshot);
+        Assert.Equal(PlayerColor.Blue, shared.Single(player => player.GameSessionId == first.Id).Color!.Value);
+        Assert.Null(shared.Single(player => player.GameSessionId != first.Id).Color);
         Assert.Empty(db.ChangeTracker.Entries());
         shared[0].Player.Name = "Detached";
         Assert.Equal(0, await db.SaveChangesAsync(Token));
@@ -79,14 +80,13 @@ public sealed class OptionalSnapshotPersistenceTests {
 
     [Fact(DisplayName = "Unordered games reload without colors or changes to group defaults")]
     public async Task UnorderedGamesReloadWithoutColorsOrChangesGroupDefaultsAsync() {
-        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         GameSession session;
         await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
             Game game = new("without-colors", "Without colors", "WC", 1, 8);
             Group group = await db.Groups.Include(group => group.Players).SingleAsync(Token);
             session = new(game.Id, group.Id, DateTimeOffset.UtcNow,
                 [database.Second.Id, database.First.Id], recordStartingOrder: false);
-            group.ApplyStartingOrder(session);
             db.AddRange(game, session);
             await db.SaveChangesAsync(Token);
         }
@@ -96,8 +96,8 @@ public sealed class OptionalSnapshotPersistenceTests {
         Assert.All(stored.Players, player => Assert.Null(player.Order));
         Assert.Equal(new[] { database.First.Id, database.Second.Id }, await verify.GroupPlayers.OrderBy(player => player.DefaultOrder)
             .Select(player => player.PlayerId).ToArrayAsync(Token));
-        Assert.Empty(await verify.GameSessionPlayerColors.ToArrayAsync(Token));
-        Assert.Empty(await verify.GroupGamePlayerColors.ToArrayAsync(Token));
+        Assert.Empty(await verify.GameSessionPlayers.Where(row => row.Color != null).ToArrayAsync(Token));
+        Assert.Empty(await verify.GroupGamePlayerDefaults.ToArrayAsync(Token));
     }
 
     [Theory(DisplayName = "Color constraints reject invalid references and duplicate colors")]
@@ -107,42 +107,48 @@ public sealed class OptionalSnapshotPersistenceTests {
     [InlineData("session-missing")]
     [InlineData("group-game")]
     [InlineData("group-duplicate")]
+    [InlineData("group-order")]
     [InlineData("session-outsider")]
     [InlineData("session-duplicate")]
     public async Task ColorConstraintsRejectInvalidReferencesAndDuplicateColorsAsync(string invalid) {
-        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         GameSession session = await database.AddSessionAsync();
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
         Player outsider = new("Outsider");
         db.Players.Add(outsider);
-        db.GroupGamePlayerColors.Add(new(database.Group.Id, database.GameId, database.First.Id, PlayerColor.Blue));
-        db.GameSessionPlayerColors.Add(new(session.Id, database.First.Id, PlayerColor.Blue));
+        db.GroupGamePlayerDefaults.Add(new(database.Group.Id, database.GameId, database.First.Id, PlayerColor.Blue));
+        (await db.GameSessionPlayers.AsTracking().SingleAsync(row => row.GameSessionId == session.Id && row.PlayerId == database.First.Id, Token)).CaptureColor(PlayerColor.Blue);
         await db.SaveChangesAsync(Token);
         db.ChangeTracker.Clear();
         switch (invalid) {
             case "group-outsider":
-                db.GroupGamePlayerColors.Add(new(database.Group.Id, database.GameId, outsider.Id, PlayerColor.Red));
+                db.GroupGamePlayerDefaults.Add(new(database.Group.Id, database.GameId, outsider.Id, PlayerColor.Red));
                 break;
             case "group-key":
-                db.GroupGamePlayerColors.Add(new(database.Group.Id, database.GameId, database.First.Id, PlayerColor.Red));
+                db.GroupGamePlayerDefaults.Add(new(database.Group.Id, database.GameId, database.First.Id, PlayerColor.Red));
                 break;
             case "session-key":
-                db.GameSessionPlayerColors.Add(new(session.Id, database.First.Id, PlayerColor.Red));
+                db.GameSessionPlayers.Add(new(session.Id, database.First.Id, null));
                 break;
             case "session-missing":
-                db.GameSessionPlayerColors.Add(new(Guid.NewGuid(), database.First.Id, PlayerColor.Red));
+                db.GameSessionPlayers.Add(new(Guid.NewGuid(), database.First.Id, null));
                 break;
             case "group-game":
-                db.GroupGamePlayerColors.Add(new(database.Group.Id, Guid.NewGuid(), database.Second.Id, PlayerColor.Red));
+                db.GroupGamePlayerDefaults.Add(new(database.Group.Id, Guid.NewGuid(), database.Second.Id, PlayerColor.Red));
+                break;
+            case "group-order":
+                await db.Database.ExecuteSqlRawAsync("UPDATE GroupGamePlayerDefaults SET \"Order\" = 1", Token);
+                db.GroupGamePlayerDefaults.Add(new(database.Group.Id, database.GameId, database.Second.Id, null, 1));
                 break;
             case "group-duplicate":
-                db.GroupGamePlayerColors.Add(new(database.Group.Id, database.GameId, database.Second.Id, PlayerColor.Blue));
+                db.GroupGamePlayerDefaults.Add(new(database.Group.Id, database.GameId, database.Second.Id, PlayerColor.Blue));
                 break;
             case "session-outsider":
-                db.GameSessionPlayerColors.Add(new(session.Id, outsider.Id, PlayerColor.Red));
+                Assert.Throws<ArgumentException>(() => session.CaptureColors(new Dictionary<Guid, PlayerColor> { [outsider.Id] = PlayerColor.Red }));
+                db.GameSessionPlayers.Add(new(session.Id, Guid.NewGuid(), null));
                 break;
             default:
-                db.GameSessionPlayerColors.Add(new(session.Id, database.Second.Id, PlayerColor.Blue));
+                (await db.GameSessionPlayers.AsTracking().SingleAsync(row => row.GameSessionId == session.Id && row.PlayerId == database.Second.Id, Token)).CaptureColor(PlayerColor.Blue);
                 break;
         }
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Token));
@@ -150,38 +156,41 @@ public sealed class OptionalSnapshotPersistenceTests {
 
     [Fact(DisplayName = "Game colors are scoped independently of group defaults")]
     public async Task GameColorsAreScopedIndependentlyGroupDefaultsAsync() {
-        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         GameSession first = await database.AddSessionAsync();
         GameSession second = await database.AddSessionAsync();
         await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
             Game other = new("other", "Other", "O", 1, 8);
             db.Games.Add(other);
-            db.GroupGamePlayerColors.AddRange(
+            db.GroupGames.Add(GroupGame.Create(database.Group, other));
+            db.GroupGamePlayerDefaults.AddRange(
                 new(database.Group.Id, database.GameId, database.First.Id, PlayerColor.Blue),
                 new(database.Group.Id, other.Id, database.Second.Id, PlayerColor.Blue));
-            db.GameSessionPlayerColors.AddRange(new(first.Id, database.First.Id, PlayerColor.Blue),
-                new(second.Id, database.Second.Id, PlayerColor.Blue));
+            (await db.GameSessionPlayers.AsTracking().SingleAsync(row => row.GameSessionId == first.Id && row.PlayerId == database.First.Id, Token)).CaptureColor(PlayerColor.Blue);
+            (await db.GameSessionPlayers.AsTracking().SingleAsync(row => row.GameSessionId == second.Id && row.PlayerId == database.Second.Id, Token)).CaptureColor(PlayerColor.Blue);
             await db.SaveChangesAsync(Token);
-            (await db.GroupGamePlayerColors.AsTracking().SingleAsync(color => color.GameId == database.GameId, Token)).DefaultColor = PlayerColor.Red;
+            (await db.GroupGamePlayerDefaults.AsTracking().SingleAsync(color => color.GameId == database.GameId, Token)).Color = PlayerColor.Red;
             await db.SaveChangesAsync(Token);
         }
         await using BoardgameTrackerDbContext verify = database.CreateDbContext();
-        Assert.All(await verify.GameSessionPlayerColors.ToArrayAsync(Token), color => Assert.Equal(PlayerColor.Blue, color.Color));
-        Assert.Equal(2, await verify.GroupGamePlayerColors.CountAsync(Token));
+        Assert.All(await verify.GameSessionPlayers.Where(row => row.Color != null).ToArrayAsync(Token), color => Assert.Equal(PlayerColor.Blue, color.Color));
+        Assert.Equal(2, await verify.GroupGamePlayerDefaults.CountAsync(Token));
     }
 
     [Theory(DisplayName = "Schema rejects invalid color and order values")]
-    [InlineData("UPDATE GroupGamePlayerColors SET DefaultColor = 0")]
-    [InlineData("UPDATE GroupGamePlayerColors SET DefaultColor = 13")]
-    [InlineData("UPDATE GameSessionPlayerColors SET Color = 0")]
-    [InlineData("UPDATE GameSessionPlayerColors SET Color = 13")]
+    [InlineData("UPDATE GroupGamePlayerDefaults SET Color = NULL")]
+    [InlineData("UPDATE GroupGamePlayerDefaults SET \"Order\" = 0")]
+    [InlineData("UPDATE GroupGamePlayerDefaults SET Color = 0")]
+    [InlineData("UPDATE GroupGamePlayerDefaults SET Color = 13")]
+    [InlineData("UPDATE GameSessionPlayers SET Color = 0")]
+    [InlineData("UPDATE GameSessionPlayers SET Color = 13")]
     [InlineData("UPDATE GameSessionPlayers SET \"Order\" = 0")]
     public async Task SchemaRejectsInvalidColorAndOrderValuesAsync(string sql) {
-        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        await using SliceDatabase database = await SliceDatabase.CreateAsync(assignGame: true);
         GameSession session = await database.AddSessionAsync();
         await using BoardgameTrackerDbContext db = database.CreateDbContext();
-        db.GroupGamePlayerColors.Add(new(database.Group.Id, database.GameId, database.First.Id, PlayerColor.Blue));
-        db.GameSessionPlayerColors.Add(new(session.Id, database.First.Id, PlayerColor.Blue));
+        db.GroupGamePlayerDefaults.Add(new(database.Group.Id, database.GameId, database.First.Id, PlayerColor.Blue));
+        (await db.GameSessionPlayers.AsTracking().SingleAsync(row => row.GameSessionId == session.Id && row.PlayerId == database.First.Id, Token)).CaptureColor(PlayerColor.Blue);
         await db.SaveChangesAsync(Token);
         await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync(sql, Token));
     }

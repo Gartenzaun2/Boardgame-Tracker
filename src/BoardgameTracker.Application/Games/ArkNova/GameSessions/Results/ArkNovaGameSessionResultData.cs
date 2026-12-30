@@ -9,6 +9,7 @@ namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 // not the rules governing when that structure may be changed.
 public sealed record ArkNovaGameSessionResultData(
     GameSession Session,
+    IReadOnlyList<ArkNovaGameSessionPlayer> Players,
     IReadOnlyList<ArkNovaGameSessionSpecialCardAssignment> SpecialCards,
     IReadOnlyDictionary<int, string> ZooPlanNamesByNumber,
     IReadOnlyList<ArkNovaSpecialCardData> CardCatalog) {

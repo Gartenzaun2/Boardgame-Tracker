@@ -78,10 +78,11 @@ public sealed class ArkNovaScoringUseCase {
         // Scores, status and placements must describe the same protected database
         // state; a previously prepared UI plan is validated again here.
         await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        GameSession gameSession = await LoadScoringSessionAsync(dbContext, gameSessionId, cancellationToken, includePlayers: true);
-        if (gameSession.Players.Any(player => player.ColorSnapshot == null))
+        var (gameSession, players) = await ArkNovaSessionQuery.LoadAsync(dbContext, gameSessionId, GameSessionStatus.Scoring, trackChanges: true, cancellationToken)
+            ?? throw new InvalidOperationException("Missing scoring session.");
+        if (gameSession.Players.Any(player => player.Color == null))
             throw new InvalidOperationException("A color is required for every Ark Nova player.");
-        Dictionary<Guid, int> scoresByPlayerId = ArkNovaGameSessionCompletionPlan.CreateScores(gameSession);
+        Dictionary<Guid, int> scoresByPlayerId = ArkNovaGameSessionCompletionPlan.CreateScores(players);
         PlacementRules.ValidateResolution(scoresByPlayerId, placements);
 
         foreach (GameSessionPlayer player in gameSession.Players)
@@ -94,9 +95,9 @@ public sealed class ArkNovaScoringUseCase {
         if (_photoDataset == null)
             return;
 
-        ArkNovaDatasetScore[] recordedScores = gameSession.Players.Select(player =>
-            new ArkNovaDatasetScore(player.ColorSnapshot!.Color.ToString().ToLowerInvariant(),
-                player.ArkNova!.Attractiveness, player.ArkNova.Conservation, player.ArkNova.Reputation)).ToArray();
+        ArkNovaDatasetScore[] recordedScores = players.Select(player =>
+            new ArkNovaDatasetScore(player.SessionPlayer.Color!.Value.ToString().ToLowerInvariant(),
+                player.Attractiveness, player.Conservation, player.Reputation)).ToArray();
         await _photoDataset.FreezeGroundTruthAsync(gameSessionId, recordedScores);
     }
 
@@ -110,11 +111,8 @@ public sealed class ArkNovaScoringUseCase {
     }
 
     private static async Task<GameSession> LoadScoringSessionAsync(BoardgameTrackerDbContext dbContext, Guid gameSessionId,
-        CancellationToken cancellationToken, bool includePlayers = false) {
+        CancellationToken cancellationToken) {
         IQueryable<GameSession> sessions = dbContext.GameSessions.AsTracking().IgnoreAutoIncludes();
-        if (includePlayers)
-            sessions = sessions.Include(session => session.Players).ThenInclude(player => player.ArkNova)
-                .Include(session => session.Players).ThenInclude(player => player.ColorSnapshot);
         GameSession? gameSession = await sessions.SingleOrDefaultAsync(session => session.Id == gameSessionId
             && session.Game.Key == ArkNovaGame.Key, cancellationToken);
         if (gameSession == null || gameSession.Status != GameSessionStatus.Scoring)
@@ -135,8 +133,7 @@ public sealed class ArkNovaScoringUseCase {
         await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         await LoadScoringSessionAsync(dbContext, assignment.GameSessionId, cancellationToken);
         bool playerExists = await dbContext.ArkNovaGameSessionPlayers.AnyAsync(player => player.GameSessionId == assignment.GameSessionId
-            && player.PlayerId == assignment.PlayerId && dbContext.GameSessionPlayerColors.Any(color => color.GameSessionId == player.GameSessionId
-                && color.PlayerId == player.PlayerId), cancellationToken);
+            && player.PlayerId == assignment.PlayerId && player.SessionPlayer.Color != null, cancellationToken);
         if (!playerExists)
             throw new InvalidOperationException("Only active cards may be assigned to an existing player.");
         if (!await dbContext.ArkNovaSpecialCards.AnyAsync(card => card.Id == assignment.SpecialCardId && !card.IsArchived, cancellationToken))

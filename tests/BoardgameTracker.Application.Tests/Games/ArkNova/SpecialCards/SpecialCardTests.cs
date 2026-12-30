@@ -496,7 +496,7 @@ internal sealed class SpecialCardDatabase : IDbContextFactory<BoardgameTrackerDb
         b.SetScoreValues(70, 7, 9);
         await using BoardgameTrackerDbContext db = CreateDbContext();
         db.AddRange(session, a, b);
-        db.GameSessionPlayerColors.AddRange(new(session.Id, A.Id, PlayerColor.Blue), new(session.Id, B.Id, PlayerColor.Red));
+        session.CaptureColors(new Dictionary<Guid, PlayerColor> { [A.Id] = PlayerColor.Blue, [B.Id] = PlayerColor.Red });
         await db.SaveChangesAsync(Token);
         return session;
     }

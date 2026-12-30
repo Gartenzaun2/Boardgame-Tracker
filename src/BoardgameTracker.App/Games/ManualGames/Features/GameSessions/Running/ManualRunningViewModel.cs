@@ -140,7 +140,7 @@ public partial class ManualRunningViewModel : ObservableObject {
         GroupName = data.Session.Group.Name;
         Players.Clear();
         foreach (GameSessionPlayer player in data.OrderedParticipants())
-            Players.Add(new(player.PlayerId, player.Player.Name) { Position = player.Order, Color = player.ColorSnapshot?.Color });
+            Players.Add(new(player.PlayerId, player.Player.Name) { Position = player.Order, Color = player.Color });
         OnPropertyChanged(nameof(ShowEnd));
         OnPropertyChanged(nameof(IsScoring));
         OnPropertyChanged(nameof(EndText));

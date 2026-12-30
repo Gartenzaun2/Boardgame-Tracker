@@ -62,7 +62,7 @@ public sealed class ArkNovaPersistenceTests {
         ArkNovaGameSessionPlayer[] players = await db.ArkNovaGameSessionPlayers.OrderBy(participant => participant.SelectedZooPlanNumber).ToArrayAsync(Token);
         Assert.Equal(new[] { 1, 2 }, players.Select(participant => participant.SelectedZooPlanNumber));
         Assert.Equal(91, players.Single(participant => participant.PlayerId == fixture.A.Id).Attractiveness);
-        Assert.Equal(new[] { PlayerColor.Blue, PlayerColor.Red }, await db.GameSessionPlayerColors.OrderBy(color => color.Color).Select(color => color.Color).ToArrayAsync(Token));
+        Assert.Equal(new PlayerColor?[] { PlayerColor.Blue, PlayerColor.Red }, await db.GameSessionPlayers.Where(row => row.Color != null).OrderBy(color => color.Color).Select(color => color.Color).ToArrayAsync(Token));
         HistoryTransferPersistence exporter = new(fixture, [new ArkNovaTransferPersistence()]);
         BgtFile exported = await exporter.ExportAsync([saved.Id], "test", Token);
         Assert.Equal(saved.ModifiedAt, Assert.Single(exported.GameSessions).ModifiedAt);
@@ -348,7 +348,7 @@ public sealed class ArkNovaPersistenceTests {
             firstParticipant.SetScoreValues(90, 7, 5);
             secondParticipant.SetScoreValues(70, 7, 6);
             db.AddRange(fixture.A, fixture.B, group, fixture.Session, firstParticipant, secondParticipant);
-            db.GameSessionPlayerColors.AddRange(new(fixture.Session.Id, fixture.A.Id, PlayerColor.Blue), new(fixture.Session.Id, fixture.B.Id, PlayerColor.Red));
+            fixture.Session.CaptureColors(new Dictionary<Guid, PlayerColor> { [fixture.A.Id] = PlayerColor.Blue, [fixture.B.Id] = PlayerColor.Red });
             db.ArkNovaGameSessionSpecialCardAssignments.Add(new(fixture.Session.Id, fixture.A.Id, ArkNovaSpecialCardDefaults.AfricanElephant));
             await db.SaveChangesAsync(Token);
             return fixture;
@@ -359,7 +359,7 @@ public sealed class ArkNovaPersistenceTests {
             var sessions = await db.GameSessions.Select(session => new { session.Id, session.GameId, session.GroupId, session.Status, session.StartedAt, session.EndedAt, session.ModifiedAt }).ToArrayAsync(Token);
             var participants = await db.GameSessionPlayers.OrderBy(participant => participant.PlayerId).Select(participant => new { participant.PlayerId, participant.Order, participant.Placement }).ToArrayAsync(Token);
             var scores = await db.ArkNovaGameSessionPlayers.OrderBy(participant => participant.PlayerId).Select(participant => new { participant.PlayerId, participant.SelectedZooPlanNumber, participant.Attractiveness, participant.Conservation, participant.Reputation }).ToArrayAsync(Token);
-            var colors = await db.GameSessionPlayerColors.OrderBy(participant => participant.PlayerId).Select(participant => new { participant.PlayerId, participant.Color }).ToArrayAsync(Token);
+            var colors = await db.GameSessionPlayers.Where(row => row.Color != null).OrderBy(participant => participant.PlayerId).Select(participant => new { participant.PlayerId, participant.Color }).ToArrayAsync(Token);
             var cards = await db.ArkNovaGameSessionSpecialCardAssignments.OrderBy(participant => participant.PlayerId).ThenBy(participant => participant.SpecialCardId).Select(participant => new { participant.PlayerId, participant.SpecialCardId }).ToArrayAsync(Token);
             return JsonSerializer.Serialize(new { sessions, participants, scores, colors, cards });
         }

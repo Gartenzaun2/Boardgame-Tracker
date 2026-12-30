@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Games.ArkNova.GameSessions;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova;
@@ -14,20 +15,18 @@ public sealed class ArkNovaScoringQuery {
         _contextFactory = contextFactory;
     }
 
-    public async Task<GameSessionPlayer?> GetScoringPlayerAsync(Guid gameSessionId, Guid playerId, CancellationToken token = default) {
+    public async Task<ArkNovaGameSessionPlayer?> GetScoringPlayerAsync(Guid gameSessionId, Guid playerId, CancellationToken token = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(token);
-        return await db.GameSessions.IgnoreAutoIncludes()
-            .Where(gameSession => gameSession.Id == gameSessionId && gameSession.Game.Key == ArkNovaGame.Key)
-            .SelectMany(gameSession => gameSession.Players).Include(gameSessionPlayer => gameSessionPlayer.Player).Include(gameSessionPlayer => gameSessionPlayer.ArkNova)
-            .SingleOrDefaultAsync(gameSessionPlayer => gameSessionPlayer.PlayerId == playerId && gameSessionPlayer.ArkNova != null, token);
+        return await db.ArkNovaGameSessionPlayers.SingleOrDefaultAsync(player =>
+            player.GameSessionId == gameSessionId && player.PlayerId == playerId
+            && db.GameSessions.Any(session => session.Id == gameSessionId && session.Game.Key == ArkNovaGame.Key), token);
     }
 
     public async Task<ArkNovaGameSessionCompletionPlan> PrepareCompletionAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
-        GameSession session = await db.GameSessions.IgnoreAutoIncludes()
-            .Include(gameSession => gameSession.Players).ThenInclude(gameSessionPlayer => gameSessionPlayer.ArkNova)
-            .SingleAsync(gameSession => gameSession.Id == gameSessionId && gameSession.Game.Key == ArkNovaGame.Key, cancellationToken);
-        return ArkNovaGameSessionCompletionPlan.CreateForScoring(session);
+        var (session, players) = await ArkNovaSessionQuery.LoadAsync(db, gameSessionId, GameSessionStatus.Scoring, trackChanges: false, cancellationToken)
+            ?? throw new InvalidOperationException("Missing scoring session.");
+        return ArkNovaGameSessionCompletionPlan.CreateForScoring(session, players);
     }
 }

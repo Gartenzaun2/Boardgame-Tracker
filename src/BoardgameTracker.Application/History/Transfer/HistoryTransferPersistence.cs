@@ -173,6 +173,7 @@ public sealed class HistoryTransferPersistence {
                     db.GroupGames.Add(GroupGame.Create(group, localGame));
             }
 
+            Dictionary<Guid, GameSession> sessionsById = [];
             foreach (BgtGameSession input in sessionsForGame) {
                 GameSession gameSession = GameSession.CreateFromCompletedHistory(localGame.Id, localGroupIdsByImportedGroupId[input.GroupId], input.StartedAt,
                     input.Players.OrderBy(player => player.Order).Select(player => localPlayerIdsByImportedPlayerId[player.PlayerId]).ToArray(), input.Id,
@@ -181,9 +182,10 @@ public sealed class HistoryTransferPersistence {
                     input.AdministrationDurationTicks is long ticks ? TimeSpan.FromTicks(ticks) : null);
                 foreach (BgtGameSessionPlayer player in input.Players)
                     gameSession.Players.Single(candidate => candidate.PlayerId == localPlayerIdsByImportedPlayerId[player.PlayerId]).Placement = player.Placement;
+                sessionsById.Add(input.Id, gameSession);
                 db.GameSessions.Add(gameSession);
             }
-            await module.ImportAsync(db, game, sessionsForGame, localPlayerIdsByImportedPlayerId, cancellationToken);
+            await module.ImportAsync(db, game, sessionsForGame, sessionsById, localPlayerIdsByImportedPlayerId, cancellationToken);
         }
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

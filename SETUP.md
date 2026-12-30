@@ -512,16 +512,21 @@ Bestehende Entwicklungsdatenbanken müssen die Spalte
 bereits enthalten. Für ältere Stände vor einem Update den Übernahmeweg gemäß
 [Schemaänderungen](#verbindliche-entscheidung-bei-jeder-schemaänderung) klären.
 
-### Temporäres TFM-Upgrade ab 0.28.9.4
+### Temporäres SQLite-Upgrade ab 0.29.0.0
 
-Nach `EnsureCreatedAsync` und vor den Seedern vergleicht der Initialisierungsschritt
-`TerraformingMarsMaterialUpgrade` im App-Spielmodul die SQLite-Tabellen und
-Indizes einschließlich der Constraints mit den unterstützten Definitionen.
-Neuinstallationen und bereits getrennte Tabellen benötigen keinen Umbau.
-Unterstützt ist außerdem das bisherige TFM-Schema mit `TerraformingMarsMaterials`,
-`PlanKind` und `CorporationKind`. Unbekannte oder gemischte Schemata führen
-zum Abbruch. Die Reihenfolge der Spalten, etwa nach Ergänzung der Verwaltungszeit,
-ist unerheblich.
+Nach `EnsureCreatedAsync` und vor den Seedern vergleicht `ParticipantUpgrade`
+im SQLite-Host die Tabellen, Indizes und Constraints. Eine Neuinstallation
+und das aktuelle Schema benötigen keinen Umbau. Der einzige unterstützte
+Ausgangsstand entspricht 0.28.9.3 mit gemeinsamer TFM-Materialtabelle und
+getrennten Tabellen für Teilnehmerfarben, manuelle Punkte und Farbvorgaben.
+Die Spaltenreihenfolge darf abweichen, etwa nach Ergänzung der Verwaltungszeit.
+Der Zwischenstand 0.28.9.4 war auf keinem Testgerät installiert. Er führt
+wie jedes unbekannte oder gemischte Schema zum Abbruch ohne Zurücksetzen.
+
+Vor dem Umbau prüft die App unter anderem die Integrität, Materialschlüssel,
+Teilnehmerzusätze und Spielzuordnungen. Bei verwaisten oder ungültigen
+Farbvorgaben oder uneindeutigen Teilnehmerdaten den Bestand unverändert
+lassen und die fachliche Behandlung klären. Keine Zuordnungen rekonstruieren.
 
 1. Vor dem Geräteupdate den Zugriff auf das App-Datenverzeichnis und den
    Rückweg mit einer separaten Sicherung prüfen. Platz für die Datenbankkopie,
@@ -529,16 +534,21 @@ ist unerheblich.
    sichern, falls eine Wiederherstellung des App-Containers nötig werden könnte.
 2. Beim Upgrade hält eine Schreibtransaktion andere Schreiber fern. Über eine
    zweite Verbindung erzeugt die SQLite-Backup-API neben `boardgame-tracker.db`
-   eine eigene Datei `boardgame-tracker.db.before-tfm-0.28.9.4-<GUID>.db`.
+   eine eigene Datei `boardgame-tracker.db.before-0.29.0.0-<GUID>.db`.
    Sie umfasst auch bereits bestätigte WAL-Daten. Die App öffnet die Kopie
    schreibgeschützt, prüft Integrität, Fremdschlüssel und Schema und vergleicht
    die Tabelleninhalte mit der Quelle. Bei Fehlern findet kein Umbau statt.
-3. Der Schritt kopiert Pläne und Corporations nach Typ, baut die abhängigen
-   TFM-Tabellen einschließlich der Generationen mit aktiven Fremdschlüsseln
-   neu auf und prüft Zielschema und Integrität vor dem Commit. Bei einem Fehler
-   bleibt durch Rollback der alte Stand erhalten. Den Fehler vor dem erneuten
-   Start klären. Keine Sicherung automatisch entfernen. Die lokalen Einstellungen
-   und bisherigen Aktivierungsschlüssel bleiben unverändert.
+3. Der Schritt trennt Pläne und Corporations und übernimmt Farben und
+   Einzelpunkte über Partie- und Spieler-ID. Er baut abhängige Tabellen
+   einschließlich Generationen, Zooplänen der Teilnehmer und Kartenzuordnungen
+   mit aktiven Fremdschlüsseln neu auf. Die Gruppenreihenfolge bleibt erhalten.
+   Die bisherigen Farbvorgaben erhalten keine Spielreihenfolge. Diese entsteht
+   erst beim nächsten Start mit Reihenfolgeerfassung.
+4. Vor dem Entfernen der alten Tabellen vergleicht der Schritt die kopierten
+   Werte, vor dem Commit prüft er Zielschema, Integrität und Fremdschlüssel.
+   Bei Fehlern bleibt der alte Stand durch Rollback erhalten. Vor einem
+   erneuten Start die Ursache klären. Keine Sicherung automatisch entfernen.
+   Lokale Einstellungen und Aktivierungsschlüssel bleiben unverändert.
 
 **Wiederherstellung** erfordert einen abgestimmten Geräteeingriff. App und
 weitere Zugriffe vollständig stoppen. Aktuellen Stand samt etwaigen `-wal`,

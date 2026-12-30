@@ -101,9 +101,9 @@ public partial class ManualPreparationViewModel : ObservableObject {
             LastSessionText = FormatLastSession(data.LastGameSession);
             LastSessionHasWinners = HasWinnerResult(data.LastGameSession);
 
-            GroupPlayer[] orderedPlayers;
+            IReadOnlyList<GroupPlayer> orderedPlayers;
             if (data.Configuration.CapturePlayerOrder)
-                orderedPlayers = [.. data.Group.Players.OrderBy(player => player.DefaultOrder)];
+                orderedPlayers = data.OrderedPlayers;
             else
                 orderedPlayers = [.. data.Group.Players.OrderBy(player => player.Player.Name, StringComparer.CurrentCulture)];
 
@@ -235,7 +235,7 @@ public partial class ManualPreparationViewModel : ObservableObject {
             return string.Empty;
 
         static string Describe(GameSessionPlayer player)
-            => player.Manual?.Points is int points ? $"{player.Player.Name} ({points})" : player.Player.Name;
+            => player.Points is int points ? $"{player.Player.Name} ({points})" : player.Player.Name;
 
         IReadOnlyCollection<GameSessionPlayer> players = session.Session.Players;
         if (HasWinnerResult(session))
@@ -244,7 +244,7 @@ public partial class ManualPreparationViewModel : ObservableObject {
             return string.Join(" · ", players.OrderBy(player => player.Placement).ThenBy(player => player.Player.Name)
                 .Select(player => $"{player.Placement}. {Describe(player)}"));
 
-        string scores = string.Join(" · ", players.Where(player => player.Manual?.Points != null).Select(Describe));
+        string scores = string.Join(" · ", players.Where(player => player.Points != null).Select(Describe));
         if (session.CooperativeWon is not bool won)
             return scores;
 

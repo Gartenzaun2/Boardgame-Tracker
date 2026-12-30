@@ -2,7 +2,7 @@ using BoardgameTracker.Core.GameSessions;
 
 namespace BoardgameTracker.Core.Games.TerraformingMars;
 
-/// <summary>Stores optional points for one player under the same composite key as the session roster.</summary>
+/// <summary>Stores the optional starting corporation for one player under the same composite key as the session roster.</summary>
 public sealed class TerraformingMarsGameSessionPlayer : Entity<(Guid GameSessionId, Guid PlayerId)> {
     protected override (Guid GameSessionId, Guid PlayerId)? Identity
         => GameSessionId != Guid.Empty && PlayerId != Guid.Empty ? (GameSessionId, PlayerId) : null;
@@ -10,14 +10,12 @@ public sealed class TerraformingMarsGameSessionPlayer : Entity<(Guid GameSession
     private TerraformingMarsGameSessionPlayer() { }
 
     internal TerraformingMarsGameSessionPlayer(GameSessionPlayer participant, TerraformingMarsCorporation? corporation)
-        : this(participant.GameSessionId, participant.PlayerId, corporation?.Id, null)
-        => Corporation = corporation;
+        : this(participant.GameSessionId, participant.PlayerId, corporation?.Id) {
+        SessionPlayer = participant;
+        Corporation = corporation;
+    }
 
-    /// <summary>Imports points and an optional historical reference before the participant graph is loaded.</summary>
-    public static TerraformingMarsGameSessionPlayer CreateHistorical(Guid gameSessionId, Guid playerId, TerraformingMarsCorporationId? corporationId, int points)
-        => new(gameSessionId, playerId, corporationId, points);
-
-    private TerraformingMarsGameSessionPlayer(Guid gameSessionId, Guid playerId, TerraformingMarsCorporationId? corporationId, int? points) {
+    private TerraformingMarsGameSessionPlayer(Guid gameSessionId, Guid playerId, TerraformingMarsCorporationId? corporationId) {
         ArgumentOutOfRangeException.ThrowIfEqual(gameSessionId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(playerId, Guid.Empty);
         if (corporationId == default(TerraformingMarsCorporationId))
@@ -26,7 +24,6 @@ public sealed class TerraformingMarsGameSessionPlayer : Entity<(Guid GameSession
         GameSessionId = gameSessionId;
         PlayerId = playerId;
         CorporationId = corporationId;
-        Points = points;
     }
 
     public Guid GameSessionId { get; private set; }
@@ -38,5 +35,9 @@ public sealed class TerraformingMarsGameSessionPlayer : Entity<(Guid GameSession
     /// <summary>Included by the session query for display, even for archived corporations.</summary>
     public TerraformingMarsCorporation? Corporation { get; private set; }
 
-    public int? Points { get; set; }
+    /// <summary>Loaded by default. The shared participant owns points and placement.</summary>
+    public GameSessionPlayer SessionPlayer { get; private set; } = null!;
+
+    public static TerraformingMarsGameSessionPlayer CreateHistorical(GameSessionPlayer participant, TerraformingMarsCorporationId? corporationId)
+        => new(participant.GameSessionId, participant.PlayerId, corporationId) { SessionPlayer = participant };
 }

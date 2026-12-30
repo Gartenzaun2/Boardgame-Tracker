@@ -77,12 +77,12 @@ public partial class TerraformingMarsResultViewModel : ObservableObject {
             Plan = data.Plan == null ? null : _content.Name(data.Plan);
             TimeBreakdown = CreateTimeBreakdown(duration, timing.AdministrationDuration, data.Generations);
             Players.Clear();
-            foreach (GameSessionPlayer player in data.Session.Players.OrderBy(player => player.Placement).ThenBy(player => player.Order))
-                Players.Add(new(player.PlayerId, player.Player.Name) {
-                    Color = player.ColorSnapshot?.Color,
-                    Points = player.TerraformingMars?.Points,
-                    Placement = player.Placement,
-                    Corporation = player.TerraformingMars?.Corporation is { } item ? new(item.Id, _content.Name(item)) : null
+            foreach (TerraformingMarsGameSessionPlayer player in data.Players.OrderBy(player => player.SessionPlayer.Placement).ThenBy(player => player.SessionPlayer.Order))
+                Players.Add(new(player.PlayerId, player.SessionPlayer.Player.Name) {
+                    Color = player.SessionPlayer.Color,
+                    Points = player.SessionPlayer.Points,
+                    Placement = player.SessionPlayer.Placement,
+                    Corporation = player.Corporation is { } item ? new(item.Id, _content.Name(item)) : null
                 });
 
             CanCorrect = true;

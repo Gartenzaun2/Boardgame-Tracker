@@ -1,3 +1,4 @@
+using BoardgameTracker.Application.Groups;
 using Microsoft.EntityFrameworkCore.Storage;
 using BoardgameTracker.Core.Games;
 using BoardgameTracker.Application.Games.TerraformingMars.Content;
@@ -71,23 +72,12 @@ public sealed class StartTerraformingMarsGameSessionUseCase {
             TerraformingMarsCorporation? corporation = null;
             if (captureCorporations && choicesByPlayerId[participant.PlayerId].CorporationId is TerraformingMarsCorporationId corporationId)
                 corporation = corporationsById[corporationId];
-            participant.CaptureTerraformingMarsCorporation(corporation);
+            details.CaptureCorporation(participant, corporation);
         }
         db.Add(details);
 
-        // Free the unique order index before applying a permutation, within the same transaction.
-        await db.GroupPlayers.Where(player => player.GroupId == group.Id)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(player => player.DefaultOrder, player => player.DefaultOrder + 1000), cancellationToken);
-        foreach (GameSessionPlayer player in gameSession.Players)
-            await db.GroupPlayers.Where(candidate => candidate.GroupId == group.Id && candidate.PlayerId == player.PlayerId)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.DefaultOrder, player.Order!.Value), cancellationToken);
-
-        Dictionary<Guid, PlayerColor> colorsByPlayerId = command.Players.ToDictionary(player => player.PlayerId, player => player.Color!.Value);
-        db.GameSessionPlayerColors.AddRange(GameSessionPlayerColor.Create(gameSession, colorsByPlayerId));
-        IReadOnlyList<GroupGamePlayerColor> defaults = GroupGamePlayerColor.Create(group, game.Id, colorsByPlayerId);
-        await db.GroupGamePlayerColors.Where(color => color.GroupId == group.Id && color.GameId == game.Id)
-            .ExecuteDeleteAsync(cancellationToken);
-        db.GroupGamePlayerColors.AddRange(defaults);
+        gameSession.CaptureColors(command.Players.ToDictionary(player => player.PlayerId, player => player.Color!.Value));
+        await GroupGameDefaults.SaveAsync(db, gameSession, cancellationToken);
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

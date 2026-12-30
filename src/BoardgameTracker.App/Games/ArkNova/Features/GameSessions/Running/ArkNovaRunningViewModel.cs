@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.Games.ArkNova.GameSessions;
 using BoardgameTracker.App.Presentation.PlayerColors;
 using BoardgameTracker.App.Presentation.GameSessions;
 using System.Collections.ObjectModel;
@@ -124,12 +125,12 @@ public partial class ArkNovaRunningViewModel : ObservableObject {
             Timing = data.Session.GetTiming();
             Players.Clear();
 
-            foreach (GameSessionPlayer player in data.Session.Players) {
+            foreach (ArkNovaGameSessionPlayer player in data.Players) {
                 Players.Add(new ArkNovaRunningPlayerViewModel(
-                    player.Player.Name,
-                    player.Order,
-                    player.ColorSnapshot!.Color,
-                    player.ArkNova!.SelectedZooPlanNumber, data.ZooPlanNamesByNumber[player.ArkNova!.SelectedZooPlanNumber]));
+                    player.SessionPlayer.Player.Name,
+                    player.SessionPlayer.Order,
+                    player.SessionPlayer.Color!.Value,
+                    player.SelectedZooPlanNumber, data.ZooPlanNamesByNumber[player.SelectedZooPlanNumber]));
             }
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load running Ark Nova GameSession {GameSessionId}.", gameSessionId);

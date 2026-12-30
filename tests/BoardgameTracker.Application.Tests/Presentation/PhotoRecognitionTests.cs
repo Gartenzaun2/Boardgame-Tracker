@@ -51,7 +51,7 @@ public sealed class PhotoRecognitionTests {
         var session = await database.AddSessionAsync(scoring: true);
         await using (var context = database.CreateDbContext()) {
             ArkNovaGameSessionPlayer player = new(session.Id, database.First.Id, 1);
-            context.GameSessionPlayerColors.Add(new(session.Id, database.First.Id, PlayerColor.Red));
+            (await context.GameSessionPlayers.AsTracking().SingleAsync(row => row.GameSessionId == session.Id && row.PlayerId == database.First.Id, Token)).CaptureColor(PlayerColor.Red);
             player.SetScoreValues(70, 20, 8);
             context.Add(player);
             await context.SaveChangesAsync(Token);
@@ -76,9 +76,9 @@ public sealed class PhotoRecognitionTests {
         var session = await database.AddSessionAsync(scoring: true);
         await using (var context = database.CreateDbContext()) {
             ArkNovaGameSessionPlayer first = new(session.Id, database.First.Id, 1);
-            context.GameSessionPlayerColors.Add(new(session.Id, database.First.Id, PlayerColor.Red));
+            (await context.GameSessionPlayers.AsTracking().SingleAsync(row => row.GameSessionId == session.Id && row.PlayerId == database.First.Id, Token)).CaptureColor(PlayerColor.Red);
             ArkNovaGameSessionPlayer second = new(session.Id, database.Second.Id, 2);
-            context.GameSessionPlayerColors.Add(new(session.Id, database.Second.Id, PlayerColor.Blue));
+            (await context.GameSessionPlayers.AsTracking().SingleAsync(row => row.GameSessionId == session.Id && row.PlayerId == database.Second.Id, Token)).CaptureColor(PlayerColor.Blue);
             first.SetScoreValues(70, 20, 8);
             second.SetScoreValues(60, 19, 7);
             context.AddRange(first, second);

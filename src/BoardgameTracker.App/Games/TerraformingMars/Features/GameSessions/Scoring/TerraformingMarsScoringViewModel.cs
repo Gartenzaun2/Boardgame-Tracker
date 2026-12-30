@@ -91,8 +91,8 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
             // The session query includes one module row for every participant.
             foreach (GameSessionPlayer player in data.Session.Players.OrderBy(player => player.Order))
                 Players.Add(new(player.PlayerId, player.Player.Name) {
-                    PointsText = player.TerraformingMars!.Points?.ToString() ?? string.Empty,
-                    Color = player.ColorSnapshot?.Color
+                    PointsText = player.Points?.ToString() ?? string.Empty,
+                    Color = player.Color
                 });
             _gameSession = data;
             OnPropertyChanged(nameof(CanEdit));

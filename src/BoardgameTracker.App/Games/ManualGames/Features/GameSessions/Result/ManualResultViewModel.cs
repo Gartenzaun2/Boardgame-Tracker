@@ -112,7 +112,7 @@ public partial class ManualResultViewModel : ObservableObject {
             }
             Players.Clear();
             foreach (GameSessionPlayer player in data.OrderedParticipants().OrderBy(player => player.Placement ?? int.MaxValue))
-                Players.Add(new(player.PlayerId, player.Player.Name) { Color = player.ColorSnapshot?.Color, Points = player.Manual?.Points, Placement = player.Placement, FullPlacements = hasFullPlacements });
+                Players.Add(new(player.PlayerId, player.Player.Name) { Color = player.Color, Points = player.Points, Placement = player.Placement, FullPlacements = hasFullPlacements });
         } catch (Exception exception) {
             _logger.LogError(exception, "Could not load manual result.");
             ErrorMessage = AppResources.ScoringLoadFailed;

@@ -35,8 +35,9 @@ public sealed class TerraformingMarsScoringUseCase {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         TerraformingMarsGameSession detail = await db.Set<TerraformingMarsGameSession>().AsTracking().IgnoreAutoIncludes()
-            .Include(item => item.Session).ThenInclude(session => session.Players).ThenInclude(player => player.TerraformingMars)
-            .SingleAsync(item => item.GameSessionId == gameSessionId, cancellationToken);
+            .Include(item => item.Session).ThenInclude(session => session.Players)
+            .SingleAsync(item => item.GameSessionId == gameSessionId
+                && item.Players.Count == item.Session.Players.Count, cancellationToken);
         GameSession session = detail.Session;
         if (session.Status != status || session.ModifiedAt != expectedModifiedAt || !pointsByPlayerId.Keys.ToHashSet().SetEquals(session.Players.Select(player => player.PlayerId)))
             throw new InvalidOperationException("Stale scoring draft.");
@@ -61,9 +62,8 @@ public sealed class TerraformingMarsScoringUseCase {
                 session.Complete(now);
         }
 
-        // The module roster is included above and contains one entry for every session participant.
         foreach (GameSessionPlayer player in session.Players) {
-            player.TerraformingMars!.Points = pointsByPlayerId[player.PlayerId];
+            player.Points = pointsByPlayerId[player.PlayerId];
             if (placementsByPlayerId != null)
                 player.Placement = placementsByPlayerId[player.PlayerId];
         }

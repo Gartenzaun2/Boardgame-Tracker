@@ -1,3 +1,4 @@
+using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Names;
 using System.Text.Json;
 using BoardgameTracker.Application.History.Transfer;
@@ -92,10 +93,8 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
     public async Task<IReadOnlyDictionary<Guid, JsonElement>> ExportGameSessionsAsync(BoardgameTrackerDbContext db, Guid[] gameSessionIds, CancellationToken cancellationToken) {
         ManualGameSession[] sessions = await db.ManualGameSessions.Where(session => gameSessionIds.Contains(session.GameSessionId)).ToArrayAsync(cancellationToken);
         var players = await (from participant in db.GameSessionPlayers
-            let points = participant.Manual
-            let color = participant.ColorSnapshot
             where gameSessionIds.Contains(participant.GameSessionId)
-            select new { participant.GameSessionId, participant.PlayerId, participant.Placement, Points = points == null ? (int?)null : points.Points, Color = color == null ? (PlayerColor?)null : color.Color }).ToArrayAsync(cancellationToken);
+            select new { participant.GameSessionId, participant.PlayerId, participant.Placement, participant.Points, participant.Color }).ToArrayAsync(cancellationToken);
         var playersBySessionId = players.ToLookup(player => player.GameSessionId);
         return sessions.ToDictionary(session => session.GameSessionId, session => {
             var rows = playersBySessionId[session.GameSessionId];
@@ -107,17 +106,22 @@ public sealed class ManualTransferPersistence : IGameTransferPersistence {
     public Task<TransferReferenceCount[]> PreviewAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, CancellationToken cancellationToken)
         => Task.FromResult<TransferReferenceCount[]>([]);
 
-    public Task ImportAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions, IReadOnlyDictionary<Guid, Guid> localPlayerIdsByImportedPlayerId, CancellationToken cancellationToken) {
+    public Task ImportAsync(BoardgameTrackerDbContext db, BgtGame game, IReadOnlyList<BgtGameSession> gameSessions,
+        IReadOnlyDictionary<Guid, GameSession> sessionsById, IReadOnlyDictionary<Guid, Guid> localPlayerIdsByImportedPlayerId, CancellationToken cancellationToken) {
         foreach (BgtGameSession session in gameSessions) {
             ManualTransferSession data = ManualTransferSchema.Read<ManualTransferSession>(session.Data);
             ManualGameSession detail = ManualGameSession.CreateFromImportedResult(session.Id, ManualTransferSchema.ImportedSnapshot(data, session.Players));
             detail.SetResult(data.CooperativeWon, data.SharedPoints);
             db.ManualGameSessions.Add(detail);
-            foreach (ManualTransferPlayer player in data.Players) {
-                if (player.Points.HasValue)
-                    db.ManualGameSessionPlayers.Add(new(session.Id, localPlayerIdsByImportedPlayerId[player.PlayerId], player.Points));
-                if (player.Color is PlayerColor color)
-                    db.GameSessionPlayerColors.Add(new(session.Id, localPlayerIdsByImportedPlayerId[player.PlayerId], color));
+            GameSession target = sessionsById[session.Id];
+            Dictionary<Guid, ManualTransferPlayer> inputsByPlayerId = data.Players.ToDictionary(player => localPlayerIdsByImportedPlayerId[player.PlayerId]);
+            if (inputsByPlayerId.Count != target.Players.Count)
+                throw new InvalidOperationException("Incomplete imported roster.");
+            target.CaptureColors(inputsByPlayerId.Where(pair => pair.Value.Color.HasValue)
+                .ToDictionary(pair => pair.Key, pair => pair.Value.Color!.Value));
+            foreach (GameSessionPlayer participant in target.Players) {
+                ManualTransferPlayer input = inputsByPlayerId[participant.PlayerId];
+                participant.Points = input.Points;
             }
         }
         return Task.CompletedTask;

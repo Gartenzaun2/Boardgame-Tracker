@@ -45,7 +45,7 @@ public sealed class ManualGameSession : Entity<Guid> {
 
     public ManualScoreInput[] GetScoreInputs()
         => OrderedParticipants().Select(player =>
-            new ManualScoreInput(player.PlayerId, player.Manual?.Points, player.Placement)).ToArray();
+            new ManualScoreInput(player.PlayerId, player.Points, player.Placement)).ToArray();
 
     public void SetResult(bool? cooperativeWon, int? sharedPoints) {
         if (ScoringRulesSnapshot.ResultMode != ManualResultMode.Cooperative && cooperativeWon.HasValue
@@ -62,5 +62,3 @@ public sealed class ManualGameSession : Entity<Guid> {
 
     public ScoringRulesSnapshot ScoringRulesSnapshot { get; private set; } = null!;
 }
-
-/// <summary>Optional manual points, independent of shared placements and historical participant metadata.</summary>

@@ -4,6 +4,17 @@ namespace BoardgameTracker.Core.Games.TerraformingMars;
 
 /// <summary>Owns the immutable start options and the revisioned timeline of closed generations.</summary>
 public sealed class TerraformingMarsGameSession : Entity<Guid> {
+    private readonly List<TerraformingMarsGameSessionPlayer> _players = [];
+
+    /// <summary>Included for full sessions. Even an unknown corporation has a participant row.</summary>
+    public IReadOnlyCollection<TerraformingMarsGameSessionPlayer> Players => _players;
+
+    public void CaptureCorporation(GameSessionPlayer participant, TerraformingMarsCorporation? corporation) {
+        if (!Session.Players.Contains(participant) || _players.Any(player => player.PlayerId == participant.PlayerId))
+            throw new InvalidOperationException("Each session participant must have exactly one corporation record.");
+        _players.Add(new(participant, corporation));
+    }
+
     private readonly List<TerraformingMarsGeneration> _generations = [];
     protected override Guid? Identity => GameSessionId == Guid.Empty ? null : GameSessionId;
 

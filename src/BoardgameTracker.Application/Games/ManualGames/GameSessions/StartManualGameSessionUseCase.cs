@@ -1,3 +1,4 @@
+using BoardgameTracker.Application.Groups;
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ManualGames;
@@ -43,23 +44,9 @@ public sealed class StartManualGameSessionUseCase {
         db.GameSessions.Add(gameSession);
         db.ManualGameSessions.Add(new(gameSession, configuration));
 
-        if (configuration.CapturePlayerOrder) {
-            // Free the unique order index before applying a permutation, within the same transaction.
-            await db.GroupPlayers.Where(player => player.GroupId == group.Id)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(player => player.DefaultOrder, player => player.DefaultOrder + 1000), cancellationToken);
-            foreach (GameSessionPlayer player in gameSession.Players)
-                await db.GroupPlayers.Where(candidate => candidate.GroupId == group.Id && candidate.PlayerId == player.PlayerId)
-                    .ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.DefaultOrder, player.Order!.Value), cancellationToken);
-        }
-
-        if (configuration.CapturePlayerColors) {
-            Dictionary<Guid, PlayerColor> colorsByPlayerId = command.Players.ToDictionary(player => player.PlayerId, player => player.Color!.Value);
-            db.GameSessionPlayerColors.AddRange(GameSessionPlayerColor.Create(gameSession, colorsByPlayerId));
-            IReadOnlyList<GroupGamePlayerColor> defaults = GroupGamePlayerColor.Create(group, configuration.GameId, colorsByPlayerId);
-            await db.GroupGamePlayerColors.Where(color => color.GroupId == group.Id && color.GameId == configuration.GameId)
-                .ExecuteDeleteAsync(cancellationToken);
-            db.GroupGamePlayerColors.AddRange(defaults);
-        }
+        if (configuration.CapturePlayerColors)
+            gameSession.CaptureColors(command.Players.ToDictionary(player => player.PlayerId, player => player.Color!.Value));
+        await GroupGameDefaults.SaveAsync(db, gameSession, cancellationToken);
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

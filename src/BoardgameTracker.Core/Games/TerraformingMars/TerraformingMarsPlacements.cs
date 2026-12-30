@@ -22,7 +22,7 @@ public sealed record TerraformingMarsPlacements(Dictionary<Guid, int> Placements
             return new(placementsByPlayerId, blocks);
 
         // Completed sessions have a score and placement for every participant.
-        Dictionary<Guid, int> previousScoresByPlayerId = session.Players.ToDictionary(player => player.PlayerId, player => player.TerraformingMars!.Points!.Value);
+        Dictionary<Guid, int> previousScoresByPlayerId = session.Players.ToDictionary(player => player.PlayerId, player => player.Points!.Value);
         ILookup<int, Guid> playerIdsByScore = previousScoresByPlayerId.ToLookup(score => score.Value, score => score.Key);
         Dictionary<Guid, int> previousPlacementsByPlayerId = session.Players.ToDictionary(player => player.PlayerId, player => player.Placement!.Value);
         Dictionary<Guid, int> defaultPlacementsByPlayerId = PlacementRules.CreateDefaultPlacements(previousScoresByPlayerId);
