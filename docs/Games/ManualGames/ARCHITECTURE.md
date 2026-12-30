@@ -2,6 +2,9 @@
 
 ## Zuständigkeit
 
+[Modulkürzel](../../CODE_GUIDELINES.md) `manual`, etwa `manualSession` für
+`ManualGameSession`.
+
 `ManualGames` ist **ein** Modul für viele benutzerdefinierte `Game`-Instanzen, kein dynamisch generiertes Modul pro Spiel. Die bestehende modulare Monolith-Struktur (`Core`, `Application`, `App` unter `Games/ManualGames/`) und die allgemeinen Spielverträge bleiben erhalten; keine generische Spiele-Engine oder `GameKey`-Fallunterscheidungen in allgemeinen Features.
 
 - Das allgemeine `Game` trägt Identität, Namen, Capsule-Tag und Spielergrenzen; `ManualGame` trägt den variablen Erfassungsvertrag.

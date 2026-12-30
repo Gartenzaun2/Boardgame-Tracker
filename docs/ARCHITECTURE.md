@@ -109,6 +109,13 @@ Diese Begriffe gelten auch innerhalb der Spielmodule. Eine Partie ist eine
 und `Participant` ersetzen diese Begriffe nicht. Eigenständige Konzepte wie
 ein tatsächliches Team im Spiel bleiben davon unberührt.
 
+Die Navigationen `Session` und `SessionPlayer` der Spielzusätze benennen
+den Bezug zur gemeinsamen Entity. Für Kurzformen in Bezeichnern gelten die
+[Namensregeln](CODE_GUIDELINES.md). Jedes Spielmodul legt in seiner
+`docs/Games/<GameName>/ARCHITECTURE.md` genau ein eindeutiges Kürzel für
+die Verwendung innerhalb des Moduls fest. Es gilt für das gesamte Modul,
+auch wenn dieses mehrere Spiele verwaltet.
+
 Konkrete Felder und Invarianten: [DATA_MODEL.md](DATA_MODEL.md).
 
 ## 5. Vertical Slices und Ordner
@@ -186,7 +193,7 @@ Rücknavigationen.
   Teilnehmerzusatz über `SessionPlayer` auf den gemeinsamen Teilnehmer.
 - Wer nur Name und Platzierung benötigt, arbeitet mit `GameSessionPlayer`.
   Wer auch die Corporation benötigt, verwendet `TerraformingMarsGameSessionPlayer`
-  und erreicht den Namen über `player.SessionPlayer.Player.Name`. Die Prüfung der
+  und erreicht den Namen über `terraformingMarsSessionPlayer.SessionPlayer.Player.Name`. Die Prüfung der
   Corporation bleibt im Modul.
 
 Partie und Teilnehmer unabhängig beurteilen. Ohne eigenen Zustand entfällt

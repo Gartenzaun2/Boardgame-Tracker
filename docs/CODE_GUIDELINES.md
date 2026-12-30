@@ -71,10 +71,30 @@ ausgeführt wird – möglichst ohne die Implementierung öffnen zu müssen.
   Asynchrone Methoden enden auf `Async`.
 - Fachliche IDs eindeutig benennen (`groupId`, `playerId`, `gameSessionId`), keine
   unnötigen Abkürzungen oder konkurrierenden Begriffe für denselben Sachverhalt.
-  Etablierte Domänenbegriffe durchgängig verwenden; neue Begriffe nur für
-  tatsächlich eigenständige Bedeutungen einführen. Auch lokale Variablen,
-  Records, Projektionen und LINQ-Bereichsvariablen folgen dem Domänenvokabular,
-  etwa `gameSessionPlayer` für einen Eintrag aus `GameSessionPlayers`.
+  Das [Domänenvokabular](ARCHITECTURE.md#4-domänenvokabular) gilt auch für
+  Parameter, lokale Variablen, Records, Projektionen und LINQ-Ausdrücke.
+  Mengen von IDs als solche benennen, etwa `playerIds` gegenüber `players`.
+- Für `Player`, `GroupPlayer` und `GameSession` die Namen `player`, `groupPlayer`
+  und `gameSession` verwenden. Für `GameSessionPlayer` bevorzugt `sessionPlayer`,
+  alternativ `gameSessionPlayer`. Im Plural entsprechend `sessionPlayers`.
+  Der Partiebezug bleibt auch bei Spielzusätzen erkennbar. Für einen
+  spielspezifischen `GameSessionPlayer` den Spielnamen oder das zulässige
+  Modulkürzel vor `SessionPlayer` setzen. `player`, `participant`, `gsp` oder
+  der Spielname mit bloßem `Player` verlieren diese Unterscheidung.
+  Für Spieler im Vorbereitungsentwurf die Rolle vor Partiestart benennen,
+  etwa `<GameName>PreparationPlayerViewModel`.
+- Das im Spielmodul festgelegte Kürzel darf nur dessen eigenen Spielnamen
+  in Dateien dieses Moduls ersetzen. Bei langen Namen die Kurzform für
+  lokale Variablen (auch in Schleifen und LINQ), private Felder und Parameter
+  privater Methoden bevorzugen. Ausgeschriebene Namen bleiben zulässig.
+  Keine weiteren Kurzformen erfinden oder jedem Namen ein Kürzel voranstellen.
+- Im allgemeinen Code, in anderen Modulen und in nach außen sichtbaren
+  Bezeichnern keine Modulkürzel verwenden. Dazu zählen auch Parameternamen für
+  benannte Aufrufe und die Namen zurückgegebener Tupelelemente.
+  `internal` allein begrenzt die Sichtbarkeit
+  in einer gemeinsamen Assembly nicht auf das Modul. Typen, Namespaces und
+  Dateinamen ausschreiben. Für Methoden und Properties fachliche Namen wie
+  `FindSessionPlayerAsync` und `SessionPlayer` verwenden.
 - Bei mehreren DI-Abhängigkeiten Rolle und Typ erkennen lassen, z. B.
   `_editGroupUseCase`, `_gamesQuery`, `_navigationService`, nicht `_activation`
   oder ein mehrdeutiges `_useCase`.

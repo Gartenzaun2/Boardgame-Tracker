@@ -2,6 +2,9 @@
 
 ## 1. Modul und Composition
 
+[Modulkürzel](../../CODE_GUIDELINES.md) `tfm`, etwa `tfmSessionPlayer` für
+`TerraformingMarsGameSessionPlayer`.
+
 Ergänzung zu [ARCHITECTURE.md](../../ARCHITECTURE.md). TFM liegt in Core,
 Application und App unter `Games/TerraformingMars/`. Der Registrierungseinstieg
 `AddTerraformingMars()` bindet Spielmetadaten, Initialisierung, Navigation/Resume,

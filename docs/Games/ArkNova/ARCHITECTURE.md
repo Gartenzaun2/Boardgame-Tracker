@@ -8,6 +8,9 @@ Persistenz-, Content-, UI- und Transferregeln werden nicht wiederholt.
 
 ## 2. Modul und Composition
 
+[Modulkürzel](../../CODE_GUIDELINES.md) `an`, etwa `anSessionPlayer` für
+`ArkNovaGameSessionPlayer`.
+
 Arche Nova liegt vollständig unter `Games/ArkNova/` in Core, Application und App.
 
 Arche Nova ergänzt nur den Teilnehmer. `ArkNovaGameSessionPlayer.SessionPlayer`
