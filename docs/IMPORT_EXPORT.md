@@ -79,6 +79,9 @@ enthalten. Der Export enthält sie für jede Session; Zeitentwürfe werden nicht
 
 Zeitstempel sind `DateTimeOffset` in JSON-ISO-Darstellung. `createdAt` ist der echte
 Anlagezeitpunkt und wird nicht aus Gruppen oder Partien abgeleitet.
+Der Export übernimmt `modifiedAt` aus der gespeicherten
+[Partie](DATA_MODEL.md#6-gamesession). Beim historischen Import bleibt dieser
+Zeitpunkt erhalten. Der Importzeitpunkt ersetzt ihn nicht.
 
 Alle ID-Felder des allgemeinen Envelopes sind nichtleere GUIDs. UUIDv7 ist keine
 Importvoraussetzung. Spielmaterial- und sonstige spielabhängige Identitäten

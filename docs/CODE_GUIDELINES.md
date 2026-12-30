@@ -69,6 +69,11 @@ ausgeführt wird – möglichst ohne die Implementierung öffnen zu müssen.
   Keine Namen allein zur Verkürzung abkürzen oder verallgemeinern; längere
   Namen sind bei entsprechendem Informationsgehalt ausdrücklich erwünscht.
   Asynchrone Methoden enden auf `Async`.
+- Domainmethoden nach ihrer fachlichen Wirkung benennen. `SetPaused(bool, …)`
+  setzt den gewünschten Zustand, `BeginScoring(…)` und `Complete(…)` bezeichnen
+  Übergänge mit Voraussetzungen. `CaptureColors(…)` erfasst erstmals Werte,
+  `RecordHistoricalCorrection(…)` vermerkt eine Korrektur. Ein allgemeines
+  `Set`-Präfix ist für Zustandsänderungen nicht erforderlich.
 - Fachliche IDs eindeutig benennen (`groupId`, `playerId`, `gameSessionId`), keine
   unnötigen Abkürzungen oder konkurrierenden Begriffe für denselben Sachverhalt.
   Das [Domänenvokabular](ARCHITECTURE.md#4-domänenvokabular) gilt auch für
@@ -253,6 +258,11 @@ wie sie zusammenwirken und welche Bedingung auch in relevanten Sonderfällen
 erhalten bleiben muss.
 Wenn der Grund für eine Maßnahme schwer erkennbar ist, beschreiben, was ohne
 sie passieren könnte und wie sie das verhindert.
+
+Wirkt eine erneute Abfrage nach einer Benutzereingabe redundant, an der
+verantwortlichen Stelle erklären, welche Annahme inzwischen veraltet sein
+kann und weshalb die Prüfung in die Schreibtransaktion gehört. Beispiel
+ist der [Partiestart](ARCHITECTURE.md#entity-id-oder-einzelwert-übergeben).
 
 Bei zeitabhängigen Abläufen, Nebenläufigkeit, Zustandsübergängen oder
 vergleichbar schwer nachvollziehbaren Mechanismen ein konkretes Ablaufbeispiel

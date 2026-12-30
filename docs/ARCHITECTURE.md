@@ -164,7 +164,18 @@ direkt zugänglich. Die Navigation verschiebt keine Änderungsverantwortung.
 Spielabhängige Navigationen führen vom Modul zur gemeinsamen Entity.
 
 Eine Domainmethode bündelt Änderungen, die fachlich zusammengehören und
-gemeinsam gültig bleiben müssen. Für einen einfachen Sessionzusatz genügt
+gemeinsam gültig bleiben müssen. Die zuständige Entity prüft die Voraussetzungen
+am geladenen Zustand, zieht bei Bedarf fachliche Rules heran und ändert den
+Zustand im Speicher. Spielabhängige Regeln bleiben beim jeweiligen Modul.
+Wenn geänderte Punkte etwa eine bisherige Platzierung ungültig machen, gehört
+das Zurücksetzen zur Übernahme des Wertungsentwurfs.
+
+Der Use Case koordiniert Laden, Prüfung des aktuellen Schreibstands, Transaktion
+und Speichern. Entities greifen selbst weder lesend noch schreibend auf die
+Datenbank zu. So rechnet `GameSession.BeginScoring` eine offene Pause ab und
+setzt Status und Endzeit. Erst der Use Case speichert diese Änderungen.
+
+Für einen einfachen Sessionzusatz genügt
 ein Konstruktor im Spielmodul. Der Use Case kann ihn mit der neuen Partie
 und der geprüften Konfiguration aufrufen, wie in
 `StartManualGameSessionUseCase`.
@@ -322,8 +333,12 @@ und Stammdaten zerlegen oder über ihren Schlüssel erneut laden. Umgekehrt
 keine Entity laden, wenn der Schlüssel ausreicht. Für neue Beziehungen gilt
 [Abschnitt 7 des Datenmodells](DATA_MODEL.md#7-referenzen-und-composition).
 
-Eine Teilnehmerzeile kann den `Player` intern halten und `Name` aus
-`Player.Name` ableiten. Die vorläufige Startposition gehört zum Entwurf.
+Eine Spielerzeile der Vorbereitung erhält bevorzugt den bereits geladenen
+`Player` und hält ihn intern. Sie stellt etwa `PlayerId => player.Id` und
+`Name => player.Name` bereit. Den `GroupPlayer` nur übergeben, wenn die Zeile
+auch Daten der Mitgliedschaft benötigt. Vorläufige Position, Farbe und
+Materialauswahl gehören zum Entwurf. Die Zeile darf dafür keine Stammdaten
+ändern.
 XAML bindet an die ViewModel-Eigenschaften. Eine weiterleitende Property
 meldet Änderungen am Model nicht automatisch an die Ansicht. Bei veränderlichen
 Werten die benötigte Benachrichtigung oder Aktualisierung sicherstellen.
@@ -333,16 +348,20 @@ Eigenständige Benachrichtigungs-, Statistik- und Transferverträge bleiben zul�
 
 1. Die Vorbereitung prüft die [Startvoraussetzungen](DATA_MODEL.md). Die
    Teilnehmerzeilen verwenden die bereits geladenen Spieler.
-2. Während der Auswahl kann sich die Mitgliedschaft ändern oder eine andere
-   Partie beginnen. Der Startauftrag enthält die Gruppen-ID und die Eingaben.
-3. Der Start-Use-Case prüft die Voraussetzungen einschließlich der Sperre durch
-   offene Partien erneut im eigenen Schreibkontext innerhalb der Transaktion,
-   bevor er Defaults oder Partiedaten schreibt. Die gemeinsame Prüfung nutzt
-   den übergebenen Kontext. Modulspezifische Regeln bleiben beim jeweiligen Spiel.
+2. Die Mitgliedschaft bleibt fest. Während der Auswahl kann aber die Gruppe
+   archiviert, die Spielzuordnung entfernt oder eine andere Partie derselben
+   Gruppe für dieses Spiel gestartet werden.
+3. Der Startauftrag übergibt die Gruppen-ID und die fachlichen Eingaben.
+   Innerhalb der Schreibtransaktion lädt der Use Case den maßgeblichen Stand
+   im eigenen Kontext. Er prüft Gruppe, Zuordnung, Spielerzahl, offene Partien
+   und die Voraussetzungen des Spielmoduls, bevor er Vorgaben oder Partiedaten
+   schreibt. Die gemeinsame Prüfung verwendet denselben Kontext.
 
-Die neue Abfrage liefert den für den Start maßgeblichen Stand. Tracking
-erfasst Änderungen im jeweiligen Kontext. Es aktualisiert die zuvor in
-der Vorbereitung geladenen Objekte nicht.
+Selbst bei unveränderten Werten der Gruppe kann inzwischen eine offene Partie
+existieren. `Entry(group).ReloadAsync()` würde nur die Werte dieser Entity
+erneut laden. Es prüft weder die Spielzuordnung noch andere Partien. Auch
+`AsTracking()` dient der Änderungsverfolgung im jeweiligen Kontext und
+aktualisiert keine Objekte aus der Vorbereitung.
 
 ### Konfiguration und Initialisierung
 

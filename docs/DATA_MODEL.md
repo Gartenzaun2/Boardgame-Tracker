@@ -149,15 +149,31 @@ gesetzt. `PausedDuration` enthält die Summe abgeschlossener Pausen als
 `TimeSpan` und wird in SQLite als ganzzahlige Tick-Anzahl gespeichert. Eine neue laufende
 Partie beginnt mit `PausedAt = null`; `PausedDuration` enthält die bereits
 während der Vorbereitung abgeschlossenen Pausen oder 0.
-Pause, Fortsetzen und Übergang zu `Scoring` können zeitlich nicht hinter die
-letzte Änderung der laufenden Partie zurückgehen. Das Setzen des bereits
-aktuellen Pausenzustands lässt die Zeitdaten unverändert. Fortsetzen und
+Das Setzen des bereits aktuellen Pausenzustands lässt die Zeitdaten
+unverändert. Fortsetzen und
 `BeginScoring` rechnen eine aktive Pause einmalig ab und leeren `PausedAt`.
 `StartedAt` ist der tatsächliche erste Zeitmessungsbeginn (ohne vorgezogene
-Messung der eigentliche Partiestart). Beim Anlegen der Session bezeichnet
-`ModifiedAt` den tatsächlichen erfolgreichen Partiestart, nicht den früheren
-Zeitmessungsbeginn. Die beim Start noch aktive Vorbereitungspause wird bis zum
-Partiestart einmalig abgerechnet. Historische Korrekturen bewahren diese Zeitdaten.
+Messung der eigentliche Partiestart). Die beim Start noch aktive
+Vorbereitungspause wird bis zum Partiestart einmalig abgerechnet.
+
+`ModifiedAt` bezeichnet den Zeitpunkt der letzten erfolgreich gespeicherten
+fachlichen Änderung der Partie. Bei einer neuen Partie ist das der tatsächliche
+Start, auch wenn die Zeitmessung schon in der Vorbereitung begonnen hat.
+
+- Dazu zählen Änderungen an der Partie, ihren Teilnehmern und ihren
+  spielspezifischen Daten, etwa eine Pause, ein Generationswechsel, gespeicherte
+  Wertungseingaben eines einzelnen Spielers, Abschluss und Ergebniskorrektur.
+- Zusammen gespeicherte Änderungen derselben Partie verwenden einen gemeinsamen
+  Änderungszeitpunkt. Er darf bei regulären Änderungen weder vor dem bisherigen
+  `ModifiedAt` noch vor `StartedAt` oder einem gesetzten `EndedAt` liegen.
+  Strengere Prüfungen einzelner Vorgänge bleiben erhalten.
+- Lesen, ungespeicherte Eingaben, Speichern ohne fachliche Änderung und Änderungen
+  unabhängiger Stammdaten lassen den Wert unverändert. Bei einem Rollback bleibt
+  der zuvor gespeicherte Wert bestehen.
+- Bei einer historischen Korrektur ändert sich `ModifiedAt`. Beginn, Ende,
+  Pausen- und Verwaltungsdauer bleiben erhalten. Aus `ModifiedAt > EndedAt`
+  allein folgt keine Korrektur, da schon der ursprüngliche Abschluss der
+  Wertung nach dem Ende der Spielzeit liegen kann.
 
 `AdministrationDuration` ist eine nullable `TimeSpan` (SQLite: ganzzahlige
 100-ns-Ticks oder NULL). Sie enthält die Netto-Verwaltungszeit, in diesem
