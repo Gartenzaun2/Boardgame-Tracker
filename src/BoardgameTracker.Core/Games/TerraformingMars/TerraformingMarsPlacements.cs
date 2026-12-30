@@ -22,9 +22,11 @@ public sealed record TerraformingMarsPlacements(Dictionary<Guid, int> Placements
             return new(placementsByPlayerId, blocks);
 
         // Completed sessions have a score and placement for every participant.
-        Dictionary<Guid, int> previousScoresByPlayerId = gameSession.Players.ToDictionary(sessionPlayer => sessionPlayer.PlayerId, sessionPlayer => sessionPlayer.Points!.Value);
+        Dictionary<Guid, int> previousScoresByPlayerId = gameSession.Players.ToDictionary(sessionPlayer => sessionPlayer.PlayerId, sessionPlayer =>
+            sessionPlayer.Points ?? throw new InvalidOperationException("Missing historical points."));
         ILookup<int, Guid> playerIdsByScore = previousScoresByPlayerId.ToLookup(score => score.Value, score => score.Key);
-        Dictionary<Guid, int> previousPlacementsByPlayerId = gameSession.Players.ToDictionary(sessionPlayer => sessionPlayer.PlayerId, sessionPlayer => sessionPlayer.Placement!.Value);
+        Dictionary<Guid, int> previousPlacementsByPlayerId = gameSession.Players.ToDictionary(sessionPlayer => sessionPlayer.PlayerId, sessionPlayer =>
+            sessionPlayer.Placement ?? throw new InvalidOperationException("Missing historical placement."));
         Dictionary<Guid, int> defaultPlacementsByPlayerId = PlacementRules.CreateDefaultPlacements(previousScoresByPlayerId);
         List<TieBlock> affected = [];
         foreach (TieBlock block in blocks) {

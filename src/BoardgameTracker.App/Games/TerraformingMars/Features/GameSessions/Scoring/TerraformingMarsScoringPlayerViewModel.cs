@@ -9,4 +9,7 @@ public partial class TerraformingMarsScoringPlayerViewModel(GameSessionPlayer se
     public partial string PointsText { get; set; } = string.Empty;
 
     public int? Points => int.TryParse(PointsText, out int points) ? points : null;
+
+    public int RequirePoints()
+        => Points ?? throw new InvalidOperationException("Missing points.");
 }

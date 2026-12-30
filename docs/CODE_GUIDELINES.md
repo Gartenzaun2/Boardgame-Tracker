@@ -1376,3 +1376,15 @@ Problem oder ausdrücklichem Auftrag.
 Refactorings innerhalb des beauftragten Scopes auf tatsächlich vergleichbare
 Stellen übertragen. Neue Dateien an diesen Regeln und regelkonformen Stellen
 mit gleicher Verantwortung ausrichten (Abschnitt 1).
+
+Nach dem Verschieben, Zusammenführen oder Kapseln von Verantwortlichkeiten den
+gesamten betroffenen Aufrufpfad prüfen. Überflüssige Parameter, doppelte Prüfungen,
+redundante Umwandlungen, Zwischenzustände und entfallene Abhängigkeiten entfernen.
+Methoden und Typen auf die verbleibende Aufgabe zuschneiden, Pflichtwerte von
+optionalen Werten unterscheiden und ungültige Kombinationen möglichst ausschließen.
+Informationen aus der maßgeblichen Quelle verwenden und Bestandteile eines
+übergebenen Objekts nicht zusätzlich einzeln weiterreichen.
+
+Ähnliche Prüfungen nach ihrem Zweck beurteilen. Unabhängige Schutzprüfungen an
+Vertrauensgrenzen, für fachliche Invarianten, bei Nebenläufigkeit und beim erneuten
+Laden des Schreibzustands erhalten. Keine gemeinsame Abstraktion erzwingen.

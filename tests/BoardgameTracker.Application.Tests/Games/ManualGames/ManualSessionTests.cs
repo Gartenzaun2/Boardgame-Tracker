@@ -60,7 +60,7 @@ public sealed class ManualSessionTests {
         Assert.Equal(AppResources.ResumeScoring, model.EndText);
         AppShell shell = MainSectionNavigationTests.CreateShell(new(), fixture.Database);
         Shell.Current = shell;
-        ManualGameSessionNavigationHandler handler = new(fixture.Running, new(fixture.Database));
+        ManualGameSessionNavigationHandler handler = new(fixture.Running, new(fixture.Database, TimeProvider.System));
         shell.FailNextNavigation = NavigationFailurePoint.Before;
         await Assert.ThrowsAsync<InvalidOperationException>(() => handler.ContinueAsync(id));
         await using (BoardgameTrackerDbContext db = fixture.Database.CreateDbContext())
@@ -582,7 +582,7 @@ public sealed class ManualSessionTests {
         Assert.False(draft.LastSessionHasWinners);
         draft.Clock.StartOrResetCommand.Execute(null);
         var players = draft.Players.ToArray();
-        ManualGameSessionNavigationHandler handler = new(fixture.Running, new(fixture.Database));
+        ManualGameSessionNavigationHandler handler = new(fixture.Running, new(fixture.Database, TimeProvider.System));
 
         await MainSectionNavigationTests.AssertHistoricalPreviewNavigationAsync(fixture.Database, handler,
             fixture.Key, previousSessionId, "ManualResultPage", draft.Clock);
@@ -692,7 +692,7 @@ public sealed class ManualSessionTests {
     [Fact(DisplayName = "One handler resumes manual games with dynamic keys")]
     public async Task OneHandlerResumesManualGamesWithDynamicKeysAsync() {
         await using Fixture fixture = await Fixture.CreateAsync();
-        ManualGameSessionNavigationHandler handler = new(fixture.Running, new(fixture.Database));
+        ManualGameSessionNavigationHandler handler = new(fixture.Running, new(fixture.Database, TimeProvider.System));
         Assert.True(handler.CanHandle(fixture.Key));
         Assert.True(handler.CanHandle(ManualGame.CreateKey()));
         Assert.False(handler.CanHandle("ark-nova"));

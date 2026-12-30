@@ -15,10 +15,10 @@ public sealed class ArkNovaScoringUseCase {
     private readonly TimeProvider _timeProvider;
     private readonly ArkNovaPhotoDataset? _photoDataset;
 
-    public ArkNovaScoringUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory, ArkNovaPhotoDataset? photoDataset = null, TimeProvider? timeProvider = null) {
+    public ArkNovaScoringUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory, TimeProvider timeProvider, ArkNovaPhotoDataset? photoDataset = null) {
         _contextFactory = contextFactory;
         _photoDataset = photoDataset;
-        _timeProvider = timeProvider ?? TimeProvider.System;
+        _timeProvider = timeProvider;
     }
 
     public async Task SavePlayerScoreAsync(Guid gameSessionId, Guid playerId, int? attractiveness, int? conservation, int? reputation, CancellationToken cancellationToken = default) {

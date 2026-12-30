@@ -39,6 +39,14 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.29.2.1 – 2026-12-30
+
+- Terraforming Mars erlaubt fehlende Punkte nur im Wertungsentwurf. Abschluss
+  und Korrektur verlangen vollständige Punktwerte bereits im Methodenvertrag.
+  Der Snapshot prüft den Bearbeitungsstand innerhalb der Schreibtransaktion.
+- Die Wertungs- und Korrekturoperationen aller Spielmodule benötigen eine
+  explizit übergebene Zeitquelle.
+
 ## 0.29.2.0 – 2026-12-30
 
 - Terraforming Mars verhindert das Verwerfen aus veralteten Ansichten auch

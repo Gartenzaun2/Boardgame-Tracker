@@ -26,10 +26,10 @@ public sealed class ManualHistoryCorrectionTests {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private sealed record Fixture(SliceDatabase Database, Guid Id, Guid GameId, string Key, Guid GroupId, Guid[] Players) : IAsyncDisposable {
         public ManualSessionQuery Query => new(Database);
-        public ManualHistoryCorrectionUseCase Correction => new(Database);
-        public ManualGameSessionNavigationHandler Handler => new(Query, new(Database));
+        public ManualHistoryCorrectionUseCase Correction => new(Database, TimeProvider.System);
+        public ManualGameSessionNavigationHandler Handler => new(Query, new(Database, TimeProvider.System));
         public ManualScoringViewModel Editor()
-            => new(Query, new(Database), new(Database), new(Database), NullLogger<ManualScoringViewModel>.Instance, Correction);
+            => new(Query, new(Database, TimeProvider.System), new(Database, TimeProvider.System), new(Database), NullLogger<ManualScoringViewModel>.Instance, Correction);
 
         public ManualResultViewModel Result()
             => new(Query, NullLogger<ManualResultViewModel>.Instance);

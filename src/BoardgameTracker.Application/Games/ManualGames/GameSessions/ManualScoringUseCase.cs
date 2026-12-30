@@ -11,8 +11,8 @@ public sealed class ManualScoringUseCase {
     private readonly TimeProvider _timeProvider;
     private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
 
-    public ManualScoringUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory, TimeProvider? timeProvider = null) {
-        _timeProvider = timeProvider ?? TimeProvider.System;
+    public ManualScoringUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory, TimeProvider timeProvider) {
+        _timeProvider = timeProvider;
         _contextFactory = factory;
     }
 

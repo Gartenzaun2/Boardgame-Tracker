@@ -17,37 +17,43 @@ public sealed class TerraformingMarsGameSessionTests {
         GameSession gameSession = new(game, group, start, [first.Id, second.Id]);
         TerraformingMarsGameSession tfmSession = new(gameSession, TerraformingMarsPlan.CreateBuiltIn(new("hellas")), false, false, false);
         DateTimeOffset end = start.AddHours(1);
-        Assert.Throws<InvalidOperationException>(() => tfmSession.ApplyScoringDraft(start,
+        Assert.Throws<InvalidOperationException>(() => tfmSession.ApplyScoringDraft(
             new Dictionary<Guid, int?> { [first.Id] = 1, [second.Id] = 2 }, start));
         tfmSession.BeginScoring(0, end);
-        Dictionary<Guid, int?> points = new() { [first.Id] = 0, [second.Id] = null };
+        Dictionary<Guid, int?> draft = new() { [first.Id] = 0, [second.Id] = null };
         DateTimeOffset saved = end.AddMinutes(1);
 
-        tfmSession.ApplyScoringDraft(end, points, saved);
-        tfmSession.ApplyScoringDraft(saved, points, saved.AddMinutes(1));
+        tfmSession.ApplyScoringDraft(draft, saved);
+        tfmSession.ApplyScoringDraft(draft, saved.AddMinutes(1));
 
         Assert.Equal(saved, gameSession.ModifiedAt);
+        Assert.Throws<ArgumentOutOfRangeException>(() => tfmSession.ApplyScoringDraft(draft, end));
+        Dictionary<Guid, int> points = new() { [first.Id] = 0 };
         Dictionary<Guid, int> tied = new() { [first.Id] = 1, [second.Id] = 1 };
-        Assert.Throws<InvalidOperationException>(() => tfmSession.CompleteScoring(saved, points, tied, saved));
-        Assert.Throws<InvalidOperationException>(() => tfmSession.CorrectResult(saved, points, tied, saved));
+        Assert.Throws<InvalidOperationException>(() => tfmSession.CompleteScoring(points, tied, saved));
         Assert.Equal(GameSessionStatus.Scoring, gameSession.Status);
         Assert.All(gameSession.Players, sessionPlayer => Assert.Null(sessionPlayer.Placement));
+        draft[second.Id] = 1;
+        Assert.Throws<ArgumentOutOfRangeException>(() => tfmSession.ApplyScoringDraft(draft, end));
         points[second.Id] = 1;
-        Assert.Throws<InvalidOperationException>(() => tfmSession.ApplyScoringDraft(end, points, saved));
-        Assert.Throws<InvalidOperationException>(() => tfmSession.ApplyScoringDraft(saved, points, end));
+        Assert.Throws<ArgumentException>(() => tfmSession.CompleteScoring(points, tied, saved));
+        Assert.Throws<InvalidOperationException>(() => tfmSession.ApplyScoringDraft(new Dictionary<Guid, int?>(draft) { [Guid.NewGuid()] = 3 }, saved));
         Assert.Null(gameSession.Players.Last().Points);
 
         Dictionary<Guid, int> placements = new() { [first.Id] = 2, [second.Id] = 1 };
-        tfmSession.CompleteScoring(saved, points, placements, saved);
-        tfmSession.CorrectResult(saved, points, placements, saved.AddHours(1));
+        tfmSession.ApplyScoringDraft(draft, saved);
+        Assert.Throws<InvalidOperationException>(() => tfmSession.CorrectResult(points, placements, saved));
+        tfmSession.CompleteScoring(points, placements, saved);
+        Assert.Throws<ArgumentOutOfRangeException>(() => tfmSession.CorrectResult(points, placements, end));
+        tfmSession.CorrectResult(points, placements, saved.AddHours(1));
         Assert.Equal(GameSessionStatus.Completed, gameSession.Status);
         Assert.Equal(saved, gameSession.ModifiedAt);
         Assert.Equal(end, gameSession.EndedAt);
-        Assert.Throws<InvalidOperationException>(() => tfmSession.CompleteScoring(saved, points, placements, saved));
+        Assert.Throws<InvalidOperationException>(() => tfmSession.CompleteScoring(points, placements, saved));
         points[first.Id] = 1;
-        tfmSession.CorrectResult(saved, points, tied, saved.AddHours(2));
+        tfmSession.CorrectResult(points, tied, saved.AddHours(2));
         Assert.All(gameSession.Players, sessionPlayer => Assert.Equal(1, sessionPlayer.Placement));
-        Assert.Throws<InvalidOperationException>(() => tfmSession.CorrectResult(saved.AddHours(2), points, placements, saved.AddHours(3)));
+        Assert.Throws<InvalidOperationException>(() => tfmSession.CorrectResult(points, placements, saved.AddHours(3)));
         Assert.Equal(saved.AddHours(2), gameSession.ModifiedAt);
         Assert.All(gameSession.Players, sessionPlayer => Assert.Equal(1, sessionPlayer.Placement));
     }

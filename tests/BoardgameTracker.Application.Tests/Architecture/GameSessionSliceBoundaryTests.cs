@@ -3,11 +3,36 @@ using System.Runtime.CompilerServices;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.History;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Scoring;
+using BoardgameTracker.Application.Games.ManualGames.GameSessions;
+using BoardgameTracker.Application.Games.TerraformingMars.GameSessions;
+using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Core.Players;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BoardgameTracker.Application.Tests.Architecture;
 
 public sealed class GameSessionSliceBoundaryTests {
+    [Theory(DisplayName = "Session writers require a registered clock")]
+    [InlineData(typeof(ManualScoringUseCase))]
+    [InlineData(typeof(CompleteManualGameSessionUseCase))]
+    [InlineData(typeof(ManualHistoryCorrectionUseCase))]
+    [InlineData(typeof(ArkNovaScoringUseCase))]
+    [InlineData(typeof(ArkNovaHistoryCorrectionUseCase))]
+    [InlineData(typeof(TerraformingMarsRunningGameSessionUseCase))]
+    [InlineData(typeof(TerraformingMarsScoringUseCase))]
+    public async Task RequiresTimeProviderAsync(Type writer) {
+        await using SliceDatabase database = new();
+        IServiceCollection services = new ServiceCollection()
+            .AddSingleton<IDbContextFactory<BoardgameTrackerDbContext>>(database)
+            .AddTransient(writer);
+        using ServiceProvider missingClock = services.BuildServiceProvider();
+        Assert.Throws<InvalidOperationException>(() => missingClock.GetRequiredService(writer));
+
+        using ServiceProvider configured = services.AddSingleton(TimeProvider.System).BuildServiceProvider();
+        Assert.IsType(writer, configured.GetRequiredService(writer));
+    }
+
     [Theory(DisplayName = "Indirect persistence dependencies are rejected")]
     [InlineData("global using Microsoft.EntityFrameworkCore;", "class ExampleViewModel { DbContext context; }")]
     [InlineData("global using Store = Microsoft.EntityFrameworkCore.DbContext;", "class ExamplePage { Store context; }")]

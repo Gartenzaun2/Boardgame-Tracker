@@ -156,7 +156,7 @@ public sealed class TerraformingMarsSessionTests {
             TerraformingMarsRunningGameSessionUseCase running = new(database, _clock);
             await running.BeginScoringAsync(gameSessionId, 0, _clock.Now, Token);
             TerraformingMarsScoringUseCase scoring = new(database, _clock);
-            Dictionary<Guid, int?> pointsByPlayerId = new() { [database.First.Id] = 8, [database.Second.Id] = 2 };
+            Dictionary<Guid, int> pointsByPlayerId = new() { [database.First.Id] = 8, [database.Second.Id] = 2 };
             Dictionary<Guid, int> placementsByPlayerId = new() { [database.First.Id] = 1, [database.Second.Id] = 2 };
             TerraformingMarsGameSession loaded = (await new TerraformingMarsSessionQuery(database).GetAsync(gameSessionId, Token))!;
             await scoring.CompleteAsync(new(loaded.GameSession), pointsByPlayerId, placementsByPlayerId, Token);
@@ -342,7 +342,7 @@ public sealed class TerraformingMarsSessionTests {
         _clock.Now = start.AddTicks(13);
         await new TerraformingMarsRunningGameSessionUseCase(source, _clock).BeginScoringAsync(gameSessionId, 0, start, Token);
         TerraformingMarsScoringUseCase scoring = new(source, _clock);
-        Dictionary<Guid, int?> pointsByPlayerId = new() { [source.First.Id] = 0, [source.Second.Id] = 0 };
+        Dictionary<Guid, int> pointsByPlayerId = new() { [source.First.Id] = 0, [source.Second.Id] = 0 };
         Dictionary<Guid, int> placementsByPlayerId = new() { [source.First.Id] = 1, [source.Second.Id] = 1 };
         TerraformingMarsGameSession loaded = (await new TerraformingMarsSessionQuery(source).GetAsync(gameSessionId, Token))!;
         TerraformingMarsScoringSnapshot completed = await scoring.CompleteAsync(new(loaded.GameSession), pointsByPlayerId, placementsByPlayerId, Token);
@@ -523,6 +523,29 @@ public sealed class TerraformingMarsSessionTests {
         Assert.Null(restored.GameSession.EndedAt);
     }
 
+    [Fact(DisplayName = "Mars rejects stale timestamps even when the draft points match again")]
+    public async Task RejectsEarlierDraftAsync() {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        Guid id = await StartAsync(database);
+        TerraformingMarsRunningGameSessionUseCase running = new(database, _clock);
+        await running.BeginScoringAsync(id, 0, _clock.Now, Token);
+        TerraformingMarsSessionQuery query = new(database);
+        TerraformingMarsScoringSnapshot original = new((await query.GetAsync(id, Token))!.GameSession);
+        TerraformingMarsScoringUseCase scoring = new(database, _clock);
+        Dictionary<Guid, int?> draft = new() { [database.First.Id] = 0, [database.Second.Id] = null };
+        _clock.Now = _clock.Now.AddMinutes(1);
+        TerraformingMarsScoringSnapshot saved = await scoring.SaveDraftAsync(original, draft, Token);
+        draft[database.First.Id] = null;
+        await scoring.SaveDraftAsync(saved, draft, Token);
+
+        draft[database.Second.Id] = 1;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => scoring.SaveDraftAsync(original, draft, Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => running.DiscardScoringAsync(original, 0, Token));
+        GameSession current = (await query.GetAsync(id, Token))!.GameSession;
+        Assert.Equal(_clock.Now, current.ModifiedAt);
+        Assert.All(current.Players, player => Assert.Null(player.Points));
+    }
+
     [Fact(DisplayName = "Incomplete drafts resume, ties are resolved once and unchanged decisions survive correction")]
     public async Task ResumesScoringAndPreservesTiesAsync() {
         await using SliceDatabase database = await SliceDatabase.CreateAsync();
@@ -537,6 +560,7 @@ public sealed class TerraformingMarsSessionTests {
         await stale.LoadAsync(gameSessionId, false);
         scoring.Players[0].PointsText = "0";
         Assert.False(scoring.CanSubmit);
+        Assert.False(await scoring.SubmitAsync());
         Assert.True(await scoring.SaveDraftAsync());
         stale.Players[0].PointsText = "42";
         Assert.False(await stale.SaveDraftAsync());
@@ -563,6 +587,14 @@ public sealed class TerraformingMarsSessionTests {
         Assert.Equal(2, result.GameSession.Players.Single(sessionPlayer => sessionPlayer.PlayerId == database.First.Id).Placement);
         Assert.Equal(1, result.GameSession.Players.Single(sessionPlayer => sessionPlayer.PlayerId == database.Second.Id).Placement);
         Assert.Equal(TimeSpan.Zero, Assert.Single(result.Generations).Duration);
+
+        // Only the earlier tie decision differs. The proposed correction would break the tie.
+        result.GameSession.Players.Single(player => player.PlayerId == database.First.Id).Placement = 1;
+        TerraformingMarsScoringSnapshot staleRanks = new(result.GameSession);
+        TerraformingMarsScoringUseCase writer = new(database, _clock);
+        Dictionary<Guid, int> points = new() { [database.First.Id] = 1, [database.Second.Id] = 0 };
+        Dictionary<Guid, int> ranks = new() { [database.First.Id] = 1, [database.Second.Id] = 2 };
+        await Assert.ThrowsAsync<InvalidOperationException>(() => writer.CorrectAsync(staleRanks, points, ranks, Token));
     }
 
     [Fact(DisplayName = "Deleted Mars corrections allow back navigation but no further submission")]

@@ -107,9 +107,6 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
         }
     }
 
-    private Dictionary<Guid, int?> GetPointsByPlayerId()
-        => Players.ToDictionary(player => player.PlayerId, player => player.Points);
-
     /// <summary>Writes current live points using the session timestamp available after acquiring the write gate.</summary>
     /// <remarks>
     /// If B arrives while A is saving, B reads both the points and the updated snapshot after A releases
@@ -123,7 +120,8 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
         await _writes.WaitAsync();
         try {
             if (!_isSaveCompleted)
-                _savedScores = await _scoringUseCase.SaveDraftAsync(_savedScores, GetPointsByPlayerId());
+                _savedScores = await _scoringUseCase.SaveDraftAsync(_savedScores,
+                    Players.ToDictionary(player => player.PlayerId, player => player.Points));
             ErrorMessage = null;
             return true;
         } catch (Exception exception) {
@@ -135,10 +133,8 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
     }
 
     /// <summary>Builds placements from points or submits the choices made on the tie screen.</summary>
-    /// <returns>True after saving, including a departure retry. False also covers the normal transition
-    /// to tie resolution, where <c>Resolving</c> becomes true without a final write, as well as a blocked
-    /// or failed submission.</returns>
-    /// <returns>True when the result is saved and navigation can proceed, including a navigation retry.</returns>
+    /// <returns>True when navigation can proceed after saving or on a navigation retry.
+    /// False when submission is blocked, saving fails or the user must resolve ties first.</returns>
     public async Task<bool> SubmitAsync() {
         if (!CanSubmit || _tfmSession == null)
             return false;
@@ -150,10 +146,10 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
         await _writes.WaitAsync();
         try {
             ErrorMessage = null;
-            Dictionary<Guid, int?> pointsByPlayerId = GetPointsByPlayerId();
+            Dictionary<Guid, int> pointsByPlayerId = Players.ToDictionary(player => player.PlayerId, player => player.RequirePoints());
             // A retry after a failed write may contain edited scores. Keep choices only on the tie screen.
             if (!Resolving)
-                _plan = TerraformingMarsPlacements.Create(_tfmSession.GameSession, pointsByPlayerId.ToDictionary(score => score.Key, score => score.Value!.Value));
+                _plan = TerraformingMarsPlacements.Create(_tfmSession.GameSession, pointsByPlayerId);
             TerraformingMarsPlacements plan = _plan ?? throw new InvalidOperationException("Missing scoring plan.");
             if (!Resolving && plan.Ties.Count > 0) {
                 Resolving = true;
@@ -203,7 +199,7 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
         // A plan is created only after all point entries are complete.
         TerraformingMarsPlacements plan = _plan ?? throw new InvalidOperationException("Missing scoring plan.");
         IEnumerable<PlacementPlayerViewModel> rows = Players.Select(player =>
-            PlacementPlayerViewModel.CreateForScore(player.PlayerId, player.Name, player.Points!.Value, plan.PlacementsByPlayerId[player.PlayerId], player.Color, plan.Ties, ChoosePlacementCommand));
+            PlacementPlayerViewModel.CreateForScore(player.PlayerId, player.Name, player.RequirePoints(), plan.PlacementsByPlayerId[player.PlayerId], player.Color, plan.Ties, ChoosePlacementCommand));
         PlacementGroupViewModel.RefreshRanked(PlacementGroups, rows, Enumerable.Range(1, Players.Count));
     }
 

@@ -52,7 +52,7 @@ public sealed class HistoryTests {
     [Fact(DisplayName = "Correction recalculates ties and preserves setup atomically")]
     public async Task CorrectionRecalculatesTiesPreservesSetupAtomicallyAsync() {
         await using Fixture fixture = await Fixture.CreateAsync(Token);
-        ArkNovaHistoryCorrectionUseCase useCase = new(fixture);
+        ArkNovaHistoryCorrectionUseCase useCase = new(fixture, TimeProvider.System);
         ArkNovaHistoryCorrectionDraft draft = new((await new ArkNovaSessionQuery(fixture, TestGameContent.Create()).GetResultAsync(fixture.Completed.Id, Token))!);
         Assert.Equal(fixture.B.Id, draft.PlayersByPlacement().ElementAt(0).PlayerId);
         draft.SetScore(fixture.A.Id, 80, 7, 10);
@@ -82,7 +82,7 @@ public sealed class HistoryTests {
         Assert.False(noTie.HasTies);
         Assert.Equal(1, noTie.DefaultPlacementsByPlayerId[fixture.A.Id]);
         await useCase.SaveCorrectionAsync(saved, noTie.DefaultPlacementsByPlayerId, Token);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new ArkNovaScoringUseCase(fixture).SavePlayerScoreAsync(fixture.Completed.Id, fixture.A.Id, 1, 1, null, Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new ArkNovaScoringUseCase(fixture, TimeProvider.System).SavePlayerScoreAsync(fixture.Completed.Id, fixture.A.Id, 1, 1, null, Token));
     }
 
     [Fact(DisplayName = "Deleting history removes dependents and protects running games")]

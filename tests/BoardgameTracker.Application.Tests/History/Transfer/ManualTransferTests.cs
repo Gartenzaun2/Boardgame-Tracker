@@ -118,7 +118,7 @@ public sealed class ManualTransferTests {
         Guid id = await new StartManualGameSessionUseCase(database).StartAsync(new(key, database.Group.Id,
             DateTimeOffset.UtcNow.AddHours(-2), [new(database.First.Id, null, null), new(database.Second.Id, null, null)]), Token);
         await new ManualRunningGameSessionUseCase(database).BeginScoringAsync(id, DateTimeOffset.UtcNow.AddHours(-1), Token);
-        await new CompleteManualGameSessionUseCase(database).CompleteAsync(id, cancellationToken: Token);
+        await new CompleteManualGameSessionUseCase(database, TimeProvider.System).CompleteAsync(id, cancellationToken: Token);
         HistoryTransferQuery transferQuery = new(Store(database), Format);
         if (length <= 1000) {
             BgtExportContent output = await transferQuery.CreateExportContentAsync([id], "test", Token);
@@ -291,7 +291,7 @@ public sealed class ManualTransferTests {
         await transfer.CommitAsync(plan, Token);
         ManualGameSession result = (await new ManualSessionQuery(db).GetAsync(file.GameSessions[0].Id, Token))!;
         Assert.Equal(expectedResult, result.ScoringRulesSnapshot.ResultMode);
-        await new ManualHistoryCorrectionUseCase(db).SaveCorrectionAsync(result.GameSessionId, result.GetScoreInputs(), Token);
+        await new ManualHistoryCorrectionUseCase(db, TimeProvider.System).SaveCorrectionAsync(result.GameSessionId, result.GetScoreInputs(), Token);
         BgtFile output = await transferQuery.ExportAsync([result.GameSessionId], "test", Token);
         Assert.Equal(kind, ManualTransferSchema.Read<ManualTransferSession>(output.GameSessions[0].Data).ResultMode);
         await using BoardgameTrackerDbContext context = db.CreateDbContext();

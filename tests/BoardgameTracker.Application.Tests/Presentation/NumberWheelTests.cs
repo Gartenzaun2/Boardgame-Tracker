@@ -85,7 +85,7 @@ public sealed class NumberWheelTests {
     [InlineData(true)]
     public async Task ReputationVisibilityFollowsGameSettingsAsync(bool captureReputation) {
         await using ScoringDatabase data = await ScoringDatabase.CreateAsync(null, null, null);
-        ArkNovaPlayerScoringViewModel viewModel = new(new(data), new ArkNovaScoringUseCase(data), new SettingsStore(captureReputation), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
+        ArkNovaPlayerScoringViewModel viewModel = new(new(data), new ArkNovaScoringUseCase(data, TimeProvider.System), new SettingsStore(captureReputation), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
         await viewModel.LoadAsync(data.GameSessionId, data.PlayerId, TestContext.Current.CancellationToken);
         Assert.Equal(captureReputation, viewModel.IsReputationVisible);
         Assert.Null(viewModel.ReputationValue);
@@ -118,7 +118,7 @@ public sealed class NumberWheelTests {
     [Fact(DisplayName = "Opening empty player does not save displayed suggestions")]
     public async Task OpeningEmptyPlayerDoesNotSaveDisplayedSuggestionsAsync() {
         await using ScoringDatabase data = await ScoringDatabase.CreateAsync(null, null, null);
-        ArkNovaPlayerScoringViewModel viewModel = new(new(data), new ArkNovaScoringUseCase(data), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
+        ArkNovaPlayerScoringViewModel viewModel = new(new(data), new ArkNovaScoringUseCase(data, TimeProvider.System), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
         await viewModel.LoadAsync(data.GameSessionId, data.PlayerId, TestContext.Current.CancellationToken);
         Assert.Equal("57", viewModel.AttractivenessSuggestion);
         Assert.Equal("21", viewModel.ConservationSuggestion);
@@ -144,7 +144,7 @@ public sealed class NumberWheelTests {
     [Fact(DisplayName = "Confirming a saved player preserves stored values")]
     public async Task ConfirmingSavedPlayerPreservesStoredValuesAsync() {
         await using ScoringDatabase data = await ScoringDatabase.CreateAsync(73, 19, 11);
-        ArkNovaPlayerScoringViewModel viewModel = new(new(data), new ArkNovaScoringUseCase(data), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
+        ArkNovaPlayerScoringViewModel viewModel = new(new(data), new ArkNovaScoringUseCase(data, TimeProvider.System), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
         await viewModel.LoadAsync(data.GameSessionId, data.PlayerId, TestContext.Current.CancellationToken);
         Assert.Equal(73, viewModel.AttractivenessValue);
         Assert.Equal(19, viewModel.ConservationValue);
@@ -159,7 +159,7 @@ public sealed class NumberWheelTests {
     [Fact(DisplayName = "Final flush waits for autosave and writes the latest input")]
     public async Task FinalFlushWaitsAutosaveWritesLatestInputAsync() {
         await using ScoringDatabase data = await ScoringDatabase.CreateAsync(70, 20, null, blockFirstSave: true);
-        ArkNovaPlayerScoringViewModel viewModel = new(new(data), new(data), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
+        ArkNovaPlayerScoringViewModel viewModel = new(new(data), new(data, TimeProvider.System), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
         CancellationToken token = TestContext.Current.CancellationToken;
         await viewModel.LoadAsync(data.GameSessionId, data.PlayerId, token);
         viewModel.AttractivenessValue = 80;
@@ -186,7 +186,7 @@ public sealed class NumberWheelTests {
     [Fact(DisplayName = "Failed flush releases the save gate for retry")]
     public async Task FailedFlushReleasesSaveGateRetryAsync() {
         await using ScoringDatabase data = await ScoringDatabase.CreateAsync(70, 20, null, failNextSave: true);
-        ArkNovaPlayerScoringViewModel viewModel = new(new(data), new(data), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
+        ArkNovaPlayerScoringViewModel viewModel = new(new(data), new(data, TimeProvider.System), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
         CancellationToken token = TestContext.Current.CancellationToken;
         await viewModel.LoadAsync(data.GameSessionId, data.PlayerId, token);
         await using (BoardgameTrackerDbContext before = data.CreateDbContext())
@@ -263,7 +263,7 @@ public sealed class NumberWheelTests {
 
     private static ArkNovaPlayerScoringViewModel CreateViewModel() {
         ContextFactoryDummy factory = new();
-        return new(new(factory), new(factory), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
+        return new(new(factory), new(factory, TimeProvider.System), new SettingsStore(), NullLogger<ArkNovaPlayerScoringViewModel>.Instance);
     }
 
     private sealed class SettingsStore(bool captureReputation = false) : IArkNovaSettingsStore {

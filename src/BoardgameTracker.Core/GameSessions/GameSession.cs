@@ -209,7 +209,7 @@ public sealed class GameSession : Entity<Guid> {
 
     // The clock may return the same instant twice. Reject backwards writes without
     // manufacturing a later instant or extending the recorded play time.
-    private void ValidateResultTime(DateTimeOffset modifiedAt) {
+    internal void ValidateResultTime(DateTimeOffset modifiedAt) {
         if (modifiedAt < ModifiedAt || modifiedAt < StartedAt || modifiedAt < EndedAt)
             throw new ArgumentOutOfRangeException(nameof(modifiedAt));
     }

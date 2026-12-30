@@ -413,10 +413,10 @@ public sealed class ArkNovaPersistenceTests {
             => Factory().CreateDbContext();
 
         public ArkNovaScoringUseCase Scoring(IDbContextFactory<BoardgameTrackerDbContext> factory)
-            => new(factory);
+            => new(factory, TimeProvider.System);
 
         public ArkNovaHistoryCorrectionUseCase Correction(IDbContextFactory<BoardgameTrackerDbContext> factory)
-            => new(factory);
+            => new(factory, TimeProvider.System);
 
         public static async Task<Fixture> CreateAsync(bool running = false, bool completed = false, bool pauseBeforeScoring = false) {
             Fixture fixture = new(new SqliteConnectionStringBuilder { DataSource = Guid.NewGuid().ToString(), Mode = SqliteOpenMode.Memory,

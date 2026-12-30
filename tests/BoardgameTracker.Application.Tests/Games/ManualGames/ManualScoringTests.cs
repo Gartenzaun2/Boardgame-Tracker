@@ -254,11 +254,11 @@ public sealed class ManualScoringTests {
 
     private sealed record Fixture(SliceDatabase Database, Guid GameId, string Key, Guid Id, Guid[] Players) : IAsyncDisposable {
         public ManualSessionQuery Query => new(Database);
-        public ManualScoringUseCase Draft => new(Database);
-        public CompleteManualGameSessionUseCase Complete => new(Database);
+        public ManualScoringUseCase Draft => new(Database, TimeProvider.System);
+        public CompleteManualGameSessionUseCase Complete => new(Database, TimeProvider.System);
         public ManualGameSessionNavigationHandler Handler => new(Query, Complete);
         public ManualScoringViewModel ViewModel()
-            => new(Query, Draft, Complete, new(Database), NullLogger<ManualScoringViewModel>.Instance, new(Database));
+            => new(Query, Draft, Complete, new(Database), NullLogger<ManualScoringViewModel>.Instance, new(Database, TimeProvider.System));
 
         public ManualScoreInput[] Values(int?[] points, int?[]? ranks = null)
             => Players.Select((id, index) => new ManualScoreInput(id, points[index], ranks?[index])).ToArray();

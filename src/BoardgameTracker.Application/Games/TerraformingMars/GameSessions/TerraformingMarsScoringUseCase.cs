@@ -17,17 +17,23 @@ public sealed class TerraformingMarsScoringUseCase {
     }
 
     public Task<TerraformingMarsScoringSnapshot> SaveDraftAsync(TerraformingMarsScoringSnapshot expected, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, CancellationToken cancellationToken = default)
-        => WriteAsync(expected, (tfmSession, now) => tfmSession.ApplyScoringDraft(expected.ModifiedAt, pointsByPlayerId, now), cancellationToken);
+        => WriteAsync(expected, (tfmSession, now) => tfmSession.ApplyScoringDraft(pointsByPlayerId, now), cancellationToken);
 
-    public Task<TerraformingMarsScoringSnapshot> CompleteAsync(TerraformingMarsScoringSnapshot expected, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, IReadOnlyDictionary<Guid, int> placementsByPlayerId, CancellationToken cancellationToken = default)
+    public Task<TerraformingMarsScoringSnapshot> CompleteAsync(TerraformingMarsScoringSnapshot expected, IReadOnlyDictionary<Guid, int> pointsByPlayerId, IReadOnlyDictionary<Guid, int> placementsByPlayerId, CancellationToken cancellationToken = default)
         => WriteAsync(expected, (tfmSession, now) => tfmSession.CompleteScoring(
-            expected.ModifiedAt, pointsByPlayerId, placementsByPlayerId, now), cancellationToken);
+            pointsByPlayerId, placementsByPlayerId, now), cancellationToken);
 
-    public Task<TerraformingMarsScoringSnapshot> CorrectAsync(TerraformingMarsScoringSnapshot expected, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, IReadOnlyDictionary<Guid, int> placementsByPlayerId, CancellationToken cancellationToken = default)
+    public Task<TerraformingMarsScoringSnapshot> CorrectAsync(TerraformingMarsScoringSnapshot expected, IReadOnlyDictionary<Guid, int> pointsByPlayerId, IReadOnlyDictionary<Guid, int> placementsByPlayerId, CancellationToken cancellationToken = default)
         => WriteAsync(expected, (tfmSession, now) => tfmSession.CorrectResult(
-            expected.ModifiedAt, pointsByPlayerId, placementsByPlayerId, now), cancellationToken);
+            pointsByPlayerId, placementsByPlayerId, now), cancellationToken);
 
     /// <summary>Checks the loaded session and roster inside the transaction and returns the committed scoring state.</summary>
+    /// <remarks>
+    /// The caller supplies the draft, completion or correction as a lambda. Invoke this Action
+    /// only after reloading and matching the snapshot under the writer lock so another writer
+    /// cannot intervene. It mutates the tracked session without returning a value. An exception
+    /// stops the write. Otherwise we save, commit and return the snapshot for the next edit.
+    /// </remarks>
     private async Task<TerraformingMarsScoringSnapshot> WriteAsync(TerraformingMarsScoringSnapshot expected,
         Action<TerraformingMarsGameSession, DateTimeOffset> apply, CancellationToken cancellationToken) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);

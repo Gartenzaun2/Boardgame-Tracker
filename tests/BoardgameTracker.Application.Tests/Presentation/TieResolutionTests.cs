@@ -239,7 +239,7 @@ public sealed class TieResolutionTests {
         await using TieDatabase database = await TieDatabase.CreateAsync();
         SaveProbe data = new() { BlockFirstSave = true };
         database.SaveInterceptor = data;
-        ArkNovaTieResolutionViewModel viewModel = new(new(database), database.Scoring, database.Correction);
+        ArkNovaTieResolutionViewModel viewModel = new(new(database, TimeProvider.System), database.Scoring, database.Correction);
         await viewModel.LoadAsync(database.Session.Id, Token);
         Task completion = viewModel.CompleteAsync(Token);
         await data.FirstSaveStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), Token);
@@ -376,9 +376,9 @@ public sealed class TieResolutionTests {
         public GameSession Session { get; private set; } = null!;
 
         public ArkNovaSessionQuery Scoring => new(this, TestGameContent.Create());
-        public ArkNovaHistoryCorrectionUseCase Correction => new(this);
+        public ArkNovaHistoryCorrectionUseCase Correction => new(this, TimeProvider.System);
         public ArkNovaTieResolutionViewModel CreateViewModel()
-            => new(new(this), Scoring, Correction);
+            => new(new(this, TimeProvider.System), Scoring, Correction);
 
         public BoardgameTrackerDbContext CreateDbContext()
             => new(new DbContextOptionsBuilder<BoardgameTrackerDbContext>().UseTestSqlite(_connection).AddInterceptors(SaveInterceptor).Options);

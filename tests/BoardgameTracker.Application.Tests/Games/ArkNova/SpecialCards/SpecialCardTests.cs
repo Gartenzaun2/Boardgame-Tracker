@@ -326,7 +326,7 @@ public sealed class SpecialCardTests {
     public async Task PlayersCanShareActiveCardsButCannotAddArchivedOrUnknownCardsAsync() {
         await using SpecialCardDatabase fixture = await SpecialCardDatabase.CreateAsync();
         GameSession gameSession = await fixture.AddSessionAsync(false);
-        ArkNovaScoringUseCase scoring = new(fixture);
+        ArkNovaScoringUseCase scoring = new(fixture, TimeProvider.System);
         Guid card = ArkNovaSpecialCardDefaults.SunBear;
         await scoring.AssignSpecialCardAsync(gameSession.Id, fixture.A.Id, card, Token);
         await scoring.AssignSpecialCardAsync(gameSession.Id, fixture.B.Id, card, Token);
@@ -350,7 +350,7 @@ public sealed class SpecialCardTests {
         }
         await fixture.Cards.SetArchivedAsync(card, true, Token);
         await fixture.Cards.UpdateAsync(card, "Bär", ArkNovaCardSymbol.Bear, ArkNovaCardSymbol.Bear, null, Token);
-        ArkNovaHistoryCorrectionUseCase correction = new(fixture);
+        ArkNovaHistoryCorrectionUseCase correction = new(fixture, TimeProvider.System);
         ArkNovaHistoryCorrectionDraft draft = new((await fixture.Scoring.GetResultAsync(gameSession.Id, Token))!);
         Assert.Contains(draft.Data.SpecialCards, candidate => candidate.SpecialCardId == card);
         ArkNovaSpecialCardData current = draft.Data.CardCatalog.Single(candidate => candidate.Card.Id == card);
@@ -372,7 +372,7 @@ public sealed class SpecialCardTests {
     public async Task CorrectionRechecksCardAvailabilityAtSaveTimeAsync() {
         await using SpecialCardDatabase fixture = await SpecialCardDatabase.CreateAsync();
         GameSession gameSession = await fixture.AddSessionAsync(true);
-        ArkNovaHistoryCorrectionUseCase correction = new(fixture);
+        ArkNovaHistoryCorrectionUseCase correction = new(fixture, TimeProvider.System);
         ArkNovaHistoryCorrectionDraft draft = new((await fixture.Scoring.GetResultAsync(gameSession.Id, Token))!);
         draft.SetCard(fixture.A.Id, ArkNovaSpecialCardDefaults.SunBear, true);
         await fixture.Cards.SetArchivedAsync(ArkNovaSpecialCardDefaults.SunBear, true, Token);

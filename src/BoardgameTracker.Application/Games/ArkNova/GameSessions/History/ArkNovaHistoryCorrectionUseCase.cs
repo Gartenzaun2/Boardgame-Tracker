@@ -14,8 +14,8 @@ public sealed class ArkNovaHistoryCorrectionUseCase {
     private readonly TimeProvider _timeProvider;
     private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
 
-    public ArkNovaHistoryCorrectionUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory, TimeProvider? timeProvider = null) {
-        _timeProvider = timeProvider ?? TimeProvider.System;
+    public ArkNovaHistoryCorrectionUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory, TimeProvider timeProvider) {
+        _timeProvider = timeProvider;
         _contextFactory = contextFactory;
     }
 

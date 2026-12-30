@@ -41,7 +41,7 @@ public sealed class ArkNovaScoringAndFilterTests {
     public async Task DeletedCorrectionStaysLockedAsync() {
         await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
         GameSession gameSession = await database.AddSessionAsync(true);
-        ArkNovaScoringViewModel editor = new(new(database), new(database), database.Scoring, new(database),
+        ArkNovaScoringViewModel editor = new(new(database), new(database, TimeProvider.System), database.Scoring, new(database, TimeProvider.System),
             new ScoringSettingsStub(), new(null!, null!), NullLogger<ArkNovaScoringViewModel>.Instance);
         await editor.LoadAsync(gameSession.Id, Token);
         Assert.True(editor.CanComplete);
@@ -63,7 +63,7 @@ public sealed class ArkNovaScoringAndFilterTests {
     public async Task TieResolutionLabelsCorrectionAsync() {
         await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
         GameSession gameSession = await database.AddSessionAsync(true);
-        ArkNovaTieResolutionViewModel ties = new(new(database), database.Scoring, new(database));
+        ArkNovaTieResolutionViewModel ties = new(new(database, TimeProvider.System), database.Scoring, new(database, TimeProvider.System));
         Assert.Equal("Wertung speichern", ties.FinishText);
 
         ties.Draft = new((await database.Scoring.GetResultAsync(gameSession.Id, Token))!);
@@ -77,7 +77,7 @@ public sealed class ArkNovaScoringAndFilterTests {
     public async Task RetryingNavigationAfterScoringSkipsCompletedWriteAsync(bool historical) {
         await using SpecialCardDatabase database = await SpecialCardDatabase.CreateAsync();
         GameSession gameSession = await database.AddSessionAsync(historical);
-        ArkNovaScoringViewModel vm = new(new(database), new(database), database.Scoring, new(database),
+        ArkNovaScoringViewModel vm = new(new(database), new(database, TimeProvider.System), database.Scoring, new(database, TimeProvider.System),
             new ScoringSettingsStub(), new(null!, null!), NullLogger<ArkNovaScoringViewModel>.Instance);
         await vm.LoadAsync(gameSession.Id, Token);
         Assert.True(vm.CanComplete);
