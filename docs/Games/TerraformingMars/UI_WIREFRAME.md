@@ -93,21 +93,23 @@ der jeweilige Zusatzinhalt auf den Spielerlisten.
 Erweiterung der [gemeinsamen Standarddarstellung](../../UI_WIREFRAME.md#8-live-spielanzeige)
 auf dem Sperrbildschirm:
 
-```text
-+------------------------------------------------+
-| [BGT] [TFM]                              1:32  |
-|       Gruppe                 G3                |
-| Chris → Ben → Anna                             |
-| [       Pause       ] [  Nächste Generation  ] |
-+------------------------------------------------+
-```
+<table>
+<tr><td rowspan="3">BGT-Logo</td><td>[TFM]</td><td rowspan="2">G3</td><td rowspan="2">1:32</td></tr>
+<tr><td>Gruppe</td></tr>
+<tr><td colspan="3">Chris → Ben → Anna</td></tr>
+<tr><td colspan="2">Pause</td><td colspan="2">Nächste Generation</td></tr>
+</table>
 
-BGT-Logo (bestehende Größe 76 pt), Capsule, Gruppennamen und gemeinsame Gesamtzeit
-beibehalten. Generationsnummer kleiner als Gesamtzeit, links neben dem Zeitbereich
-in etwa auf Gruppenhöhe. Draftkette bzw. Startspieler als eigene
-Informationszeile unter dem Kopfbereich über dessen gesamte verfügbare Breite
-(einschließlich des Bereichs unter dem Logo und der Gesamtzeit), bei Bedarf
-minimal tiefer. Bei langen Spielernamen die Draftkette auf höchstens zwei
+Das BGT-Logo (76 pt) steht links neben allen drei Informationszeilen.
+Rechts davon stehen die Spiel-Capsule und darunter der Gruppenname.
+Generation und Gesamtzeit teilen sich daneben die Höhe der ersten beiden
+Zeilen. Die Generationsnummer bleibt kleiner als die Gesamtzeit und steht
+links von ihr.
+
+Die dritte Zeile für Draftkette bzw. Startspieler beginnt bündig mit dem
+Gruppennamen und reicht bis zum rechten Rand unter der Gesamtzeit. Auch
+eine Fortsetzungszeile bleibt rechts vom Logo. Die Funktionsleiste nutzt
+darunter die gesamte Breite. Bei langen Spielernamen die Draftkette auf höchstens zwei
 Zeilen umbrechen, nicht übermäßig klein skalieren; Namen erst kürzen, wenn auch zwei Zeilen nicht genügen. Vollständige
 Namen bzw. Kette bleiben als Accessibility-Information verfügbar. Allgemeine Zeit,
 Lesbarkeit und Funktionsflächen haben Vorrang. Keine Scrollbereiche.

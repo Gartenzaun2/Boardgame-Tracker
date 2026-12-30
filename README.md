@@ -76,6 +76,7 @@ Lieferregeln stehen in [SETUP.md](SETUP.md).
 | Thema | Quelle |
 |---|---|
 | Dokumentationslandkarte | [docs/README.md](docs/README.md) |
+| Ein Spielmodul entwickeln oder erweitern | [Implementierungsanleitung mit CATAN-Beispiel](docs/GAME_IMPLEMENTATION_GUIDE.md) |
 | Produktverhalten | [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) |
 | Architektur | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Domain- und Persistenzmodell | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) |

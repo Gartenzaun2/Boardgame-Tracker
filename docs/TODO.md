@@ -58,11 +58,15 @@ Die folgenden Prüfungen betreffen die reguläre App-Integration.
   sowie das Ende bei Scoring und Verwerfen abnehmen.
 - Die drei Dynamic-Island-Varianten auf geeigneter Hardware oder im Simulator
   prüfen. Das iPhone 12 Pro besitzt keine Dynamic Island.
+- TFM-Widget auf dem Sperrbildschirm gemäß [TFM-Wireframe](Games/TerraformingMars/UI_WIREFRAME.md)
+  anpassen. Die Draftkette bzw. den Startspieler als dritte Zeile bündig mit
+  Spiel und Gruppe rechts neben dem Logo beginnen lassen und den Platz unter
+  Generation und Zeit nutzen. Auch beim Umbruch bleibt die Logospalte frei.
 - TFM-Widget mit Xcode bauen und auf dem [Abnahmegerät](../SETUP.md#plattformkompatibilität)
   mit neuen Testpartien prüfen. Geräteläufe jeweils erst nach ausdrücklicher Freigabe.
   - Start und Wiederaufnahme prüfen. Auf dem Sperrbildschirm müssen Nettozeit,
-    farbiges G1 und Draftkette mit fünf langen Namen (Vollbreitenzeile unter
-    dem Kopfbereich, maximal zwei Zeilen, keine Wiederholung des Startspielers,
+    farbiges G1 und Draftkette mit fünf langen Namen (Beginn bündig mit der Gruppe
+    rechts vom Logo, maximal zwei Zeilen, keine Wiederholung des Startspielers,
     vollständig per VoiceOver) bzw. Startspieler zur App passen. Ohne
     Generationserfassung muss die Standardanzeige erscheinen.
   - Im Widget wechseln, sofort dort und in der App erneut tippen. Nur ein

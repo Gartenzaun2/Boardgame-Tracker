@@ -12,6 +12,13 @@ Information kanonisch besitzt**.
 - Sollzustand, technische Schuld und historische Evidenz bleiben getrennt.
 - Neue Markdown-Dateien entstehen nur bei einer echten neuen Verantwortung.
 
+## Ein Spiel implementieren
+
+[Ein eigenes Spielmodul implementieren](GAME_IMPLEMENTATION_GUIDE.md) zeigt,
+welche vorhandenen Klassen du verwenden kannst und wann du eigene benötigst.
+CATAN veranschaulicht die Entscheidungen von der Wertung bis zum Transfer.
+Die verbindlichen Vorgaben bleiben in den jeweiligen Fachdokumenten.
+
 ## Generalisierungstest
 
 Vor Inhalt unter `docs/Games/<GameName>/` fragen:
