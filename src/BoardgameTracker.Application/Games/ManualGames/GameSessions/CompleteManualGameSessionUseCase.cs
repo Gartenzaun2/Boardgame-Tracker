@@ -8,9 +8,11 @@ namespace BoardgameTracker.Application.Games.ManualGames.GameSessions;
 
 /// <summary>Validates the final draft against the rules captured at start and commits the result and status together.</summary>
 public sealed class CompleteManualGameSessionUseCase {
+    private readonly TimeProvider _timeProvider;
     private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
 
-    public CompleteManualGameSessionUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory) {
+    public CompleteManualGameSessionUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory, TimeProvider? timeProvider = null) {
+        _timeProvider = timeProvider ?? TimeProvider.System;
         _contextFactory = factory;
     }
 
@@ -21,7 +23,7 @@ public sealed class CompleteManualGameSessionUseCase {
         // Retried completion never writes over the completed historical result.
         if (manualSession.GameSession.Status == GameSessionStatus.Completed)
             return;
-        manualSession.CompleteScoring(values, cooperativeWon, sharedPoints, DateTimeOffset.UtcNow);
+        manualSession.CompleteScoring(values, cooperativeWon, sharedPoints, _timeProvider.GetUtcNow());
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }

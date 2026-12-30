@@ -11,9 +11,11 @@ namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.History;
 
 /// <summary>Replaces a completed result atomically and keeps resolved ties when the calculated scores have not changed.</summary>
 public sealed class ArkNovaHistoryCorrectionUseCase {
+    private readonly TimeProvider _timeProvider;
     private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
 
-    public ArkNovaHistoryCorrectionUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory) {
+    public ArkNovaHistoryCorrectionUseCase(IDbContextFactory<BoardgameTrackerDbContext> contextFactory, TimeProvider? timeProvider = null) {
+        _timeProvider = timeProvider ?? TimeProvider.System;
         _contextFactory = contextFactory;
     }
 
@@ -81,7 +83,7 @@ public sealed class ArkNovaHistoryCorrectionUseCase {
             return;
 
 
-        gameSession.RecordHistoricalCorrection(DateTimeOffset.UtcNow);
+        gameSession.RecordHistoricalCorrection(_timeProvider.GetUtcNow());
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }

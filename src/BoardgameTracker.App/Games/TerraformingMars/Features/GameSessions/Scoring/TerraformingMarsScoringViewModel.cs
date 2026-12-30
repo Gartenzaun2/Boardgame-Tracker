@@ -213,7 +213,7 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
         IsBusy = true;
         await _writes.WaitAsync();
         try {
-            await _runningGameSessionUseCase.DiscardAsync(_tfmSession.GameSessionId, _tfmSession.Revision, _savedScores.ModifiedAt);
+            await _runningGameSessionUseCase.DiscardScoringAsync(_savedScores, _tfmSession.Revision);
             return true;
         } catch (Exception exception) {
             ReportScoringError(exception);

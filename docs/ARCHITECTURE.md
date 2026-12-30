@@ -109,7 +109,7 @@ Diese Begriffe gelten auch innerhalb der Spielmodule. Eine Partie ist eine
 und `Participant` ersetzen diese Begriffe nicht. Eigenständige Konzepte wie
 ein tatsächliches Team im Spiel bleiben davon unberührt.
 
-Die Navigationen `Session` und `SessionPlayer` der Spielzusätze benennen
+Die Navigationen `GameSession` und `SessionPlayer` der Spielzusätze benennen
 den Bezug zur gemeinsamen Entity. Für Kurzformen in Bezeichnern gelten die
 [Namensregeln](CODE_GUIDELINES.md). Jedes Spielmodul legt in seiner
 `docs/Games/<GameName>/ARCHITECTURE.md` genau ein eindeutiges Kürzel für
@@ -200,7 +200,7 @@ dessen Schlüssel zugleich als PK und FK. Gemeinsame Entities kennen ihre
 Spielzusätze nicht. Spielmodule verwenden dafür weder Vererbung noch
 Rücknavigationen.
 
-- Ein Partiezusatz verweist über `Session` auf die gemeinsame Partie, ein
+- Ein Partiezusatz verweist über `GameSession` auf die gemeinsame Partie, ein
   Teilnehmerzusatz über `SessionPlayer` auf den gemeinsamen Teilnehmer.
 - Wer nur Name und Platzierung benötigt, arbeitet mit `GameSessionPlayer`.
   Wer auch die Corporation benötigt, verwendet `TerraformingMarsGameSessionPlayer`

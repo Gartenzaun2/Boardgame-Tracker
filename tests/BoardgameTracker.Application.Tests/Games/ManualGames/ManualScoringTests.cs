@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using BoardgameTracker.App.Presentation.GameSessions;
 using CommunityToolkit.Mvvm.Input;
 using BoardgameTracker.App;
@@ -25,6 +26,42 @@ public sealed class ManualScoringNavigationCollection;
 
 [Collection("Manual scoring navigation")]
 public sealed class ManualScoringTests {
+    private sealed class ClockFake(DateTimeOffset now) : TimeProvider {
+        public DateTimeOffset Now { get; set; } = now;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    [Fact(DisplayName = "Manual scoring uses the injected clock for drafts, completion and corrections")]
+    public async Task ScoringClockAsync() {
+        await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.Cooperative, ManualPointsMode.Shared));
+        ManualGameSession before = (await fixture.Query.GetAsync(fixture.Id, Token))!;
+        DateTimeOffset saved = before.GameSession.ModifiedAt.AddMinutes(1);
+        ClockFake clock = new(saved);
+        using ServiceProvider services = new ServiceCollection().AddSingleton<TimeProvider>(clock)
+            .AddSingleton<IDbContextFactory<BoardgameTrackerDbContext>>(fixture.Database)
+            .AddTransient<ManualScoringUseCase>().AddTransient<CompleteManualGameSessionUseCase>()
+            .AddTransient<ManualHistoryCorrectionUseCase>().BuildServiceProvider();
+        ManualScoringUseCase draft = services.GetRequiredService<ManualScoringUseCase>();
+        ManualScoreInput[] values = before.GetScoreInputs();
+        await draft.SaveDraftAsync(fixture.Id, values, Token, true, 0);
+        Assert.Equal(saved, (await fixture.Query.GetAsync(fixture.Id, Token))!.GameSession.ModifiedAt);
+        clock.Now = saved.AddMinutes(1);
+        await draft.SaveDraftAsync(fixture.Id, values, Token, true, 0);
+        Assert.Equal(saved, (await fixture.Query.GetAsync(fixture.Id, Token))!.GameSession.ModifiedAt);
+
+        clock.Now = saved;
+        await services.GetRequiredService<CompleteManualGameSessionUseCase>().CompleteAsync(fixture.Id, values, Token, true, 0);
+        Assert.Equal(saved, (await fixture.Query.GetAsync(fixture.Id, Token))!.GameSession.ModifiedAt);
+        ManualHistoryCorrectionUseCase correction = services.GetRequiredService<ManualHistoryCorrectionUseCase>();
+        clock.Now = saved.AddSeconds(-1);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => correction.SaveCorrectionAsync(fixture.Id, values, Token, false, 1));
+        clock.Now = saved.AddHours(1);
+        await correction.SaveCorrectionAsync(fixture.Id, values, Token, false, 1);
+        ManualGameSession corrected = (await fixture.Query.GetAsync(fixture.Id, Token))!;
+        Assert.Equal(clock.Now, corrected.GameSession.ModifiedAt);
+        Assert.Equal(before.GameSession.GetTiming(), corrected.GameSession.GetTiming());
+    }
+
     [Fact(DisplayName = "Saving an empty manual draft preserves the start of scoring")]
     public async Task UnchangedDraftAsync() {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.Cooperative, ManualPointsMode.Shared));

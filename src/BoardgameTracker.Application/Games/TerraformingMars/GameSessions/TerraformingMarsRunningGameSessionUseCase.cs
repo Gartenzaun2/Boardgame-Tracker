@@ -49,14 +49,32 @@ public sealed class TerraformingMarsRunningGameSessionUseCase {
         return tfmSession.GameSession.GetTiming();
     }
 
-    public async Task DiscardAsync(Guid gameSessionId, long revision, DateTimeOffset modifiedAt, CancellationToken cancellationToken = default) {
+    public Task DiscardRunningAsync(Guid gameSessionId, long revision, DateTimeOffset modifiedAt, CancellationToken cancellationToken = default)
+        => DiscardAsync(gameSessionId, revision, modifiedAt, null, cancellationToken);
+
+    public Task DiscardScoringAsync(TerraformingMarsScoringSnapshot expected, long revision, CancellationToken cancellationToken = default)
+        => DiscardAsync(expected.GameSessionId, revision, expected.ModifiedAt, expected, cancellationToken);
+
+    // Revision detects generation changes, even after undo. Neither revision nor clock time
+    // necessarily changes when play ends. Check the screen's phase and, for scoring, the
+    // last saved values in the same transaction that deletes the game session.
+    private async Task DiscardAsync(Guid gameSessionId, long revision, DateTimeOffset modifiedAt,
+        TerraformingMarsScoringSnapshot? scores, CancellationToken cancellationToken) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        TerraformingMarsGameSession tfmSession = await LoadAsync(db, gameSessionId, cancellationToken) ?? throw new InvalidOperationException();
-        if (tfmSession.GameSession.Status == GameSessionStatus.Completed || tfmSession.Revision != revision || tfmSession.GameSession.ModifiedAt != modifiedAt)
-            throw new InvalidOperationException("Stale session.");
+        IQueryable<TerraformingMarsGameSession> query = db.Set<TerraformingMarsGameSession>().AsTracking().IgnoreAutoIncludes()
+            .Include(tfmSession => tfmSession.GameSession);
+        if (scores != null)
+            query = query.Include(tfmSession => tfmSession.GameSession).ThenInclude(gameSession => gameSession.Players);
 
-        db.Remove(tfmSession.GameSession);
+        TerraformingMarsGameSession tfmSession = await query.SingleAsync(item => item.GameSessionId == gameSessionId, cancellationToken);
+        GameSession gameSession = tfmSession.GameSession;
+        GameSessionStatus expectedStatus = scores == null ? GameSessionStatus.Running : GameSessionStatus.Scoring;
+        if (gameSession.Status != expectedStatus || tfmSession.Revision != revision || gameSession.ModifiedAt != modifiedAt
+            || scores != null && !scores.Matches(gameSession))
+            throw new InvalidOperationException("Stale game session.");
+
+        db.Remove(gameSession);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }

@@ -39,6 +39,14 @@ damals zuständigen Reports oder Dokumenten.
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als
 historische Aufzeichnung unverändert erhalten.
 
+## 0.29.2.0 – 2026-12-30
+
+- Terraforming Mars verhindert das Verwerfen aus veralteten Ansichten auch
+  bei identischen Zeitstempeln nach einem Statuswechsel oder einer Wertungsänderung.
+- Wertungsentwurf, Abschluss und historische Korrektur haben getrennte
+  Domänenoperationen. Die Spielmodule verwenden eine gemeinsame Zeitquelle
+  für den Speicherzeitpunkt.
+
 ## 0.29.1.0 – 2026-12-30
 
 - Gespeicherte Einzelwertungen, Fotowerte und Spezialkarten in Arche Nova

@@ -131,46 +131,66 @@ public sealed class TerraformingMarsGameSession : Entity<Guid> {
             AppendGeneration(CurrentDuration(GameSession.GetTiming(), now));
     }
 
-    /// <summary>Checks the version and the complete roster before changing any score.</summary>
-    /// <remarks>
-    /// Only a live draft may omit placements. Rebuild historical tie groups from the old scores
-    /// before applying any changes. A completion changes status even if all scores were saved.
-    /// </remarks>
-    public void ApplyScoring(DateTimeOffset expectedModifiedAt, GameSessionStatus status,
-        IReadOnlyDictionary<Guid, int?> pointsByPlayerId, IReadOnlyDictionary<Guid, int>? placementsByPlayerId, DateTimeOffset now) {
-        if (GameSession.Status != status || GameSession.ModifiedAt != expectedModifiedAt || !pointsByPlayerId.Keys.ToHashSet().SetEquals(GameSession.Players.Select(sessionPlayer => sessionPlayer.PlayerId)))
-            throw new InvalidOperationException("Stale scoring draft.");
+    /// <summary>A draft can contain missing points. Zero is a recorded score.</summary>
+    public void ApplyScoringDraft(DateTimeOffset expectedModifiedAt, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, DateTimeOffset now) {
+        ValidateScoring(GameSessionStatus.Scoring, expectedModifiedAt, pointsByPlayerId, now);
+        if (GameSession.Players.All(sessionPlayer => sessionPlayer.Points == pointsByPlayerId[sessionPlayer.PlayerId]))
+            return;
 
+        GameSession.RecordScoringUpdate(now);
+        foreach (GameSessionPlayer sessionPlayer in GameSession.Players)
+            sessionPlayer.Points = pointsByPlayerId[sessionPlayer.PlayerId];
+    }
+
+    public void CompleteScoring(DateTimeOffset expectedModifiedAt, IReadOnlyDictionary<Guid, int?> pointsByPlayerId,
+        IReadOnlyDictionary<Guid, int> placementsByPlayerId, DateTimeOffset now) {
+        ValidateScoring(GameSessionStatus.Scoring, expectedModifiedAt, pointsByPlayerId, now);
+        ValidateResult(pointsByPlayerId, placementsByPlayerId);
+        GameSession.Complete(now);
+        ApplyResult(pointsByPlayerId, placementsByPlayerId);
+    }
+
+    public void CorrectResult(DateTimeOffset expectedModifiedAt, IReadOnlyDictionary<Guid, int?> pointsByPlayerId,
+        IReadOnlyDictionary<Guid, int> placementsByPlayerId, DateTimeOffset now) {
+        ValidateScoring(GameSessionStatus.Completed, expectedModifiedAt, pointsByPlayerId, now);
+        Dictionary<Guid, int> scores = ValidateResult(pointsByPlayerId, placementsByPlayerId);
+
+        // Rebuild tie groups before replacing the old scores. Only affected groups may
+        // receive a new tie decision, even if other ranks would also be valid in isolation.
+        TerraformingMarsPlacements plan = TerraformingMarsPlacements.Create(GameSession, scores);
+        foreach (Guid playerId in scores.Keys.Except(plan.Ties.SelectMany(block => block.PlayerIds)))
+            if (placementsByPlayerId[playerId] != plan.PlacementsByPlayerId[playerId])
+                throw new InvalidOperationException("An unaffected placement was changed.");
+
+        if (GameSession.Players.All(sessionPlayer => sessionPlayer.Points == scores[sessionPlayer.PlayerId]
+            && sessionPlayer.Placement == placementsByPlayerId[sessionPlayer.PlayerId]))
+            return;
+
+        GameSession.RecordHistoricalCorrection(now);
+        ApplyResult(pointsByPlayerId, placementsByPlayerId);
+    }
+
+    private void ValidateScoring(GameSessionStatus requiredStatus, DateTimeOffset expectedModifiedAt,
+        IReadOnlyDictionary<Guid, int?> pointsByPlayerId, DateTimeOffset now) {
+        if (GameSession.Status != requiredStatus || GameSession.ModifiedAt != expectedModifiedAt
+            || !pointsByPlayerId.Keys.ToHashSet().SetEquals(GameSession.Players.Select(sessionPlayer => sessionPlayer.PlayerId)))
+            throw new InvalidOperationException("Stale scoring draft.");
         if (now < expectedModifiedAt)
             throw new InvalidOperationException("Scoring timestamp precedes the loaded state.");
-        bool changed = GameSession.Players.Any(sessionPlayer => sessionPlayer.Points != pointsByPlayerId[sessionPlayer.PlayerId]
-            || placementsByPlayerId != null && placementsByPlayerId.TryGetValue(sessionPlayer.PlayerId, out int placement)
-                && placement != sessionPlayer.Placement);
-        if (placementsByPlayerId == null) {
-            if (status != GameSessionStatus.Scoring)
-                throw new InvalidOperationException("History requires placements.");
-            if (!changed)
-                return;
-            GameSession.RecordScoringUpdate(now);
-        } else {
-            Dictionary<Guid, int> scoresByPlayerId = pointsByPlayerId.ToDictionary(pair => pair.Key, pair => pair.Value ?? throw new InvalidOperationException("Missing points."));
-            PlacementRules.ValidateResolution(scoresByPlayerId, placementsByPlayerId);
-            if (status == GameSessionStatus.Completed) {
-                TerraformingMarsPlacements plan = TerraformingMarsPlacements.Create(GameSession, scoresByPlayerId);
-                foreach (Guid playerId in scoresByPlayerId.Keys.Except(plan.Ties.SelectMany(block => block.PlayerIds)))
-                    if (placementsByPlayerId[playerId] != plan.PlacementsByPlayerId[playerId])
-                        throw new InvalidOperationException("An unaffected placement was changed.");
-                if (!changed)
-                    return;
-                GameSession.RecordHistoricalCorrection(now);
-            } else
-                GameSession.Complete(now);
-        }
+    }
 
+    private static Dictionary<Guid, int> ValidateResult(IReadOnlyDictionary<Guid, int?> pointsByPlayerId,
+        IReadOnlyDictionary<Guid, int> placementsByPlayerId) {
+        Dictionary<Guid, int> scores = pointsByPlayerId.ToDictionary(pair => pair.Key,
+            pair => pair.Value ?? throw new InvalidOperationException("Missing points."));
+        PlacementRules.ValidateResolution(scores, placementsByPlayerId);
+        return scores;
+    }
+
+    private void ApplyResult(IReadOnlyDictionary<Guid, int?> pointsByPlayerId, IReadOnlyDictionary<Guid, int> placementsByPlayerId) {
         foreach (GameSessionPlayer sessionPlayer in GameSession.Players) {
             sessionPlayer.Points = pointsByPlayerId[sessionPlayer.PlayerId];
-            if (placementsByPlayerId != null)
-                sessionPlayer.Placement = placementsByPlayerId[sessionPlayer.PlayerId];
+            sessionPlayer.Placement = placementsByPlayerId[sessionPlayer.PlayerId];
         }
     }
 

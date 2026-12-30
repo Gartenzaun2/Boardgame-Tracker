@@ -175,7 +175,7 @@ TerraformingMarsGeneration
 
 Jeder Teilnehmerzusatz verweist über `SessionPlayer` auf den allgemeinen
 Teilnehmer, auch wenn keine Corporation erfasst wurde. Der Partiezusatz
-verweist über `Session` auf die gemeinsame Partie. Generationen gehören
+verweist über `GameSession` auf die gemeinsame Partie. Generationen gehören
 ausschließlich zu Terraforming Mars. Der Sessionzusatz und seine
 Teilnehmerdaten werden nach Bedarf gemeinsam mit den benötigten Referenzen
 gezielt geladen, nicht als globale AutoInclude-Erweiterung aller Sessionabfragen.

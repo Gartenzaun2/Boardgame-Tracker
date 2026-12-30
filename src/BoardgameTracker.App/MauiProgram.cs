@@ -65,6 +65,7 @@ public static class MauiProgram {
 
         builder.Services.AddSingleton<IGameContentLanguageStore, MauiGameContentLanguageStore>();
         builder.Services.AddSingleton<GameContentLanguagePreference>();
+        builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddTerraformingMars();
         builder.Services.AddArkNova();
         builder.Services.AddManualGames();

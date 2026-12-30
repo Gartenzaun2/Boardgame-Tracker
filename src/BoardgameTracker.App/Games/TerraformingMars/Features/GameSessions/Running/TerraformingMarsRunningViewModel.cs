@@ -306,7 +306,7 @@ public partial class TerraformingMarsRunningViewModel : ObservableObject {
         IsBusy = true;
         ErrorMessage = null;
         try {
-            await _progressUseCase.DiscardAsync(GameSessionId, _tfmSession.Revision, _tfmSession.GameSession.ModifiedAt, cancellationToken);
+            await _progressUseCase.DiscardRunningAsync(GameSessionId, _tfmSession.Revision, _tfmSession.GameSession.ModifiedAt, cancellationToken);
             if (LiveGames != null)
                 await LiveGames.EndedAsync(GameSessionId);
             _tfmSession = null;

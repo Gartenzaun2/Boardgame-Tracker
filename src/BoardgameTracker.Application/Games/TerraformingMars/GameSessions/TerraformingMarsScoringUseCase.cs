@@ -17,16 +17,19 @@ public sealed class TerraformingMarsScoringUseCase {
     }
 
     public Task<TerraformingMarsScoringSnapshot> SaveDraftAsync(TerraformingMarsScoringSnapshot expected, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, CancellationToken cancellationToken = default)
-        => WriteAsync(expected, GameSessionStatus.Scoring, pointsByPlayerId, null, cancellationToken);
+        => WriteAsync(expected, (tfmSession, now) => tfmSession.ApplyScoringDraft(expected.ModifiedAt, pointsByPlayerId, now), cancellationToken);
 
     public Task<TerraformingMarsScoringSnapshot> CompleteAsync(TerraformingMarsScoringSnapshot expected, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, IReadOnlyDictionary<Guid, int> placementsByPlayerId, CancellationToken cancellationToken = default)
-        => WriteAsync(expected, GameSessionStatus.Scoring, pointsByPlayerId, placementsByPlayerId, cancellationToken);
+        => WriteAsync(expected, (tfmSession, now) => tfmSession.CompleteScoring(
+            expected.ModifiedAt, pointsByPlayerId, placementsByPlayerId, now), cancellationToken);
 
     public Task<TerraformingMarsScoringSnapshot> CorrectAsync(TerraformingMarsScoringSnapshot expected, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, IReadOnlyDictionary<Guid, int> placementsByPlayerId, CancellationToken cancellationToken = default)
-        => WriteAsync(expected, GameSessionStatus.Completed, pointsByPlayerId, placementsByPlayerId, cancellationToken);
+        => WriteAsync(expected, (tfmSession, now) => tfmSession.CorrectResult(
+            expected.ModifiedAt, pointsByPlayerId, placementsByPlayerId, now), cancellationToken);
 
     /// <summary>Checks the loaded session and roster inside the transaction and returns the committed scoring state.</summary>
-    private async Task<TerraformingMarsScoringSnapshot> WriteAsync(TerraformingMarsScoringSnapshot expected, GameSessionStatus status, IReadOnlyDictionary<Guid, int?> pointsByPlayerId, IReadOnlyDictionary<Guid, int>? placementsByPlayerId, CancellationToken cancellationToken) {
+    private async Task<TerraformingMarsScoringSnapshot> WriteAsync(TerraformingMarsScoringSnapshot expected,
+        Action<TerraformingMarsGameSession, DateTimeOffset> apply, CancellationToken cancellationToken) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         TerraformingMarsGameSession tfmSession = await db.Set<TerraformingMarsGameSession>().AsTracking().IgnoreAutoIncludes()
@@ -36,7 +39,7 @@ public sealed class TerraformingMarsScoringUseCase {
         if (!expected.Matches(tfmSession.GameSession))
             throw new InvalidOperationException("Stale scoring draft.");
 
-        tfmSession.ApplyScoring(expected.ModifiedAt, status, pointsByPlayerId, placementsByPlayerId, _timeProvider.GetUtcNow());
+        apply(tfmSession, _timeProvider.GetUtcNow());
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -60,7 +63,8 @@ public sealed class TerraformingMarsScoringSnapshot {
     public DateTimeOffset ModifiedAt { get; }
 
     internal bool Matches(GameSession gameSession)
-        => gameSession.Players.Count == _resultsByPlayerId.Count
+        => gameSession.Id == GameSessionId && gameSession.ModifiedAt == ModifiedAt
+            && gameSession.Players.Count == _resultsByPlayerId.Count
             && gameSession.Players.All(sessionPlayer => _resultsByPlayerId.TryGetValue(sessionPlayer.PlayerId, out var result)
                 && result == (sessionPlayer.Points, sessionPlayer.Placement));
 }

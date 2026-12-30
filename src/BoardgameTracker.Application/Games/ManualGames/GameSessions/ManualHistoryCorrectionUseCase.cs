@@ -8,9 +8,11 @@ namespace BoardgameTracker.Application.Games.ManualGames.GameSessions;
 
 /// <summary>Edits a completed result using its recorded result form even if the current game settings have changed.</summary>
 public sealed class ManualHistoryCorrectionUseCase {
+    private readonly TimeProvider _timeProvider;
     private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
 
-    public ManualHistoryCorrectionUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory) {
+    public ManualHistoryCorrectionUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory, TimeProvider? timeProvider = null) {
+        _timeProvider = timeProvider ?? TimeProvider.System;
         _contextFactory = factory;
     }
 
@@ -20,7 +22,7 @@ public sealed class ManualHistoryCorrectionUseCase {
         ManualGameSession manualSession = await ManualScoringUseCase.LoadAsync(db, gameSessionId, cancellationToken, includeGame: true);
         if (manualSession.GameSession.Status != GameSessionStatus.Completed || !ManualGame.MatchesKey(manualSession.GameSession.Game.Key))
             throw new InvalidOperationException("Only completed ManualGames sessions can be corrected.");
-        manualSession.CorrectResult(values, cooperativeWon, sharedPoints, DateTimeOffset.UtcNow);
+        manualSession.CorrectResult(values, cooperativeWon, sharedPoints, _timeProvider.GetUtcNow());
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }

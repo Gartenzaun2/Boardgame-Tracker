@@ -86,6 +86,23 @@ public sealed class ArkNovaPersistenceTests {
         Assert.Equal(gameSession.Id, after?.GameSessionId);
     }
 
+    [Fact(DisplayName = "Historical score corrections use the supplied clock and preserve play time")]
+    public async Task CorrectionClockAsync() {
+        await using Fixture fixture = await Fixture.CreateAsync(completed: true);
+        ClockFake clock = new(fixture.Session.ModifiedAt.AddMinutes(-1));
+        ArkNovaHistoryCorrectionUseCase correction = new(fixture, clock);
+        ArkNovaSessionQuery query = new(fixture, TestGameContent.Create());
+        ArkNovaHistoryCorrectionDraft draft = new((await query.GetResultAsync(fixture.Session.Id, Token))!);
+        draft.SetScore(fixture.A.Id, 91, 7, 8);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => correction.SaveCorrectionAsync(draft, fixture.Placements, Token));
+
+        clock.Now = fixture.Session.ModifiedAt.AddMinutes(2);
+        await correction.SaveCorrectionAsync(draft, fixture.Placements, Token);
+        GameSession saved = (await query.GetResultAsync(fixture.Session.Id, Token))!.GameSession;
+        Assert.Equal(clock.Now, saved.ModifiedAt);
+        Assert.Equal(fixture.Session.GetTiming(), saved.GetTiming());
+    }
+
     [Fact(DisplayName = "Confirming an unchanged historical result preserves the original timestamp and cards")]
     public async Task UnchangedCorrectionAsync() {
         await using Fixture fixture = await Fixture.CreateAsync(completed: true);

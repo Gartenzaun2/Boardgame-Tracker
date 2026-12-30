@@ -24,7 +24,6 @@ public static class TerraformingMarsServiceCollectionExtensions {
     public static IServiceCollection AddTerraformingMars(this IServiceCollection services) {
         services.AddSingleton(TerraformingMarsCatalog.LoadBuiltIn());
         services.AddSingleton<TerraformingMarsContent>();
-        services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ITerraformingMarsSettings, MauiTerraformingMarsSettings>();
         services.AddSingleton<IDatabaseInitializationStep, TerraformingMarsReferenceDataSeeder>();
         // The host retains this extension. Its stateless dependencies create a new context per operation.

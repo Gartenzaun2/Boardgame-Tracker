@@ -8,9 +8,11 @@ namespace BoardgameTracker.Application.Games.ManualGames.GameSessions;
 
 /// <summary>Saves partial input without completing the game. Missing points remain distinct from zero.</summary>
 public sealed class ManualScoringUseCase {
+    private readonly TimeProvider _timeProvider;
     private readonly IDbContextFactory<BoardgameTrackerDbContext> _contextFactory;
 
-    public ManualScoringUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory) {
+    public ManualScoringUseCase(IDbContextFactory<BoardgameTrackerDbContext> factory, TimeProvider? timeProvider = null) {
+        _timeProvider = timeProvider ?? TimeProvider.System;
         _contextFactory = factory;
     }
 
@@ -18,7 +20,7 @@ public sealed class ManualScoringUseCase {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         ManualGameSession manualSession = await LoadAsync(db, gameSessionId, cancellationToken);
-        manualSession.ApplyScoringDraft(values, cooperativeWon, sharedPoints, DateTimeOffset.UtcNow);
+        manualSession.ApplyScoringDraft(values, cooperativeWon, sharedPoints, _timeProvider.GetUtcNow());
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }

@@ -71,6 +71,52 @@ public sealed class TerraformingMarsSessionTests {
             => throw new NotSupportedException();
     }
 
+    [Fact(DisplayName = "Running discard checks the clock and generation revision before deleting")]
+    public async Task DiscardRunningAsync() {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        Guid id = await StartAsync(database);
+        TerraformingMarsRunningGameSessionUseCase running = new(database, _clock);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => running.DiscardRunningAsync(id, 1, _clock.Now, Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => running.DiscardRunningAsync(id, 0, _clock.Now.AddSeconds(-1), Token));
+
+        TerraformingMarsSessionQuery query = new(database);
+        Assert.Equal(GameSessionStatus.Running, await query.GetStatusAsync(id, Token));
+        await running.DiscardRunningAsync(id, 0, _clock.Now, Token);
+        Assert.Null(await query.GetStatusAsync(id, Token));
+    }
+
+    [Theory(DisplayName = "Only the current scoring editor may discard at the same clock tick")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DiscardScoringAsync(bool saveDraft) {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        Guid id = await StartAsync(database);
+        TerraformingMarsRunningGameSessionUseCase running = new(database, _clock);
+        await running.BeginScoringAsync(id, 0, _clock.Now, Token);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => running.DiscardRunningAsync(id, 0, _clock.Now, Token));
+
+        TerraformingMarsScoringViewModel CreateEditor()
+            => new(new(database), new(database, _clock), running, NullLogger<TerraformingMarsScoringViewModel>.Instance);
+        TerraformingMarsScoringViewModel current = CreateEditor();
+        await current.LoadAsync(id, false);
+        TerraformingMarsSessionQuery query = new(database);
+        if (saveDraft) {
+            TerraformingMarsScoringViewModel stale = CreateEditor();
+            await stale.LoadAsync(id, false);
+            current.Players[0].PointsText = "0";
+            Assert.True(await current.SaveDraftAsync());
+            Assert.False(await stale.DiscardAsync());
+
+            TerraformingMarsGameSession saved = (await query.GetAsync(id, Token))!;
+            Assert.Equal(_clock.Now, saved.GameSession.ModifiedAt);
+            Assert.Equal(GameSessionStatus.Scoring, saved.GameSession.Status);
+            Assert.Equal(0, saved.GameSession.Players.Single(sessionPlayer => sessionPlayer.PlayerId == current.Players[0].PlayerId).Points);
+        }
+
+        Assert.True(await current.DiscardAsync());
+        Assert.Null(await query.GetStatusAsync(id, Token));
+    }
+
     private async Task<Guid> StartAsync(SliceDatabase database, string corporation = "beginner-corporation") {
         await ConfigureGameAsync(database);
         return await StartConfiguredGameAsync(database, corporation);
@@ -301,6 +347,9 @@ public sealed class TerraformingMarsSessionTests {
         TerraformingMarsGameSession loaded = (await new TerraformingMarsSessionQuery(source).GetAsync(gameSessionId, Token))!;
         TerraformingMarsScoringSnapshot completed = await scoring.CompleteAsync(new(loaded.GameSession), pointsByPlayerId, placementsByPlayerId, Token);
         Assert.Equal(_clock.Now, completed.ModifiedAt);
+        TerraformingMarsRunningGameSessionUseCase discard = new(source, _clock);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => discard.DiscardRunningAsync(gameSessionId, 0, _clock.Now, Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => discard.DiscardScoringAsync(completed, 0, Token));
         pointsByPlayerId[source.Second.Id] = 5;
         placementsByPlayerId[source.First.Id] = 2;
         await scoring.CorrectAsync(completed, pointsByPlayerId, placementsByPlayerId, Token);

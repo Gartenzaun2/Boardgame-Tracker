@@ -81,4 +81,4 @@ Für einen **neuen Abschluss** gelten zusätzlich die `ScoringRulesSnapshot`-Pfl
 
 ## 4. Persistenz und Historie
 
-`ManualGame` referenziert `Game` eins-zu-eins. `ManualGameSession.Session` verweist auf die gemeinsame Partie mit demselben Schlüssel. Das Löschen eines manuellen Spiels ist nur ohne irgendeine Session zulässig und entfernt seine Konfiguration sowie aktuelle Gruppenzuordnungen und deren Spielvorgaben. Spiel- und Spieler-Referenzen historischer Sessions bleiben durch die allgemeinen Restrict-Regeln geschützt.
+`ManualGame` referenziert `Game` eins-zu-eins. `ManualGameSession.GameSession` verweist auf die gemeinsame Partie mit demselben Schlüssel. Das Löschen eines manuellen Spiels ist nur ohne irgendeine Session zulässig und entfernt seine Konfiguration sowie aktuelle Gruppenzuordnungen und deren Spielvorgaben. Spiel- und Spieler-Referenzen historischer Sessions bleiben durch die allgemeinen Restrict-Regeln geschützt.
