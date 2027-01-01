@@ -34,6 +34,11 @@ Plattformnachweis.
 Pro Version möglichst wenige, aussagekräftige Punkte. Details bleiben in den
 damals zuständigen Reports oder Dokumenten.
 
+## 0.30.1.0 – 2027-01-01
+
+- Manuelle Spiele zeigen dieselbe Zeitübersicht wie Arche Nova. Bei deaktivierter Farberfassung ergänzt die App eine nach Erhöhung der Spielerzahl zu kleine Palette beim Speichern.
+- Historienkarten behalten bei Gleichständen und fehlenden Plätzen die erfasste Startreihenfolge. Der Pokal beim Siegerplan von Arche Nova erhält eine passende Screenreader-Beschreibung.
+
 ## 0.30.0.0 – 2027-01-01
 
 - Historienkarten zeigen den gespeicherten Wertungstyp, Punkte und optionale Siegerpläne bzw. Generationen und Spielplan. Die Wertungsseiten zeigen die fixierte Netto-Spielzeit.

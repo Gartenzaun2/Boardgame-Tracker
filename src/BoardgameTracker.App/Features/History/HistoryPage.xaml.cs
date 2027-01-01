@@ -201,7 +201,7 @@ public sealed record HistoryCard(HistoryGameSession Data) {
     public string Group => Data.Timing.EndedAt is DateTimeOffset end
         ? $"{Data.GroupName} · {GameSessionDurationText.Format(Data.Timing.GetNetDuration(end))}"
         : Data.GroupName;
-    public string Result { get; } = CompactResultText.Format(Data.Players, Data.Details);
+    public string Result { get; } = CompactResultText.History(Data);
     public string Extra { get; } = CompactResultText.Extra(Data.Details);
     public bool HasExtra => Extra.Length > 0;
 }

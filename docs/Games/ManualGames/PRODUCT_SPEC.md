@@ -32,9 +32,16 @@ Beim Anlegen eines manuellen Spiels gelten diese **Standardwerte**: Ergebnisart 
 
 **Spielerreihenfolge erfassen** und **Spielerfarben erfassen** sind zwei unabhängige Schalter im Abschnitt **Partievorbereitung** derselben Spielanlage-/Bearbeitungsseite, nicht Teil der Wertung. Bei aktiver Farberfassung benötigt jeder Teilnehmer eine eindeutige Farbe aus dem gemeinsamen 12er-Katalog; die erlaubte Teilmenge wird pro Spiel festgelegt.
 
-Anfangs sind alle Farben erlaubt. Die Auswahl muss mindestens `MaxPlayers`
-Farben enthalten. Eine höhere Maximalzahl im Anlageentwurf erfordert vor dem
-Speichern gegebenenfalls weitere Farben. Abschalten der Erfassung erhält die Auswahl.
+Anfangs sind alle Farben erlaubt. Die gespeicherte Auswahl umfasst mindestens
+`MaxPlayers` Farben. Abschalten der Erfassung erhält die Auswahl. Erhöht sich
+die maximale Spielerzahl im Anlageentwurf über die Zahl der gewählten Farben,
+gilt beim Speichern:
+
+- Bei aktiver Erfassung muss der Benutzer die Auswahl vorher ergänzen.
+- Bei ausgeschalteter Erfassung ergänzt die App nur die fehlende Anzahl aus
+  den freien Katalogfarben in Enum-Reihenfolge. Alle gewählten Farben bleiben
+  erhalten. Bis zum Speichern bleibt der Entwurf unverändert.
+
 Änderungen betreffen nur neue Vorbereitungen, weder laufende noch historische
 Partien oder deren Korrektur.
 

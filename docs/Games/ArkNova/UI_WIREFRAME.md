@@ -92,6 +92,7 @@ Platz-Chips sind ca. **32 dp**, zeigen nur die Zahl und markieren den eigenen Zu
 **Zusatzzeile** der [Historie](../../UI_WIREFRAME.md#4-historie)
 
 Ein Pokalsymbol kennzeichnet den Zooplan des Siegers, z. B. 🏆 Silbersee.
+Die zugängliche Beschreibung des Symbols lautet **Zooplan des Siegers**.
 Bei geteiltem Sieg die bekannten Siegerpläne gemeinsam als eine Angabe
 aufführen. Ohne bekannten Siegerplan entfällt die Angabe.
 

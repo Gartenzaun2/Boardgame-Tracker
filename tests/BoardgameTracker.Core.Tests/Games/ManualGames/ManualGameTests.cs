@@ -21,12 +21,26 @@ public sealed class ManualGameTests {
         Assert.Equal(Enum.GetValues<PlayerColor>(), manual.AllowedColors);
     }
 
-    [Fact(DisplayName = "A manual palette needs a distinct catalog color for every possible seat even when disabled")]
+    [Fact(DisplayName = "A manual palette rejects duplicate and unknown colors even when disabled")]
     public void ValidatePalette() {
         ManualGame manual = new(Game(max: 2), new(AllowedColors: [PlayerColor.Gray, PlayerColor.Blue]));
         Assert.Throws<ArgumentException>(() => manual.SetConfiguration(new(AllowedColors: [PlayerColor.Red, PlayerColor.Red])));
         Assert.Throws<ArgumentException>(() => manual.SetConfiguration(new(AllowedColors: [PlayerColor.Red, (PlayerColor)13])));
         Assert.Equal([PlayerColor.Blue, PlayerColor.Gray], manual.AllowedColors);
+    }
+
+    [Fact(DisplayName = "Only disabled capture fills missing seats and retains selected colors in the persisted mask")]
+    public void CompleteDisabledPalette() {
+        ManualGameOptions options = new(CapturePlayerColors: true, AllowedColors: [PlayerColor.Red]);
+        Assert.Throws<ArgumentException>(() => new ManualGame(Game(max: 2), options));
+
+        ManualGame game = new(Game(max: 2), options with { CapturePlayerColors = false });
+        Assert.Equal(5, game.AllowedColorMask);
+        Assert.Equal([PlayerColor.Blue, PlayerColor.Red], game.AllowedColors);
+        game.SetConfiguration(new(AllowedColors: [PlayerColor.Green, PlayerColor.Pink, PlayerColor.Gray]));
+        Assert.Equal([PlayerColor.Green, PlayerColor.Pink, PlayerColor.Gray], game.AllowedColors);
+        game.SetConfiguration(new());
+        Assert.Equal(4095, game.AllowedColorMask);
     }
 
     public static IEnumerable<object[]> Modes() {

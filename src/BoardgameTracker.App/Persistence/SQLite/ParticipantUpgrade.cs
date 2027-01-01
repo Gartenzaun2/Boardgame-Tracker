@@ -8,9 +8,18 @@ namespace BoardgameTracker.App.Persistence.SQLite;
 
 /// <summary>Temporarily upgrades participant snapshots, defaults, Mars materials and manual palettes before any reference data is seeded.</summary>
 /// <remarks>
-/// EnsureCreated has already created a fresh schema or left an existing database untouched.
-/// SQLite's immediate transaction holds the writer lock from recognition through backup and
-/// verification. Disposing it on any failure rolls back both DDL and data changes.
+/// <para>After EnsureCreated, compare the complete normalized SQLite schema with EF's
+/// current creation script under an immediate writer transaction. Fresh and current
+/// databases exit unchanged. Unknown or partially upgraded schemas fail before any writes.</para>
+/// <para>Work backwards from the target to avoid duplicating unchanged tables and indexes.
+/// Removing the palette column reconstructs 0.29.x. Replacing the participant and Mars
+/// definitions in that predecessor with the legacy SQL reconstructs 0.28.9.3.</para>
+/// <para>Check integrity for either predecessor and validate legacy relationships before
+/// copying them. With other writers excluded, create and verify a separate backup of the
+/// original database. Only 0.28.9.3 needs the table rebuild and row comparisons. Both
+/// paths then add the full palette and verify the target schema, integrity and foreign
+/// keys before committing. An exception rolls back schema and data changes together.
+/// The backup file remains outside the transaction.</para>
 /// </remarks>
 public sealed class ParticipantUpgrade : IDatabaseInitializationStep {
     public async Task ExecuteAsync(BoardgameTrackerDbContext dbContext, CancellationToken cancellationToken = default) {
@@ -28,10 +37,14 @@ public sealed class ParticipantUpgrade : IDatabaseInitializationStep {
             return;
         }
 
-        // The two Ark Nova tables keep their schema. Only their foreign key targets
-        // change temporarily when the shared participant table is renamed.
+        // Match only the literal EF-generated column definition and its trailing comma
+        // and whitespace. It occurs once, before the table constraints. A provider change
+        // to quoting, type, default or position requires reviewing this pattern. The
+        // database's own SQL is never rewritten to force a match.
         const string paletteColumn = "\"AllowedColorMask\" INTEGER NOT NULL DEFAULT 4095";
         string[] previous = current.Select(sql => Regex.Replace(sql, Regex.Escape(paletteColumn) + @",\s*", "")).ToArray();
+        // Both Ark Nova tables keep their definitions. Their foreign keys temporarily
+        // follow the renamed participant table during the legacy rebuild.
         IEnumerable<string> legacy = previous.Where(sql => !IsReplacement(sql) || TableName(sql).StartsWith("ArkNova", StringComparison.Ordinal))
             .Concat(Statements(LegacyTables));
         bool upgradeParticipants = actual.SetEquals(legacy.Select(Normalize));

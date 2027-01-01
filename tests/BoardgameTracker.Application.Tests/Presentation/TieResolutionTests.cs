@@ -334,6 +334,23 @@ public sealed class TieResolutionTests {
         Assert.Single(shell.CurrentItem.CurrentItem.Navigation.NavigationStack);
     }
 
+    [Fact(DisplayName = "Ark Nova results show the saved administration and play bars after scoring")]
+    public async Task ShowAdministrationAndPlayAsync() {
+        await using TieDatabase database = await TieDatabase.CreateAsync(scores: [80, 90, 100, 110], preparationMinutes: 10);
+        var completion = database.CreateViewModel();
+        await completion.LoadAsync(database.Session.Id, Token);
+        await completion.CompleteAsync(Token);
+        var result = new BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Result.ArkNovaResultViewModel(database.Scoring, new ResultSettings());
+        await result.LoadAsync(database.Session.Id, Token);
+
+        SessionTimeBreakdown breakdown = Assert.IsType<SessionTimeBreakdown>(result.TimeBreakdown);
+        Assert.Equal("Dauer: 1 Stunde 10 Minuten", breakdown.Heading);
+        Assert.Equal(SessionTimeBreakdownLayout.FullWidthBars, breakdown.Layout);
+        Assert.Collection(breakdown.Sections,
+            section => Assert.Equal(("Verwaltungszeit", TimeSpan.FromMinutes(10)), (section.Label, section.Duration)),
+            section => Assert.Equal(("Spielzeit", TimeSpan.FromHours(1)), (section.Label, section.Duration)));
+    }
+
     [Fact(DisplayName = "Results show historical start order independently of rank")]
     public async Task ResultsShowHistoricalStartOrderIndependentlyRankAsync() {
         await using TieDatabase database = await TieDatabase.CreateAsync(scores: [80, 90, 100, 110]);
@@ -383,16 +400,18 @@ public sealed class TieResolutionTests {
         public BoardgameTrackerDbContext CreateDbContext()
             => new(new DbContextOptionsBuilder<BoardgameTrackerDbContext>().UseTestSqlite(_connection).AddInterceptors(SaveInterceptor).Options);
 
-        public static async Task<TieDatabase> CreateAsync(int[]? scores = null, bool running = false) {
+        public static async Task<TieDatabase> CreateAsync(int[]? scores = null, bool running = false, int preparationMinutes = 0) {
             TieDatabase database = new();
             await database._connection.OpenAsync(Token);
             await new DatabaseInitializer(database, [new ArkNovaReferenceDataSeeder()]).InitializeAsync(Token);
             await using BoardgameTrackerDbContext context = database.CreateDbContext();
             Guid gameId = await context.Games.Select(game => game.Id).SingleAsync(Token);
             Group group = new("Group", database.Players.Select(player => player.Id).ToArray());
-            database.Session = new(gameId, group.Id, DateTimeOffset.UtcNow.AddHours(-2), database.Players.Select(player => player.Id).ToArray());
+            DateTimeOffset start = DateTimeOffset.UtcNow.AddHours(-2);
+            PreparationTiming? preparation = preparationMinutes > 0 ? new(start.AddMinutes(-preparationMinutes)) : null;
+            database.Session = new(gameId, group.Id, start, database.Players.Select(player => player.Id).ToArray(), preparation: preparation);
             if (!running)
-                database.Session.BeginScoring(DateTimeOffset.UtcNow.AddHours(-1));
+                database.Session.BeginScoring(start.AddHours(1));
             context.AddRange(database.Players);
             context.AddRange(group, database.Session);
             scores ??= [100, 90, 90, 80];

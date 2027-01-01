@@ -45,7 +45,9 @@ public static class ArkNovaServiceCollectionExtensions {
         services.AddSingleton<IDatabaseInitializationStep>(_ => new ArkNovaReferenceDataSeeder(ArkNovaGameSessionNavigationHandler.GameDisplayName, ArkNovaGameSessionNavigationHandler.GameBadgeText));
         services.AddSingleton(ArkNovaPlayerColors.Rules);
         services.AddSingleton(new GameColorPresentation(ArkNovaGame.Key, () => AppResources.ArkNova));
-        services.AddTransient<IHistoryDetailsQuery, ArkNovaHistoryDetailsQuery>();
+        services.AddTransient<IHistoryDetailsQuery>(provider => new ArkNovaHistoryDetailsQuery(
+            provider.GetRequiredService<ArkNovaContent>(), provider.GetRequiredService<IArkNovaSettingsStore>(),
+            AppResources.ArkNovaWinnerPlan));
         services.AddTransient<ArkNovaPreparationQuery>();
         services.AddTransient<StartArkNovaGameSessionUseCase>();
         services.AddTransient<ArkNovaSessionQuery>();

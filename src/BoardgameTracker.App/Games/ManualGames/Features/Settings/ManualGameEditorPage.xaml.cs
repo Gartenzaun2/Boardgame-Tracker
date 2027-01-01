@@ -33,6 +33,14 @@ public partial class ManualGameEditorPage : ContentPage, IQueryAttributable {
     private async void OnEnabledToggled(object? sender, ToggledEventArgs e)
         => await _viewModel.SetEnabledAsync(e.Value);
 
+    /// <summary>Edits a private copy of the unsaved palette. Only explicit confirmation changes the editor draft.</summary>
+    /// <remarks>
+    /// The modal flag locks the editor while the dialog is built and displayed. Cancel and
+    /// Back return early from the try block. A presentation failure reports the error and
+    /// returns from the catch block. All paths run finally, restoring the editor even on
+    /// early return. Only confirmation reaches ApplyColors after that unlock, when CanEdit
+    /// can succeed again. The stored game still changes only on a successful editor save.
+    /// </remarks>
     private async void OnAllowedColorsClicked(object? sender, EventArgs e) {
         if (!_viewModel.CanEdit)
             return;
@@ -41,8 +49,9 @@ public partial class ManualGameEditorPage : ContentPage, IQueryAttributable {
         _viewModel.IsModalDialogOpen = true;
         try {
             Label count = new();
-            Button all = new() { Text = AppResources.SelectAll, Style = (Style)Microsoft.Maui.Controls.Application.Current!.Resources["TextActionButton"] };
-            Button apply = new() { Text = AppResources.Apply, Style = (Style)Microsoft.Maui.Controls.Application.Current!.Resources["PrimaryCompactButton"] };
+            ResourceDictionary resources = Microsoft.Maui.Controls.Application.Current!.Resources;
+            Button all = new() { Text = AppResources.SelectAll, Style = (Style)resources["TextActionButton"] };
+            Button apply = new() { Text = AppResources.Apply, Style = (Style)resources["PrimaryCompactButton"] };
             VerticalStackLayout editor = new() { Spacing = 8, Children = { count, new Label { Text = _viewModel.ColorHint }, all } };
             Dictionary<PlayerColor, Button> choices = [];
             foreach (PlayerColor color in Enum.GetValues<PlayerColor>()) {

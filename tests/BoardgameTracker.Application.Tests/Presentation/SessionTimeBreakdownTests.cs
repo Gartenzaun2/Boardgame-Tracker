@@ -43,6 +43,8 @@ public sealed class SessionTimeBreakdownTests {
             SessionTimeBreakdown.ForAdministrationAndPlay(timing.GetNetDuration(start), timing.AdministrationDuration));
 
         Assert.Equal("Dauer: 1 Stunde 20 Minuten", result.Heading);
+        Assert.Equal(SessionTimeBreakdownLayout.FullWidthBars, result.Layout);
+        Assert.Equal([1d / 7, 1d], result.CalculateBarFractions());
         Assert.Collection(result.Sections,
             section => Assert.Equal(("Verwaltungszeit", TimeSpan.FromMinutes(10)), (section.Label, section.Duration)),
             section => Assert.Equal(("Spielzeit", TimeSpan.FromMinutes(70)), (section.Label, section.Duration)));
@@ -55,6 +57,7 @@ public sealed class SessionTimeBreakdownTests {
         SessionTimeBreakdown result = Assert.IsType<SessionTimeBreakdown>(
             SessionTimeBreakdown.ForAdministrationAndPlay(duration, TimeSpan.Zero));
         Assert.Equal(new SessionTimeSection("Spielzeit", duration), Assert.Single(result.Sections));
+        Assert.Equal(SessionTimeBreakdownLayout.Hidden, result.Layout);
     }
 
     [Fact(DisplayName = "Mars preserves chronological generations including zero duration")]

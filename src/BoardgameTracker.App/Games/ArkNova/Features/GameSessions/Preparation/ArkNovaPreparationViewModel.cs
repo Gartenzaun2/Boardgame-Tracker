@@ -318,9 +318,9 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
             return string.Empty;
 
         ArkNovaScoringDisplayMode mode = _settings?.Get().ScoringDisplayMode ?? ArkNovaScoringDisplayMode.New;
-        return CompactResultText.Format(lastGameSession.Placements.Select(player => new HistoryPlayer(
+        return CompactResultText.Preview(lastGameSession.Placements.Select(player => new HistoryPlayer(
             player.PlayerId, player.Name, player.Placement,
-            ArkNovaHistoryDetailsQuery.DisplayScore(player.Attractiveness, player.Conservation, mode))).ToArray(), new(), preview: true);
+            ArkNovaHistoryDetailsQuery.DisplayScore(player.Attractiveness, player.Conservation, mode))), new());
     }
 
     private void ReplacePlayers(IReadOnlyList<ArkNovaPreparationPlayerViewModel> orderedPlayers) {

@@ -21,6 +21,8 @@ Farbnamen, eindeutiger Auswahlmarkierung, Auswahlstand und Hinweis auf die
 Mindestanzahl. Am Minimum ist nur das Abwählen gesperrt. Weitere Farben
 und **Alle auswählen** bleiben verfügbar. Bei zu kleiner Auswahl nach
 Änderung der Spielerzahl den Grund anzeigen und Ergänzen ermöglichen.
+Bei ausgeschalteter Farberfassung entfallen Zeile und Mindestanzahlhinweis.
+Die [Speicherregel](PRODUCT_SPEC.md) ergänzt eine zu kleine ausgeblendete Auswahl.
 
 **Übernehmen** überträgt die gültige Auswahl in den Editorentwurf.
 **Abbrechen** und Zurück verwerfen nur die Dialogänderungen.

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Presentation.Controls;
 
-/// <summary>App-styled modal messages, confirmations single-choice lists and draft editors.</summary>
+/// <summary>App-styled modal messages, confirmations, single-choice lists and draft editors.</summary>
 public sealed class AppDialogPage : ContentPage {
     /// <summary>Tracks pages presenting a dialog, including the interval when the owner reappears during dismissal.</summary>
     private static readonly HashSet<Page> Owners = [];

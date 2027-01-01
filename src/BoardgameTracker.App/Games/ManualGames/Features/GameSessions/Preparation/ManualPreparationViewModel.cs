@@ -100,8 +100,9 @@ public partial class ManualPreparationViewModel : ObservableObject {
             LastGameSessionId = data.LastGameSession?.GameSession?.Id;
             LastDate = data.LastGameSession?.GameSession.StartedAt.ToLocalTime().ToString("g") ?? AppResources.NoPreviousGameSession;
             LastSessionText = FormatLastSession(data.LastGameSession);
-            LastSessionHasWinners = HasWinnerResult(data.LastGameSession)
-                && data.LastGameSession!.GameSession.Players.All(player => !player.Points.HasValue);
+            // With individual points the text labels every winner among all participants.
+            LastSessionHasWinners = data.LastGameSession is { } last && HasWinnerResult(last)
+                && last.GameSession.Players.All(sessionPlayer => !sessionPlayer.Points.HasValue);
 
             IReadOnlyList<GroupPlayer> orderedGroupPlayers;
             if (data.Configuration.CapturePlayerOrder)
@@ -109,15 +110,16 @@ public partial class ManualPreparationViewModel : ObservableObject {
             else
                 orderedGroupPlayers = [.. data.Group.Players.OrderBy(groupPlayer => groupPlayer.Player.Name, StringComparer.CurrentCulture)];
 
+            IReadOnlyList<PlayerColor> allowedColors = data.Configuration.AllowedColors;
             Dictionary<Guid, PlayerColor> colorsByPlayerId = [];
             if (data.Configuration.CapturePlayerColors)
-                colorsByPlayerId = GamePlayerColorRules.AssignPreparationColors(orderedGroupPlayers, data.DefaultColorsByPlayerId, data.Configuration.AllowedColors);
+                colorsByPlayerId = GamePlayerColorRules.AssignPreparationColors(orderedGroupPlayers, data.DefaultColorsByPlayerId, allowedColors);
 
             Players.Clear();
             foreach (GroupPlayer groupPlayer in orderedGroupPlayers) {
                 ManualPreparationPlayerViewModel row = new(groupPlayer.Player) {
                     Color = data.Configuration.CapturePlayerColors ? colorsByPlayerId[groupPlayer.PlayerId] : null,
-                    CanChooseColor = data.Configuration.CapturePlayerColors && data.Configuration.AllowedColors.Count > 1
+                    CanChooseColor = data.Configuration.CapturePlayerColors && allowedColors.Count > 1
                 };
                 row.Actions = new(
                     CapturePlayerOrder ? new RelayCommand(() => Move(row, -1), () => row.CanMoveUp) : null,
@@ -232,10 +234,10 @@ public partial class ManualPreparationViewModel : ObservableObject {
         }
     }
 
-    public static string FormatLastSession(ManualGameSession? session)
-        => session == null ? string.Empty : CompactResultText.Preview(session.GameSession,
-            new(HasWinnerResult(session), session.CooperativeWon, session.SharedPoints));
+    public static string FormatLastSession(ManualGameSession? manualSession)
+        => manualSession == null ? string.Empty : CompactResultText.Preview(manualSession.GameSession,
+            new(HasWinnerResult(manualSession), manualSession.CooperativeWon, manualSession.SharedPoints));
 
-    public static bool HasWinnerResult(ManualGameSession? session)
-        => session?.ScoringRulesSnapshot.ResultMode == ManualResultMode.Winner;
+    public static bool HasWinnerResult(ManualGameSession? manualSession)
+        => manualSession?.ScoringRulesSnapshot.ResultMode == ManualResultMode.Winner;
 }

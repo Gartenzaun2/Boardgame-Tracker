@@ -8,29 +8,34 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BoardgameTracker.Application.Games.ArkNova.GameSessions.History;
 
-public sealed class ArkNovaHistoryDetailsQuery(ArkNovaContent content, IArkNovaSettingsStore settings) : IHistoryDetailsQuery {
+/// <summary>Uses confirmed first places for the winning plans, independently of the current score display scale.</summary>
+public sealed class ArkNovaHistoryDetailsQuery(ArkNovaContent content, IArkNovaSettingsStore settings,
+    string winnerPlanDescription) : IHistoryDetailsQuery {
     public bool Supports(string gameKey)
         => gameKey == ArkNovaGame.Key;
 
-    public async Task<Dictionary<Guid, HistoryDetails>> LoadAsync(BoardgameTrackerDbContext db, IQueryable<Guid> sessionIds, CancellationToken token) {
-        var players = await db.ArkNovaGameSessionPlayers.Where(player => sessionIds.Contains(player.GameSessionId))
-            .Select(player => new {
-                player.GameSessionId, player.PlayerId, player.SessionPlayer.Placement, player.SelectedZooPlanNumber,
-                player.Attractiveness, player.Conservation
+    public async Task<Dictionary<Guid, HistoryDetails>> LoadAsync(BoardgameTrackerDbContext db, IQueryable<Guid> gameSessionIds, CancellationToken token) {
+        var anSessionPlayers = await db.ArkNovaGameSessionPlayers.Where(anSessionPlayer => gameSessionIds.Contains(anSessionPlayer.GameSessionId))
+            .Select(anSessionPlayer => new {
+                anSessionPlayer.GameSessionId, anSessionPlayer.PlayerId, anSessionPlayer.SessionPlayer.Placement, anSessionPlayer.SelectedZooPlanNumber,
+                anSessionPlayer.Attractiveness, anSessionPlayer.Conservation
             }).ToArrayAsync(token);
         IReadOnlyDictionary<int, string> plans = await content.ReadZooPlanNamesAsync(db, token);
         ArkNovaScoringDisplayMode mode = settings.Get().ScoringDisplayMode;
-        return players.GroupBy(player => player.GameSessionId).ToDictionary(group => group.Key, group => {
-            string winners = string.Join(", ", group.Where(player => player.Placement == 1)
-                .OrderBy(player => player.SelectedZooPlanNumber)
-                .Select(player => plans.GetValueOrDefault(player.SelectedZooPlanNumber))
+        return anSessionPlayers.GroupBy(anSessionPlayer => anSessionPlayer.GameSessionId).ToDictionary(group => group.Key, group => {
+            string winnerPlans = string.Join(", ", group.Where(anSessionPlayer => anSessionPlayer.Placement == 1)
+                .OrderBy(anSessionPlayer => anSessionPlayer.SelectedZooPlanNumber)
+                .Select(anSessionPlayer => plans.GetValueOrDefault(anSessionPlayer.SelectedZooPlanNumber))
                 .Where(name => !string.IsNullOrWhiteSpace(name)));
-            return new HistoryDetails(First: winners, ShowTrophy: winners.Length > 0,
-                CalculatedPoints: group.ToDictionary(player => player.PlayerId,
-                    player => DisplayScore(player.Attractiveness, player.Conservation, mode)));
+            bool hasWinnerPlan = winnerPlans.Length > 0;
+            return new HistoryDetails(PrimaryInformation: hasWinnerPlan ? winnerPlans : null,
+                TrophyDescription: hasWinnerPlan ? winnerPlanDescription : null,
+                CalculatedPoints: group.ToDictionary(anSessionPlayer => anSessionPlayer.PlayerId,
+                    anSessionPlayer => DisplayScore(anSessionPlayer.Attractiveness, anSessionPlayer.Conservation, mode)));
         });
     }
 
+    /// <summary>History and preview share the current score scale. Incomplete historical inputs yield no score.</summary>
     public static int? DisplayScore(int? attractiveness, int? conservation, ArkNovaScoringDisplayMode mode) {
         if (attractiveness is not int appeal || conservation is not int value)
             return null;

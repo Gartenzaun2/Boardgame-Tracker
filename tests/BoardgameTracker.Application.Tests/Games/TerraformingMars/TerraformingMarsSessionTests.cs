@@ -372,9 +372,9 @@ public sealed class TerraformingMarsSessionTests {
         TerraformingMarsContent content = new(target, _catalog, new(new GameContentLanguageStoreFake()), _settings);
         CompletedGameSessionsQuery history = new(target, [new TerraformingMarsHistoryDetailsQuery(content, count => count.ToString())]);
         HistoryGameSession card = Assert.Single(await history.ListAsync(cancellationToken: Token));
-        Assert.Equal("1", card.Details.First);
-        Assert.Equal("Hellas", card.Details.Second);
-        Assert.Equal("1. Ben (5) · 2. Anna (0)", CompactResultText.Format(card.Players, card.Details));
+        Assert.Equal("1", card.Details.PrimaryInformation);
+        Assert.Equal("Hellas", card.Details.SecondaryInformation);
+        Assert.Equal("1. Ben (5) · 2. Anna (0)", CompactResultText.History(card));
         Assert.Equal(5, restored.GameSession.Players.Single(sessionPlayer => sessionPlayer.Placement == 1).Points);
         Assert.Equal(0, restored.GameSession.Players.Single(sessionPlayer => sessionPlayer.Placement == 2).Points);
     }

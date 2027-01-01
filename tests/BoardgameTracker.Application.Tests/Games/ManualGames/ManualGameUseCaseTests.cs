@@ -64,6 +64,36 @@ public sealed class ManualGameUseCaseTests {
         Assert.Equal([PlayerColor.Blue, PlayerColor.Red, PlayerColor.Gray], game.AllowedColors);
     }
 
+    [Fact(DisplayName = "A hidden four-color selection survives raising the player limit to six and is completed only on save")]
+    public async Task CompleteHiddenPaletteAsync() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        GameEnabledStoreFake preferences = new();
+        ManualGameEditorViewModel editor = new(new(db, preferences), new(db, preferences), new(db, preferences),
+            new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
+        await editor.LoadAsync(null, Token);
+        editor.GameName = "Palette";
+        editor.BadgeText = "P";
+        editor.MaximumPlayers = "4";
+        editor.CapturePlayerColors = true;
+        editor.ApplyColors([PlayerColor.Gray, PlayerColor.Green, PlayerColor.Pink, PlayerColor.Red]);
+        editor.CapturePlayerColors = false;
+        editor.MaximumPlayers = "6";
+        Assert.False(editor.HasTooFewColors);
+        editor.CapturePlayerColors = true;
+        Assert.True(editor.HasTooFewColors);
+        Assert.Equal("4 von 12", editor.ColorCount);
+        Assert.False(await editor.SaveAsync(Token));
+
+        editor.CapturePlayerColors = false;
+        Assert.True(await editor.SaveAsync(Token));
+        await using BoardgameTrackerDbContext verify = db.CreateDbContext();
+        ManualGame game = await verify.ManualGames.SingleAsync(Token);
+        Assert.False(game.CapturePlayerColors);
+        Assert.Equal(6, game.Game.MaxPlayers);
+        Assert.Equal([PlayerColor.Blue, PlayerColor.Yellow, PlayerColor.Red, PlayerColor.Green, PlayerColor.Pink, PlayerColor.Gray],
+            game.AllowedColors);
+    }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private static ManualGameCommand Command(string name = "Manual", int min = 1, int max = 12)
         => new(null, name, " Tag ", min, max, new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, true, ManualPointsResultMode.Lowest, true, true));

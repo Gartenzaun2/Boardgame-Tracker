@@ -44,7 +44,6 @@ public sealed class ArkNovaPreparationQuery {
                 let player = gameSessionPlayer.Player
                 where gameSessionPlayer.GameSessionId == lastGameSession.Id
                       && gameSessionPlayer.Placement != null
-                orderby gameSessionPlayer.Placement, player.Name
                 select new ArkNovaPreviousPlacement(
                     player.Id,
                     player.Name,

@@ -18,11 +18,12 @@ public sealed class ArkNovaScoringQuery {
     /// <summary>Finds a participant in any session phase. Only score writes require the scoring phase.</summary>
     public async Task<ArkNovaScoringPlayer?> FindSessionPlayerAsync(Guid gameSessionId, Guid playerId, CancellationToken token = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(token);
-        return await (from player in db.ArkNovaGameSessionPlayers
-                      join session in db.GameSessions on player.GameSessionId equals session.Id
-                      where session.Id == gameSessionId && player.PlayerId == playerId && session.Game.Key == ArkNovaGame.Key
-                      select new ArkNovaScoringPlayer(player, session.Group.Name,
-                          new GameSessionTiming(session.StartedAt, session.EndedAt, null, session.PausedDuration, session.AdministrationDuration)))
+        return await (from anSessionPlayer in db.ArkNovaGameSessionPlayers
+                      join gameSession in db.GameSessions on anSessionPlayer.GameSessionId equals gameSession.Id
+                      where gameSession.Id == gameSessionId && anSessionPlayer.PlayerId == playerId && gameSession.Game.Key == ArkNovaGame.Key
+                      select new ArkNovaScoringPlayer(anSessionPlayer, gameSession.Group.Name,
+                          new GameSessionTiming(gameSession.StartedAt, gameSession.EndedAt, gameSession.PausedAt,
+                              gameSession.PausedDuration, gameSession.AdministrationDuration)))
             .SingleOrDefaultAsync(token);
     }
 
@@ -35,4 +36,5 @@ public sealed class ArkNovaScoringQuery {
     }
 }
 
-public sealed record ArkNovaScoringPlayer(ArkNovaGameSessionPlayer Player, string GroupName, GameSessionTiming Timing);
+/// <summary>Loads the single-player input and its header context together, including the end time fixed before scoring.</summary>
+public sealed record ArkNovaScoringPlayer(ArkNovaGameSessionPlayer SessionPlayer, string GroupName, GameSessionTiming Timing);

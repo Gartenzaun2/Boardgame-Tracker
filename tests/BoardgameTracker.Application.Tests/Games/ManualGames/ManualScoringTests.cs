@@ -535,6 +535,28 @@ public sealed class ManualScoringTests {
             section => Assert.Equal(("Spielzeit", TimeSpan.FromHours(1)), (section.Label, section.Duration)));
     }
 
+    [Fact(DisplayName = "An older manual result with unknown administration keeps only the paused-adjusted total")]
+    public async Task ShowHistoricalTotalAsync() {
+        await using SliceDatabase database = await SliceDatabase.CreateAsync();
+        ManualGameOptions options = new(ManualResultMode.None, ManualPointsMode.None);
+        Guid gameId = await new ManualGameUseCase(database, new GameEnabledStoreFake())
+            .SaveAsync(new(null, "Old game", "OLD", 1, 2, options), Token);
+        DateTimeOffset start = new(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
+        GameSession gameSession = GameSession.CreateFromCompletedHistory(gameId, database.Group.Id, start,
+            [database.First.Id, database.Second.Id], Guid.NewGuid(), false, start.AddMinutes(90), start.AddDays(1), TimeSpan.FromMinutes(10));
+        await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
+            ManualGame manual = await db.ManualGames.SingleAsync(Token);
+            db.AddRange(gameSession, new ManualGameSession(gameSession, manual));
+            await db.SaveChangesAsync(Token);
+        }
+
+        ManualResultViewModel result = new(new(database), NullLogger<ManualResultViewModel>.Instance);
+        await result.LoadAsync(gameSession.Id, Token);
+        Assert.Null(result.ErrorMessage);
+        Assert.EndsWith(" · 1:20 h", result.Metadata);
+        Assert.Null(result.TimeBreakdown);
+    }
+
     [Fact(DisplayName = "Empty results finish directly and expose only recorded values")]
     public async Task EmptyResultsFinishDirectlyExposeOnlyRecordedValuesAsync() {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual));
@@ -548,6 +570,8 @@ public sealed class ManualScoringTests {
         await result.LoadAsync(fixture.Id, Token);
         Assert.Null(result.ErrorMessage);
         Assert.False(result.Order.HasPlayers);
+        Assert.EndsWith(" · 1:00 h", result.Metadata);
+        Assert.Equal(SessionTimeBreakdownLayout.Hidden, result.TimeBreakdown?.Layout);
         Assert.All(result.Players, player => {
             Assert.False(player.HasPoints);
             Assert.False(player.HasPlacement);

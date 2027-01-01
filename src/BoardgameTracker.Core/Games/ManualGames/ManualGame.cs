@@ -70,7 +70,16 @@ public sealed class ManualGame : Entity<Guid> {
 
     public bool CapturePlayerColors { get; private set; }
 
-    // Bit zero represents Blue (enum value 1). The stored mask is independent of capture enablement.
+    /// <summary>
+    /// Stores the palette even while color capture is off. Each persisted PlayerColor value
+    /// identifies a bit, so renumbering the enum would reinterpret existing selections.
+    /// </summary>
+    /// <example>
+    /// Blue = 1 and Red = 3 map to positions 0 and 2. Shifting 1 left by those positions
+    /// gives 0001 and 0100. Bitwise OR combines them into 0101 (5). Bitwise AND with
+    /// 0100 tests Red and returns a nonzero value. Yellow (0010) returns zero.
+    /// Setting all twelve positions gives 2^12 - 1 = 4095, the SQLite default.
+    /// </example>
     public int AllowedColorMask { get; private set; }
 
     public IReadOnlyList<PlayerColor> AllowedColors
@@ -85,11 +94,7 @@ public sealed class ManualGame : Entity<Guid> {
     public void SetConfiguration(ManualGameOptions options) {
         ArgumentNullException.ThrowIfNull(options);
         ManualGameOptions normalized = options.Normalize();
-        IReadOnlyCollection<PlayerColor> colors = normalized.AllowedColors ?? Enum.GetValues<PlayerColor>();
-        if (colors.Any(color => !Enum.IsDefined(color)) || colors.Distinct().Count() < Game.MaxPlayers)
-            throw new ArgumentException("Select enough distinct catalog colors for the maximum player count.", nameof(options));
-
-        AllowedColorMask = colors.Aggregate(0, (mask, color) => mask | ColorBit(color));
+        AllowedColorMask = CreateColorMask(normalized, Game.MaxPlayers);
         ResultMode = normalized.ResultMode;
         PointsMode = normalized.PointsMode;
         AllowNegativePoints = normalized.AllowNegativePoints;
@@ -97,6 +102,29 @@ public sealed class ManualGame : Entity<Guid> {
         PointsResultMode = normalized.PointsResultMode;
         CapturePlayerOrder = normalized.CapturePlayerOrder;
         CapturePlayerColors = normalized.CapturePlayerColors;
+    }
+
+    private static int CreateColorMask(ManualGameOptions options, int maximumPlayers) {
+        PlayerColor[] catalog = Enum.GetValues<PlayerColor>();
+        IReadOnlyCollection<PlayerColor> selected = options.AllowedColors ?? catalog;
+        HashSet<PlayerColor> colors = [.. selected];
+        if (colors.Count != selected.Count || colors.Any(color => !Enum.IsDefined(color)))
+            throw new ArgumentException("The palette must contain distinct catalog colors.", nameof(options));
+
+        if (colors.Count < maximumPlayers) {
+            if (options.CapturePlayerColors)
+                throw new ArgumentException("Select a color for every possible seat.", nameof(options));
+
+            // Raising the limit can leave a hidden draft too small. Complete it only at save
+            // time so toggling capture back on before saving still reveals the user's choices.
+            foreach (PlayerColor color in catalog) {
+                colors.Add(color);
+                if (colors.Count == maximumPlayers)
+                    break;
+            }
+        }
+
+        return colors.Aggregate(0, (mask, color) => mask | ColorBit(color));
     }
 
     public void UpdateMetadata(string name, string badgeText, int minPlayers, int maxPlayers) {

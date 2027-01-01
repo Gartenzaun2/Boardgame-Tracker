@@ -297,6 +297,6 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
         }
     }
 
-    public static string FormatLastSession(TerraformingMarsGameSession? session)
-        => session == null ? string.Empty : CompactResultText.Preview(session.GameSession, new());
+    public static string FormatLastSession(TerraformingMarsGameSession? terraformingMarsSession)
+        => terraformingMarsSession == null ? string.Empty : CompactResultText.Preview(terraformingMarsSession.GameSession, new());
 }

@@ -2,6 +2,7 @@ using BoardgameTracker.Application.Games.ArkNova.GameSessions;
 using BoardgameTracker.Application.Games.ArkNova.Settings;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using BoardgameTracker.App.Persistence.SQLite;
+using BoardgameTracker.App.Resources.Localization;
 using BoardgameTracker.Application.Tests.Persistence;
 using BoardgameTracker.Application.History.Transfer;
 using BoardgameTracker.Application.History;
@@ -61,10 +62,11 @@ public sealed class HistoryTests {
         ArkNovaHistoryCorrectionUseCase useCase = new(fixture, TimeProvider.System);
         ArkNovaHistoryCorrectionDraft draft = new((await new ArkNovaSessionQuery(fixture, TestGameContent.Create()).GetResultAsync(fixture.Completed.Id, Token))!);
         Assert.Equal(fixture.B.Id, draft.PlayersByPlacement().ElementAt(0).PlayerId);
-        CompletedGameSessionsQuery history = new(fixture, [new ArkNovaHistoryDetailsQuery(TestGameContent.Create(), new SettingsStub())]);
+        CompletedGameSessionsQuery history = new(fixture, [new ArkNovaHistoryDetailsQuery(TestGameContent.Create(), new SettingsStub(), AppResources.ArkNovaWinnerPlan)]);
         HistoryGameSession original = Assert.Single(await history.ListAsync(cancellationToken: Token));
-        Assert.Equal(draft.Data.ZooPlanNamesByNumber[3], original.Details.First);
+        Assert.Equal("Silbersee", original.Details.PrimaryInformation);
         Assert.True(original.Details.ShowTrophy);
+        Assert.Equal("Zooplan des Siegers", original.Details.TrophyDescription);
         draft.SetScore(fixture.A.Id, 80, 7, 10);
         draft.SetCard(fixture.B.Id, ArkNovaSpecialCardDefaults.SunBear, true);
         draft.SetCard(fixture.A.Id, ArkNovaSpecialCardDefaults.AfricanElephant, false);
@@ -79,7 +81,7 @@ public sealed class HistoryTests {
         Assert.Equal(fixture.A.Id, saved.PlayersByPlacement().ElementAt(0).PlayerId);
         HistoryGameSession updated = Assert.Single(await history.ListAsync(cancellationToken: Token));
         Assert.Equal(fixture.A.Id, updated.Players[0].PlayerId);
-        Assert.Equal(draft.Data.ZooPlanNamesByNumber[1], updated.Details.First);
+        Assert.Equal("Aussichtsplattform", updated.Details.PrimaryInformation);
         Assert.NotEqual(original.Players[1].Points, updated.Players[0].Points);
         Assert.Equal(GameSessionStatus.Completed, saved.Data.GameSession.Status);
         Assert.Equal(fixture.Completed.StartedAt, saved.Data.GameSession.GetTiming().StartedAt);
@@ -142,7 +144,7 @@ public sealed class HistoryTests {
         Assert.All(result.Players, player => Assert.Same(player.SessionPlayer,
             result.GameSession.Players.Single(sessionPlayer => sessionPlayer.PlayerId == player.PlayerId)));
         ArkNovaScoringQuery scoring = new(fixture);
-        Assert.Equal(fixture.A.Id, (await scoring.FindSessionPlayerAsync(gameSession.Id, fixture.A.Id, Token))!.Player.PlayerId);
+        Assert.Equal(fixture.A.Id, (await scoring.FindSessionPlayerAsync(gameSession.Id, fixture.A.Id, Token))!.SessionPlayer.PlayerId);
     }
 
     private sealed class Fixture : IDbContextFactory<BoardgameTrackerDbContext>, IAsyncDisposable {

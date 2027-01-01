@@ -1370,6 +1370,28 @@ feststehender Uhr, wenn deine Prüfung auch gleichzeitige Änderungen erkennen
 muss. Eine lokale Schreibsperre wie `_writes` in TFM koordiniert nur die
 Aufrufe innerhalb ihres Gültigkeitsbereichs.
 
+## Historienkarten ergänzen
+
+Prüfe zuerst, ob Namen, gespeicherte Plätze und Einzelpunkte für die
+[gemeinsame Karte](UI_WIREFRAME.md#4-historie) genügen. Dann braucht das Modul
+keine zusätzliche Abfrage. Ist etwa ein reiner Sieg von geteilten ersten
+Plätzen zu unterscheiden, lies die gespeicherte Ergebnisart wie in
+[ManualHistoryDetailsQuery](../src/BoardgameTracker.Application/Games/ManualGames/History/ManualHistoryDetailsQuery.cs).
+
+1. Implementiere [`IHistoryDetailsQuery`](../src/BoardgameTracker.Application/History/CompletedGameSessionsQuery.cs)
+   im Application-Modul und registriere die Implementierung in `Add<GameName>()`.
+   `Supports` ordnet die Spielschlüssel zu.
+2. `LoadAsync` erhält die gefilterten IDs abgeschlossener Partien aller beteiligten
+   Module. Filtere die eigenen Tabellen mit dieser Unterabfrage. Lade die Angaben
+   gesammelt und gib pro Partie mit Zusatzdaten einen `HistoryDetails`-Eintrag
+   zurück. Öffne dafür keine einzelne Ergebnisansicht pro Partie.
+3. Verwende für bis zu zwei kurze Angaben `PrimaryInformation` und
+   `SecondaryInformation`. Lass unbekannte Angaben weg. Wenn ein Pokal eine
+   Angabe erläutert, liefere mit `TrophyDescription` ihre lokalisierte Bedeutung.
+   Die gemeinsame Karte übernimmt Reihenfolge, Trennzeichen und Navigation.
+4. Teste auch alte Partien ohne Zusatzangaben und lade nach einer Korrektur
+   erneut. Ändert sich etwa der Sieger, muss der angezeigte Siegerplan dazu passen.
+
 ## Korrektur und Transfer
 
 ### Eine abgeschlossene Partie ändern

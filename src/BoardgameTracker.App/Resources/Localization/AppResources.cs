@@ -60,6 +60,7 @@ public static class AppResources {
     public static string ManualPerPlayerPoints => GetString(nameof(ManualPerPlayerPoints));
     public static string ManualSharedPoints => GetString(nameof(ManualSharedPoints));
     public static string ManualPreparationSettings => GetString(nameof(ManualPreparationSettings));
+    public static string ArkNovaWinnerPlan => GetString(nameof(ArkNovaWinnerPlan));
     public static string ManualAllowedColors => GetString(nameof(ManualAllowedColors));
     public static string ManualColorCount => GetString(nameof(ManualColorCount));
     public static string ManualColorMinimum => GetString(nameof(ManualColorMinimum));

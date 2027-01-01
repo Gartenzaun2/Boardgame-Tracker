@@ -221,6 +221,11 @@ Bei individuellen Punkten bleiben alle Teilnehmer sichtbar. Ohne Ergebnisdaten
 zeigt die Historie die Teilnehmer, die Vorbereitung weiterhin nur den Zeitpunkt.
 Keine Plätze oder Sieger aus heutigen Regeln oder bloßen Punktwerten ableiten.
 
+In der Historie stehen gesetzte Plätze aufsteigend vor Teilnehmern ohne Platz.
+Innerhalb desselben Platzes und unter Teilnehmern ohne Platz gilt die gespeicherte
+Startreihenfolge, soweit vorhanden, sonst der aktuelle Name in alphabetischer
+Reihenfolge. Die Vorschau verwendet für diese Gruppen immer den Namen.
+
 Spielmodule können bis zu zwei kurze Angaben zur abgeschlossenen Partie liefern.
 Nur vorhandene historische Werte verwenden. Nach einer Korrektur müssen Ergebnis
 und Zusatzangaben wieder zusammenpassen.

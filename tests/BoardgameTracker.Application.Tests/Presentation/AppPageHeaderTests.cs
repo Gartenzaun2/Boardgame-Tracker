@@ -12,7 +12,15 @@ public sealed class AppPageHeaderTests {
     [InlineData("12 Generationen", null, "12 Generationen")]
     [InlineData("12 Generationen", "Hellas", "12 Generationen · Hellas")]
     public void HistoryDetails(string? first, string? second, string expected)
-        => Assert.Equal(expected, BoardgameTracker.App.Presentation.GameSessions.CompactResultText.Extra(new(First: first, Second: second)));
+        => Assert.Equal(expected, BoardgameTracker.App.Presentation.GameSessions.CompactResultText.Extra(new(PrimaryInformation: first, SecondaryInformation: second)));
+
+    [Fact(DisplayName = "History uses the module's description for the optional trophy")]
+    public void HistoryTrophyDescription() {
+        var trophy = Assert.Single(ReadPage("HistoryPage").Descendants(),
+            element => (string?)element.Attribute("Source") == "icon_trophy.png");
+        Assert.Equal("{Binding Data.Details.TrophyDescription}", (string?)trophy.Attribute("SemanticProperties.Description"));
+        Assert.Equal("{Binding Data.Details.ShowTrophy}", (string?)trophy.Attribute("IsVisible"));
+    }
 
     [Theory(DisplayName = "Every scoring step binds the fixed duration in the common header")]
     [InlineData("ArkNovaPlayerScoringPage")]

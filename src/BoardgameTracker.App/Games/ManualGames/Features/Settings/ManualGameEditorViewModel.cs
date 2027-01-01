@@ -117,14 +117,16 @@ public partial class ManualGameEditorViewModel : ObservableObject {
     public partial bool CapturePlayerOrder { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTooFewColors))]
     public partial bool CapturePlayerColors { get; set; }
 
+    /// <summary>The editor starts with the stored palette or the full catalog. Only Save writes it to the game.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ColorCount), nameof(HasTooFewColors))]
     public partial IReadOnlyList<PlayerColor> AllowedColors { get; private set; } = Enum.GetValues<PlayerColor>();
 
     public int MinimumColors => int.TryParse(MaximumPlayers, out int max) && max is >= 1 and <= 12 ? max : 1;
-    public bool HasTooFewColors => AllowedColors.Count < MinimumColors;
+    public bool HasTooFewColors => CapturePlayerColors && AllowedColors.Count < MinimumColors;
     public string ColorHint => string.Format(AppResources.ManualColorMinimum, MinimumColors);
     public string ColorCount => FormatColorCount(AllowedColors.Count);
 

@@ -457,6 +457,24 @@ public sealed class ManualSessionTests {
         Assert.Equal(12, manualSession.OrderedSessionPlayers().Select(sessionPlayer => sessionPlayer.Color).Distinct().Count());
     }
 
+    [Theory(DisplayName = "History keeps seats within a rank while preview uses names and neither ranks by score")]
+    [InlineData(ManualResultMode.Placements, 1, 1, "1. Ben (-2) · 1. Anna (0)", "1. Anna (0) · 1. Ben (-2)")]
+    [InlineData(ManualResultMode.Winner, 1, 1, "Sieger: Ben (-2) · Sieger: Anna (0)", "Sieger: Anna (0) · Sieger: Ben (-2)")]
+    [InlineData(ManualResultMode.Winner, null, 1, "Sieger: Anna (0) · Ben (-2)", "Sieger: Anna (0) · Ben (-2)")]
+    [InlineData(ManualResultMode.None, null, null, "Ben (-2) · Anna (0)", "Anna (0) · Ben (-2)")]
+    public async Task OrderCompactResultsAsync(ManualResultMode mode, int? benRank, int? annaRank, string history, string preview) {
+        await using Fixture fixture = await Fixture.CreateAsync();
+        ManualGameOptions options = new(mode, ManualPointsMode.PerPlayer, PointsResultMode: ManualPointsResultMode.Manual,
+            CapturePlayerOrder: true);
+        await SavePreviousResultAsync(fixture, fixture.GroupId, PreviousStart, options,
+            [new(fixture.Database.Second.Id, -2, benRank), new(fixture.Database.First.Id, 0, annaRank)]);
+
+        ManualPreparationViewModel draft = fixture.ViewModel();
+        await draft.LoadAsync(fixture.Key, fixture.GroupId, Token);
+        Assert.Equal(history, await HistoryTextAsync(fixture));
+        Assert.Equal(preview, draft.LastSessionText);
+    }
+
     [Theory(DisplayName = "The preview follows historical individual scoring modes")]
     [InlineData(ManualResultMode.None, ManualPointsMode.None, null, null, "", false)]
     [InlineData(ManualResultMode.None, ManualPointsMode.PerPlayer, null, null, "Anna (0) · Ben (-2)", false)]
@@ -491,8 +509,8 @@ public sealed class ManualSessionTests {
         CompletedGameSessionsQuery query = new(fixture.Database, [new ManualHistoryDetailsQuery()]);
         HistoryGameSession session = Assert.Single(await query.ListAsync(fixture.Key, fixture.GroupId, Token));
         Assert.Equal("TAG", session.BadgeText);
-        Assert.Null(session.Details.First);
-        return CompactResultText.Format(session.Players, session.Details);
+        Assert.Null(session.Details.PrimaryInformation);
+        return CompactResultText.History(session);
     }
 
     [Theory(DisplayName = "The preview shows the team outcome and recorded cooperative points")]
@@ -584,7 +602,8 @@ public sealed class ManualSessionTests {
         await using BoardgameTrackerDbContext db = fixture.Database.CreateDbContext();
         ManualGame config = await db.ManualGames.AsTracking().SingleAsync(Token);
         config.SetConfiguration(options);
-        GameSession gameSession = new(fixture.GameId, groupId, start, results.Select(result => result.PlayerId).ToArray());
+        GameSession gameSession = new(fixture.GameId, groupId, start, results.Select(result => result.PlayerId).ToArray(),
+            recordStartingOrder: options.CapturePlayerOrder);
         foreach (GameSessionPlayer sessionPlayer in gameSession.Players)
             sessionPlayer.Placement = results.Single(result => result.PlayerId == sessionPlayer.PlayerId).Placement;
         gameSession.BeginScoring(start.AddHours(1));

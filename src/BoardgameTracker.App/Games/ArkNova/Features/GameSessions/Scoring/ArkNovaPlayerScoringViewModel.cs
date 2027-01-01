@@ -121,10 +121,12 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
         _isLoading = true;
         try {
             ArkNovaGameSessionPlayer? anSessionPlayer;
+            // The correction already owns the session snapshot. Live entry loads the same
+            // header context with the player so neither path needs a second session read.
             if (Draft == null) {
                 ArkNovaScoringPlayer data = await _scoringQuery.FindSessionPlayerAsync(gameSessionId, playerId, cancellationToken)
                     ?? throw new InvalidOperationException("The scoring player does not exist.");
-                anSessionPlayer = data.Player;
+                anSessionPlayer = data.SessionPlayer;
                 GroupName = data.GroupName;
                 DurationText = GameSessionDurationText.Scoring(data.Timing);
             } else {

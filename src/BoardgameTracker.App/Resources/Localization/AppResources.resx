@@ -1060,4 +1060,5 @@ Platzierungen: Allen Teilnehmern einen Platz zuweisen.</value></data>
   <data name="ManualLost" xml:space="preserve"><value>Verloren</value></data>
   <data name="MarsGenerationCount" xml:space="preserve"><value>{0} Generationen</value></data>
   <data name="MarsOneGeneration" xml:space="preserve"><value>1 Generation</value></data>
+  <data name="ArkNovaWinnerPlan" xml:space="preserve"><value>Zooplan des Siegers</value></data>
 </root>
