@@ -6,6 +6,27 @@ using BoardgameTracker.App.Resources.Localization;
 namespace BoardgameTracker.Application.Tests.Presentation;
 
 public sealed class AppPageHeaderTests {
+    [Theory(DisplayName = "History omits empty details and their separators")]
+    [InlineData(null, null, "")]
+    [InlineData("", "Hellas", "Hellas")]
+    [InlineData("12 Generationen", null, "12 Generationen")]
+    [InlineData("12 Generationen", "Hellas", "12 Generationen · Hellas")]
+    public void HistoryDetails(string? first, string? second, string expected)
+        => Assert.Equal(expected, BoardgameTracker.App.Presentation.GameSessions.CompactResultText.Extra(new(First: first, Second: second)));
+
+    [Theory(DisplayName = "Every scoring step binds the fixed duration in the common header")]
+    [InlineData("ArkNovaPlayerScoringPage")]
+    [InlineData("ArkNovaTieResolutionPage")]
+    [InlineData("ArkNovaScoringPage")]
+    [InlineData("ManualScoringPage")]
+    [InlineData("TerraformingMarsScoringPage")]
+    public void FixedScoringHeader(string page) {
+        var header = ReadPage(page).Descendants().First(element => element.Name.LocalName == "AppPageHeader");
+        Assert.Equal("{Binding DurationText}", (string?)header.Attribute("Metadata"));
+        Assert.Equal("{Binding GroupName}", (string?)header.Attribute("Subtitle"));
+        Assert.Null(header.Attribute("Timing"));
+    }
+
     private static Assembly Assembly => typeof(AppPageHeaderTests).Assembly;
     internal static XDocument ReadPage(string name) {
         string[] matches = Assembly.GetManifestResourceNames().Where(resource => resource.EndsWith("." + name + ".xaml", StringComparison.Ordinal)).ToArray();
@@ -98,9 +119,9 @@ public sealed class AppPageHeaderTests {
     }
 
     [Theory(DisplayName = "Related session screens share title and context geometry")]
-    [InlineData("ArkNovaScoringPage", "{Binding DateText}")]
+    [InlineData("ArkNovaScoringPage", "{Binding DurationText}")]
     [InlineData("ArkNovaResultPage", "{Binding DurationText}")]
-    [InlineData("ArkNovaTieResolutionPage", null)]
+    [InlineData("ArkNovaTieResolutionPage", "{Binding DurationText}")]
     public void RelatedSessionScreensShareTitleAndContextGeometry(string page, string? metadata) {
         var header = Header(ReadPage(page));
         Assert.Equal("Subpage", (string?)header.Attribute("Variant"));

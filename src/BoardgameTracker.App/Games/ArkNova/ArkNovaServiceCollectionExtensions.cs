@@ -4,6 +4,7 @@ using BoardgameTracker.Application.Games.ArkNova.Persistence;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Preparation;
 
+using BoardgameTracker.Application.History;
 using BoardgameTracker.Application.History.Transfer;
 using BoardgameTracker.Application.Games.ArkNova.History.Transfer;
 using BoardgameTracker.App.Navigation;
@@ -44,6 +45,7 @@ public static class ArkNovaServiceCollectionExtensions {
         services.AddSingleton<IDatabaseInitializationStep>(_ => new ArkNovaReferenceDataSeeder(ArkNovaGameSessionNavigationHandler.GameDisplayName, ArkNovaGameSessionNavigationHandler.GameBadgeText));
         services.AddSingleton(ArkNovaPlayerColors.Rules);
         services.AddSingleton(new GameColorPresentation(ArkNovaGame.Key, () => AppResources.ArkNova));
+        services.AddTransient<IHistoryDetailsQuery, ArkNovaHistoryDetailsQuery>();
         services.AddTransient<ArkNovaPreparationQuery>();
         services.AddTransient<StartArkNovaGameSessionUseCase>();
         services.AddTransient<ArkNovaSessionQuery>();

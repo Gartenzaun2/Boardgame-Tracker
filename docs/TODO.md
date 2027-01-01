@@ -22,6 +22,12 @@ Ausgangsreihenfolge und Farbvorgaben, laufende und abgeschlossene Partien,
 Zeiten, Zwischenstände, historische Ergebnisse aller drei Module, eigene und
 archivierte Inhalte sowie Katalogaktivierungen abgleichen.
 
+Für die Umstellung auf 0.30.0.0 fehlt weiterhin der Nachweis, dass alle
+Entwicklungsinstallationen das Teilnehmerschema ab 0.29.0.0 besitzen.
+Beide Upgradepfade bis zum jeweiligen Nachweis erhalten. Auch beim direkten
+Update von 0.29.x die vollständige Palette bestehender manueller Spiele
+und die unveränderten Gruppenvorgaben prüfen.
+
 Bei der nächsten Schemaänderung den Restbedarf prüfen. Sobald keine relevante
 Installation den Übergang mehr benötigt, `ParticipantUpgrade`, Registrierung,
 spezifische Tests samt altem SQL-Schema und dessen Projekteintrag sowie die

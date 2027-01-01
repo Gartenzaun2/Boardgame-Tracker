@@ -337,7 +337,6 @@
 <data name="HistoryDeleteFailed" xml:space="preserve"><value>Die Partie konnte nicht gelöscht werden.</value></data>
 <data name="HistoryLoadFailed" xml:space="preserve"><value>Die Historie konnte nicht geladen werden.</value></data>
 <data name="HistoryOpenFailed" xml:space="preserve"><value>Die Partie konnte nicht geöffnet werden.</value></data>
-<data name="HistoryHeaderFormat" xml:space="preserve"><value>{0} · {1} · {2}</value></data>
 <data name="CorrectionInvalid" xml:space="preserve"><value>Bitte vollständige gültige Wertungsdaten eingeben.</value></data>
 <data name="CorrectionFailed" xml:space="preserve"><value>Die Korrektur konnte nicht gespeichert werden.</value></data>
 <data name="AttractivenessValidation" xml:space="preserve"><value>Attraktivität muss zwischen 0 und 113 liegen.</value></data>
@@ -633,4 +632,12 @@ Lokale Stammdaten bleiben bei Zuordnungen erhalten.</value>
   <data name="DurationMinuteFormat" xml:space="preserve"><value>{0} Minute</value></data>
   <data name="PlayTime" xml:space="preserve"><value>Spielzeit</value></data>
   <data name="ZooPlanNameFormat" xml:space="preserve"><value>Zooplan {0} – {1}</value></data>
+  <data name="ManualAllowedColors" xml:space="preserve"><value>Erlaubte Farben</value></data>
+  <data name="ManualColorCount" xml:space="preserve"><value>{0} von {1}</value></data>
+  <data name="ManualColorMinimum" xml:space="preserve"><value>Mindestens {0} Farben für die maximale Spielerzahl auswählen.</value></data>
+  <data name="SelectAll" xml:space="preserve"><value>Alle auswählen</value></data>
+  <data name="Apply" xml:space="preserve"><value>Übernehmen</value></data>
+  <data name="ManualLost" xml:space="preserve"><value>Verloren</value></data>
+  <data name="MarsGenerationCount" xml:space="preserve"><value>{0} Generationen</value></data>
+  <data name="MarsOneGeneration" xml:space="preserve"><value>1 Generation</value></data>
 </root>

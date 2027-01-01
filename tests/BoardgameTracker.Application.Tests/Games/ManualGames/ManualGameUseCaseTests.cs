@@ -39,6 +39,31 @@ public sealed class ManualGameUseCaseTests {
             Assert.Equal(new string('X', length), (await verify.Games.SingleAsync(game => game.Name == "Grenzfall", Token)).BadgeText);
     }
 
+    [Fact(DisplayName = "Increasing the draft limit requires more colors and disabling capture retains the completed palette")]
+    public async Task EditPaletteAsync() {
+        await using SliceDatabase db = await SliceDatabase.CreateAsync();
+        GameEnabledStoreFake preferences = new();
+        ManualGameEditorViewModel editor = new(new(db, preferences), new(db, preferences), new(db, preferences),
+            new EditorNavigationFake(), NullLogger<ManualGameEditorViewModel>.Instance);
+        await editor.LoadAsync(null, Token);
+        editor.GameName = "Palette";
+        editor.BadgeText = "P";
+        editor.CapturePlayerColors = true;
+        Assert.Equal("12 von 12", editor.ColorCount);
+        editor.MaximumPlayers = "2";
+        editor.ApplyColors([PlayerColor.Red, PlayerColor.Gray]);
+        editor.MaximumPlayers = "3";
+        Assert.True(editor.HasTooFewColors);
+        Assert.False(await editor.SaveAsync(Token));
+        editor.ApplyColors([PlayerColor.Red, PlayerColor.Gray, PlayerColor.Blue]);
+        editor.CapturePlayerColors = false;
+        Assert.True(await editor.SaveAsync(Token));
+        await using BoardgameTrackerDbContext verify = db.CreateDbContext();
+        ManualGame game = await verify.ManualGames.SingleAsync(Token);
+        Assert.False(game.CapturePlayerColors);
+        Assert.Equal([PlayerColor.Blue, PlayerColor.Red, PlayerColor.Gray], game.AllowedColors);
+    }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private static ManualGameCommand Command(string name = "Manual", int min = 1, int max = 12)
         => new(null, name, " Tag ", min, max, new(ManualResultMode.Placements, ManualPointsMode.PerPlayer, true, true, ManualPointsResultMode.Lowest, true, true));

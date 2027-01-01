@@ -281,7 +281,8 @@ public sealed class ManualTransferTests {
     public async Task MatchingCorrectionPreserveAllFirstResultKindAsync(string kind, ManualResultMode expectedResult) {
         BgtFile file = File(kind, firstRank: 1, secondRank: 1);
         await using SliceDatabase db = await SliceDatabase.CreateAsync();
-        Guid local = await new ManualGameUseCase(db, new GameEnabledStoreFake()).SaveAsync(new(null, "MANUAL", "LOCAL", 1, 1, new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual)), Token);
+        Guid local = await new ManualGameUseCase(db, new GameEnabledStoreFake()).SaveAsync(new(null, "MANUAL", "LOCAL", 1, 1,
+            new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual, AllowedColors: [PlayerColor.Gray])), Token);
         ImportPlan unresolved = await AnalyzeAsync(db, file);
         Assert.False(unresolved.CanCommit);
         Assert.Equal(local, Assert.Single(Assert.Single(unresolved.GameConflicts).Candidates).Id);
@@ -298,6 +299,9 @@ public sealed class ManualTransferTests {
         Game game = await context.Games.SingleAsync(game => game.Id == local, Token);
         Assert.Equal("MANUAL", game.Name);
         Assert.Equal("LOCAL", game.BadgeText);
+        Assert.Equal([PlayerColor.Gray], (await context.ManualGames.SingleAsync(Token)).AllowedColors);
+        Assert.Equal([PlayerColor.Blue, PlayerColor.Yellow], result.GameSession.Players.Select(player => player.Color!.Value).Order());
+        Assert.DoesNotContain("allowedColor", output.Games.Single().Data.GetRawText(), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(1, game.MaxPlayers);
         Assert.Equal(ManualPointsMode.None, (await context.ManualGames.SingleAsync(Token)).PointsMode);
         Assert.Empty(await context.GroupGames.Where(assignment => assignment.GameId == local).ToArrayAsync(Token));

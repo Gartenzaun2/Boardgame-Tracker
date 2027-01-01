@@ -16,6 +16,8 @@ using BoardgameTracker.Application.Games.TerraformingMars.Persistence;
 using BoardgameTracker.Application.GameSessions;
 using BoardgameTracker.Application.Groups;
 using BoardgameTracker.Application.History.Transfer;
+using BoardgameTracker.Application.History;
+using BoardgameTracker.Application.Games.TerraformingMars.History;
 using BoardgameTracker.Application.Persistence;
 using BoardgameTracker.Application.Tests.GameSessions;
 using BoardgameTracker.Application.Tests.Presentation;
@@ -367,6 +369,12 @@ public sealed class TerraformingMarsSessionTests {
         TerraformingMarsGameSession restored = (await new TerraformingMarsSessionQuery(target).GetAsync(gameSessionId, Token))!;
         Assert.Equal(13, Assert.Single(restored.Generations).Duration.Ticks);
         Assert.Equal("hellas", restored.PlanId?.Value);
+        TerraformingMarsContent content = new(target, _catalog, new(new GameContentLanguageStoreFake()), _settings);
+        CompletedGameSessionsQuery history = new(target, [new TerraformingMarsHistoryDetailsQuery(content, count => count.ToString())]);
+        HistoryGameSession card = Assert.Single(await history.ListAsync(cancellationToken: Token));
+        Assert.Equal("1", card.Details.First);
+        Assert.Equal("Hellas", card.Details.Second);
+        Assert.Equal("1. Ben (5) · 2. Anna (0)", CompactResultText.Format(card.Players, card.Details));
         Assert.Equal(5, restored.GameSession.Players.Single(sessionPlayer => sessionPlayer.Placement == 1).Points);
         Assert.Equal(0, restored.GameSession.Players.Single(sessionPlayer => sessionPlayer.Placement == 2).Points);
     }

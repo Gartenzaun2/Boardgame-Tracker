@@ -88,8 +88,12 @@ public sealed class ManualEditorConfigurationTests {
         Assert.Equal(sections.Select(section => "{x:Static res:AppResources." + section + "}"), headings.Select(element => (string?)element.Attribute("Text")));
         Assert.All(headings, heading => Assert.Empty(heading.Elements()));
         Assert.All(headings, heading => Assert.Contains(heading.Ancestors(), element => element.Name.LocalName == "ScrollView"));
-        Assert.DoesNotContain(page.Descendants(), element => element.Name.LocalName == "TapGestureRecognizer"
-            || (string?)element.Attribute("Source") == "icon_chevron.png");
+        Assert.DoesNotContain(page.Descendants(), element => element.Name.LocalName == "TapGestureRecognizer");
+        XElement chevron = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Source") == "icon_chevron.png");
+        XElement palette = chevron.Parent!;
+        Assert.Equal("{Binding CapturePlayerColors}", (string?)palette.Attribute("IsVisible"));
+        Assert.Contains(palette.Elements(), element => (string?)element.Attribute("Text") == "{Binding ColorCount}");
+        Assert.Contains(palette.Elements(), element => (string?)element.Attribute("Clicked") == "OnAllowedColorsClicked");
         foreach (string option in new[] { "CapturePlayerOrder", "CapturePlayerColors" }) {
             XElement control = Assert.Single(page.Descendants(), element => (string?)element.Attribute("IsToggled") == "{Binding " + option + "}");
             Assert.Equal("SettingsSwitchRow", control.Parent!.Name.LocalName);

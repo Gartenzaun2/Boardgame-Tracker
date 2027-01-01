@@ -42,6 +42,9 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject, IPlacemen
     private bool _isCompleted;
 
     [ObservableProperty]
+    public partial string DurationText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
     public partial string GroupName { get; private set; } = string.Empty;
 
     public ObservableCollection<PlacementPlayerViewModel> Players { get; } = [];
@@ -77,6 +80,7 @@ public partial class ArkNovaTieResolutionViewModel : ObservableObject, IPlacemen
                 plan = ArkNovaGameSessionCompletionPlan.CreateForScoring(gameSession.GameSession, gameSession.Players);
 
             GroupName = gameSession.GameSession.Group.Name;
+            DurationText = GameSessionDurationText.Scoring(gameSession.GameSession.GetTiming());
             GameSessionId = gameSessionId;
             _scoresByPlayerId.Clear();
             _placementsByPlayerId.Clear();

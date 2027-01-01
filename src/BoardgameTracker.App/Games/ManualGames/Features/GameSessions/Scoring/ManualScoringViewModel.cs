@@ -98,6 +98,9 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
     public partial string BadgeText { get; private set; } = string.Empty;
 
     [ObservableProperty]
+    public partial string DurationText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
     public partial string GroupName { get; private set; } = string.Empty;
 
     [ObservableProperty]
@@ -216,6 +219,7 @@ public partial class ManualScoringViewModel : ObservableObject, IPlacementSelect
                 GameName = _manualSession.GameSession.Game.Name;
                 BadgeText = _manualSession.GameSession.Game.BadgeText;
                 GroupName = _manualSession.GameSession.Group.Name;
+                DurationText = GameSessionDurationText.Scoring(_manualSession.GameSession.GetTiming());
                 Players.Clear();
                 foreach (GameSessionPlayer sessionPlayer in _manualSession.OrderedSessionPlayers()) {
                     Players.Add(new(sessionPlayer) {

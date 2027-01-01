@@ -36,6 +36,9 @@ public sealed class ManualScoringTests {
         await using Fixture fixture = await Fixture.CreateAsync(new(ManualResultMode.Cooperative, ManualPointsMode.Shared));
         ManualGameSession before = (await fixture.Query.GetAsync(fixture.Id, Token))!;
         DateTimeOffset saved = before.GameSession.ModifiedAt.AddMinutes(1);
+        ManualScoringViewModel resumed = fixture.ViewModel();
+        await resumed.LoadAsync(fixture.Id, false, Token);
+        Assert.Equal("Dauer: 1:00 h", resumed.DurationText);
         ClockFake clock = new(saved);
         using ServiceProvider services = new ServiceCollection().AddSingleton<TimeProvider>(clock)
             .AddSingleton<IDbContextFactory<BoardgameTrackerDbContext>>(fixture.Database)
@@ -58,6 +61,10 @@ public sealed class ManualScoringTests {
         clock.Now = saved.AddHours(1);
         await correction.SaveCorrectionAsync(fixture.Id, values, Token, false, 1);
         ManualGameSession corrected = (await fixture.Query.GetAsync(fixture.Id, Token))!;
+        ManualScoringViewModel historical = fixture.ViewModel();
+        await historical.LoadCorrectionAsync(fixture.Id, Token);
+        Assert.True(historical.IsCorrection);
+        Assert.Equal("Dauer: 1:00 h", historical.DurationText);
         Assert.Equal(clock.Now, corrected.GameSession.ModifiedAt);
         Assert.Equal(before.GameSession.GetTiming(), corrected.GameSession.GetTiming());
     }

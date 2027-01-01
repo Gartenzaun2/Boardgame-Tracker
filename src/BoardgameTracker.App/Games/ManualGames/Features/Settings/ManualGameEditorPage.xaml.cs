@@ -1,4 +1,6 @@
 using BoardgameTracker.App.Navigation;
+using BoardgameTracker.App.Presentation.PlayerColors;
+using BoardgameTracker.Core.Players;
 using BoardgameTracker.App.Presentation.Controls;
 using BoardgameTracker.App.Resources.Localization;
 using BoardgameTracker.Core.Games.ManualGames;
@@ -30,6 +32,61 @@ public partial class ManualGameEditorPage : ContentPage, IQueryAttributable {
 
     private async void OnEnabledToggled(object? sender, ToggledEventArgs e)
         => await _viewModel.SetEnabledAsync(e.Value);
+
+    private async void OnAllowedColorsClicked(object? sender, EventArgs e) {
+        if (!_viewModel.CanEdit)
+            return;
+
+        HashSet<PlayerColor> selected = [.. _viewModel.AllowedColors];
+        _viewModel.IsModalDialogOpen = true;
+        try {
+            Label count = new();
+            Button all = new() { Text = AppResources.SelectAll, Style = (Style)Microsoft.Maui.Controls.Application.Current!.Resources["TextActionButton"] };
+            Button apply = new() { Text = AppResources.Apply, Style = (Style)Microsoft.Maui.Controls.Application.Current!.Resources["PrimaryCompactButton"] };
+            VerticalStackLayout editor = new() { Spacing = 8, Children = { count, new Label { Text = _viewModel.ColorHint }, all } };
+            Dictionary<PlayerColor, Button> choices = [];
+            foreach (PlayerColor color in Enum.GetValues<PlayerColor>()) {
+                Button choice = new() {
+                    BackgroundColor = PlayerColorPresentation.GetBackground(color),
+                    TextColor = PlayerColorPresentation.GetText(color),
+                    MinimumHeightRequest = 48
+                };
+                choice.Clicked += (_, _) => {
+                    if (!selected.Add(color))
+                        selected.Remove(color);
+                    RefreshSelection();
+                };
+                choices.Add(color, choice);
+                editor.Children.Add(choice);
+            }
+
+            void RefreshSelection() {
+                count.Text = ManualGameEditorViewModel.FormatColorCount(selected.Count);
+                apply.IsEnabled = selected.Count >= _viewModel.MinimumColors;
+                foreach ((PlayerColor color, Button choice) in choices) {
+                    bool active = selected.Contains(color);
+                    string name = PlayerColorPresentation.GetName(color);
+                    choice.Text = active ? $"✓  {name}" : name;
+                    SemanticProperties.SetDescription(choice, active ? $"{name} · {AppResources.SelectedSymbol}" : name);
+                    choice.IsEnabled = !active || selected.Count > _viewModel.MinimumColors;
+                }
+            }
+
+            all.Clicked += (_, _) => {
+                selected.UnionWith(choices.Keys);
+                RefreshSelection();
+            };
+            RefreshSelection();
+            if (!await AppDialogPage.EditAsync(this, AppResources.ManualAllowedColors, editor, apply))
+                return;
+        } catch (Exception exception) {
+            _viewModel.ReportDialogFailure(exception);
+            return;
+        } finally {
+            _viewModel.IsModalDialogOpen = false;
+        }
+        _viewModel.ApplyColors(selected);
+    }
 
     private async void OnResultModeClicked(object? sender, EventArgs e) {
         if (!_viewModel.CanEdit)

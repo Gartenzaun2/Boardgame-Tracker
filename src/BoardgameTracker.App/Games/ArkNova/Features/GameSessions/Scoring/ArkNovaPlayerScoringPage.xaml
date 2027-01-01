@@ -28,13 +28,14 @@
                 BackClicked="OnBackClicked"
                 GameName="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameDisplayName}"
                 BadgeText="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameBadgeText}"
-                Subtitle="{Binding Name}">
+                Subtitle="{Binding GroupName}" Metadata="{Binding DurationText}">
                 <header:AppPageHeader.Actions>
                     <ImageButton WidthRequest="48" HeightRequest="48" Clicked="OnInfoClicked" Source="icon_info.png" Style="{StaticResource HeaderIconButton}"
                         SemanticProperties.Description="{x:Static res:AppResources.ScoringInputHelpTitle}"
                         ToolTipProperties.Text="{x:Static res:AppResources.ScoringInputHelpTitle}" />
                 </header:AppPageHeader.Actions>
             </header:AppPageHeader>
+            <Label Text="{Binding Name}" FontAttributes="Bold" FontSize="18" />
         </VerticalStackLayout>
         <Grid Grid.Row="1" Style="{StaticResource ActionPageBody}" RowDefinitions="*,Auto">
             <ScrollView Grid.Row="0">

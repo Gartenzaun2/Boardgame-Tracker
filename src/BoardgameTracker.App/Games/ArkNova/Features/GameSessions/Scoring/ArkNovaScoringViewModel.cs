@@ -6,7 +6,7 @@ using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.History;
 using BoardgameTracker.App.Presentation.PlayerColors;
 using System.Collections.ObjectModel;
-using System.Globalization;
+using BoardgameTracker.App.Presentation.GameSessions;
 using BoardgameTracker.App.Diagnostics;
 using BoardgameTracker.App.Resources.Localization;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Scoring;
@@ -82,7 +82,7 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
     public partial string GroupName { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string DateText { get; private set; } = string.Empty;
+    public partial string DurationText { get; private set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsHistorical), nameof(IsLiveScoring), nameof(CompleteText), nameof(DeleteText))]
@@ -158,7 +158,7 @@ public partial class ArkNovaScoringViewModel : ObservableObject {
             ArkNovaSettings settings = _settingsStore.Get();
             GameSessionId = data.GameSession.Id;
             GroupName = data.GameSession.Group.Name;
-            DateText = data.GameSession.GetTiming().StartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
+            DurationText = GameSessionDurationText.Scoring(data.GameSession.GetTiming());
             _cardCatalog = data.CardCatalog;
 
             Players.Clear();

@@ -1,4 +1,5 @@
 using BoardgameTracker.Core.Games;
+using BoardgameTracker.Core.Players;
 using BoardgameTracker.Core.Games.ManualGames;
 
 namespace BoardgameTracker.Core.Tests.Games.ManualGames;
@@ -17,6 +18,15 @@ public sealed class ManualGameTests {
         Assert.Equal(ManualPointsResultMode.Highest, manual.PointsResultMode);
         Assert.False(manual.CapturePlayerOrder);
         Assert.False(manual.CapturePlayerColors);
+        Assert.Equal(Enum.GetValues<PlayerColor>(), manual.AllowedColors);
+    }
+
+    [Fact(DisplayName = "A manual palette needs a distinct catalog color for every possible seat even when disabled")]
+    public void ValidatePalette() {
+        ManualGame manual = new(Game(max: 2), new(AllowedColors: [PlayerColor.Gray, PlayerColor.Blue]));
+        Assert.Throws<ArgumentException>(() => manual.SetConfiguration(new(AllowedColors: [PlayerColor.Red, PlayerColor.Red])));
+        Assert.Throws<ArgumentException>(() => manual.SetConfiguration(new(AllowedColors: [PlayerColor.Red, (PlayerColor)13])));
+        Assert.Equal([PlayerColor.Blue, PlayerColor.Gray], manual.AllowedColors);
     }
 
     public static IEnumerable<object[]> Modes() {

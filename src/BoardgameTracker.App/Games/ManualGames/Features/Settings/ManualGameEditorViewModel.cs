@@ -1,4 +1,5 @@
 using BoardgameTracker.Core.Names;
+using BoardgameTracker.Core.Players;
 using BoardgameTracker.App.Navigation;
 using BoardgameTracker.App.Resources.Localization;
 using BoardgameTracker.Application.Games;
@@ -82,6 +83,7 @@ public partial class ManualGameEditorViewModel : ObservableObject {
     public partial string MinimumPlayers { get; set; } = "1";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MinimumColors), nameof(HasTooFewColors), nameof(ColorHint))]
     public partial string MaximumPlayers { get; set; } = "4";
 
     [ObservableProperty]
@@ -116,6 +118,24 @@ public partial class ManualGameEditorViewModel : ObservableObject {
 
     [ObservableProperty]
     public partial bool CapturePlayerColors { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ColorCount), nameof(HasTooFewColors))]
+    public partial IReadOnlyList<PlayerColor> AllowedColors { get; private set; } = Enum.GetValues<PlayerColor>();
+
+    public int MinimumColors => int.TryParse(MaximumPlayers, out int max) && max is >= 1 and <= 12 ? max : 1;
+    public bool HasTooFewColors => AllowedColors.Count < MinimumColors;
+    public string ColorHint => string.Format(AppResources.ManualColorMinimum, MinimumColors);
+    public string ColorCount => FormatColorCount(AllowedColors.Count);
+
+    public static string FormatColorCount(int count)
+        => string.Format(AppResources.ManualColorCount, count, Enum.GetValues<PlayerColor>().Length);
+
+    public void ApplyColors(IEnumerable<PlayerColor> selection) {
+        PlayerColor[] colors = Enum.GetValues<PlayerColor>().Intersect(selection).ToArray();
+        if (CanEdit && colors.Length >= MinimumColors)
+            AllowedColors = colors;
+    }
 
     [ObservableProperty]
     public partial bool IsEnabled { get; private set; } = true;
@@ -177,6 +197,7 @@ public partial class ManualGameEditorViewModel : ObservableObject {
             CapturePlayerOrder = details.Configuration.CapturePlayerOrder;
             CapturePlayerColors = details.Configuration.CapturePlayerColors;
 
+            AllowedColors = details.Configuration.AllowedColors;
             HasGameSessions = details.HasGameSessions;
 
             IsEnabled = details.IsEnabled;
@@ -216,8 +237,11 @@ public partial class ManualGameEditorViewModel : ObservableObject {
                     return false;
                 }
 
+                if (HasTooFewColors)
+                    return false;
+
                 ManualGameOptions options = new(ResultMode, PointsMode, AllowNegativePoints, AllowTies,
-                    PointsResultMode, CapturePlayerOrder, CapturePlayerColors);
+                    PointsResultMode, CapturePlayerOrder, CapturePlayerColors, AllowedColors);
                 _gameId = await _manualGameUseCase.SaveAsync(new(_gameId, GameName, BadgeText, min, max, options), cancellationToken);
                 IsSaveCompleted = true;
                 if (_liveGames != null)

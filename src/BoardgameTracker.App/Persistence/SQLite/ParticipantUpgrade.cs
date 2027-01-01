@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BoardgameTracker.App.Persistence.SQLite;
 
-/// <summary>Temporarily upgrades participant snapshots, defaults and Mars materials before any reference data is seeded.</summary>
+/// <summary>Temporarily upgrades participant snapshots, defaults, Mars materials and manual palettes before any reference data is seeded.</summary>
 /// <remarks>
 /// EnsureCreated has already created a fresh schema or left an existing database untouched.
 /// SQLite's immediate transaction holds the writer lock from recognition through backup and
@@ -30,16 +30,35 @@ public sealed class ParticipantUpgrade : IDatabaseInitializationStep {
 
         // The two Ark Nova tables keep their schema. Only their foreign key targets
         // change temporarily when the shared participant table is renamed.
-        IEnumerable<string> legacy = current.Where(sql => !IsReplacement(sql) || TableName(sql).StartsWith("ArkNova", StringComparison.Ordinal))
+        const string paletteColumn = "\"AllowedColorMask\" INTEGER NOT NULL DEFAULT 4095";
+        string[] previous = current.Select(sql => Regex.Replace(sql, Regex.Escape(paletteColumn) + @",\s*", "")).ToArray();
+        IEnumerable<string> legacy = previous.Where(sql => !IsReplacement(sql) || TableName(sql).StartsWith("ArkNova", StringComparison.Ordinal))
             .Concat(Statements(LegacyTables));
-        if (!actual.SetEquals(legacy.Select(Normalize)))
+        bool upgradeParticipants = actual.SetEquals(legacy.Select(Normalize));
+        if (!upgradeParticipants && !actual.SetEquals(previous.Select(Normalize)))
             throw new InvalidOperationException("Unsupported or incomplete SQLite schema.");
 
         await CheckIntegrityAsync(connection, writer, cancellationToken);
-        await VerifyParticipantsAsync(connection, writer, cancellationToken);
-        await VerifyMaterialsAsync(connection, writer, cancellationToken);
+        if (upgradeParticipants) {
+            await VerifyParticipantsAsync(connection, writer, cancellationToken);
+            await VerifyMaterialsAsync(connection, writer, cancellationToken);
+        }
         await CreateVerifiedBackupAsync(connection, writer, actual, cancellationToken);
 
+        if (upgradeParticipants)
+            await UpgradeParticipantsAsync(dbContext, connection, writer, replacements, cancellationToken);
+
+        // Both supported predecessors lack the palette. SQLite supplies the full catalog for existing rows.
+        await dbContext.Database.ExecuteSqlRawAsync("ALTER TABLE ManualGames ADD COLUMN " + paletteColumn, cancellationToken);
+        HashSet<string> upgraded = await ReadSchemaAsync(connection, writer, cancellationToken);
+        if (!upgraded.SetEquals(current.Select(Normalize)))
+            throw new InvalidOperationException("Unexpected schema after the SQLite upgrade.");
+        await CheckIntegrityAsync(connection, writer, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    private static async Task UpgradeParticipantsAsync(BoardgameTrackerDbContext dbContext, SqliteConnection connection,
+        SqliteTransaction writer, string[] replacements, CancellationToken cancellationToken) {
         // Renaming a parent redirects its foreign keys. Rebuild both Ark Nova children too,
         // keeping their original rows until all copies are checked. Index names remain taken
         // until the original tables are dropped, so create replacement indexes last.
@@ -94,12 +113,6 @@ public sealed class ParticipantUpgrade : IDatabaseInitializationStep {
             """, cancellationToken);
         foreach (string statement in replacements.Where(sql => !IsTable(sql)))
             await dbContext.Database.ExecuteSqlRawAsync(statement, cancellationToken);
-
-        HashSet<string> upgraded = await ReadSchemaAsync(connection, writer, cancellationToken);
-        if (!upgraded.SetEquals(current.Select(Normalize)))
-            throw new InvalidOperationException("Unexpected schema after the participant upgrade.");
-        await CheckIntegrityAsync(connection, writer, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
     }
 
     private static string[] Statements(string script)
@@ -258,7 +271,7 @@ public sealed class ParticipantUpgrade : IDatabaseInitializationStep {
         if (!Path.IsPathFullyQualified(path) || !File.Exists(path))
             throw new InvalidOperationException("The participant upgrade requires a durable SQLite backup.");
 
-        string backupPath = $"{path}.before-0.29.0.0-{Guid.NewGuid():N}.db";
+        string backupPath = $"{path}.before-0.30.0.0-{Guid.NewGuid():N}.db";
         using (FileStream reserved = new(backupPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
         SqliteConnectionStringBuilder sourceOptions = new(connection.ConnectionString) { Mode = SqliteOpenMode.ReadOnly, Pooling = false };
         SqliteConnectionStringBuilder backupOptions = new() { DataSource = backupPath, Pooling = false, ForeignKeys = true };

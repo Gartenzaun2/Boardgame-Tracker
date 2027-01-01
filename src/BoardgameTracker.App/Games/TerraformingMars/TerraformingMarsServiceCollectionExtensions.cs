@@ -5,7 +5,9 @@ using BoardgameTracker.App.LiveGames;
 using BoardgameTracker.Application.Games.TerraformingMars.Content;
 using BoardgameTracker.Application.Games.TerraformingMars.Persistence;
 using BoardgameTracker.Application.Games.TerraformingMars.GameSessions;
+using BoardgameTracker.Application.History;
 using BoardgameTracker.Application.History.Transfer;
+using BoardgameTracker.Application.Games.TerraformingMars.History;
 using BoardgameTracker.Application.Games.TerraformingMars.History.Transfer;
 using BoardgameTracker.App.Navigation;
 using BoardgameTracker.App.Features.Groups.Colors;
@@ -37,6 +39,9 @@ public static class TerraformingMarsServiceCollectionExtensions {
         services.AddTransient<IGameSettingsNavigation, TerraformingMarsSettingsNavigation>();
         services.AddSingleton(TerraformingMarsPlayerColors.Rules);
         services.AddSingleton(new GameColorPresentation(TerraformingMarsGame.Key, () => TerraformingMarsGame.Name));
+        services.AddTransient<IHistoryDetailsQuery>(provider => new TerraformingMarsHistoryDetailsQuery(
+            provider.GetRequiredService<TerraformingMarsContent>(),
+            count => count == 1 ? AppResources.MarsOneGeneration : string.Format(AppResources.MarsGenerationCount, count)));
         services.AddTransient<TerraformingMarsPreparationQuery>();
         services.AddTransient<StartTerraformingMarsGameSessionUseCase>();
         services.AddTransient<TerraformingMarsRunningGameSessionUseCase>();

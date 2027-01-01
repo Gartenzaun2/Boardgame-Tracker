@@ -34,6 +34,11 @@ Plattformnachweis.
 Pro Version möglichst wenige, aussagekräftige Punkte. Details bleiben in den
 damals zuständigen Reports oder Dokumenten.
 
+## 0.30.0.0 – 2027-01-01
+
+- Historienkarten zeigen den gespeicherten Wertungstyp, Punkte und optionale Siegerpläne bzw. Generationen und Spielplan. Die Wertungsseiten zeigen die fixierte Netto-Spielzeit.
+- Manuelle Spiele erhalten eine lokale Farbauswahl. Das SQLite-Upgrade gibt bestehenden Spielen alle zwölf Farben. Partien und Transferformat bleiben unverändert.
+
 ## Historischer Bestand
 
 Die folgenden Einträge entstanden teilweise vor dieser Regel und bleiben als

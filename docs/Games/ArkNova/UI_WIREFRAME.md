@@ -48,7 +48,8 @@ Navigation: Die Informationsfläche mit rechtem Chevron → Spielereingabe; die 
 
 ## 5. Spielereingabe
 
-Unter dem gemeinsamen Unterseitenheader mit **Arche Nova**-Badge und Spielername als Funktions-/Kontextinformation liegen **Attraktivität** und **Artenschutz** in zwei gleich breiten Spalten.
+Der gemeinsame Wertungsheader zeigt **Arche Nova**-Badge, Gruppe und Dauer.
+Darunter steht der Spielername. Anschließend liegen **Attraktivität** und **Artenschutz** in zwei gleich breiten Spalten.
 
 Verbindliche Maße:
 | Element | Maß |

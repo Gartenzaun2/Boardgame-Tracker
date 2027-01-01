@@ -47,6 +47,8 @@ Die lokale Farbmenge gehört zum manuellen Spiel und bleibt auch bei deaktiviert
 Erfassung gespeichert. Sie umfasst mindestens `MaxPlayers` verschiedene gültige
 Katalogwerte. Neue Spiele und Altbestände ohne Auswahl erhalten den gesamten
 Katalog. Die Menge gehört weder zum Wertungssnapshot noch zur Partie.
+`ManualGames.AllowedColorMask` speichert die Auswahl als Ganzzahl.
+Bitposition `(int)PlayerColor - 1` entspricht dem stabilen Katalogwert.
 
 Standardwerte für ein **neu angelegtes** `ManualGame`: `ResultMode = Placements`, `PointsMode = PerPlayer`, `AllowNegativePoints = true`, `AllowTies = true`, `PointsResultMode = Highest`. Die unabhängigen Einstellungen für Spielerreihenfolge und Farben behalten ihre bestehenden Standardwerte.
 

@@ -1,4 +1,6 @@
 using System.Data.Common;
+using BoardgameTracker.Core.Games;
+using BoardgameTracker.Core.Games.ManualGames;
 using BoardgameTracker.App.Persistence.SQLite;
 using BoardgameTracker.Application.Games.TerraformingMars.Content;
 using BoardgameTracker.Application.Games.TerraformingMars.GameSessions;
@@ -45,6 +47,27 @@ public sealed class ParticipantUpgradeTests : IDisposable {
         Assert.Equal(7, await db.Set<TerraformingMarsPlan>().CountAsync(Token));
         Assert.Equal(48, await db.Set<TerraformingMarsCorporation>().CountAsync(Token));
         Assert.Empty(_directory.GetFiles("*.before-*.db"));
+    }
+
+    [Fact(DisplayName = "The 0.29 schema receives the full palette once without changing manual game settings")]
+    public async Task UpgradePaletteAsync() {
+        Database database = new(DatabasePath);
+        await database.InitializeAsync();
+        Game game = new(ManualGame.CreateKey(), "Local", "L", 1, 4);
+        await using (BoardgameTrackerDbContext db = database.CreateDbContext()) {
+            db.Add(new ManualGame(game, new(CapturePlayerColors: true)));
+            await db.SaveChangesAsync(Token);
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE ManualGames DROP COLUMN AllowedColorMask", Token);
+        }
+
+        await database.InitializeAsync();
+        await database.InitializeAsync();
+        Assert.Single(_directory.GetFiles("*.before-*.db"));
+        await using BoardgameTrackerDbContext verify = database.CreateDbContext();
+        ManualGame manual = await verify.ManualGames.SingleAsync(Token);
+        Assert.Equal(game.Id, manual.GameId);
+        Assert.True(manual.CapturePlayerColors);
+        Assert.Equal(Enum.GetValues<PlayerColor>(), manual.AllowedColors);
     }
 
     [Fact(DisplayName = "The split retains live and historical sessions, independent user GUIDs and other games across restarts")]

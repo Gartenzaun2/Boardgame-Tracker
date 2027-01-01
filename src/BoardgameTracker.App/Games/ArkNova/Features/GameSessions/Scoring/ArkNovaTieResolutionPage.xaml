@@ -16,7 +16,7 @@
                 BackClicked="OnBackClicked"
                 GameName="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameDisplayName}"
                 BadgeText="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameBadgeText}"
-                Subtitle="{Binding GroupName}">
+                Subtitle="{Binding GroupName}" Metadata="{Binding DurationText}">
                 <header:AppPageHeader.Actions>
                     <ImageButton WidthRequest="48" HeightRequest="48" Clicked="OnInfoClicked" Source="icon_info.png" Style="{StaticResource HeaderIconButton}"
                         SemanticProperties.Description="{x:Static res:AppResources.ResolveTies}" />

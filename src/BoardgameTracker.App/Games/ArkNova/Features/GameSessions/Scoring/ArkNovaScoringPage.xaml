@@ -22,7 +22,7 @@
                     GameName="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameDisplayName}"
                     BadgeText="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameBadgeText}"
                     Subtitle="{Binding GroupName}"
-                    Metadata="{Binding DateText}">
+                    Metadata="{Binding DurationText}">
                     <header:AppPageHeader.Actions>
                         <ImageButton WidthRequest="48" HeightRequest="48" IsVisible="{Binding IsLiveScoring}" Command="{Binding OpenPhotoSourceCommand}" IsEnabled="{Binding CanEditScoring}" Source="icon_camera.png" Style="{StaticResource HeaderIconButton}" />
                         <ImageButton WidthRequest="48" HeightRequest="48" IsVisible="{Binding IsLiveScoring}" IsEnabled="{Binding CanEditScoring}" Clicked="OnPhotoInfoClicked" Source="icon_info.png" Style="{StaticResource HeaderIconButton}"
@@ -140,7 +140,7 @@
             BackgroundColor="{DynamicResource ModalOverlay}" Padding="18">
             <Border Style="{StaticResource SelectionDialog}" IsEnabled="{Binding IsIdle}">
                 <VerticalStackLayout Spacing="10">
-                    <header:AppPageHeader Title="{x:Static res:AppResources.PhotoReviewTitle}" BackCommand="{Binding CancelPhotoReviewCommand}"
+                    <header:AppPageHeader Title="{x:Static res:AppResources.PhotoReviewTitle}" Subtitle="{Binding GroupName}" Metadata="{Binding DurationText}" BackCommand="{Binding CancelPhotoReviewCommand}"
                         GameName="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameDisplayName}"
                         BadgeText="{x:Static gameNav:ArkNovaGameSessionNavigationHandler.GameBadgeText}">
                         <header:AppPageHeader.Actions>

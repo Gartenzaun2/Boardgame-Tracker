@@ -1,4 +1,6 @@
+using BoardgameTracker.Application.History;
 using BoardgameTracker.Application.History.Transfer;
+using BoardgameTracker.Application.Games.ManualGames.History;
 using BoardgameTracker.Application.Games.ManualGames.History.Transfer;
 using BoardgameTracker.App.Games.ManualGames.Features.Settings;
 using BoardgameTracker.App.Navigation;
@@ -18,6 +20,7 @@ public static class ManualGamesServiceCollectionExtensions {
         services.AddSingleton<IGameTransferPersistence, ManualTransferPersistence>();
         services.AddTransient<ManualGameQuery>();
         services.AddTransient<ManualGameUseCase>();
+        services.AddTransient<IHistoryDetailsQuery, ManualHistoryDetailsQuery>();
         services.AddTransient<ManualPreparationQuery>();
         services.AddTransient<StartManualGameSessionUseCase>();
         services.AddTransient<ManualScoringUseCase>();

@@ -41,7 +41,7 @@ Info-Icons müssen auch bei schmalen Geräten und großer Systemschrift bedienba
 
 ## 2. Partie vorbereiten
 
-Gemeinsame Partievorbereitung ohne spielspezifische Auslosungsaktion. Bei nicht erfasster Reihenfolge alphabetische Spieleranzeige ohne Positionsnummer oder Reihenfolgeaktionen; bei nicht erfassten Farben neutrale Karten ohne Palette. Inline-Farbwahl gemäß gemeinsamem Muster und erlaubtem 12er-Katalog einschließlich Farbtausch.
+Gemeinsame Partievorbereitung ohne spielspezifische Auslosungsaktion. Bei nicht erfasster Reihenfolge alphabetische Spieleranzeige ohne Positionsnummer oder Reihenfolgeaktionen; bei nicht erfassten Farben neutrale Karten ohne Palette. Inline-Farbwahl gemäß gemeinsamem Muster und konfigurierter Teilmenge des 12er-Katalogs einschließlich Farbtausch.
 
 ## 3. Laufende Partie
 

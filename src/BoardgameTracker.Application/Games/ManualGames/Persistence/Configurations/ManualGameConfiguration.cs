@@ -14,6 +14,8 @@ internal sealed class ManualGameConfiguration : IEntityTypeConfiguration<ManualG
             table.HasCheckConstraint("CK_ManualGames_Ties", "NOT AllowTies OR ResultMode IN (2, 3)");
             table.HasCheckConstraint("CK_ManualGames_Automatic", "PointsResultMode = 0 OR (PointsMode = 1 AND ResultMode IN (2, 3))");
         });
+        builder.Ignore(game => game.AllowedColors);
+        builder.Property(game => game.AllowedColorMask).HasDefaultValue(4095);
         builder.HasKey(game => game.GameId);
         builder.Navigation(manualGame => manualGame.Game).AutoInclude();
         builder.HasOne(manualGame => manualGame.Game).WithOne().HasForeignKey<ManualGame>(game => game.GameId).OnDelete(DeleteBehavior.Cascade);

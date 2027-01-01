@@ -297,16 +297,6 @@ public partial class TerraformingMarsPreparationViewModel : ObservableObject {
         }
     }
 
-    public static string FormatLastSession(TerraformingMarsGameSession? terraformingMarsSession) {
-        if (terraformingMarsSession == null)
-            return string.Empty;
-
-        static string Describe(GameSessionPlayer sessionPlayer)
-            => sessionPlayer.Points is int points ? $"{sessionPlayer.Player.Name} ({points})" : sessionPlayer.Player.Name;
-
-        return string.Join(" · ", terraformingMarsSession.GameSession.Players
-            .OrderBy(sessionPlayer => sessionPlayer.Placement)
-            .ThenBy(sessionPlayer => sessionPlayer.Player.Name)
-            .Select(sessionPlayer => $"{sessionPlayer.Placement}. {Describe(sessionPlayer)}"));
-    }
+    public static string FormatLastSession(TerraformingMarsGameSession? session)
+        => session == null ? string.Empty : CompactResultText.Preview(session.GameSession, new());
 }

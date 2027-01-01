@@ -40,6 +40,9 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
     public ObservableCollection<PlacementGroupViewModel> PlacementGroups { get; } = [];
     public string GameName => TerraformingMarsGame.Name;
     public string BadgeText => TerraformingMarsGame.BadgeText;
+    [ObservableProperty]
+    public partial string DurationText { get; private set; } = string.Empty;
+
     public string GroupName => _tfmSession?.GameSession.Group.Name ?? string.Empty;
     public bool IsCorrection => _tfmSession?.GameSession.Status == GameSessionStatus.Completed;
     public string Title => IsCorrection ? AppResources.EditResult : AppResources.Scoring;
@@ -94,6 +97,7 @@ public partial class TerraformingMarsScoringViewModel : ObservableObject, IPlace
                     PointsText = sessionPlayer.Points?.ToString() ?? string.Empty
                 });
             _tfmSession = tfmSession;
+            DurationText = GameSessionDurationText.Scoring(tfmSession.GameSession.GetTiming());
             OnPropertyChanged(nameof(CanEdit));
             OnPropertyChanged(nameof(GroupName));
             OnPropertyChanged(nameof(IsCorrection));

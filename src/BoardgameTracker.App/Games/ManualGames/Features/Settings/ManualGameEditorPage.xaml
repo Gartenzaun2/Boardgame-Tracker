@@ -84,6 +84,15 @@
                             <controls:SettingsSwitchRow Title="{x:Static res:AppResources.CapturePlayerColors}">
                                 <Switch IsToggled="{Binding CapturePlayerColors}" />
                             </controls:SettingsSwitchRow>
+                            <Grid ColumnDefinitions="*,Auto,Auto" Style="{StaticResource SettingsRow}" IsVisible="{Binding CapturePlayerColors}">
+                                <Label Text="{x:Static res:AppResources.ManualAllowedColors}" Style="{StaticResource SettingsItemLabel}" />
+                                <Label Grid.Column="1" Text="{Binding ColorCount}" VerticalOptions="Center" />
+                                <Image Grid.Column="2" Source="icon_chevron.png" Style="{StaticResource NavigationChevron}" />
+                                <Button Grid.ColumnSpan="3" BackgroundColor="Transparent" BorderWidth="0" MinimumHeightRequest="48"
+                                    Clicked="OnAllowedColorsClicked" SemanticProperties.Description="{x:Static res:AppResources.ManualAllowedColors}"
+                                    SemanticProperties.Hint="{Binding ColorCount}" />
+                            </Grid>
+                            <Label IsVisible="{Binding HasTooFewColors}" Text="{Binding ColorHint}" TextColor="{DynamicResource Danger}" />
                         </VerticalStackLayout>
                     </VerticalStackLayout>
                 </ScrollView>

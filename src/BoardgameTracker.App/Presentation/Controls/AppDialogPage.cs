@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BoardgameTracker.App.Presentation.Controls;
 
-/// <summary>App-styled modal messages, confirmations and single-choice lists.</summary>
+/// <summary>App-styled modal messages, confirmations single-choice lists and draft editors.</summary>
 public sealed class AppDialogPage : ContentPage {
     /// <summary>Tracks pages presenting a dialog, including the interval when the owner reappears during dismissal.</summary>
     private static readonly HashSet<Page> Owners = [];
@@ -16,7 +16,8 @@ public sealed class AppDialogPage : ContentPage {
     /// <summary>Prevents concurrent modal pops; a failed pop releases this guard so dismissal can be retried.</summary>
     private bool _closing;
 
-    private AppDialogPage(string title, string? message, string closeText, string? acceptText, bool destructive, IReadOnlyList<string>? options, int selectedIndex, string? searchPlaceholder = null) {
+    private AppDialogPage(string title, string? message, string closeText, string? acceptText, bool destructive, IReadOnlyList<string>? options, int selectedIndex, string? searchPlaceholder = null,
+        View? editor = null, Button? confirmation = null) {
         Shell.SetNavBarIsVisible(this, false);
         SetDynamicResource(BackgroundColorProperty, "ModalOverlay");
         Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific.Page.SetModalPresentationStyle(
@@ -31,6 +32,8 @@ public sealed class AppDialogPage : ContentPage {
         _navigationError.SetDynamicResource(Label.TextColorProperty, "Danger");
         body.Children.Add(_navigationError);
 
+        if (editor != null)
+            body.Children.Add(editor);
         if (options != null) {
             VerticalStackLayout choices = new() { Spacing = 8 };
             if (searchPlaceholder != null) {
@@ -50,7 +53,7 @@ public sealed class AppDialogPage : ContentPage {
 
         VerticalStackLayout actions = new() { Spacing = 8 };
         if (acceptText is not null) {
-            Button accept = new() {
+            Button accept = confirmation ?? new() {
                 Text = acceptText,
                 Style = Resource<Style>(destructive ? "DangerButton" : "PrimaryCompactButton"),
                 AutomationId = "DialogConfirm"
@@ -133,6 +136,11 @@ public sealed class AppDialogPage : ContentPage {
             cancel is null ? null : accept, destructive, null, -1);
         return await PresentAsync(owner, dialog) == 0;
     }
+
+    /// <summary>Hosts a draft editor whose confirmation button follows its local validation.</summary>
+    public static async Task<bool> EditAsync(Page owner, string title, View editor, Button confirmation)
+        => await PresentAsync(owner, new AppDialogPage(title, null, AppResources.Cancel, confirmation.Text,
+            false, null, -1, editor: editor, confirmation: confirmation)) == 0;
 
     /// <returns>The original option index even after filtering, or -1 on cancellation or when the owner already has a dialog.</returns>
     public static Task<int> ChooseAsync(Page owner, string title, IReadOnlyList<string> options, int selectedIndex, string? cancelText = null, string? searchPlaceholder = null)

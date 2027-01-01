@@ -16,11 +16,14 @@ public sealed class ArkNovaScoringQuery {
     }
 
     /// <summary>Finds a participant in any session phase. Only score writes require the scoring phase.</summary>
-    public async Task<ArkNovaGameSessionPlayer?> FindSessionPlayerAsync(Guid gameSessionId, Guid playerId, CancellationToken token = default) {
+    public async Task<ArkNovaScoringPlayer?> FindSessionPlayerAsync(Guid gameSessionId, Guid playerId, CancellationToken token = default) {
         await using BoardgameTrackerDbContext db = await _contextFactory.CreateDbContextAsync(token);
-        return await db.ArkNovaGameSessionPlayers.SingleOrDefaultAsync(anSessionPlayer =>
-            anSessionPlayer.GameSessionId == gameSessionId && anSessionPlayer.PlayerId == playerId
-            && db.GameSessions.Any(gameSession => gameSession.Id == gameSessionId && gameSession.Game.Key == ArkNovaGame.Key), token);
+        return await (from player in db.ArkNovaGameSessionPlayers
+                      join session in db.GameSessions on player.GameSessionId equals session.Id
+                      where session.Id == gameSessionId && player.PlayerId == playerId && session.Game.Key == ArkNovaGame.Key
+                      select new ArkNovaScoringPlayer(player, session.Group.Name,
+                          new GameSessionTiming(session.StartedAt, session.EndedAt, null, session.PausedDuration, session.AdministrationDuration)))
+            .SingleOrDefaultAsync(token);
     }
 
     public async Task<ArkNovaGameSessionCompletionPlan> PrepareCompletionAsync(Guid gameSessionId, CancellationToken cancellationToken = default) {
@@ -31,3 +34,5 @@ public sealed class ArkNovaScoringQuery {
         return ArkNovaGameSessionCompletionPlan.CreateForScoring(gameSession, anSessionPlayers);
     }
 }
+
+public sealed record ArkNovaScoringPlayer(ArkNovaGameSessionPlayer Player, string GroupName, GameSessionTiming Timing);

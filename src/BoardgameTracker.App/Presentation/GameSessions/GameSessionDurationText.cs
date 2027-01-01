@@ -1,8 +1,14 @@
 using BoardgameTracker.App.Resources.Localization;
+using BoardgameTracker.Core.GameSessions;
 
 namespace BoardgameTracker.App.Presentation.GameSessions;
 
 internal static class GameSessionDurationText {
+    public static string Scoring(GameSessionTiming timing)
+        => timing.EndedAt is DateTimeOffset end
+            ? string.Format(AppResources.HeaderDurationFormat, Format(timing.GetNetDuration(end)))
+            : string.Empty;
+
     public static string Format(TimeSpan duration) {
         long minutes = WholeMinutes(duration);
         return string.Format(AppResources.CompactDurationFormat, minutes / 60, minutes % 60);

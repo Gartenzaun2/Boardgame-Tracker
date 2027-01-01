@@ -36,6 +36,10 @@ public sealed class StartManualGameSessionUseCase {
         if (command.Players.Any(player => player.Color.HasValue != configuration.CapturePlayerColors))
             throw new InvalidOperationException("Player colors no longer match the saved configuration.");
 
+        IReadOnlyList<PlayerColor> allowedColors = configuration.AllowedColors;
+        if (command.Players.Any(player => player.Color is PlayerColor color && !allowedColors.Contains(color)))
+            throw new ArgumentOutOfRangeException(nameof(command), "A selected color is not allowed for this game.");
+
         db.GameSessions.Add(gameSession);
         db.ManualGameSessions.Add(new(gameSession, configuration));
 

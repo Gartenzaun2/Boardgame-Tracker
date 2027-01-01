@@ -1,4 +1,5 @@
 using BoardgameTracker.Application.Games.ArkNova.GameSessions;
+using BoardgameTracker.Application.Games.ArkNova.Settings;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using BoardgameTracker.App.Persistence.SQLite;
 using BoardgameTracker.Application.Tests.Persistence;
@@ -23,6 +24,11 @@ using Microsoft.EntityFrameworkCore;
 namespace BoardgameTracker.Application.Tests.Games.ArkNova.GameSessions.History;
 
 public sealed class HistoryTests {
+    private sealed class SettingsStub : IArkNovaSettingsStore {
+        public ArkNovaSettings Get() => ArkNovaSettings.Default;
+        public void Save(ArkNovaSettings settings) => throw new NotSupportedException();
+    }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact(DisplayName = "History orders completed games and shows current player names")]
@@ -55,6 +61,10 @@ public sealed class HistoryTests {
         ArkNovaHistoryCorrectionUseCase useCase = new(fixture, TimeProvider.System);
         ArkNovaHistoryCorrectionDraft draft = new((await new ArkNovaSessionQuery(fixture, TestGameContent.Create()).GetResultAsync(fixture.Completed.Id, Token))!);
         Assert.Equal(fixture.B.Id, draft.PlayersByPlacement().ElementAt(0).PlayerId);
+        CompletedGameSessionsQuery history = new(fixture, [new ArkNovaHistoryDetailsQuery(TestGameContent.Create(), new SettingsStub())]);
+        HistoryGameSession original = Assert.Single(await history.ListAsync(cancellationToken: Token));
+        Assert.Equal(draft.Data.ZooPlanNamesByNumber[3], original.Details.First);
+        Assert.True(original.Details.ShowTrophy);
         draft.SetScore(fixture.A.Id, 80, 7, 10);
         draft.SetCard(fixture.B.Id, ArkNovaSpecialCardDefaults.SunBear, true);
         draft.SetCard(fixture.A.Id, ArkNovaSpecialCardDefaults.AfricanElephant, false);
@@ -67,6 +77,10 @@ public sealed class HistoryTests {
         await useCase.SaveCorrectionAsync(draft, new Dictionary<Guid, int> { [fixture.A.Id] = 1, [fixture.B.Id] = 2 }, Token);
         ArkNovaHistoryCorrectionDraft saved = new((await new ArkNovaSessionQuery(fixture, TestGameContent.Create()).GetResultAsync(fixture.Completed.Id, Token))!);
         Assert.Equal(fixture.A.Id, saved.PlayersByPlacement().ElementAt(0).PlayerId);
+        HistoryGameSession updated = Assert.Single(await history.ListAsync(cancellationToken: Token));
+        Assert.Equal(fixture.A.Id, updated.Players[0].PlayerId);
+        Assert.Equal(draft.Data.ZooPlanNamesByNumber[1], updated.Details.First);
+        Assert.NotEqual(original.Players[1].Points, updated.Players[0].Points);
         Assert.Equal(GameSessionStatus.Completed, saved.Data.GameSession.Status);
         Assert.Equal(fixture.Completed.StartedAt, saved.Data.GameSession.GetTiming().StartedAt);
         Assert.Equal(fixture.Completed.EndedAt, saved.Data.GameSession.GetTiming().EndedAt);
@@ -128,7 +142,7 @@ public sealed class HistoryTests {
         Assert.All(result.Players, player => Assert.Same(player.SessionPlayer,
             result.GameSession.Players.Single(sessionPlayer => sessionPlayer.PlayerId == player.PlayerId)));
         ArkNovaScoringQuery scoring = new(fixture);
-        Assert.Equal(fixture.A.Id, (await scoring.FindSessionPlayerAsync(gameSession.Id, fixture.A.Id, Token))!.PlayerId);
+        Assert.Equal(fixture.A.Id, (await scoring.FindSessionPlayerAsync(gameSession.Id, fixture.A.Id, Token))!.Player.PlayerId);
     }
 
     private sealed class Fixture : IDbContextFactory<BoardgameTrackerDbContext>, IAsyncDisposable {

@@ -60,6 +60,14 @@ public static class AppResources {
     public static string ManualPerPlayerPoints => GetString(nameof(ManualPerPlayerPoints));
     public static string ManualSharedPoints => GetString(nameof(ManualSharedPoints));
     public static string ManualPreparationSettings => GetString(nameof(ManualPreparationSettings));
+    public static string ManualAllowedColors => GetString(nameof(ManualAllowedColors));
+    public static string ManualColorCount => GetString(nameof(ManualColorCount));
+    public static string ManualColorMinimum => GetString(nameof(ManualColorMinimum));
+    public static string SelectAll => GetString(nameof(SelectAll));
+    public static string Apply => GetString(nameof(Apply));
+    public static string ManualLost => GetString(nameof(ManualLost));
+    public static string MarsGenerationCount => GetString(nameof(MarsGenerationCount));
+    public static string MarsOneGeneration => GetString(nameof(MarsOneGeneration));
     public static string ManualWon => GetString(nameof(ManualWon));
     public static string ManualTogetherWon => GetString(nameof(ManualTogetherWon));
     public static string ManualTogetherLost => GetString(nameof(ManualTogetherLost));
@@ -511,7 +519,6 @@ public static class AppResources {
     public static string HistoryDeleteFailed => GetString(nameof(HistoryDeleteFailed));
     public static string HistoryLoadFailed => GetString(nameof(HistoryLoadFailed));
     public static string HistoryOpenFailed => GetString(nameof(HistoryOpenFailed));
-    public static string HistoryHeaderFormat => GetString(nameof(HistoryHeaderFormat));
     public static string CorrectionInvalid => GetString(nameof(CorrectionInvalid));
     public static string CorrectionFailed => GetString(nameof(CorrectionFailed));
     public static string NavigationAfterSaveFailed => GetString(nameof(NavigationAfterSaveFailed));

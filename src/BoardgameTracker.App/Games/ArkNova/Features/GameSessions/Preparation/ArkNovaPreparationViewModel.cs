@@ -11,7 +11,8 @@ using BoardgameTracker.Application.Games.ArkNova.GameSessions;
 using BoardgameTracker.Core.GameSessions;
 using BoardgameTracker.Core.Games.ArkNova;
 using BoardgameTracker.Core.Games.ArkNova.GameSessions.Setup;
-using BoardgameTracker.Core.Games.ArkNova.GameSessions.Scoring;
+using BoardgameTracker.Application.History;
+using BoardgameTracker.Application.Games.ArkNova.GameSessions.History;
 using BoardgameTracker.Application.Games.ArkNova.Settings;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -316,16 +317,10 @@ public partial class ArkNovaPreparationViewModel : ObservableObject {
         if (lastGameSession == null)
             return string.Empty;
 
-        bool old = _settings?.Get().ScoringDisplayMode == ArkNovaScoringDisplayMode.Old;
-        return string.Join(" · ", lastGameSession.Placements.Select(player => {
-            string label = $"{player.Placement}. {player.Name}";
-            if (player.Attractiveness is not int appeal || player.Conservation is not int conservation)
-                return label;
-
-            int points = old ? ArkNovaScoringRules.CalculateOldScore(appeal, conservation)
-                : ArkNovaScoringRules.CalculateNewScore(appeal, conservation);
-            return $"{label} ({points})";
-        }));
+        ArkNovaScoringDisplayMode mode = _settings?.Get().ScoringDisplayMode ?? ArkNovaScoringDisplayMode.New;
+        return CompactResultText.Format(lastGameSession.Placements.Select(player => new HistoryPlayer(
+            player.PlayerId, player.Name, player.Placement,
+            ArkNovaHistoryDetailsQuery.DisplayScore(player.Attractiveness, player.Conservation, mode))).ToArray(), new(), preview: true);
     }
 
     private void ReplacePlayers(IReadOnlyList<ArkNovaPreparationPlayerViewModel> orderedPlayers) {

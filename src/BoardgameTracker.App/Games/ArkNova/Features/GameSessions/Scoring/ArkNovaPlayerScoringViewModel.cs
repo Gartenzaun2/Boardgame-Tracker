@@ -1,5 +1,6 @@
 using BoardgameTracker.Core.Games.ArkNova.GameSessions;
 using BoardgameTracker.Core.GameSessions;
+using BoardgameTracker.App.Presentation.GameSessions;
 using BoardgameTracker.Application.Games.ArkNova.GameSessions.Results;
 using BoardgameTracker.App.Presentation.Controls;
 using BoardgameTracker.App.Resources.Localization;
@@ -50,6 +51,12 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
 
     [ObservableProperty]
     public partial Guid PlayerId { get; private set; }
+
+    [ObservableProperty]
+    public partial string DurationText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string GroupName { get; private set; } = string.Empty;
 
     [ObservableProperty]
     public partial string Name { get; private set; } = string.Empty;
@@ -114,10 +121,17 @@ public partial class ArkNovaPlayerScoringViewModel : ObservableObject {
         _isLoading = true;
         try {
             ArkNovaGameSessionPlayer? anSessionPlayer;
-            if (Draft == null)
-                anSessionPlayer = await _scoringQuery.FindSessionPlayerAsync(gameSessionId, playerId, cancellationToken);
-            else
+            if (Draft == null) {
+                ArkNovaScoringPlayer data = await _scoringQuery.FindSessionPlayerAsync(gameSessionId, playerId, cancellationToken)
+                    ?? throw new InvalidOperationException("The scoring player does not exist.");
+                anSessionPlayer = data.Player;
+                GroupName = data.GroupName;
+                DurationText = GameSessionDurationText.Scoring(data.Timing);
+            } else {
                 anSessionPlayer = Draft.Data.Players.SingleOrDefault(candidate => candidate.PlayerId == playerId);
+                GroupName = Draft.Data.GameSession.Group.Name;
+                DurationText = GameSessionDurationText.Scoring(Draft.Data.GameSession.GetTiming());
+            }
             if (anSessionPlayer == null)
                 throw new InvalidOperationException("The scoring player does not exist.");
 

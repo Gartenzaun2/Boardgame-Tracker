@@ -516,14 +516,22 @@ bereits enthalten. Für ältere Stände vor einem Update den Übernahmeweg gemä
 
 Nach `EnsureCreatedAsync` und vor den Seedern vergleicht `ParticipantUpgrade`
 im SQLite-Host die Tabellen, Indizes und Constraints. Eine Neuinstallation
-und das aktuelle Schema benötigen keinen Umbau. Der einzige unterstützte
-Ausgangsstand entspricht 0.28.9.3 mit gemeinsamer TFM-Materialtabelle und
-getrennten Tabellen für Teilnehmerfarben, manuelle Punkte und Farbvorgaben.
+und das aktuelle Schema benötigen keinen Umbau. Unterstützt werden zwei Ausgangsschemata:
+
+- 0.28.9.3 mit gemeinsamer TFM-Materialtabelle und getrennten Tabellen für
+  Teilnehmerfarben, manuelle Punkte und Farbvorgaben.
+- 0.29.0.0 bis 0.29.2.1 mit bereits zusammengeführten Teilnehmerdaten.
+  Hier entfällt der Teilnehmer- und Materialumbau.
+
+Beide Wege ergänzen ab 0.30.0.0 in derselben gesicherten Transaktion
+`ManualGames.AllowedColorMask`. Der Standardwert 4095 erlaubt alle zwölf
+Farben. Bestehende Gruppenvorgaben und Sessionfarben bleiben erhalten.
+
 Die Spaltenreihenfolge darf abweichen, etwa nach Ergänzung der Verwaltungszeit.
 Der Zwischenstand 0.28.9.4 war auf keinem Testgerät installiert. Er führt
 wie jedes unbekannte oder gemischte Schema zum Abbruch ohne Zurücksetzen.
 
-Vor dem Umbau prüft die App unter anderem die Integrität, Materialschlüssel,
+Vor dem Umbau prüft die App die Integrität und bei 0.28.9.3 zusätzlich Materialschlüssel,
 Teilnehmerzusätze und Spielzuordnungen. Bei verwaisten oder ungültigen
 Farbvorgaben oder uneindeutigen Teilnehmerdaten den Bestand unverändert
 lassen und die fachliche Behandlung klären. Keine Zuordnungen rekonstruieren.
@@ -534,11 +542,11 @@ lassen und die fachliche Behandlung klären. Keine Zuordnungen rekonstruieren.
    sichern, falls eine Wiederherstellung des App-Containers nötig werden könnte.
 2. Beim Upgrade hält eine Schreibtransaktion andere Schreiber fern. Über eine
    zweite Verbindung erzeugt die SQLite-Backup-API neben `boardgame-tracker.db`
-   eine eigene Datei `boardgame-tracker.db.before-0.29.0.0-<GUID>.db`.
+   eine eigene Datei `boardgame-tracker.db.before-0.30.0.0-<GUID>.db`.
    Sie umfasst auch bereits bestätigte WAL-Daten. Die App öffnet die Kopie
    schreibgeschützt, prüft Integrität, Fremdschlüssel und Schema und vergleicht
    die Tabelleninhalte mit der Quelle. Bei Fehlern findet kein Umbau statt.
-3. Der Schritt trennt Pläne und Corporations und übernimmt Farben und
+3. Nur bei 0.28.9.3 trennt der Schritt Pläne und Corporations und übernimmt Farben und
    Einzelpunkte über Partie- und Spieler-ID. Er baut abhängige Tabellen
    einschließlich Generationen, Zooplänen der Teilnehmer und Kartenzuordnungen
    mit aktiven Fremdschlüsseln neu auf. Die Gruppenreihenfolge bleibt erhalten.

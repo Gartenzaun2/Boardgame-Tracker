@@ -45,9 +45,19 @@
                             <Border Padding="12,9" Margin="0,4" Style="{StaticResource CardBorder}">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" MinimumHeightRequest="44">
                                     <VerticalStackLayout Spacing="3">
-                                        <Label Text="{Binding Header}" FontSize="13" />
-                                        <Label Text="{Binding GroupName}" FontAttributes="Bold" FontSize="15" />
-                                        <Label Text="{Binding Placements}" FontSize="13" LineBreakMode="WordWrap" />
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="0">
+                                            <Border BackgroundColor="Transparent" Stroke="{DynamicResource GameContextBorder}" StrokeThickness="2" StrokeShape="RoundRectangle 12" HeightRequest="24" MinimumHeightRequest="24" MaximumHeightRequest="24" Padding="8,0" HorizontalOptions="Start" VerticalOptions="Center" SemanticProperties.Description="{Binding Data.GameName}">
+                                                <Label Text="{Binding Data.BadgeText}" FontSize="13" FontAttributes="Bold" FontAutoScalingEnabled="False" TextColor="{DynamicResource GameContextText}" VerticalOptions="Center" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" LineBreakMode="WordWrap" />
+                                            </Border>
+                                            <Label Grid.Column="1" Text="{Binding Date}" FontSize="13" VerticalOptions="Center" />
+                                        </Grid>
+                                        <Label Text="{Binding Group}" FontAttributes="Bold" FontSize="15" />
+                                        <Label Text="{Binding Result}" FontSize="13" LineBreakMode="WordWrap" />
+                                        <Grid IsVisible="{Binding HasExtra}" ColumnDefinitions="Auto,*" ColumnSpacing="0">
+                                            <Image IsVisible="{Binding Data.Details.ShowTrophy}" Source="icon_trophy.png" Margin="0,0,4,0"
+                                                WidthRequest="16" HeightRequest="16" SemanticProperties.Description="{x:Static res:AppResources.CaptureWinner}" />
+                                            <Label Grid.Column="1" Text="{Binding Extra}" FontSize="13" TextColor="{DynamicResource TextSecondary}" />
+                                        </Grid>
                                     </VerticalStackLayout>
                                     <Image Grid.Column="1" Source="icon_chevron.png" Style="{StaticResource NavigationChevron}" />
                                 </Grid>

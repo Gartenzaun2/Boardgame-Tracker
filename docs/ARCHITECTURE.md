@@ -393,6 +393,10 @@ Beispiele:
 
 - registrierte feste Identität und Seeding gemeinsamer `Game`-Metadaten bei integrierten Spielen; dynamische Auflösung des reservierten `manual:<GUID>`-Schlüsselraums durch `ManualGames`;
 - Session-Navigation/Resume;
+- optionale `IHistoryDetailsQuery` je Modul für gespeicherte Ergebnismerkmale,
+  berechnete Anzeigepunkte und bis zu zwei Zusatzangaben. Die Historie lädt
+  diese gebündelt für die gefilterten Partien. Kartenlayout und kompakte
+  Ergebnisdarstellung bleiben gemeinsam;
 - optionale PlayerColor-Regeln über die gemeinsame Farb-/Default-Persistenz;
 - optionale Spiel-Einstellungsnavigation;
 - Initialisierungsschritte;

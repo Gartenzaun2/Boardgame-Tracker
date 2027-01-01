@@ -1,4 +1,5 @@
 using System.Globalization;
+using BoardgameTracker.App.Presentation.GameSessions;
 using BoardgameTracker.App.Features.History.Export;
 using BoardgameTracker.App.Navigation;
 using BoardgameTracker.App.Presentation.Controls;
@@ -158,7 +159,7 @@ public partial class HistoryPage : ContentPage {
 
         IEnumerable<HistoryCard> cards = _visibleSessions
             .Where(session => (game == null || session.GameKey == game) && (group == null || session.GroupId == group))
-            .Select(session => new HistoryCard(session, GameName(session.GameKey)));
+            .Select(session => new HistoryCard(session));
         HistoryCard[] visible = cards.ToArray();
         _visibleIds = _exportSessions.Where(session => (game == null || session.GameKey == game) && (group == null || session.GroupId == group))
             .Select(session => session.GameSessionId).ToArray();
@@ -195,26 +196,14 @@ public partial class HistoryPage : ContentPage {
     }
 }
 
-public sealed record HistoryCard(HistoryGameSession Data, string GameName) {
-    public string GroupName => Data.GroupName;
-    #region Localized UI Text
-
-    public string Header => string.Format(AppResources.HistoryHeaderFormat, GameName,
-        Duration, Data.Timing.StartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture));
-
-    public string Duration {
-        get {
-            if (Data.Timing.EndedAt == null)
-                return "–";
-
-            return BoardgameTracker.App.Presentation.GameSessions.GameSessionDurationText.Format(Data.Timing.GetNetDuration(Data.Timing.EndedAt.Value));
-        }
-    }
-
-    public string Placements => string.Join(" · ", Data.Players.Select(player =>
-        player.Placement is int rank ? $"{rank}. {player.Name}" : player.Name));
-
-    #endregion
+public sealed record HistoryCard(HistoryGameSession Data) {
+    public string Date => " · " + Data.Timing.StartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
+    public string Group => Data.Timing.EndedAt is DateTimeOffset end
+        ? $"{Data.GroupName} · {GameSessionDurationText.Format(Data.Timing.GetNetDuration(end))}"
+        : Data.GroupName;
+    public string Result { get; } = CompactResultText.Format(Data.Players, Data.Details);
+    public string Extra { get; } = CompactResultText.Extra(Data.Details);
+    public bool HasExtra => Extra.Length > 0;
 }
 
 public sealed class HistoryMonth(string title, IEnumerable<HistoryCard> cards) : List<HistoryCard>(cards) {
