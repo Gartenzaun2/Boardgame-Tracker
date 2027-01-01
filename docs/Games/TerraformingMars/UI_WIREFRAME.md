@@ -128,6 +128,11 @@ Dynamic Island:
 
 ## 5. Wertung und Ergebnis
 
+**Zusatzzeile** der [Historie](../../UI_WIREFRAME.md#4-historie)
+
+Generationszahl und Spielplan in dieser Reihenfolge ohne Icons zeigen,
+z. B. **12 Generationen · Hellas**. Beide Angaben sind unabhängig optional.
+
 Wertung: gemeinsame Spielerkarten mit je einem Ganzzahl-Punktefeld (kein
 Spinner). Beim Auflösen eines Gleichstands öffnet das Info-Icon im Header
 den vollständigen Hinweis zu den verbleibenden MegaCredits. Die Platzierung

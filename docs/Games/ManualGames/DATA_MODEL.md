@@ -32,6 +32,7 @@ ManualGame
 - PointsResultMode          ManualPointsResultMode
 - CapturePlayerOrder        bool
 - CapturePlayerColors       bool
+- Erlaubte Farben           Menge von PlayerColor
 ```
 
 Invarianten:
@@ -41,6 +42,11 @@ Invarianten:
 - `PointsResultMode = Highest | Lowest` erfordert `ResultMode = Winner | Placements` **und** `PointsMode = PerPlayer`. Andernfalls ist nur `Manual` wirksam.
 - `Cooperative` erfasst ausschließlich einen gemeinschaftlichen Ausgang, keine individuellen Sieger oder Plätze; auch bei gemeinsamen/individuellen Punkten findet keine automatische Siegermittlung statt.
 - Fachlich nicht wirksame abhängige Konfigurationswerte werden beim Speichern normalisiert; Änderungen des noch ungespeicherten UI-Entwurfs können vorübergehend erhalten bleiben.
+
+Die lokale Farbmenge gehört zum manuellen Spiel und bleibt auch bei deaktivierter
+Erfassung gespeichert. Sie umfasst mindestens `MaxPlayers` verschiedene gültige
+Katalogwerte. Neue Spiele und Altbestände ohne Auswahl erhalten den gesamten
+Katalog. Die Menge gehört weder zum Wertungssnapshot noch zur Partie.
 
 Standardwerte für ein **neu angelegtes** `ManualGame`: `ResultMode = Placements`, `PointsMode = PerPlayer`, `AllowNegativePoints = true`, `AllowTies = true`, `PointsResultMode = Highest`. Die unabhängigen Einstellungen für Spielerreihenfolge und Farben behalten ihre bestehenden Standardwerte.
 

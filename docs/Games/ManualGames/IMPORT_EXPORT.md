@@ -6,7 +6,11 @@ Dieser Vertrag ergänzt ausschließlich den [gemeinsamen Transfervertrag](../../
 
 Der ManualGames-v1-Vertrag verwendet unmittelbar die neuen **Enums** für Ergebnisart, Punkteart und Wertung aus Punkten. Für frühere ManualGames-Payloadformen ohne diese Enums gibt es **keinen** Legacy-Einlesepfad, keine Migration und keine Kompatibilitäts-Aliase. Dateien mit fehlenden oder veralteten ManualGames-Feldern sind nach der gemeinsamen strikten Validierung ungültig.
 
-Jedes `games[]`-Element eines manuellen Spiels trägt seine **vollständige aktuelle Konfiguration**, damit es bei Bedarf neu angelegt werden kann. Die aktuellen lokalen Einstellungen werden beim Matching nicht ersetzt.
+Jedes `games[]`-Element eines manuellen Spiels trägt seine **vollständige übertragbare Konfiguration**, damit es bei Bedarf neu angelegt werden kann. Die aktuellen lokalen Einstellungen werden beim Matching nicht ersetzt.
+
+Die lokale Auswahl erlaubter Farben bleibt außerhalb des v1-Formats. Bei
+Neuanlage sind alle Farben erlaubt, bei Zuordnung bleibt die lokale Auswahl
+erhalten. Historische Farben unterliegen ausschließlich der Sessionvalidierung.
 
 Das manuelle `games[].key` identifiziert den Eintrag **nur innerhalb der Importdatei** (Referenzen der Sessions); es wird **nie** zur geräteübergreifenden Gleichsetzung verwendet. Integrierte Keys und manuelle `manual:<GUID>`-Keys sind getrennte Namensräume; ein manuelles „Arche Nova“ ist nie Kandidat für das integrierte Arche Nova.
 

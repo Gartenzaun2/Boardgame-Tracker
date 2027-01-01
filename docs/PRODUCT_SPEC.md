@@ -215,6 +215,16 @@ nach Spiel und Gruppe. Ein sinnvoll vorhandener Spielkontext darf vorausgewählt
 sein; sonst gilt zunächst „alle Spiele“. Namen werden aktuell aus Player/Group
 aufgelöst; gespeicherte Placements bleiben maßgeblich.
 
+Die Historie verdichtet die tatsächlich gespeicherte Ergebnisart wie die Vorschau
+der letzten Partie. Bei reiner Siegerwertung ohne Punkte genügen alle Sieger.
+Bei individuellen Punkten bleiben alle Teilnehmer sichtbar. Ohne Ergebnisdaten
+zeigt die Historie die Teilnehmer, die Vorbereitung weiterhin nur den Zeitpunkt.
+Keine Plätze oder Sieger aus heutigen Regeln oder bloßen Punktwerten ableiten.
+
+Spielmodule können bis zu zwei kurze Angaben zur abgeschlossenen Partie liefern.
+Nur vorhandene historische Werte verwenden. Nach einer Korrektur müssen Ergebnis
+und Zusatzangaben wieder zusammenpassen.
+
 Ein Tap öffnet die spielabhängige Ergebnisansicht. Unterstützt das Spiel historische Korrekturen, bleibt die Partie dabei `Completed`; das Spielmodul definiert die korrekturfähigen Ergebnisdaten.
 
 Partien können nach Sicherheitsabfrage gelöscht werden. Spieler und Gruppe bleiben erhalten.

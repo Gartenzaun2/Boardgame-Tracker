@@ -93,7 +93,7 @@ Im scrollbaren Inhalt:
    **Noch keine**“. Darunter, falls vorhanden, Ergebnisreihenfolge mit Platz,
    Name und tatsächlich erfassten Punkten in Klammern (z. B.
    `1. Anna (42) · 2. Ben (28)`). Bei anderen Ergebnisarten entsprechend der
-   Produktregel Pokal/Sieger, kooperativer Ausgang und/oder Punkte. Umbruch ist
+   Produktregel Sieger, kooperativer Ausgang und/oder Punkte wie in der [Historie](#4-historie). Umbruch ist
    möglich. Bei vorhandener Partie bildet die gesamte Vorschau einschließlich
    Datum, Uhrzeit und sämtlicher Ergebniszeilen eine gemeinsame Touchfläche mit
    dezentem Chevron; sie öffnet direkt deren historische Ergebnisansicht im
@@ -164,6 +164,13 @@ laufenden Spielseite zusätzlich ein gemeinsames, kompaktes Bedienelement
 Partiefunktionen, nicht in der spielspezifischen Spielfläche. Die konkrete
 Control-Anordnung folgt dem gemeinsamen Header-/Funktionsbereich und dem
 verfügbaren Platz.
+
+### Gemeinsame Wertungserfassung
+
+Jede Wertungsseite zeigt im Spielkontext-Header unter Capsule und Gruppe
+die beim Spielende fixierte Netto-Spielzeit als **Dauer: H:mm h**.
+Das gilt auch für Folgeschritte, Wiederaufnahme und historische Korrektur.
+Ohne bekannte Dauer entfällt die Zeile. Die Erfassungszeit zählt nicht mit.
 
 ### Gemeinsame Ergebnisansicht
 
@@ -252,12 +259,32 @@ eine gesetzte Auswahl ist zusätzlich durch die gemeinsame sichtbare Markierung
 gekennzeichnet. Darunter nach lokalem Kalendermonat gruppierte Partien;
 Monatsüberschriften sind einfache, nicht-sticky Texte.
 
-Partiekarte mit ungefähr drei umbrechenden Zeilen:
-```text
-<Spiel> · <Dauer> · <lokales Datum mit Uhrzeit>
-<Gruppe>
-1. Anna · 1. Ben · 3. Chris
-```
+Die Partiekarte hat drei, mit Zusatzangaben höchstens vier logische Zeilen.
+Inhalte linksbündig direkt mit ` · ` verbinden, ohne flexible Zwischenräume.
+Bei vielen Teilnehmern, langen Namen, schmaler Anzeige oder großer Schrift
+dürfen Inhalte umbrechen. Ergebnisse weder abschneiden noch horizontal scrollen.
+
+1. Spielkontext-Capsule mit zugänglichem vollständigem Spielnamen · lokales Datum mit Uhrzeit.
+2. Gruppe · kompakte Dauer, sofern bekannt.
+3. Kompaktes Ergebnis nach [Produktregel](PRODUCT_SPEC.md#10-historie-und-korrektur).
+4. Optionale, optisch zurückhaltende Modulinfos im gemeinsamen Layout.
+   Fehlende Werte samt Trenner auslassen, leere Zeile ohne Platzbedarf.
+   Icons nur für zusätzliche Bedeutung. Keine eigenen Modulaktionen.
+
+| Ergebnis | Beispiel für Zeile 3 |
+|---|---|
+| Vollständige Plätze, Punkte optional | 1. Anna (66) · 1. Ben (66) · 3. Hans (−3) |
+| Nur Sieger | Sieger: Anna · Ben |
+| Sieger mit Einzelpunkten | Sieger: Anna (12) · Ben (8) · Hans (0) |
+| Kooperativ, gemeinsame Punkte optional | Gewonnen (127) oder Verloren |
+| Kooperativ mit Einzelpunkten | Gewonnen · Anna (42) · Ben (38) |
+| Nur Punkte | Anna (42) · Ben (0) |
+| Ohne Wertung | Anna · Ben · Hans |
+
+Bei Siegerwertung mit Einzelpunkten zuerst alle Sieger eindeutig als solche
+kennzeichnen (bei mehreren jeweils „Sieger:“), dann die übrigen Teilnehmer.
+Gleichstände und die gespeicherte Ergebnisart auch bei ausschließlich ersten
+Plätzen erhalten.
 
 Die gesamte Partiekarte mit rechtem Chevron öffnet die Ergebnisansicht des zuständigen Spielmoduls. Bearbeitung und Löschung folgen ausschließlich dem gemeinsamen historischen Bearbeitungsablauf in Abschnitt 2. Verborgene Spiele fehlen in der Liste und den Spiel-Filteroptionen. Die Liste besitzt
 einen eigenen Leer-/Fehlerzustand; Busy blockiert den betroffenen Screen gemäß

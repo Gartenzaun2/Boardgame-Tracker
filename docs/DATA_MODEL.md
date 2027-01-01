@@ -315,7 +315,9 @@ Teilnehmer ergeben sich weiterhin aus der Gruppe, auch ohne Vorgabezeilen.
 
 - Eine Zeile enthält mindestens einen gesetzten Wert. Farbe und Reihenfolge
   können unabhängig voneinander erfasst werden.
-- Pro Gruppe und Spiel sind gesetzte Farben eindeutig und für das Spiel gültig.
+- Pro Gruppe und Spiel sind gesetzte Farben eindeutig und beim Schreiben für
+  das Spiel gültig. Spätere Einschränkungen der Palette machen bestehende
+  Vorgaben nicht ungültig. Bei der Vorbereitung nur noch erlaubte Farben übernehmen.
   Eine gespeicherte Reihenfolge umfasst alle Mitglieder genau einmal mit
   Positionen `1..n`. Fehlende Positionen niemals aus der Gruppenreihenfolge ergänzen.
 - Die Schreibtransaktion prüft die vollständige Reihenfolge und die Farbpalette

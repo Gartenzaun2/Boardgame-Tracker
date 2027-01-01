@@ -30,7 +30,13 @@ Die Wertung wird über höchstens drei Lookups und zwei kontextabhängige Schalt
 
 Beim Anlegen eines manuellen Spiels gelten diese **Standardwerte**: Ergebnisart **Platzierungen**, Punkte **Pro Spieler**, **Negative Punkte erlauben** aktiviert, **Gleichstände erlauben** aktiviert und **Wertung aus Punkten** **Höchste gewinnt**. In der Wertung bleiben **Ergebnisart** und **Punkte** immer sichtbar; alle übrigen Optionen erscheinen nur, wenn sie fachlich relevant sind. Die Auswahl einer anderen Ergebnisart verändert die im Punkte-Lookup angebotenen Werte; ungültige Kombinationen können nicht gespeichert werden. Vorübergehend ausgeblendete Eingaben können im noch nicht gespeicherten Editorentwurf erhalten bleiben, sind jedoch fachlich unwirksam und werden beim Speichern normalisiert.
 
-**Spielerreihenfolge erfassen** und **Spielerfarben erfassen** sind zwei unabhängige Schalter im Abschnitt **Partievorbereitung** derselben Spielanlage-/Bearbeitungsseite, nicht Teil der Wertung. Bei aktiver Farberfassung benötigt jeder Teilnehmer eine eindeutige Farbe aus dem gemeinsamen 12er-Katalog; eine spielindividuell eingeschränkte Farbpalette ist nicht Teil dieses Vertrags.
+**Spielerreihenfolge erfassen** und **Spielerfarben erfassen** sind zwei unabhängige Schalter im Abschnitt **Partievorbereitung** derselben Spielanlage-/Bearbeitungsseite, nicht Teil der Wertung. Bei aktiver Farberfassung benötigt jeder Teilnehmer eine eindeutige Farbe aus dem gemeinsamen 12er-Katalog; die erlaubte Teilmenge wird pro Spiel festgelegt.
+
+Anfangs sind alle Farben erlaubt. Die Auswahl muss mindestens `MaxPlayers`
+Farben enthalten. Eine höhere Maximalzahl im Anlageentwurf erfordert vor dem
+Speichern gegebenenfalls weitere Farben. Abschalten der Erfassung erhält die Auswahl.
+Änderungen betreffen nur neue Vorbereitungen, weder laufende noch historische
+Partien oder deren Korrektur.
 
 Änderungen der Erfassungsregeln gelten nur für neue Partien. Laufende Partien behalten die für ihren Start gültigen Regeln. Historische Ergebnisse, Wertungsarten und Farben werden weder gelöscht noch automatisch umgerechnet. Beim Bearbeiten historischer Partien bleiben die vorhandenen Ergebnisarten bearbeitbar, unabhängig von der aktuellen Konfiguration; nicht historisch vorhandene Ergebnisarten werden dadurch nicht nachträglich angelegt.
 
@@ -40,7 +46,7 @@ Die Vorbereitung startet mit den Teilnehmern der gewählten Gruppe und nutzt die
 
 Bei aktivierter Reihenfolge gelten die allgemeinen Reihenfolgeaktionen. Ohne Erfassung erscheinen die Spieler alphabetisch ohne Positionsnummern und Reihenfolgeaktionen. Die Partie erhält keine Startreihenfolge. Eine bestehende Vorgabe für dieses Spiel bleibt erhalten.
 
-Bei aktiven Farben: vollflächig eingefärbte Spielerkacheln, Palette und eindeutige Farbvergabe. Bestehende Gruppen-/Spieldefaults übernehmen, fehlende Farben in der Enum-Reihenfolge (`Blue`, `Yellow`, `Red`, …) ergänzen; Farbwechsel bei bereits belegter Farbe tauscht die Zuordnung. Defaults ändern sich erst beim erfolgreichen Partiestart. Ohne Farbunterstützung bleiben Kacheln neutral.
+Bei aktiven Farben: vollflächig eingefärbte Spielerkacheln, Palette und eindeutige Farbvergabe. Zuerst alle weiterhin erlaubten Gruppenfarben reservieren. Nur erlaubte Farben anbieten und fehlende oder ausgeschlossene Vorgaben aus freien erlaubten Farben in der Enum-Reihenfolge (`Blue`, `Yellow`, `Red`, …) ergänzen; Farbwechsel bei bereits belegter Farbe tauscht die Zuordnung. Defaults ändern sich erst beim erfolgreichen Partiestart. Ohne Farbunterstützung bleiben Kacheln neutral.
 
 Die laufende Partie zeigt nur die Spieler, ihre gegebenenfalls erfassten Farben und Reihenfolge sowie die kompakte Spieldauer im gemeinsamen Header. Kein Spieler-Timer, keine Punkte-, Runden- oder Zug-Eingabe. **Partie beenden** fixiert die Endzeit; **Partie verwerfen** erfordert eine Sicherheitsabfrage. Beide Aktionen stehen nebeneinander gemäß gemeinsamem UI-Vertrag.
 

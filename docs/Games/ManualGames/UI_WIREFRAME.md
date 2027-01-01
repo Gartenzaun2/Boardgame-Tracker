@@ -4,13 +4,26 @@ Gemeinsame Header, Capsule-Geometrie, Themes, PlayerColor-Flächen, Textkontrast
 
 ## 1. Spiel anlegen / Einstellungen
 
-**Spiel anlegen** öffnet den ManualGames-Editor; Bearbeiten folgt den gemeinsamen Zugängen zu den Spieleinstellungen im [allgemeinen Wireframe](../../UI_WIREFRAME.md). Alle Eingaben stehen auf derselben scrollbaren Spielanlage-/Bearbeitungsseite. **Allgemein**, **Wertung** und **Partievorbereitung** sind gleichwertige, rein strukturelle Abschnittsüberschriften mit dem gemeinsamen Stil `SettingsSectionTitle`:
+**Spiel anlegen** öffnet den ManualGames-Editor; Bearbeiten folgt den gemeinsamen Zugängen zu den Spieleinstellungen im [allgemeinen Wireframe](../../UI_WIREFRAME.md). Alle Einstellungen stehen auf derselben scrollbaren Spielanlage-/Bearbeitungsseite. **Allgemein**, **Wertung** und **Partievorbereitung** sind gleichwertige, rein strukturelle Abschnittsüberschriften mit dem gemeinsamen Stil `SettingsSectionTitle`:
 
 - **Allgemein:** Spielname, kurzer Capsule-Tag, Min-/Max-Spielerzahl. Beim Bearbeiten steht **Spiel anzeigen** zuerst.
 - **Wertung:** Abschnitt mit Ergebnisart, Punkteart und den gerade relevanten Folgeoptionen.
 - **Partievorbereitung:** Abschnitt mit den unabhängigen Schaltern **Spielerreihenfolge erfassen** und **Spielerfarben erfassen**.
 
-Die Abschnitte besitzen keine Navigation, Chevrons oder eigenen Unterseiten. Alle Werte gehören zum selben Entwurf und werden mit dessen abschließendem **Speichern** übernommen. **Spiel löschen** ist beim Bearbeiten nur ohne Partien verfügbar, andernfalls gesperrt. Die Spieleübersicht erhält keinen Bearbeiten-Stift.
+Die Abschnittsüberschriften besitzen keine Navigation, Chevrons oder eigenen Unterseiten. Alle Werte gehören zum selben Entwurf und werden mit dessen abschließendem **Speichern** übernommen. **Spiel löschen** ist beim Bearbeiten nur ohne Partien verfügbar, andernfalls gesperrt. Die Spieleübersicht erhält keinen Bearbeiten-Stift.
+
+### Erlaubte Farben
+
+Nur bei aktiver Farberfassung folgt unter dem Schalter die Zeile
+**Erlaubte Farben** mit Auswahlstand (z. B. **6 von 12**) und Chevron.
+Sie öffnet einen Mehrfachauswahldialog mit dem gemeinsamen Farbkatalog,
+Farbnamen, eindeutiger Auswahlmarkierung, Auswahlstand und Hinweis auf die
+Mindestanzahl. Am Minimum ist nur das Abwählen gesperrt. Weitere Farben
+und **Alle auswählen** bleiben verfügbar. Bei zu kleiner Auswahl nach
+Änderung der Spielerzahl den Grund anzeigen und Ergänzen ermöglichen.
+
+**Übernehmen** überträgt die gültige Auswahl in den Editorentwurf.
+**Abbrechen** und Zurück verwerfen nur die Dialogänderungen.
 
 ### Abschnitt Wertung
 
