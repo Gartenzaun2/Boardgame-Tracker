@@ -11,6 +11,28 @@ Diese Datei wird nicht bei normalen Aufgaben vorsorglich gelesen. Neue Einträge
 nur aufnehmen, wenn ein konkreter technischer Punkt bewusst offen bleibt.
 Erledigte Einträge entfernen; relevante Historie gehört in Git/CHANGELOG.
 
+## UI-Nacharbeiten – Hinweise, Dialoge und Historienkarten
+
+- **Hinweistexte:** Die allgemeine Regel in `UI_DESIGN_GUIDE.md` für sichtbare
+  Hinweise und ergänzende Erklärungen präzisieren und auf vergleichbare Stellen
+  anwenden. Im Farbauswahldialog für manuelle Spiele die Erklärung zur
+  Mindestanzahl hinter die bestehende Info-Aktion (`!`) verschieben; Auswahlzähler
+  und bei ungültiger Auswahl die konkrete Validierung sichtbar erhalten.
+- **Dialoge und Safe Areas:** Der Farbauswahldialog ragt auf iOS in die
+  Statusleiste. Ursache in der gemeinsamen Dialogimplementierung prüfen und
+  betroffene Dialoge einschließlich Subdialogen zentral korrigieren. Dialogflächen
+  innerhalb der nutzbaren Safe Area mit angemessenem Rand halten; bei langen
+  Inhalten Scrollbarkeit und erreichbare Aktionen sicherstellen. Allgemeine
+  Dialogvorgaben bei Bedarf präzisieren; iOS und Android berücksichtigen.
+- **Historienkarten:** Das bestehende Layout gemäß `UI_WIREFRAME.md` kompakt
+  halten (drei bis vier logische Zeilen, keine Leerzeilen; zusätzliche physische
+  Zeilen bei Bedarf). Gruppe und tatsächliche Einzelsieger bzw. Mehrfachsieger
+  fett, Dauer normal darstellen. Platzierung, Name und optionale Punkte möglichst
+  gemeinsam umbrechen; lange Namen und große Schrift vollständig lesbar halten.
+  Ergebnisarten und optionale Modulinfos erhalten; keine Sieger aus der bloßen
+  Anzeigereihenfolge ableiten. Innenabstände, Chevron-Platzbedarf und Abstand
+  zwischen Filtern und Liste prüfen. Wireframe entsprechend aktualisieren.
+
 ## Temporäres SQLite-Upgrade für Partieteilnehmer und TFM-Material
 
 Die Entwicklungsinstallationen vor 0.28.9.4 benötigen noch das

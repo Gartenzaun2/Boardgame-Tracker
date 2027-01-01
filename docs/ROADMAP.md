@@ -31,6 +31,19 @@ Größen: XS = sehr klein, S = klein, M = mittel, L = groß, XL = sehr groß.
 - Auch abgeschlossene Partien sollen Notizen ergänzen oder ändern können.
 - Historientransfer berücksichtigen. Fotos sind ein separates optionales Feature.
 
+#### Historie – Zeitraumfilter (S, 0,5–1 Tag)
+
+- [ ] Dritten kompakten Filter neben Spiel und Gruppe ergänzen; alle drei bei
+  ausreichender Breite nebeneinander, bei Platzmangel zugänglich umbrechen.
+- Hierarchische Auswahl: alle Zeiträume, Jahr, Monat oder einzelner Tag anhand
+  des in der Historie verwendeten lokalen Kalenderdatums. Nur Zeiträume mit
+  Partien passend zu den gewählten Spiel- und Gruppenfiltern anbieten.
+- Aktiven Zeitraum kompakt anzeigen; alle Filter gemeinsam auf Liste und
+  Exportauswahl einschließlich Partienanzahl anwenden.
+- Vor Umsetzung das Verhalten bei einer durch andere Filter nicht mehr passenden
+  Zeitraumwahl klären. Kalenderwochen und freie Von-bis-Zeiträume zunächst nicht
+  vorsehen.
+
 ### 2. Live-Spielanzeige / Sperrbildschirm (M–L, 2–5 Tage)
 
 - [ ] Natives Android-Pendant an dieselben Verträge und Bedienelemente anbinden.
