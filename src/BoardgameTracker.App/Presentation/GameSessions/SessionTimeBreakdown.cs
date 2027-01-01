@@ -1,3 +1,5 @@
+using BoardgameTracker.App.Resources.Localization;
+
 namespace BoardgameTracker.App.Presentation.GameSessions;
 
 public sealed record SessionTimeSection(string Label, TimeSpan Duration, string? ColorResource = null,
@@ -16,6 +18,26 @@ public sealed record SessionTimeBreakdown(string Heading, IReadOnlyList<SessionT
         < 4 => SessionTimeBreakdownLayout.FullWidthBars,
         _ => SessionTimeBreakdownLayout.CompactRows
     };
+
+    /// <summary>Splits the completed session into administration and play without subtracting pauses twice.</summary>
+    /// <remarks>
+    /// Net duration already includes administration. For example, 80 net minutes with
+    /// 10 minutes of administration leave 70 minutes of play. A missing measurement
+    /// cannot establish play time. A measured zero leaves only the play section,
+    /// so the common layout keeps the total in the header alone.
+    /// </remarks>
+    internal static SessionTimeBreakdown? ForAdministrationAndPlay(
+        TimeSpan duration, TimeSpan? administrationDuration) {
+        if (administrationDuration is not TimeSpan administration)
+            return null;
+
+        List<SessionTimeSection> sections = [];
+        if (administration > TimeSpan.Zero)
+            sections.Add(new(AppResources.AdministrationTime, administration, "TextSecondary"));
+        sections.Add(new(AppResources.PlayTime, duration - administration));
+        string heading = string.Format(AppResources.HeaderDurationFormat, GameSessionDurationText.FormatExpanded(duration));
+        return new(heading, sections);
+    }
 
     internal double[] CalculateBarFractions() {
         long longest = Sections.Count == 0 ? 0 : Sections.Max(section => section.Duration.Ticks);

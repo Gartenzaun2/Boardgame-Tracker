@@ -26,10 +26,6 @@ internal static class GameSessionDurationText {
         return minutes == 0 ? hourText : string.Format(AppResources.ExpandedDurationFormat, hourText, minuteText);
     }
 
-    public static string Administration(TimeSpan? duration)
-        => duration is TimeSpan value && value > TimeSpan.Zero
-            ? string.Format(AppResources.AdministrationFormat, Format(value)) : string.Empty;
-
     internal static long WholeMinutes(TimeSpan duration)
         => duration.Ticks / TimeSpan.TicksPerMinute;
 }

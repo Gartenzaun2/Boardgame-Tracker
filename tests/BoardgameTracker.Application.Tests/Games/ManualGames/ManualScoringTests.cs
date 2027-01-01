@@ -270,7 +270,7 @@ public sealed class ManualScoringTests {
         public ManualScoreInput[] Values(int?[] points, int?[]? ranks = null)
             => Players.Select((id, index) => new ManualScoreInput(id, points[index], ranks?[index])).ToArray();
 
-        public static async Task<Fixture> CreateAsync(ManualGameOptions options, int count = 2) {
+        public static async Task<Fixture> CreateAsync(ManualGameOptions options, int count = 2, int preparationMinutes = 0) {
             SliceDatabase db = await SliceDatabase.CreateAsync();
             Guid game = await new ManualGameUseCase(db, new GameEnabledStoreFake()).SaveAsync(new(null, "Manual", "TAG", 1, 12, options), Token);
             Guid group = await new CreateGroupUseCase(db).CreateGroupAsync(new("Scoring", Enumerable.Range(1, count)
@@ -280,8 +280,10 @@ public sealed class ManualScoringTests {
             ManualPreparationData prep = await new ManualPreparationQuery(db).GetAsync(key, group, Token);
             ManualStartingPlayer[] players = prep.Group.Players.Select((groupPlayer, index) => new ManualStartingPlayer(groupPlayer.PlayerId,
                 options.CapturePlayerOrder ? index + 1 : null, options.CapturePlayerColors ? (PlayerColor)(index + 1) : null)).ToArray();
-            Guid id = await new StartManualGameSessionUseCase(db).StartAsync(new(key, group, DateTimeOffset.UtcNow.AddHours(-2), players), Token);
-            await new ManualRunningGameSessionUseCase(db).BeginScoringAsync(id, DateTimeOffset.UtcNow.AddHours(-1), Token);
+            DateTimeOffset start = DateTimeOffset.UtcNow.AddHours(-2);
+            PreparationTiming? preparation = preparationMinutes > 0 ? new(start.AddMinutes(-preparationMinutes)) : null;
+            Guid id = await new StartManualGameSessionUseCase(db).StartAsync(new(key, group, start, players, preparation), Token);
+            await new ManualRunningGameSessionUseCase(db).BeginScoringAsync(id, start.AddHours(1), Token);
             return new(db, game, key, id, players.Select(player => player.PlayerId).ToArray());
         }
 
@@ -516,6 +518,21 @@ public sealed class ManualScoringTests {
         Assert.Equal("ManualResultPage", shell.Calls.Last().Route);
         await shell.ReturnToGameSessionCallerAsync();
         Assert.Same(caller, shell.CurrentItem.CurrentItem.Navigation.NavigationStack[^1]);
+    }
+
+    [Fact(DisplayName = "Manual results split the saved total into administration and play")]
+    public async Task ShowPreparationAndPlayAsync() {
+        await using Fixture fixture = await Fixture.CreateAsync(
+            new(ManualResultMode.None, ManualPointsMode.None, false, false, ManualPointsResultMode.Manual), preparationMinutes: 10);
+        await fixture.Complete.CompleteAsync(fixture.Id, cancellationToken: Token);
+        ManualResultViewModel result = new(fixture.Query, NullLogger<ManualResultViewModel>.Instance);
+        await result.LoadAsync(fixture.Id, Token);
+
+        SessionTimeBreakdown breakdown = Assert.IsType<SessionTimeBreakdown>(result.TimeBreakdown);
+        Assert.Equal("Dauer: 1 Stunde 10 Minuten", breakdown.Heading);
+        Assert.Collection(breakdown.Sections,
+            section => Assert.Equal(("Verwaltungszeit", TimeSpan.FromMinutes(10)), (section.Label, section.Duration)),
+            section => Assert.Equal(("Spielzeit", TimeSpan.FromHours(1)), (section.Label, section.Duration)));
     }
 
     [Fact(DisplayName = "Empty results finish directly and expose only recorded values")]

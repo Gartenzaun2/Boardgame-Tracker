@@ -590,7 +590,6 @@ Lokale Stammdaten bleiben bei Zuordnungen erhalten.</value>
   <data name="TransferResolveGame" xml:space="preserve"><value>Manuelles Spiel „{0}“ zuordnen</value></data>
   <data name="TransferGameCreated" xml:space="preserve"><value>Neues Spiel: {0} → {1}</value></data>
   <data name="TransferGameMatched" xml:space="preserve"><value>Spiel zugeordnet: {0} → {1}</value></data>
-  <data name="AdministrationFormat" xml:space="preserve"><value>Verwaltungszeit: {0}</value></data>
   <data name="StartTimer" xml:space="preserve"><value>Zeitmessung starten</value></data>
   <data name="ResetTimer" xml:space="preserve"><value>Zeitmessung zurücksetzen</value></data>
   <data name="MarsDraw" xml:space="preserve"><value>Spielplan losen</value></data>

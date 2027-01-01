@@ -57,7 +57,7 @@
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
-                    <Label Text="{Binding AdministrationText}" IsVisible="{Binding HasAdministration}" />
+                    <controls:SessionTimeBreakdownView Breakdown="{Binding TimeBreakdown}" />
                 </VerticalStackLayout>
             </ScrollView>
             <Button x:Name="DoneButton" Grid.Row="2" Margin="{StaticResource ResultActionMargin}" Text="{x:Static res:AppResources.Done}" Clicked="OnDoneClicked" Style="{StaticResource PrimaryCompactButton}" />

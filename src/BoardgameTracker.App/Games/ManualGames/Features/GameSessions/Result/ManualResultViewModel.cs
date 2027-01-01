@@ -65,9 +65,7 @@ public partial class ManualResultViewModel : ObservableObject {
     public partial StartingOrder Order { get; private set; } = new([]);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasAdministration))]
-    public partial string AdministrationText { get; private set; } = string.Empty;
-    public bool HasAdministration => AdministrationText.Length > 0;
+    public partial SessionTimeBreakdown? TimeBreakdown { get; private set; }
 
     [ObservableProperty]
     public partial bool IsBusy { get; private set; }
@@ -94,7 +92,7 @@ public partial class ManualResultViewModel : ObservableObject {
             string elapsed = GameSessionDurationText.Format(duration);
             Metadata = timing.StartedAt.ToLocalTime().ToString("g") + " · " + elapsed;
             Order = new(manualSession.OrderedSessionPlayers().Select(sessionPlayer => (sessionPlayer.Order, sessionPlayer.Player.Name)));
-            AdministrationText = GameSessionDurationText.Administration(timing.AdministrationDuration);
+            TimeBreakdown = SessionTimeBreakdown.ForAdministrationAndPlay(duration, timing.AdministrationDuration);
             CooperativeResultText = manualSession.CooperativeWon switch {
                 true => AppResources.ManualTogetherWon,
                 false => AppResources.ManualTogetherLost,

@@ -1008,7 +1008,6 @@ Kooperativ: Gemeinsam gewonnen oder verloren.
 Sieger: Einen oder mehrere Sieger erfassen.
 
 Platzierungen: Allen Teilnehmern einen Platz zuweisen.</value></data>
-  <data name="AdministrationFormat" xml:space="preserve"><value>Verwaltungszeit: {0}</value></data>
   <data name="StartTimer" xml:space="preserve"><value>Zeitmessung starten</value></data>
   <data name="ResetTimer" xml:space="preserve"><value>Zeitmessung zurücksetzen</value></data>
   <data name="MarsDraw" xml:space="preserve"><value>Spielplan losen</value></data>

@@ -1,4 +1,3 @@
-using BoardgameTracker.App.Games.ArkNova.Features.GameSessions.Result;
 using BoardgameTracker.App.Games.TerraformingMars.Features.GameSessions.Result;
 using BoardgameTracker.App.Presentation.GameSessions;
 using BoardgameTracker.Core.Games.TerraformingMars;
@@ -35,13 +34,13 @@ public sealed class SessionTimeBreakdownTests {
         Assert.Equal(expanded, GameSessionDurationText.FormatExpanded(duration));
     }
 
-    [Fact(DisplayName = "Ark Nova subtracts administration from already net play time")]
-    public void ArkNovaSubtractsAdministration() {
+    [Fact(DisplayName = "The result breakdown subtracts administration from already net play time")]
+    public void BreakdownSubtractsAdministration() {
         DateTimeOffset start = new(2026, 12, 21, 14, 30, 0, TimeSpan.Zero);
         GameSessionTiming timing = new(start, start.AddMinutes(100), null, TimeSpan.FromMinutes(20), TimeSpan.FromMinutes(10));
 
         SessionTimeBreakdown result = Assert.IsType<SessionTimeBreakdown>(
-            ArkNovaResultViewModel.CreateTimeBreakdown(timing.GetNetDuration(start), timing.AdministrationDuration));
+            SessionTimeBreakdown.ForAdministrationAndPlay(timing.GetNetDuration(start), timing.AdministrationDuration));
 
         Assert.Equal("Dauer: 1 Stunde 20 Minuten", result.Heading);
         Assert.Collection(result.Sections,
@@ -49,12 +48,12 @@ public sealed class SessionTimeBreakdownTests {
             section => Assert.Equal(("Spielzeit", TimeSpan.FromMinutes(70)), (section.Label, section.Duration)));
     }
 
-    [Fact(DisplayName = "Ark Nova distinguishes unknown administration from zero")]
-    public void ArkNovaDistinguishesMissingAdministration() {
+    [Fact(DisplayName = "The result breakdown distinguishes unknown administration from zero")]
+    public void BreakdownDistinguishesMissingAdministration() {
         TimeSpan duration = TimeSpan.FromMinutes(8);
-        Assert.Null(ArkNovaResultViewModel.CreateTimeBreakdown(duration, null));
+        Assert.Null(SessionTimeBreakdown.ForAdministrationAndPlay(duration, null));
         SessionTimeBreakdown result = Assert.IsType<SessionTimeBreakdown>(
-            ArkNovaResultViewModel.CreateTimeBreakdown(duration, TimeSpan.Zero));
+            SessionTimeBreakdown.ForAdministrationAndPlay(duration, TimeSpan.Zero));
         Assert.Equal(new SessionTimeSection("Spielzeit", duration), Assert.Single(result.Sections));
     }
 

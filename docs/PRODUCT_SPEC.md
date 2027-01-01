@@ -141,9 +141,9 @@ Der Zeitmessungsentwurf lebt ausschließlich so lange wie der Vorbereitungsentwu
 
 Beim erfolgreichen Partiestart werden Zeitbeginn, Pausendaten und Verwaltungsdauer atomar mit der Session übernommen. Eine aktive Vorbereitungspause wird dabei abgeschlossen und die Uhr fortgesetzt. Ohne vorherigen Zeitstart beginnen Zeitmessung und eigentliche Partie gleichzeitig, mit Verwaltungsdauer 0. Scheitert die Startvalidierung oder das Speichern, bleibt der Entwurf unverändert und die Zeitmessung läuft nach ihrem bisherigen Zustand weiter. Ein nach dem Speichern fehlgeschlagener Navigationswechsel darf keine zweite Session oder erneute Zeitübernahme auslösen.
 
-Bekannte positive Verwaltungsdauer kann im Ergebnis angezeigt werden. Manuelle
-Spiele zeigen sie als Einzelwert. In Modulen mit einer Zeitaufschlüsselung zählt
-sie als eigener Abschnitt. Verwaltungsdauer 0 oder unbekannt trägt keinen
+Bekannte positive Verwaltungsdauer zählt in der Zeitaufschlüsselung als eigener
+Abschnitt. Bei manuellen Spielen ergibt sich die reine Spielzeit aus der
+Netto-Gesamtdauer abzüglich dieser Verwaltungszeit. Verwaltungsdauer 0 oder unbekannt trägt keinen
 Abschnitt bei. Die Verwaltungsdauer umfasst die Vorbereitung und Organisation
 vor dem eigentlichen Spielbeginn und ist Bestandteil der Netto-Gesamtdauer.
 Eine laufende Verwaltungsphase nach dem eigentlichen Partiestart und

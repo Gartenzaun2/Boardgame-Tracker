@@ -68,6 +68,12 @@ Die letzte Auswahl bietet **Wertung abschließen** und führt unmittelbar zum Er
 
 ## 6. Ergebnis und Korrektur
 
-Gemeinsame Ergebnisansicht einschließlich optionaler Startreihenfolge und Verwaltungszeit. Ergebnisliste zeigt alle tatsächlich gespeicherten Punkte und volle Plätze oder eine reine Siegerkennzeichnung mit Pokal. Bei kooperativer Wertung zeigt sie **Gemeinsam gewonnen** oder **Gemeinsam verloren** und, wenn vorhanden, **eine gemeinsame Punktzahl** oder **individuelle Punktzahlen**; keine Pokalmarkierung für individuelle Sieger und keine Plätze. Ohne Werte nur Teilnehmer. Keine Reihenfolgekreise in der Wertung oder Ergebnisliste. Optional eingefärbte Spielerflächen.
+Gemeinsame Ergebnisansicht einschließlich optionaler Startreihenfolge.
+Bei bekannter positiver Verwaltungsdauer folgt unter den Spielergebnissen die
+gemeinsame Zeitübersicht mit ausgeschriebener **Dauer** und zwei Balken für
+**Verwaltungszeit** und **Spielzeit**. Bei null oder unbekannter
+Verwaltungsdauer bleibt die Gesamtdauer allein im Header.
+
+Ergebnisliste zeigt alle tatsächlich gespeicherten Punkte und volle Plätze oder eine reine Siegerkennzeichnung mit Pokal. Bei kooperativer Wertung zeigt sie **Gemeinsam gewonnen** oder **Gemeinsam verloren** und, wenn vorhanden, **eine gemeinsame Punktzahl** oder **individuelle Punktzahlen**; keine Pokalmarkierung für individuelle Sieger und keine Plätze. Ohne Werte nur Teilnehmer. Keine Reihenfolgekreise in der Wertung oder Ergebnisliste. Optional eingefärbte Spielerflächen.
 
 **Fertig** verlässt das Ergebnis; historische Bearbeitung und Löschung folgen dem [gemeinsamen Ablauf](../../UI_WIREFRAME.md#historische-bearbeitung-und-löschung). Historische Korrektur verwendet denselben Wertungsablauf für die vorhandenen Ergebnisarten; insbesondere bleibt bei kooperativen Partien der **Gewonnen**-Switch samt ursprünglich vorhandener Punkteart bearbeitbar. Danach **Korrektur speichern**.

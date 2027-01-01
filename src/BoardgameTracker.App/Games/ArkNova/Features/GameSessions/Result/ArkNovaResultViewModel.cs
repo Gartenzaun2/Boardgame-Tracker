@@ -49,7 +49,7 @@ public partial class ArkNovaResultViewModel : ObservableObject {
         TimeSpan duration = timing.GetNetDuration(DateTimeOffset.UtcNow);
         DurationText = timing.StartedAt.ToLocalTime().ToString("g") + " · " + GameSessionDurationText.Format(duration);
         Order = new(gameSession.Players.Select(anSessionPlayer => (anSessionPlayer.SessionPlayer.Order, anSessionPlayer.SessionPlayer.Player.Name)));
-        TimeBreakdown = CreateTimeBreakdown(duration, timing.AdministrationDuration);
+        TimeBreakdown = SessionTimeBreakdown.ForAdministrationAndPlay(duration, timing.AdministrationDuration);
         Players.Clear();
 
         foreach (ArkNovaGameSessionPlayer anSessionPlayer in gameSession.Players
@@ -59,18 +59,6 @@ public partial class ArkNovaResultViewModel : ObservableObject {
             string zooPlanName = gameSession.ZooPlanNamesByNumber[anSessionPlayer.SelectedZooPlanNumber];
             Players.Add(new ArkNovaResultPlayerViewModel(anSessionPlayer, cards, mode, zooPlanName));
         }
-    }
-
-    internal static SessionTimeBreakdown? CreateTimeBreakdown(TimeSpan duration, TimeSpan? administrationDuration) {
-        if (administrationDuration is not TimeSpan administration)
-            return null;
-
-        List<SessionTimeSection> sections = [];
-        if (administration > TimeSpan.Zero)
-            sections.Add(new(AppResources.AdministrationTime, administration, "TextSecondary"));
-        sections.Add(new(AppResources.PlayTime, duration - administration));
-        string heading = string.Format(AppResources.HeaderDurationFormat, GameSessionDurationText.FormatExpanded(duration));
-        return new(heading, sections);
     }
 }
 

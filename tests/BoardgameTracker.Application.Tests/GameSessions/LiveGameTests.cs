@@ -23,13 +23,10 @@ public sealed class LiveGameTests {
         => new(new(_store), _adapter, new(db), new(db),
         new(db, []), _navigation, [], NullLogger<LiveGameCoordinator>.Instance);
 
-    [Fact(DisplayName = "Durations show whole minutes and omit nonpositive administration time")]
-    public void DurationsShowWholeMinutesOmitNonpositiveAdministrationTime() {
+    [Fact(DisplayName = "Durations show whole minutes")]
+    public void DurationsShowWholeMinutes() {
         Assert.Equal("0:00 h", GameSessionDurationText.Format(TimeSpan.FromSeconds(59)));
         Assert.Equal("27:03 h", GameSessionDurationText.Format(TimeSpan.FromMinutes(1624) - TimeSpan.FromTicks(1)));
-        Assert.Empty(GameSessionDurationText.Administration(null));
-        Assert.Empty(GameSessionDurationText.Administration(TimeSpan.Zero));
-        Assert.EndsWith("0:00 h", GameSessionDurationText.Administration(TimeSpan.FromTicks(1)));
     }
 
     [Theory(DisplayName = "Failed deactivation cannot revive actions")]

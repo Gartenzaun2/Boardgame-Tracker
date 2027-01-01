@@ -192,8 +192,7 @@ Karten 8 dp, gemeinsame Kartenstyles; andere tatsächlich erfasste Ergebnisarten
 (z. B. reine Siegerkennzeichnung oder kooperativer Ausgang) bleiben möglich.
 Die Ergebnisreihenfolge folgt der gespeicherten Platzierung, nicht der
 Startreihenfolge. Zeitinformationen stehen nach den Spielerresultaten im
-scrollbaren Bereich. Manuelle Spiele zeigen dort bekannte positive Verwaltungszeit
-als einzelne Zeile. Arche Nova und Terraforming Mars verwenden dort die
+scrollbaren Bereich. Manuelle Spiele, Arche Nova und Terraforming Mars verwenden dort die
 [`SessionTimeBreakdownView`](UI_DESIGN_GUIDE.md#gemeinsame-zeitübersicht) mit
 der ausgeschriebenen Netto-Gesamtdauer als Überschrift. Die Netto-Gesamtdauer
 steht unabhängig davon kompakt im Header.
