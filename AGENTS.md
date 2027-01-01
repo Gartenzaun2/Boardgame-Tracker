@@ -36,6 +36,17 @@ und Gegenargumente nennen und bei ausreichenden Fakten eine klare Empfehlung geb
 Bewertungen nur bei sachlichen Gründen oder geänderten Anforderungen ändern und
 dies kurz begründen. Bewusste Entwicklerentscheidungen gelten als Sollzustand.
 
+Auch abgestimmte Aufträge am Ziel, an den kanonischen Vorgaben und am tatsächlichen
+Code prüfen. Auf fehlerhafte Annahmen, fehlende Fälle, Widersprüche und
+unbeabsichtigte Folgen achten. Stellen neue Erkenntnisse eine wesentliche
+Entscheidung infrage, den Konflikt und seine Folgen benennen und die betroffene
+Entscheidung vor der Umsetzung mit dem Entwickler klären.
+
+Zustimmung nur auf den konkret besprochenen Vorschlag beziehen. Beispiele und
+Aufzählungen nur bei klarer Absicht als abschließend behandeln. Aus erkannten
+Lücken keine zusätzlichen Anforderungen oder eigenmächtigen Erweiterungen des
+Auftrags ableiten.
+
 Technische Details innerhalb der bestehenden Vorgaben selbst entscheiden und
 lösbare Hindernisse eigenständig beheben. Bei offenen relevanten Produkt-, UX-,
 Architektur- oder Persistenzentscheidungen, notwendigen Regel-/Scope-Änderungen,
